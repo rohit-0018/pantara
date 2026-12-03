@@ -22,6 +22,10 @@ describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
   it("keeps the site in the window: no new-tab link, it is already live there (owner 2026-12-03)", () => {
     expect(html({})).not.toMatch(/target="_blank"|new tab/);
   });
+  it("opened from the panel beside the chat, it offers no way back beside it", () => {
+    expect(renderToStaticMarkup(<WorkExpand w={base} onClose={() => {}} onChange={() => {}} />)).not.toContain("Open beside the chat");
+    expect(html({})).toContain("Open beside the chat");
+  });
   it("shows a picture large, a drawing in its three versions, a text in full", () => {
     expect(html({ form: "picture", preview: "/f/abc" })).toContain('src="/f/abc"');
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#f00"/></svg>';

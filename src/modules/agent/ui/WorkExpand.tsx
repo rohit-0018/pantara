@@ -1,6 +1,6 @@
 "use client";
 // A finished piece opened over the chat, as an image opens on Twitter; a site keeps AiSite's sandbox (client chat 2026-12-02, Kirill).
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { Icon } from "@/ui/icons";
 import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
@@ -8,10 +8,19 @@ import type { WorkLive } from "@/modules/studio/ai-queries";
 import { useWorkLive } from "./useWorkLive";
 import { DirectionRows } from "./WorkDirections";
 
+const noop = () => () => {};
 const pill = "btn-depth tap-44 inline-flex items-center gap-1.5 h-11 md:h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; onClose: () => void; onBeside: () => void; onChange: () => void }) {
+export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; onClose: () => void; /** absent when it is already beside the chat */ onBeside?: () => void; onChange: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [whole, setWhole] = useState(false);
+  const canWhole = useSyncExternalStore(noop, () => !!document.fullscreenEnabled, () => false); // an iPhone has no element full screen: the sheet already fills it
+  useEffect(() => {
+    const on = () => setWhole(document.fullscreenElement === ref.current);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const toggleWhole = () => void (document.fullscreenElement ? document.exitFullscreen() : ref.current?.requestFullscreen())?.catch(() => {});
   const { w: full } = useWorkLive(w.id, true); // the whole text, not the excerpt the chat shows
   const text = full?.excerpt ?? w.excerpt;
   useEffect(() => {
@@ -33,7 +42,8 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
         <b className="mr-auto min-w-0 truncate text-[14px] font-semibold">{w.title}</b>
         <button type="button" onClick={shut} aria-label="Close" className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
-        <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>
+        {w.form === "site" && canWhole && <button type="button" onClick={toggleWhole} aria-label={whole ? "Leave full screen" : "Full screen"} className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name={whole ? "shrink" : "expand"} size={16} /></button>}
+        {onBeside && <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>}
         <button type="button" className={pill} onClick={() => { onChange(); shut(); }}>Change it</button>
         <a href={w.download} download className={pill}>{w.file ? `Download .${w.file}` : "Download"}</a>
       </div>

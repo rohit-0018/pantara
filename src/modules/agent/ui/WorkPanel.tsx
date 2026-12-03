@@ -10,6 +10,7 @@ import { STUDIO_SAY } from "./AskAbout";
 import { useWorkLive, Progress } from "./useWorkLive";
 import { DirectionRows } from "./WorkDirections";
 import { WaitStage } from "./WaitStage";
+import { WorkExpand } from "./WorkExpand";
 import { draftNote } from "@/core/engine/draft-note";
 
 const tab = (on: boolean) => `h-8 px-3 rounded-full text-[12px] font-semibold ${on ? "bg-ink text-paper" : "text-ink-2 hover:bg-sunk"}`;
@@ -17,6 +18,7 @@ const btn = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full border borde
 
 export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => void }) {
   const [pick, setPick] = useState<{ of: string; id: string } | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const shown = pick?.of === workId ? pick.id : workId;
   const { w, gone, now } = useWorkLive(shown, true);
   const [view, setView] = useState<"preview" | "code">("preview");
@@ -57,7 +59,7 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
               <button type="button" onClick={() => step(1)} disabled={at === vs.length - 1} aria-label="Later version" className="w-8 h-8 grid place-items-center rounded-full text-ink-2 hover:bg-sunk disabled:opacity-35 disabled:hover:bg-transparent"><Icon name="arrow" size={12} /></button>
             </div>}
             <span className="flex-1" />
-            {w.form === "site" && w.preview && <a href={w.preview} target="_blank" rel="noopener noreferrer" className={`${btn} min-h-11`}>Open the live site (new tab)</a>}
+            {w.form === "site" && w.preview && <button type="button" className={`${btn} min-h-11`} onClick={() => setExpanded(true)}>Open <Icon name="open" size={12} /></button>}
             <button type="button" className={btn} onClick={change}>Change it</button>
             <a href={w.download} download className={btn}>{w.file ? `Download .${w.file}` : "Download"}</a>
             {w.file && <a href={`${w.download}?as=md`} download className={btn}>Text</a>}
@@ -81,7 +83,7 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
         {w?.state === "running" && w.draft && w.form === "text" && <div className="px-5 pb-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.draft} /></div>}
         {w?.state === "failed" && <p className="p-4 text-[13.5px] text-disputed-deep">{w.error}</p>}
         {w?.state === "done" && view === "code" && w.form !== "text" && w.form !== "picture" && <pre className="p-4 text-[11.5px] leading-[1.55] font-mono text-ink whitespace-pre-wrap break-all">{source ?? "Loading the code…"}</pre>}
-        {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && <iframe sandbox="allow-scripts" src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
+        {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && !expanded && <iframe sandbox="allow-scripts" src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
         {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length > 0 && <DirectionRows w={w} />}
         {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
         {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length === 0 && <img src={svgUrl(w.svg)} alt={w.title} className="block w-full h-auto bg-white p-4" />}
@@ -89,6 +91,8 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
         {w?.state === "done" && w.form === "picture" && w.preview && <img src={w.preview} alt={w.title} className="block w-full h-auto" />}
         {w?.state === "done" && w.form === "text" && w.excerpt && <div className="p-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.excerpt} /></div>}
       </div>
+      {/* one live site at a time: the panel's frame steps aside while the modal shows it (owner 2026-12-03) */}
+      {expanded && w && <WorkExpand w={w} onClose={() => setExpanded(false)} onChange={change} />}
     </section>
   );
 }
