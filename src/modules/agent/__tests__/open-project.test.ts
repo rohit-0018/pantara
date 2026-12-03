@@ -7,7 +7,7 @@ import type { Actor } from "@/core/session";
 import { confirmProposal } from "@/core/agent/proposals";
 import { callTool, actOf, specs } from "../catalogue";
 import { fromPieces } from "@/modules/projects/acts/project";
-import { systemFor, runTurn, OPEN_LINE, NEXT_STEPS_LINE } from "../loop";
+import { systemFor, runTurn, OPEN_LINE, NEXT_STEPS_LINE, ASKS_PROJECT } from "../loop";
 import { piecesProject } from "../queries";
 import { say } from "../acts/say";
 import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/core/ports/engine";
@@ -105,6 +105,10 @@ describe("opening a project from the Studio", () => {
     expect(await cardFor(asked, [], asked)).toMatchObject({ act: "projects.create", auto: true });
     const opened = "open a project for Petal Post";
     expect((await cardFor("yes", [{ role: "member", body: opened }, { role: "assistant", body: "Shall I open it?" }], opened))?.auto).toBeUndefined();
+    expect(ASKS_PROJECT("Merge both jobs into one project and open it")).toBe(true);
+    expect(ASKS_PROJECT("Don't make a project yet")).toBe(false);
+    expect(ASKS_PROJECT("Should I make a project for this?")).toBe(false);
+    expect(ASKS_PROJECT("What is a project?")).toBe(false);
   });
 
   it("the canvas shows pieces gathered into one project as that project, and keeps tabs otherwise (owner 2026-12-03)", async () => {

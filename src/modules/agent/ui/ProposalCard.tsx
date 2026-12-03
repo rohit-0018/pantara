@@ -3,6 +3,8 @@
 // as drawn; a money card is held to confirm, so a stray click never moves money; Not now closes it. Its state is the server's.
 import { useEffect, useRef, useState, useTransition } from "react";
 import { FRESH } from "./turnStream";
+// only these start on their own, whatever a part says: a plan cut, or a project the member asked for (owner 2026-12-03)
+const AUTO_ACTS = new Set(["studio.decompose", "projects.create", "projects.fromPlan", "projects.fromPieces"]);
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
@@ -90,7 +92,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
     router.refresh(); // the canvas, the conversation's note of what was done, the credits
   });
   const started = useRef(false);
-  useEffect(() => { if (auto && tier !== "money" && !initial && !started.current && FRESH.delete(id)) { started.current = true; decide(true); } });
+  useEffect(() => { if (auto && !!act && AUTO_ACTS.has(act) && !initial && !started.current && FRESH.delete(id)) { started.current = true; decide(true); } });
   // the member's own "yes" typed in the box presses the card waiting, a money card excepted (user 2026-11-25)
   useEffect(() => {
     if (tier === "money" || s.state !== "pending") return;

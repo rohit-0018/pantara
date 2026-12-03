@@ -77,7 +77,7 @@ export const RECOMMEND_LINE = "On every ask_member question where one option cle
 /** Kirill, 2026-12-01: "if i ask the studio to open a new project or a task sometimes it cannot do it". */
 /** A project the member's own message asked for opens on its card at once, never asked again (owner 2026-12-03, Petal Post). */
 const OPENS = new Set(["projects.create", "projects.fromPlan", "projects.fromPieces"]);
-export const ASKS_PROJECT = /\bprojects?\b/i;
+export const ASKS_PROJECT = (m: string) => /\b(open|start|make|create|merge|combine|put|turn|move|group|set up)\b[^.?!]*\bprojects?\b/i.test(m) && !/\b(don'?t|do not|not yet|no need|never|without|later|should i|shall i|can i|could i|would it)\b/i.test(m);
 export const OPEN_LINE = "When the member asks to open, start or make a project, do it: with a plan in this conversation that they mean, projects_fromPlan with its planId; for pieces Pantara AI made here (a logo, a website) they want together, projects_fromPieces; otherwise projects_create with the goal as title and objective, without questions (a title in their words is enough). When they ask for one task or job, save it with jobs_saveDraft from what they said (or post it with jobs_post when they say post), asking only for what a job cannot go without. Never say you cannot open a project or a task.";
 /** Kirill, 2026-12-01 (Claude versus Pantara, stage 2): "what are the next steps to get this business up and running and what can you do (the ai)
  *  and what can be done by other software and humans": Claude answered with finer steps but no place or prices, and nobody to do them. */
@@ -477,7 +477,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   const trace = { tools: [] as string[], failed: [] as string[] }; // design/41
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
   const answered = !a.template && ASKED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "");
-  const push = (p: Part, s: Source[]) => { if (p.type === "proposal" && by === "model" && ((p.act === "studio.decompose" && answered) || (OPENS.has(p.act) && ASKS_PROJECT.test(a.message)))) p = { ...p, auto: true }; if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
+  const push = (p: Part, s: Source[]) => { if (p.type === "proposal" && by === "model" && ((p.act === "studio.decompose" && answered) || (OPENS.has(p.act) && ASKS_PROJECT(a.message)))) p = { ...p, auto: true }; if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
   // the rounds of questions just before this message: an earlier round for a piece or another goal is not this goal's (Kirill, 2026-12-01)
   const rounds = askedRounds(a.history);
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
