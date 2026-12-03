@@ -8,7 +8,7 @@ import { confirmProposal } from "@/core/agent/proposals";
 import { callTool, actOf, specs } from "../catalogue";
 import { fromPieces } from "@/modules/projects/acts/project";
 import { systemFor, runTurn, OPEN_LINE, NEXT_STEPS_LINE, ASKS_PROJECT } from "../loop";
-import { piecesProject } from "../queries";
+import { pieceGroups } from "../queries";
 import { say } from "../acts/say";
 import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
@@ -119,15 +119,22 @@ describe("opening a project from the Studio", () => {
     const { co, actor } = await company(); const t = await thread(actor);
     const plan = async (objective: string, path: string) => { const id = uuidv7(); await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: actor.personId, objective, state: "draft", path, rows: JSON.stringify([]) }).execute(); return id; };
     const logo = await plan("Petal Post logo", "piece"), site = await plan("Petal Post website", "piece"), cut = await plan("Open the shop", "cut");
-    expect(await piecesProject([logo, site], actor)).toBeNull(); // in no project yet
+    expect(await pieceGroups([logo, site], actor)).toEqual([]); // in no project yet
     await db().updateTable("assistant_threads").set({ plan_ids: [logo, site] }).where("id", "=", t).execute();
     const said = "put the logo and the website in one project";
     const c = await callTool("projects_fromPieces", { title: "Petal Post", intent: said }, { actor, threadId: t, memberSaid: [said] });
     if (c.kind !== "proposed") throw new Error(c.kind);
     await confirmProposal(c.proposal.id, actor, actOf);
-    expect(await piecesProject([logo, site], actor)).toMatchObject({ title: "Petal Post", code: expect.stringMatching(/^P-/) });
-    await db().updateTable("studio_plans").set({ project_id: (await piecesProject([logo, site], actor))!.id }).where("id", "=", cut).execute();
-    expect(await piecesProject([logo, site, cut], actor)).toBeNull(); // a cut plan keeps its own tab and board
-    expect(await piecesProject([logo], actor)).toBeNull();
+    const [g] = await pieceGroups([logo, site], actor);
+    expect(g).toMatchObject({ title: "Petal Post", code: expect.stringMatching(/^P-/), planIds: [logo, site] });
+    await db().updateTable("studio_plans").set({ project_id: g!.id }).where("id", "=", cut).execute();
+    // another business's pieces and a cut plan keep their own tabs beside the project's one (owner 2026-12-03)
+    const others = await Promise.all(["Wick & Wax logo", "Wick & Wax website", "Wick & Wax labels", "Fern menu", "Fern website", "Fern signs"].map((o) => plan(o, "piece")));
+    const all = [logo, ...others.slice(0, 3), site, cut, ...others.slice(3)];
+    expect(await pieceGroups(all, actor)).toEqual([expect.objectContaining({ id: g!.id, planIds: [logo, site] })]);
+    expect(await pieceGroups([logo, ...others], actor)).toEqual([]); // one piece of a project is just that piece
+    const { co: other, actor: stranger } = await company();
+    expect(other.id).not.toBe(co.id);
+    expect(await pieceGroups([logo, site], stranger)).toEqual([]); // another company's plans group into nothing
   });
 });

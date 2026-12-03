@@ -695,9 +695,10 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **The Studio opens a project or a task.** `projects.create` and `projects.fromPlan` are agent tools (commit: a card, then the project opens), offered outside a project's or a job's conversation; `OPEN_LINE` tells the model to open a project when asked (from the plan here when there is one) and to save a job draft for "a task". Before, a project came only from posting a plan.
 - **Pieces into one project** (owner 2026-12-03). `projects.fromPieces` (commit, a card) gathers the pieces Pantara AI made in this
   conversation (a logo, a website) that are in no project yet into one new project; the tool fills `planIds` from the conversation's own loose
-  pieces, so the model cannot name another's, and the act checks each is the member's own piece. Once they share a project the canvas
-  shows that project (its title, one Open project, every piece's brick: `PiecesCanvas`, `queries.ts piecesProject`), not a tab and an
-  Open project per piece; a cut plan in the conversation keeps the tabs. A project card (`projects.create`, `fromPlan`, `fromPieces`)
+  pieces, so the model cannot name another's, and the act checks each is the member's own piece. Pieces that share a project are one
+  tab showing that project (its title, one Open project, every piece's brick: `PiecesCanvas`, `queries.ts pieceGroups`), not a tab and an
+  Open project per piece; another business's pieces and a cut plan keep their own tabs beside it, and a long strip scrolls with the open
+  tab placed in view and its hidden side faded (`PlanTabs`). A project card (`projects.create`, `fromPlan`, `fromPieces`)
   drawn in reply to a message naming a project starts by itself, as the answered break-down does (`loop.ts OPENS`, `Part.auto`); one
   drawn after a bare "yes" or unasked waits for its press (owner 2026-12-03: "why is this again asking … open project").
 - **Raising money asks how.** `CAPITAL_ASK_LINE`: "raise capital" first asks, in one round, how (investors on Pantara to message, a capital brick in the Capital tab, or both) and how much; then lists investors (`find_investors`), offers to draft a first message (`draft_message`, never sent by the Studio), adds or cuts the capital job, and offers the pitch pieces (pitch deck, one-page summary, financial model). `find_investors` names only companies whose investor badge is public (`investorBadgeSql`: on a paid investor plan, checks passed, badge shown), never the asker, and says it is no recommendation of terms.

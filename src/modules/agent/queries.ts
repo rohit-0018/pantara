@@ -216,12 +216,15 @@ export async function piecePlans(threadId: string, actor: Actor): Promise<string
 }
 
 /** The one project that holds every one of these plans, when all are Pantara AI pieces (owner 2026-12-03: two pieces, one project); else null. */
-export async function piecesProject(planIds: string[], actor: Actor): Promise<{ id: string; code: string; title: string } | null> {
-  if (!actor.companyId || planIds.length < 2 || !planIds.every((id) => UUID.test(id))) return null;
-  const rows = await db().selectFrom("studio_plans as p").leftJoin("projects as j", (q) => q.onRef("j.id", "=", "p.project_id").on("j.company_id", "=", actor.companyId!))
-    .select(["p.path", "j.id", "j.code", "j.title"]).where("p.id", "in", planIds).where("p.company_id", "=", actor.companyId).execute();
-  const first = rows[0];
-  return rows.length === planIds.length && first?.id && first.code && rows.every((r) => r.path === "piece" && r.id === first.id) ? { id: first.id, code: first.code, title: first.title ?? "" } : null;
+export type PieceGroup = { id: string; code: string; title: string; planIds: string[] };
+/** A conversation's pieces grouped per project holding two or more of them (owner 2026-12-03). */
+export async function pieceGroups(planIds: string[], actor: Actor): Promise<PieceGroup[]> {
+  if (!actor.companyId || planIds.length < 2 || !planIds.every((id) => UUID.test(id))) return [];
+  const rows = await db().selectFrom("studio_plans as p").innerJoin("projects as j", (q) => q.onRef("j.id", "=", "p.project_id").on("j.company_id", "=", actor.companyId!))
+    .select(["p.id as planId", "j.id", "j.code", "j.title"]).where("p.id", "in", planIds).where("p.company_id", "=", actor.companyId).where("p.path", "=", "piece").execute();
+  const groups = new Map<string, PieceGroup>();
+  for (const id of planIds) { const r = rows.find((x) => x.planId === id); if (!r?.code) continue; const g = groups.get(r.id) ?? { id: r.id, code: r.code, title: r.title ?? "", planIds: [] }; g.planIds.push(id); groups.set(r.id, g); }
+  return [...groups.values()].filter((g) => g.planIds.length > 1);
 }
 
 /** How the Studio writes to this person: plain unless they chose operator in Settings (0120). */
