@@ -13,11 +13,11 @@ const base: WorkLive = { id: "w1", title: "Landing", state: "done", form: "site"
 const html = (w: Partial<WorkLive>) => renderToStaticMarkup(<WorkExpand w={{ ...base, ...w }} onClose={() => {}} onBeside={() => {}} onChange={() => {}} />);
 
 describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
-  it("shows a site live, animated, in a sandbox that allows scripts and nothing else (owner 2026-12-03: Rohit asked for it in the iframe)", () => {
+  it("shows a site live, animated, in a sandbox that allows scripts and a click to the mail app, nothing else (owner 2026-12-03)", () => {
     const h = html({});
-    expect(h).toContain('sandbox="allow-scripts"');
+    expect(h).toContain('sandbox="allow-scripts allow-top-navigation-to-custom-protocols allow-top-navigation-by-user-activation"');
     expect(h).toContain('src="/studio/p/ai/w1/preview"');
-    expect(h).not.toMatch(/allow-same-origin|allow-top-navigation|allow-popups|allow-forms/);
+    expect(h).not.toMatch(/allow-same-origin|allow-popups|allow-forms/);
   });
   it("keeps the site in the window: no new-tab link, it is already live there (owner 2026-12-03)", () => {
     expect(html({})).not.toMatch(/target="_blank"|new tab/);

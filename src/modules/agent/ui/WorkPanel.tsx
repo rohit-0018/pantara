@@ -12,6 +12,7 @@ import { DirectionRows } from "./WorkDirections";
 import { WaitStage } from "./WaitStage";
 import { WorkExpand } from "./WorkExpand";
 import { draftNote } from "@/core/engine/draft-note";
+import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 const tab = (on: boolean) => `h-8 px-3 rounded-full text-[12px] font-semibold ${on ? "bg-ink text-paper" : "text-ink-2 hover:bg-sunk"}`;
 const btn = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -83,7 +84,7 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
         {w?.state === "running" && w.draft && w.form === "text" && <div className="px-5 pb-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.draft} /></div>}
         {w?.state === "failed" && <p className="p-4 text-[13.5px] text-disputed-deep">{w.error}</p>}
         {w?.state === "done" && view === "code" && w.form !== "text" && w.form !== "picture" && <pre className="p-4 text-[11.5px] leading-[1.55] font-mono text-ink whitespace-pre-wrap break-all">{source ?? "Loading the code…"}</pre>}
-        {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && !expanded && <iframe sandbox="allow-scripts" src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
+        {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && !expanded && <iframe sandbox={SITE_SANDBOX} src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
         {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length > 0 && <DirectionRows w={w} />}
         {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
         {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length === 0 && <img src={svgUrl(w.svg)} alt={w.title} className="block w-full h-auto bg-white p-4" />}

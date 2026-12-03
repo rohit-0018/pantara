@@ -173,7 +173,7 @@ describe("the walls", () => {
   });
 
   it("serves under the runtime's hash and a scripts-only sandbox", () => {
-    expect(PREVIEW_CSP).toMatch(/^default-src 'none'; script-src 'sha256-[^']+'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; connect-src 'none'; base-uri 'none'; sandbox allow-scripts; frame-ancestors 'self'$/);
+    expect(PREVIEW_CSP).toMatch(/^default-src 'none'; script-src 'sha256-[^']+'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; connect-src 'none'; base-uri 'none'; sandbox allow-scripts allow-top-navigation-to-custom-protocols allow-top-navigation-by-user-activation; frame-ancestors 'self'$/);
   });
 });
 

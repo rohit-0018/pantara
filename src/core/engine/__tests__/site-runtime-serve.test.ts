@@ -6,6 +6,7 @@ import { sanitiseHtml, PREVIEW_CSP } from "../html";
 import { SITE_RUNTIME, RUNTIME_HASH, withRuntime } from "../site-runtime";
 import { downloadOf } from "@/modules/studio/ai-download";
 import { draftOf } from "@/modules/studio/ai-queries";
+import { SITE_SANDBOX } from "../sandbox";
 
 const stored = sanitiseHtml(`<style>.a{color:red}</style><main><h1>Hi</h1><p>x</p></main>`)!;
 const WORK = "01a236e1-628a-76d3-af9e-cc437db9bd93", PLAN = "01a236d8-2ddc-78a3-933e-3ba2a63cda51";
@@ -79,17 +80,17 @@ describe("where it is added", () => {
 });
 
 describe("the sandbox", () => {
-  it("is allow-scripts and nothing else in the header; the Studio's frames are still pages with no scripts, the shared page's frame is live", () => {
-    expect(PREVIEW_CSP.match(/(?:^|; )sandbox([^;]*)/)![1]).toBe(" allow-scripts");
-    const studio = ["src/modules/studio/ui/AiSite.tsx", "src/modules/agent/ui/WorkExpand.tsx", "src/modules/agent/ui/WorkPanel.tsx", "src/modules/agent/ui/WorkPart.tsx", "src/modules/projects/ui/WorkResult.tsx"];
-    const shared = "src/app/(public)/p/[handle]/[id]/page.tsx";
+  it("lets scripts run and a click open the mail or phone app, nothing else; the chat cards stay still, every one-at-a-time view is live (owner 2026-12-03)", () => {
+    expect(PREVIEW_CSP.match(/(?:^|; )sandbox ([^;]*)/)![1]).toBe(SITE_SANDBOX);
+    expect(SITE_SANDBOX.split(" ").sort()).toEqual(["allow-scripts", "allow-top-navigation-by-user-activation", "allow-top-navigation-to-custom-protocols"]);
     const framesOf = (f: string) => [...readFileSync(f, "utf8").matchAll(/<iframe[^>]*\ssrc=\{[^>]*>/g)].map((m) => m[0]);
-    for (const f of studio) {
+    for (const fr of framesOf("src/modules/agent/ui/WorkPart.tsx")) { expect(fr).toContain('sandbox=""'); expect(fr).toContain("?still=1"); }
+    const live = ["src/modules/studio/ui/AiSite.tsx", "src/modules/agent/ui/WorkExpand.tsx", "src/modules/agent/ui/WorkPanel.tsx", "src/modules/projects/ui/WorkResult.tsx", "src/app/(public)/p/[handle]/[id]/page.tsx"];
+    for (const f of live) {
       expect(framesOf(f).length, f).toBeGreaterThan(0);
-      for (const fr of framesOf(f)) { expect(fr, f).toContain('sandbox=""'); expect(fr, f).toContain("?still=1"); }
+      for (const fr of framesOf(f)) expect(fr, f).toContain("sandbox={SITE_SANDBOX}");
     }
-    for (const fr of framesOf(shared)) expect(fr).toContain('sandbox="allow-scripts"');
-    for (const f of [...studio, shared]) expect(readFileSync(f, "utf8"), f).not.toMatch(/allow-(same-origin|top-navigation|popups|forms|modals)/);
+    for (const f of [...live, "src/modules/agent/ui/WorkPart.tsx", "src/core/engine/sandbox.ts"]) expect(readFileSync(f, "utf8"), f).not.toMatch(/allow-(same-origin|popups|forms|modals|top-navigation(?!-by-user-activation|-to-custom-protocols))/);
   });
 });
 

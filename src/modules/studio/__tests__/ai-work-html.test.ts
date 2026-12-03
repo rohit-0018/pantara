@@ -99,7 +99,7 @@ describe("the preview's own address (QA 2026-11-08)", () => {
     expect(PREVIEW_PATH.test(path)).toBe(true);
     expect(PREVIEW_PATH.test(`${path}/x`)).toBe(false);
     expect(proxy(new NextRequest(`http://localhost${path}`, { headers: { cookie: "pantara.session=x" } })).headers.get("content-security-policy")).toBe(PREVIEW_CSP);
-    expect(PREVIEW_CSP).toMatch(/default-src 'none'.*sandbox allow-scripts; frame-ancestors 'self'/);
+    expect(PREVIEW_CSP).toMatch(/default-src 'none'.*sandbox allow-scripts allow-top-navigation-to-custom-protocols allow-top-navigation-by-user-activation; frame-ancestors 'self'/);
     expect(contentSecurityPolicy("n")).toContain("frame-src 'self' https://js.stripe.com");
     expect(proxy(new NextRequest("http://localhost/studio", { headers: { cookie: "pantara.session=x" } })).headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
   });

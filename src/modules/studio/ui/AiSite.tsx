@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/prim";
 import { download, fileName } from "./ai-send";
+import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 export function AiSite({ title, html, src }: { title: string; /** the page itself, for the download */ html: string; /** the preview route */ src: string }) {
   const [full, setFull] = useState(false);
@@ -15,7 +16,7 @@ export function AiSite({ title, html, src }: { title: string; /** the page itsel
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [full]);
-  const frame = (h: string) => <iframe sandbox="allow-scripts" src={src} title={`Website: ${title}`} referrerPolicy="no-referrer" className={`w-full ${h} rounded-[16px] border border-line bg-white`} />;
+  const frame = (h: string) => <iframe sandbox={SITE_SANDBOX} src={src} title={`Website: ${title}`} referrerPolicy="no-referrer" className={`w-full ${h} rounded-[16px] border border-line bg-white`} />;
 
   return (
     <section aria-label="The preview" className="grid gap-3">

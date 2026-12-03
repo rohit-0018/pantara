@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SITE_SANDBOX } from "./sandbox";
 
 /** The runtime's exact bytes. */
 export const SITE_RUNTIME = readFileSync(join(process.cwd(), "src/core/engine/site-runtime/runtime.js"), "utf8");
@@ -13,7 +14,7 @@ const POLICY = "img-src data:; style-src 'unsafe-inline'; font-src data:; form-a
 /** The page's own policy once the runtime is in it: nothing loads, nothing but the runtime runs. */
 export const RUNTIME_META_CSP = `default-src 'none'; script-src ${RUNTIME_HASH}; ${POLICY}`;
 /** The header policy of a served preview: the same, sandboxed with scripts only (no same origin, no forms, no top navigation, no popups). */
-export const RUNTIME_HEADER_CSP = `default-src 'none'; script-src ${RUNTIME_HASH}; ${POLICY}; sandbox allow-scripts; frame-ancestors 'self'`;
+export const RUNTIME_HEADER_CSP = `default-src 'none'; script-src ${RUNTIME_HASH}; ${POLICY}; sandbox ${SITE_SANDBOX}; frame-ancestors 'self'`;
 
 /** The page's name for the tab and for assistive tech (the sanitiser drops <title>): its h1, else its logo's alt, else its first words. */
 function pageTitle(html: string): string {

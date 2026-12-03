@@ -8,6 +8,7 @@ import { svgUrl } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
 import { useWorkLive } from "@/modules/agent/ui/useWorkLive";
 import { draftNote } from "@/core/engine/draft-note";
+import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 const ghost = "inline-flex items-center h-8 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
@@ -23,7 +24,7 @@ export function WorkResult({ workId, title, tall = 420, change = true }: { workI
         {w.form === "visual" && w.svg && <img src={svgUrl(w.svg)} alt={title} className="block w-full h-auto bg-white p-4" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w.form === "picture" && w.preview && <img src={w.preview} alt={title} className="block w-full h-auto" />}
-        {w.form === "site" && w.preview && <iframe sandbox="allow-scripts" src={w.preview} title={`Website: ${title}`} referrerPolicy="no-referrer" className="block w-full bg-white" style={{ height: tall }} />}
+        {w.form === "site" && w.preview && <iframe sandbox={SITE_SANDBOX} src={w.preview} title={`Website: ${title}`} referrerPolicy="no-referrer" className="block w-full bg-white" style={{ height: tall }} />}
       </div>
       {draftNote(w.form) && <p className="text-[12px] text-ink-2 leading-[1.45]">{draftNote(w.form)}</p>}
       <div className="flex flex-wrap gap-2">

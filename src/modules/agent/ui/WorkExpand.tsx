@@ -7,6 +7,7 @@ import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 import { useWorkLive } from "./useWorkLive";
 import { DirectionRows } from "./WorkDirections";
+import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 const noop = () => () => {};
 const pill = "btn-depth tap-44 inline-flex items-center gap-1.5 h-11 md:h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -51,7 +52,7 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
       <div ref={stage} className="relative min-h-0 overflow-auto bg-paper">
         {whole && <button type="button" onClick={toggleWhole} aria-label="Leave full screen" className="absolute top-3 right-3 z-10 tap-44 grid place-items-center size-11 rounded-full shadow-[0_0_0_1px_rgba(255,255,255,.35),0_6px_18px_rgba(0,0,0,.35)] focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: "rgba(17,17,20,.82)", color: "#fff" }}><Icon name="shrink" size={16} /></button>}
         {/* live in the modal, one at a time: scripts only, an opaque origin with no Pantara cookies (Rohit 2026-12-02: client side only) */}
-        {w.form === "site" && w.preview && <iframe sandbox="allow-scripts" src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[60dvh] bg-white" />}
+        {w.form === "site" && w.preview && <iframe sandbox={SITE_SANDBOX} src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[60dvh] bg-white" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w.form === "picture" && w.preview && <img src={w.preview} alt={w.title} className="block w-full h-full object-contain bg-sunk" />}
         {w.form === "visual" && w.svg && w.concepts.length > 0 && <DirectionRows w={w} />}
