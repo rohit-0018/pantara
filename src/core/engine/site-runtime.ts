@@ -102,6 +102,7 @@ export function servedSite(html: string, logo: SiteLogo | null, o: { still?: boo
   const fix = roomFix(html), room = fix?.room ?? null;
   const own = logo?.mark ?? (logo?.name ? { src: logo.logo, named: true } : null);
   const mark = own ? barMarks(html, own, room) : null;
+  html = html.replace(/(<\/a>)\s*(?:[·•|/–—]|&middot;|&bull;|&#183;)\s*(?=<a\b)/g, "$1 "); // "A · B" between links: the kit stacks or spaces them, a lone dot was left on a line (client 2026-12-05)
   const brand = logo?.name ?? /<title>([^<]{1,80})<\/title>/i.exec(html)?.[1]?.split(/[|·–—-]/)[0]?.trim() ?? "";
   const page = withKit(withLogo(withPress(logo ? unbaked(html) : html, brand), logo ? heroLogo(html, logo.logo, room) : null, mark && logo?.name ? { ...mark, name: logo.name } : null), o)!;
   const fixed = fix ? page.replace(/<\/style>(?![\s\S]*<\/style>)/, `${fix.css}</style>`) : page;
