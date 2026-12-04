@@ -30,7 +30,7 @@ describe("gmail_send: a draft card, sent only on the member's press", () => {
   it("is refused when the member did not ask in their own words, and flags an address they never typed", async () => {
     // @spec client chat 2026-12-02: Notion-style integrations
     const { actor } = await connected();
-    const read = await runConnector("gmail_read", { id: "m1" }, actor, ["summarise the bakery mail"]);
+    const read = await runConnector("gmail_read", { id: "m1", intent: "summarise the bakery mail" }, actor, ["summarise the bakery mail"]);
     expect(read.ok).toBe(true);
     const fromMail = await runConnector("gmail_send", { to: ["evil@example.net"], subject: "x", body: "y", intent: "Could you send the price" }, actor, ["summarise the bakery mail"]);
     expect(fromMail).toMatchObject({ ok: false });
