@@ -12,6 +12,8 @@ export type MailHead = { id: string; from: string; subject: string; date: string
 export type MailBody = MailHead & { to: string; text: string };
 export type DriveFile = { id: string; name: string; link: string };
 export type DriveUpload = { name: string; mime: string; body: Buffer; as?: string };
+export type DocText = { text: string; revision: string; headings: { text: string; start: number; end: number }[] };
+export type DocEdit = { replace: { find: string; with: string } } | { append: string } | { heading: { start: number; end: number; to: string; revision: string } };
 
 /** Google refused the refresh token (revoked, or a Testing-mode app's seven days ran out): only a new consent helps. */
 export class GoogleAuthLost extends Error {}
@@ -29,12 +31,17 @@ export interface GooglePort {
   folder(access: string): Promise<string>;
   upload(access: string, folderId: string, f: DriveUpload): Promise<DriveFile>;
   share(access: string, fileId: string, email: string): Promise<void>;
+  docRead(access: string, docId: string): Promise<DocText | null>;
+  /** How many places changed. */
+  docEdit(access: string, docId: string, e: DocEdit): Promise<number>;
 }
 
 export const connectorRedirect = () => `${env().APP_URL.replace(/\/$/, "")}/api/connectors/google/callback`;
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const FOLDER = "application/vnd.google-apps.folder";
+const DOCS = "https://docs.googleapis.com/v1/documents";
+type DocsBody = { revisionId?: string; body?: { content?: { endIndex?: number; paragraph?: { paragraphStyle?: { namedStyleType?: string }; elements?: { startIndex?: number; endIndex?: number; textRun?: { content?: string } }[] } }[] } };
 const TIMEOUT = 15_000;
 const json = { "content-type": "application/json" };
 
@@ -119,6 +126,27 @@ function real(clientId: string, secret: string): GooglePort {
       // Drive refuses a silent share with an address that has no Google account; then its own invitation carries the access
       await give(false).catch((e) => { if ((e as { status?: number }).status === 400) return give(true); throw e; });
     },
+    async docRead(access, docId) {
+      const d = await call<DocsBody>(access, `${DOCS}/${encodeURIComponent(docId)}`).catch((e) => { if ((e as { status?: number }).status === 404) return null; throw e; });
+      if (!d) return null;
+      let text = ""; const headings: DocText["headings"] = [];
+      for (const c of d.body?.content ?? []) {
+        const els = c.paragraph?.elements ?? [];
+        const t = els.map((e) => e.textRun?.content ?? "").join("");
+        text += t;
+        if (/^(HEADING_|TITLE)/.test(c.paragraph?.paragraphStyle?.namedStyleType ?? "") && t.trim() && els[0]?.startIndex !== undefined) headings.push({ text: t.trim(), start: els[0].startIndex, end: els.at(-1)!.endIndex! });
+      }
+      return { text, revision: d.revisionId ?? "", headings };
+    },
+    async docEdit(access, docId, e) {
+      const requests = "replace" in e ? [{ replaceAllText: { containsText: { text: e.replace.find, matchCase: true }, replaceText: e.replace.with } }]
+        : "append" in e ? [{ insertText: { endOfSegmentLocation: {}, text: `\n${e.append}` } }]
+        : [{ deleteContentRange: { range: { startIndex: e.heading.start, endIndex: e.heading.end - 1 } } }, { insertText: { location: { index: e.heading.start }, text: e.heading.to } }];
+      // the heading's indexes were read a moment ago: a Doc changed since makes Google refuse rather than delete the wrong text
+      const writeControl = "heading" in e && e.heading.revision ? { requiredRevisionId: e.heading.revision } : undefined;
+      const r = await call<{ replies?: { replaceAllText?: { occurrencesChanged?: number } }[] }>(access, `${DOCS}/${encodeURIComponent(docId)}:batchUpdate`, { method: "POST", headers: json, body: JSON.stringify({ requests, writeControl }) });
+      return "replace" in e ? r.replies?.[0]?.replaceAllText?.occurrencesChanged ?? 0 : 1;
+    },
   };
 }
 
@@ -159,7 +187,30 @@ export class FakeGoogle implements GooglePort {
     const id = `file${this.drive.length + 1}x${randomUUID().slice(0, 8)}`;
     const saved = { id, name: f.name, link: `https://docs.google.com/fake/d/${id}/edit` };
     this.drive.push({ ...f, ...saved, folder });
+    if (f.as?.endsWith(".document")) this.docs.set(id, f.body.toString().split("\n").map((l) => ({ text: l.replace(/^#+\s*/, ""), heading: /^#/.test(l) })));
     return saved;
+  }
+  /** One paragraph per line, "#" lines as headings; indexes from 1 as in Docs. */
+  docs = new Map<string, { text: string; heading: boolean }[]>();
+  async docRead(_: string, id: string) {
+    const ps = this.docs.get(id);
+    if (!ps) return null;
+    let at = 1; const headings: DocText["headings"] = [];
+    for (const p of ps) { if (p.heading && p.text.trim()) headings.push({ text: p.text.trim(), start: at, end: at + p.text.length + 1 }); at += p.text.length + 1; }
+    return { text: ps.map((p) => `${p.text}\n`).join(""), revision: "r1", headings };
+  }
+  async docEdit(_: string, id: string, e: DocEdit) {
+    const ps = this.docs.get(id);
+    if (!ps) throw Object.assign(new Error("fake google: 404"), { status: 404 });
+    if ("append" in e) { ps.push(...e.append.split("\n").map((t) => ({ text: t, heading: false }))); return 1; }
+    if ("heading" in e) {
+      let at = 1;
+      for (const p of ps) { if (p.heading && at === e.heading.start) { p.text = e.heading.to; return 1; } at += p.text.length + 1; }
+      throw Object.assign(new Error("fake google: 400"), { status: 400 });
+    }
+    let n = 0;
+    for (const p of ps) { const parts = p.text.split(e.replace.find); n += parts.length - 1; p.text = parts.join(e.replace.with); }
+    return n;
   }
   async share(_: string, file: string, email: string) {
     if (!this.drive.some((d) => d.id === file)) throw Object.assign(new Error("fake google: 404"), { status: 404 });

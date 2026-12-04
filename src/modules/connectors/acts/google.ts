@@ -164,3 +164,44 @@ export const saveToDrive = defineAct({
     }
   },
 });
+
+/** A Google Doc Pantara saved for this person, changed in place; the Studio's drive_edit_doc runs it only on the member's own words this turn. */
+export const editDoc = defineAct({
+  name: "connectors.editDoc",
+  input: z.object({ file: DriveId, change: z.enum(["replace", "append", "heading"]), find: z.string().trim().min(1).max(2000).optional(), text: z.string().trim().min(1).max(20_000) }),
+  requires: "session",
+  rate: { gate: "connectors.save", subject: (_, a) => a.personId },
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const port = googlePort();
+    if (!port) throw new Refused(OFF, "off");
+    const saved = await tx.selectFrom("events").select("data").where("name", "=", "drive.saved").where("subject_id", "=", actor.personId).where(sql<boolean>`data->>'file' = ${input.file}`).where(sql<boolean>`data->>'as' = 'doc'`).executeTakeFirst();
+    if (!saved) throw new Refused("Only a Google Doc Pantara saved to your Drive can be changed here.", "not-yours");
+    const doc = saved.data as { name: string; link: string };
+    if (input.change !== "append" && !input.find) throw new Refused("Say which passage or heading to change.", "find");
+    if (input.change === "heading" && /\n/.test(input.text)) throw new Refused("A heading is one line.", "find");
+    const a = await googleAccess(actor.personId);
+    if (!a.ok) throw new Refused(a.why === "reconnect" ? RECONNECT_SAYS : a.why === "off" ? OFF : "Connect Google first, from the Studio or Settings.", a.why === "none" ? "not-connected" : a.why, { href: "/settings#connectors" });
+    const since = new Date();
+    try {
+      let n: number;
+      if (input.change === "heading") {
+        const now = await port.docRead(a.token, input.file);
+        if (!now) throw new Refused("That Doc is no longer in your Drive.", "gone");
+        const h = now.headings.find((x) => x.text.toLowerCase() === input.find!.toLowerCase());
+        if (!h) throw new Refused(`No heading reads "${input.find}". Its headings: ${now.headings.map((x) => `"${x.text}"`).join(", ") || "none"}.`, "no-match");
+        n = await port.docEdit(a.token, input.file, { heading: { ...h, to: input.text, revision: now.revision } });
+      } else n = await port.docEdit(a.token, input.file, input.change === "append" ? { append: input.text } : { replace: { find: input.find!, with: input.text } });
+      if (!n) throw new Refused(`Nothing in the Doc reads exactly "${input.find}" (capitals count): read the Doc and quote the passage as it is.`, "no-match");
+      await emit({ name: "drive.edited", subjectType: "person", subjectId: actor.personId, data: { file: input.file, change: input.change, places: n } });
+      const what = input.change === "append" ? "added a section at the end" : input.change === "heading" ? "rewrote the heading" : `changed ${n === 1 ? "the passage" : `${n} places`}`;
+      return did(`In the Google Doc "${doc.name}", ${what}.`, { href: doc.link });
+    } catch (e) {
+      if (e instanceof GoogleAuthLost) throw new Refused(RECONNECT_SAYS, "reconnect", { href: "/settings#connectors", afterRollback: () => markReconnect(actor.personId, since) });
+      const status = (e as { status?: number }).status;
+      if (status === 400 && input.change === "heading") throw new Refused("The Doc changed while it was being edited. Ask again.", "changed");
+      if (status) throw new Refused(status === 403 ? DRIVE_OFF : `Google did not take it (error ${status}). Try again in a moment.`, "google");
+      throw e;
+    }
+  },
+});

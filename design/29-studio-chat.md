@@ -751,7 +751,9 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   made), as a Google Doc of its Markdown text (Drive's own Markdown import), Slides or a Sheet from its PowerPoint or Excel file, or a logo,
   picture or page as it is. Act `connectors.saveToDrive`, tier draft: a file in the member's own Drive, private to them and deleted there,
   run at once only on the member's latest words; the receipt opens the file in Drive. Each save is a `drive.saved` event, the only record
-  of which files are Pantara's for this person. A `gmail_send` draft whose body links a file Pantara saved for this person shows
+  of which files are Pantara's for this person. `drive_edit_doc` reads such a Doc (as data) or changes it in place through the Docs API:
+  replace a passage (exact, capitals count), add a section at the end, or rewrite a heading (act `connectors.editDoc`, tier draft, the
+  same words rule; another person's file is refused). A `gmail_send` draft whose body links a file Pantara saved for this person shows
   "Share the Doc with them (can view)", ticked; on Send, `connectors.sendMail` first gives each recipient reader access (no Google invite
   mail unless the address has no Google account) and sends only when every share went through; a file id that is not this person's
   saved file is refused server-side.

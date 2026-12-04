@@ -7,7 +7,7 @@ import { withFakeGoogle, google, connected, stranger } from "./google-fixture";
 
 withFakeGoogle();
 
-const NAMES = ["gmail_search", "gmail_read", "gmail_send", "drive_save"];
+const NAMES = ["gmail_search", "gmail_read", "gmail_send", "drive_save", "drive_edit_doc"];
 
 describe("the Studio's Gmail tools", () => {
   it("are offered only to a person whose connection is live", async () => {
