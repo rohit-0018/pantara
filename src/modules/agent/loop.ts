@@ -462,6 +462,12 @@ export function backAt(iso: string, tz: string | null | undefined, now = new Dat
   return day(d) === day(now) ? time : `${time} tomorrow`;
 }
 
+/** After a turn reads the member's mail or a Doc, nothing may carry it out: no general tool, and after mail no Drive tool (client chat 2026-12-02; security review 2026-12-05). */
+export function privateGate(name: string, used: string[], general: ReadonlySet<string>): boolean {
+  const mail = used.some((t) => t === "gmail_search" || t === "gmail_read"), doc = used.includes("drive_edit_doc");
+  return (general.has(name) && (mail || doc)) || (name.startsWith("drive_") && mail);
+}
+
 export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; best?: boolean; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
   // "what is this page?" from the Dock: its own guide answers at once, free and with no model, as the help always did (design/34 cycle 3)
   if (a.page && GENERIC_PAGE.test(a.message) && a.message.length <= 120) {
@@ -535,7 +541,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           const fits = a.actor.companyId ? await fittingTemplates(a.message.slice(0, 400), a.actor.companyId).catch(() => []) : [];
           if (fits.length) return `Not done yet: written-up templates fit this objective: ${JSON.stringify({ templates: fits })}. When one fits, call offer_template with its label and the objective and stop, asking nothing else. If this is the piece-or-plan question about one piece, or none of them fits, call ${name} again.`;
         }
-        if ((GENERAL.has(name) || name.startsWith("drive_")) && trace.tools.some((t) => t === "gmail_search" || t === "gmail_read")) return "Not done: this turn read the member's mail, so nothing reaches the web, code or files now. The member can ask for it in a new message."; // a mail cannot carry itself out (client chat 2026-12-02)
+        if (privateGate(name, trace.tools, GENERAL)) return "Not done: this turn read the member's mail or a Doc, so nothing reaches the web, code or files now. The member can ask for it in a new message.";
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
           if (!g.ok) trace.failed.push(name);
