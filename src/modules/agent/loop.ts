@@ -33,6 +33,7 @@ import type { Goal } from "./schema";
 import { WORKING_LINES as W } from "./ui/steps";
 import { GENERAL, generalLine, generalSpecs, generalTurn, runGeneral } from "./general";
 import { closeBox } from "./general/code";
+import { CONNECTOR_TOOLS, connectorSpecs, runConnector } from "@/modules/connectors/tools";
 
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
@@ -517,7 +518,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     let looked = false; let held = false;
     try {
     const req: ConverseRequest = {
-      system: `${systemFor(a.actor, ruled, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${piecesLine(pieces)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
+      system: `${systemFor(a.actor, ruled, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${piecesLine(pieces)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : []), ...(a.job ? [] : await connectorSpecs(a.actor).catch(() => []))], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
@@ -534,6 +535,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           const fits = a.actor.companyId ? await fittingTemplates(a.message.slice(0, 400), a.actor.companyId).catch(() => []) : [];
           if (fits.length) return `Not done yet: written-up templates fit this objective: ${JSON.stringify({ templates: fits })}. When one fits, call offer_template with its label and the objective and stop, asking nothing else. If this is the piece-or-plan question about one piece, or none of them fits, call ${name} again.`;
         }
+        if (GENERAL.has(name) && trace.tools.some((t) => t === "gmail_search" || t === "gmail_read")) return "Not done: this turn read the member's mail, so nothing reaches the web, code or files now. The member can ask for it in a new message."; // a mail cannot carry itself out (client chat 2026-12-02)
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
           if (!g.ok) trace.failed.push(name);
@@ -542,6 +544,12 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           if (g.part) push(g.part, g.sources); // what a search found, as cards (design/34 cycle 7)
           for (const x of g.parts ?? []) push(x, []); // the workspace's terminal and preview (design/31 G11)
           for (const o of g.outputs) push(o.image ? { type: "image", fileId: o.fileId, name: o.name } : { type: "file", fileId: o.fileId, name: o.name, mime: o.mime, bytes: o.bytes }, []);
+          return g.text;
+        }
+        if (CONNECTOR_TOOLS.has(name)) { // the person's own Gmail (client chat 2026-12-02): a draft is a card the member sends, never a send
+          const g = await runConnector(name, input, a.actor, ctx.memberSaid);
+          if (!g.ok) trace.failed.push(name);
+          if (g.part) { wrote = true; push(g.part, []); } else if (g.line) push({ type: "tool", name, line: g.line, rows: g.rows ?? 0, sources: [] }, []);
           return g.text;
         }
         if (name === "studio_decompose" && reCut(planIds, a.message)) return RECUT_REFUSED;

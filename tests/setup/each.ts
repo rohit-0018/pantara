@@ -11,6 +11,8 @@ if (process.env.CLAUDE_LIVE_TEST !== "true") { delete process.env.ANTHROPIC_API_
 // the same for E2B: run_code and the code workspace use fakes, unless the live test is asked for (e2b-live.test.ts, workspace-live.test.ts)
 if (process.env.E2B_LIVE_TEST !== "true") delete process.env.E2B_API_KEY;
 // stock photographs come from the fake (setStockForTests), never Openverse
+// Google sign-in and the Studio connector use fakes, never the real client in .env.local
+delete process.env.GOOGLE_CLIENT_ID; delete process.env.GOOGLE_CLIENT_SECRET;
 process.env.SITE_STOCK_PHOTOS = "off";
 process.env.SITE_POLISH = "off";
 process.env.SITE_SHOTS = "off";

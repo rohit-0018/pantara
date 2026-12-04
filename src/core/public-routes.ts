@@ -37,7 +37,7 @@ export const PUBLIC_ROUTES = [
 
 /** A return path is a path on this site or nothing: never a scheme, never protocol-relative, never a header-breaking character (SPEC §Security · 2). */
 export function safePath(to: string | null | undefined, fallback = "/"): string {
-  if (!to || !to.startsWith("/") || to.startsWith("//") || /[\\\r\n]/.test(to) || to.length > 500) return fallback;
+  if (!to || !to.startsWith("/") || to.startsWith("//") || /[\\\x00-\x1f\x7f]/.test(to) || to.length > 500) return fallback;
   return to;
 }
 

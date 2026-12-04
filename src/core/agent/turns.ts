@@ -82,7 +82,9 @@ export type Part =
   /** a command the code workspace ran and what it printed (design/31 G11); exitCode null for one left running */
   | { type: "terminal"; cmd: string; out: string; exitCode: number | null }
   /** the workspace's running app, at its public preview link while the workspace is awake */
-  | { type: "preview"; url: string; port: number };
+  | { type: "preview"; url: string; port: number }
+  /** a mail gmail_send drafted from the person's Gmail: sent only by their press on its card; `unasked`: addresses they never typed */
+  | { type: "mail"; id: string; from: string; to: string[]; subject: string; body: string; unasked: string[] };
 
 export async function keepAnswer(threadId: string, a: { body: string; parts: Part[]; sources: Source[]; engineCallId: string | null; credits: number }) {
   await tx(async (t) => {

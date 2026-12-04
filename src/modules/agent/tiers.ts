@@ -30,6 +30,8 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.regenerateRecoveryCodes": { never: AUTH },
   "companies.setModelKey": { never: AUTH }, "companies.removeModelKey": { never: AUTH },
   "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
+  // the Studio drafts a mail (gmail_send) and the member's own press on its card sends it (client chat 2026-12-02)
+  "connectors.connectGoogle": { never: AUTH }, "connectors.disconnectGoogle": { never: AUTH }, "connectors.sendMail": { never: "A mail is sent only by the member's press on its draft card." },
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },
   "accounts.signInWithProvider": { never: AUTH }, "accounts.signInWithRecovery": { never: AUTH },
   "accounts.verifyEmail": { never: AUTH }, "accounts.resendCode": { never: AUTH },

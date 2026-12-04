@@ -19,6 +19,9 @@ import { Block } from "@/ui/Skeleton";
 import * as A from "@/app/_actions/settings";
 import { TwoFactor } from "./two-factor";
 import { ConnectedLogins } from "./connected-logins";
+import { GoogleSettings } from "@/modules/connectors/ui/GoogleSettings";
+import { googleConnectionOf } from "@/modules/connectors/queries";
+import { googlePort } from "@/core/ports/google";
 import { MemoryRoom, StyleRoom } from "./memory-room";
 import { offeredProviders } from "@/core/ports/login";
 import { loginSays } from "@/modules/accounts/login-words";
@@ -79,7 +82,7 @@ function RoomLoading({ rows = 4 }: { rows?: number }) {
 // a company's contact rule is the strictest its owners set (messages/contact.ts; Q25)
 const STRICTEST = "Your company takes the strictest rule its owners set.";
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string; login?: string; provider?: string }> }) {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string; login?: string; provider?: string; google?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
@@ -128,7 +131,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { id: "overview", label: "Overview", sections: ["overview", "preferences"], group: "You", icon: "all" },
     { id: "account", label: "Profile and cards", sections: ["account", "cards", "picture", "badges"], group: "You", icon: "you" },
     { id: "display", label: "Preferences", sections: ["display"], group: "You", icon: "sliders" },
-    { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
+    { id: "security", label: "Sign-in and devices", sections: ["security", "sessions", "connectors"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
     { id: "verification", label: "Verification", sections: ["verification"], group: "Security", icon: "shield", ...(checks.person ? {} : { flag: "your check is not done" }) },
     { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "model-key", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
     ...(company && !solo ? [{ id: "people", label: "People", sections: ["people"], group: company.name, icon: "people" as const, count: members.length }] : []),
@@ -295,7 +298,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             sub={me.totp_enabled_at ? "On: a six-digit code from your authenticator app at every sign-in." : "A six-digit code from an authenticator app, asked for at every sign-in. Your account is safer with it on."}>
             <TwoFactor enabled={!!me.totp_enabled_at} codesLeft={me.totp_enabled_at ? codesLeft : 0} />
           </Row>
-          {(offeredProviders().length > 0 || logins.length > 0) && <div className="px-5 py-4 md:px-6"><ConnectedLogins offered={offeredProviders()} links={logins} hasPassword={me.has_password} note={loginSays(sp.login, sp.provider ?? "")} fmt={actor.settings} /></div>}
+          {/* with the Studio's Google on, Google's sign-in lives in its one row below (owner 2026-12-05) */}
+          {(() => { const g = !!googlePort(), offered = offeredProviders().filter((x) => !(g && x === "google")), links = logins.filter((l) => !(g && l.provider === "google"));
+            return (offered.length > 0 || links.length > 0) && <div className="px-5 py-4 md:px-6"><ConnectedLogins offered={offered} links={links} hasPassword={me.has_password} note={sp.provider === "google" && g ? null : loginSays(sp.login, sp.provider ?? "")} fmt={actor.settings} /></div>; })()}
+          {googlePort() && <GoogleSettings c={await googleConnectionOf(actor)} word={sp.google}
+            signIn={{ offered: offeredProviders().includes("google"), email: logins.find((l) => l.provider === "google")?.email ?? null, linked: logins.some((l) => l.provider === "google"), note: sp.provider === "google" ? loginSays(sp.login, "google") : null }} />}
         </Rows>
       </SettingsRoom>
 

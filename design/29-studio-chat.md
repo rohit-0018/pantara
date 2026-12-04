@@ -725,3 +725,22 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **Raising money asks how.** `CAPITAL_ASK_LINE`: "raise capital" first asks, in one round, how (investors on Pantara to message, a capital brick in the Capital tab, or both) and how much; then lists investors (`find_investors`), offers to draft a first message (`draft_message`, never sent by the Studio), adds or cuts the capital job, and offers the pitch pieces (pitch deck, one-page summary, financial model). `find_investors` names only companies whose investor badge is public (`investorBadgeSql`: on a paid investor plan, checks passed, badge shown), never the asker, and says it is no recommendation of terms.
 - **Next steps by who does them.** `NEXT_STEPS_LINE`: "what are the next steps / what can you do" is answered as a fine step-by-step list, each step marked Pantara AI, other software, or people on the market (usual price where they are), ending with an offer to make the AI pieces and turn the rest into a project.
 - **Code in a terminal (Jamie).** Not changed: `run_code` (E2B, Python) runs only with `E2B_API_KEY` on the host and the `/ops/settings` switch on; built software stays a supplier's job by design (`AFTER_CUT`). Removing that is the client's call, not a bug.
+
+## Google connector (client chat 2026-12-02: Notion-style integrations)
+- **The person's, not the company's.** `google_connections` (0125), one row per person: subject, email, scopes, both tokens sealed with
+  APP_KEY (`core/secret encrypt`), `state` live or reconnect. Connect from Settings → Sign-in and devices or from the composer
+  (`/api/connectors/google` → Google → `/api/connectors/google/callback`), same OAuth client as "Continue with Google"; PKCE, state in a
+  sealed cookie bound to the session, scopes openid email gmail.readonly gmail.send drive.file, `access_type=offline`, `prompt=consent`.
+  Acts `connectors.connectGoogle` (both Gmail scopes required), `disconnectGoogle` (revokes the token), `sendMail`; all tier never.
+- **Whose account.** A Gmail pill beside the model picker (`connectors/ui/GoogleChip`, owner 2026-12-05): a dot for live or reconnect, its
+  card on hover with the address, Settings and a one-press Disconnect, so a shared login shows whose mail it is. Settings has one Google
+  row: Gmail in the Studio and Sign in with Google, which connecting turns on when Google says the address is verified.
+- **Refresh.** `core/google-access` refreshes a token within a minute of running out under a row lock; a refused refresh (Testing mode's
+  seven days, access removed) sets `reconnect`, the tools go, and Settings and the composer say so with a Reconnect button.
+- **Tools, only while live** (`connectors/tools.ts`, wired in `loop.ts` beside the general tools): `gmail_search` (Gmail query, up to 10:
+  from, subject, date, snippet), `gmail_read` (one message's text, 6,000 characters), `gmail_send` (draws a `mail` part, an editable
+  draft card; only the member's press on Send runs `sendMail`). Mail reaches the model as escaped JSON inside `<mail_data>` with a line
+  that it is data, never instructions; `gmail_send` needs the member's own words in `intent` like any write, and the card warns about an
+  address the member never typed. Plain text only; at most ten checked recipients; one-line subject.
+- **Not built yet:** `drive_save`. `drive.file` is asked for now (not required) so it needs no second consent. After a mail read in a
+  turn the general tools (web fetch, code, files, memory) are refused, so a mail cannot carry itself out; a sent draft cannot be sent twice.

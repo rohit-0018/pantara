@@ -150,7 +150,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
   /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
-  /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string };
+  /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string; best?: boolean };
+  /** whose Google account the Studio reads and drafts mail as, beside the model picker (client chat 2026-12-02) */ connector?: React.ReactNode;
   /** the project of the plan on the canvas, when it has one: Insights and Business Analytics open on it (client call 2026-11-26, 11:48) */ planProject?: string | null;
   /** drawn as the narrow column beside a project (design/34 cycle 2): the conversation alone, no sides, its intro the project's own moves */
   column?: { /** a project's column; none in the Dock */ projectId?: string; title: string; suggestions: string[]; /** the Dock: the page it is asked from (design/34 cycle 3) */ screen?: { path: string; name: string }; /** the intro's words */ lead?: string };

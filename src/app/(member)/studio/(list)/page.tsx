@@ -23,6 +23,7 @@ import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
+import { StudioGoogle } from "@/modules/connectors/ui/StudioGoogle";
 import { GOALS } from "@/modules/agent/schema";
 import { parseSections, parseLast, ageOf, SECTION_COOKIE, LAST_COOKIE } from "@/modules/agent/ui/sideList";
 import { PlanCanvas, PiecesCanvas } from "@/modules/agent/ui/PlanCanvas";
@@ -91,6 +92,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2}
       models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */, best: bestSwitch(actor.settings.bestQuality) }}
       planProject={plan?.project_id ?? null}
+      connector={<StudioGoogle actor={actor} to={convo ? `/studio?c=${convo.id}` : "/studio"} />}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />
