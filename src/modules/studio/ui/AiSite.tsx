@@ -2,11 +2,10 @@
 // A website preview Pantara AI made for the developer (user decision 2026-11-08). Shown only in <iframe sandbox="allow-scripts"> of its own address (the
 // preview route, live: its fixed runtime runs, owner 2026-12-03): no same origin, no forms; its anchors stay inside it, and its CSP loads nothing. Full screen is the same frame.
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/ui/prim";
-import { download, fileName } from "./ai-send";
+import { Button, ButtonLink } from "@/ui/prim";
 import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
-export function AiSite({ title, html, src }: { title: string; /** the page itself, for the download */ html: string; /** the preview route */ src: string }) {
+export function AiSite({ title, src }: { title: string; /** the preview route */ src: string }) {
   const [full, setFull] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -23,7 +22,7 @@ export function AiSite({ title, html, src }: { title: string; /** the page itsel
       {!full && frame("h-[520px]")}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" tone="dark" onClick={() => setFull(true)}>Open full screen</Button>
-        <Button type="button" size="sm" tone="line" onClick={() => download(fileName(title, "html"), new Blob([html], { type: "text/html" }))}>Download .html</Button>
+        <ButtonLink href={`${src.replace(/\/preview$/, "/download")}?as=html`} size="sm" tone="line" file>Download .html</ButtonLink>
       </div>
       <p className="text-[12px] text-ink-2">A clickable preview to show your developer: the pages and how they look, with no code behind them. The build itself is a job on the market.</p>
       {full && (

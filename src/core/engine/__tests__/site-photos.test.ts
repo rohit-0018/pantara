@@ -28,6 +28,43 @@ describe("fillPhotos", () => {
     expect(out.html.match(/src="data:image\/(?:webp|png);base64,/g)).toHaveLength(2);
   });
 
+  it("asks for an everyday camera, real wear, a mix of framings and the place's own cues (owner 2026-12-03)", async () => {
+    const asks: string[] = [];
+    await fillPhotos(`<main>${slot("the roaster at work")}${slot("the shop front")}</main>`, { ...about, place: "Ancoats, Manchester" }, async (r) => { asks.push(r.prompt); return made(); }, undefined, null);
+    expect(asks[0]).toContain("35mm lens, f/4");
+    expect(asks[0]).toContain("natural film grain");
+    expect(asks[0]).toContain("chipped rim");
+    expect(asks[0]).toContain("Ancoats, Manchester");
+    expect(asks[0]).toContain("no faces in close-up");
+    expect(asks[0]).toContain("No watermark");
+    expect(asks[0]).not.toContain("shallow depth of field");
+    expect(asks[0]).not.toBe(asks[1]!.replace("the shop front", "the roaster at work"));
+    const plain: string[] = [];
+    await fillPhotos(slot("a cup"), about, async (r) => { plain.push(r.prompt); return made(); }, undefined, null);
+    expect(plain[0]).not.toContain(" It is in ");
+  });
+
+  it("puts the brand's logo on packaging shots only, by reference image; with none, the packaging stays plain (owner 2026-12-03)", async () => {
+    const logo = `data:image/png;base64,${PNG.toString("base64")}`;
+    const calls: ImageRequest[] = [];
+    await fillPhotos(`<main>${slot("a kraft bag of beans")}${slot("the shop front")}</main>`, { ...about, logo }, async (r) => { calls.push(r); return made(); }, undefined, null);
+    const bag = calls.find((c) => c.prompt.includes("kraft bag"))!, shop = calls.find((c) => c.prompt.includes("shop front"))!;
+    expect(bag.refs).toEqual([{ mediaType: "image/png", data: PNG.toString("base64") }]);
+    expect(bag.prompt).toContain("exact mark from the reference image");
+    expect(shop.refs).toBeUndefined();
+    expect(shop.prompt).toContain("No text, no words, no logos.");
+    const bare: ImageRequest[] = [];
+    await fillPhotos(slot("a kraft bag of beans"), about, async (r) => { bare.push(r); return made(); }, undefined, null);
+    expect(bare[0]!.refs).toBeUndefined();
+    expect(bare[0]!.prompt).toContain("no text on packaging");
+    setSharpForTests(null); // an SVG logo with nothing to rasterise it: plain packaging, never a refused reference
+    const svg: ImageRequest[] = [];
+    await fillPhotos(slot("a kraft bag of beans"), { ...about, logo: `data:image/svg+xml;base64,${Buffer.from("<svg/>").toString("base64")}` }, async (r) => { svg.push(r); return made(); }, undefined, null);
+    setSharpForTests(undefined);
+    expect(svg[0]!.refs).toBeUndefined();
+    expect(svg[0]!.prompt).toContain("no text on packaging");
+  });
+
   it("reads the film's photo as 4:5 and a plain slot as 3:2", async () => {
     const calls: ImageRequest[] = [];
     await fillPhotos(`<span class="k-film-mark k-photo"><img src="{{photo: the roastery}}" alt="r"></span><p>x</p><img src="{{photo: a cup}}" alt="c">`, about, async (r) => { calls.push(r); return made(); });

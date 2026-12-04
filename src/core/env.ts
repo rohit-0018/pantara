@@ -44,8 +44,11 @@ const envSchema = z.object({
   E2B_API_KEY: z.string().optional(),
   // real photographs for Studio websites (owner 2026-12-03): Openverse, public domain and CC0 only, no key; off, every slot is a generated photo
   SITE_STOCK_PHOTOS: z.enum(["openverse", "off"]).default("openverse"),
-  // a new website is revised once against the art director's checklist before its photos go in (live Studio QA 2026-12-03); off saves one model call
-  SITE_POLISH: z.enum(["on", "off"]).default("on"),
+  // a new website is revised once against the art director's checklist before its photos go in (live Studio QA 2026-12-03); off saves one model call;
+  // vision: screenshots of the finished page are critiqued and fixed by edits instead, when SITE_SHOTS can take them (ADR-027)
+  SITE_POLISH: z.enum(["on", "off", "vision"]).default("on"),
+  // where a website's screenshots are taken (ADR-027): local is this machine's Playwright; cloudflare and service wait on Rohit's choice
+  SITE_SHOTS: z.enum(["off", "local", "cloudflare", "service"]).default("off"),
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Another server speaking Anthropic's Messages API: OpenRouter anywhere (Kirill 2026-11-16), anything else on this machine only. */
   ANTHROPIC_BASE_URL: z.string().url().optional(),

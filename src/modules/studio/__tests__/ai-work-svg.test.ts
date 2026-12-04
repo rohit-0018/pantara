@@ -1,9 +1,9 @@
 // Pantara AI's drawings are rebuilt from an allowlist before they are stored (client call 2026-11-07, P12): no payload survives.
 import { describe, it, expect } from "vitest";
-import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
-import { splitWork, workSystem, moreDirections } from "@/core/engine/work";
+import { roomForWords, sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import { splitWork, workSystem, moreDirections, brief } from "@/core/engine/work";
 import { isVisual, aiRowOf } from "../ai-work";
-import { barLogo, markOf, onPage } from "../svg-edit";
+import { barLogo, markOf, onPage, smallSizeCheck } from "../svg-edit";
 
 const MARK = `<svg viewBox="0 0 100 100" width="100" height="100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f60"/><stop offset="1" stop-color="#222"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="url(#g)"/><text x="50" y="55" text-anchor="middle" font-size="12">Bean &amp; Co</text></svg>`;
 
@@ -225,5 +225,47 @@ describe("what a website's bar shows (owner 2026-12-03: the underline belongs un
     const bar = barLogo(`<svg viewBox="0 0 400 400"><path d="M150 60 L250 60 L200 160 Z" fill="#d9622b"/><text x="200" y="260" font-size="48" text-anchor="middle">EMBER</text></svg>`)!;
     expect(bar.named).toBe(false);
     expect(bar.svg).not.toContain("EMBER");
+  });
+});
+
+describe("a distinct mark with the name beside it (owner 2026-12-03: \"generic flame in a circle\")", () => {
+  const ROW = `<svg viewBox="0 0 300 100"><rect id="bg" x="0" y="0" width="300" height="100" fill="#f4ecd8"/><rect x="10" y="10" width="80" height="80" fill="#1f2a30"/><path d="M40 30 L60 30 L60 70 L40 70 Z" fill="#d9622b"/><text id="name" x="110" y="62" font-size="36">KILN</text><text id="tagline" x="110" y="84" font-size="12">Fired slow.</text></svg>`;
+  it("asks for an idea, a grid, few shapes and colours, a ban list and the name set beside the mark, first and on a redraw", () => {
+    for (const sys of [workSystem(true, false), brief({ redraw: { meta: null, body: "guide" } } as Parameters<typeof brief>[0])]) {
+      expect(sys).toMatch(/8-unit grid/);
+      expect(sys).toMatch(/at most 3 shapes and 2 colours/);
+      expect(sys).toMatch(/32 px/);
+      expect(sys).toMatch(/negative space/);
+      for (const c of ["flame", "leaf", "swoosh", "globe", "lightbulb", "gear", "house", "cup with steam", "circle badge"]) expect(sys).toContain(c);
+      expect(sys).toContain('<text id="name">');
+      expect(sys).toMatch(/never on, inside or over a shape/);
+      expect(sys).toContain('<text id="tagline">');
+    }
+  });
+  it("passes a clean row logo, whose bar keeps the name", () => {
+    expect(smallSizeCheck(ROW)).toEqual({ ok: true, reasons: [] });
+    expect(barLogo(ROW)!.named).toBe(true);
+  });
+  it("fails a hairline, a busy mark and the name in a badge; a wordmark alone passes", () => {
+    const thin = smallSizeCheck(ROW.replace('<path d="M40 30', '<path stroke="#111111" stroke-width="0.5" d="M40 30'));
+    expect(thin.ok).toBe(false); expect(thin.reasons.join()).toMatch(/line under 1 px/);
+    const dots = Array.from({ length: 6 }, (_, i) => `<circle cx="${15 + i * 14}" cy="50" r="6" fill="#1f2a30"/>`).join("");
+    expect(smallSizeCheck(ROW.replace(/<rect x="10"[^>]*\/><path[^>]*\/>/, dots)).reasons.join()).toMatch(/busy: 6 shapes/);
+    expect(smallSizeCheck(ROW.replace('<path d="M40 30 L60 30 L60 70 L40 70 Z"', '<path d="M40 30 L40.5 30 L40.5 70 L40 70 Z"')).reasons.join()).toMatch(/part under 1 px/);
+    const badge = smallSizeCheck(MARK);
+    expect(badge.ok).toBe(false); expect(badge.reasons.join()).toMatch(/inside a shape/);
+    expect(smallSizeCheck(`<svg viewBox="0 0 400 100"><text id="name" x="10" y="60" font-size="48">KILN</text></svg>`)).toEqual({ ok: true, reasons: [] });
+  });
+
+  it("a name that runs past its frame widens the frame and its ground, never squashing the words (QA 2026-12-03: Hearth & Crumb lost its b)", () => {
+    const cut = `<svg viewBox="0 0 720 240"><rect id="bg" width="720" height="240" fill="#f6ecdc"/><path fill="#7a3e1d" d="M20 40h100v100H20z"/><text id="name" x="150" y="112" font-size="66" letter-spacing="1">Hearth &amp; Crumb</text></svg>`;
+    const out = roomForWords(cut);
+    const w = Number(/viewBox="0 0 ([\d.]+) 240"/.exec(out)?.[1]);
+    expect(w).toBeGreaterThan(150 + 14 * 66 * 0.6);
+    expect(out).toContain(`<rect id="bg" x="0" width="${w}" height="240" fill="#f6ecdc"/>`);
+    expect(out).toContain('font-size="66"');
+    const fits = `<svg viewBox="0 0 720 240"><text id="name" x="150" y="112" font-size="40">Kiln</text></svg>`;
+    expect(roomForWords(fits)).toBe(fits);
+    expect(splitWork("```svg\n" + cut + "\n```", "Logo", true).svg).toContain(`width="${w}"`);
   });
 });

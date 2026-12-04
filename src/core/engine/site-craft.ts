@@ -49,6 +49,7 @@ export const SITE_KIT = [
   `.k-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};row-gap:${u(32)}}`,
   `.k-grid>*{grid-column:var(--k-col,1/-1);min-width:0}`,
   `@media (max-width:767px){.k-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.k-grid>*{grid-column:1/-1}}`,
+  `.k-grid.k-cards{grid-template-columns:repeat(12,minmax(0,1fr))}@media (max-width:767px){.k-grid.k-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}`, // a grid of cards keeps the twelve columns its --k-col spans name (owner 2026-12-03: cards one letter wide)
   `.k-grid>.k-block3,.k-grid>.k-solids{grid-row:1/span 4;align-self:center;justify-self:center}`,
   // the room's four solids: one grid area, shades by position, the second column dropped so they sit at four depths
   `.k-solids{display:grid;grid-template-columns:repeat(2,auto);gap:${u(36)} ${u(48)};justify-items:center;padding-bottom:${u(48)}}`,
@@ -71,6 +72,7 @@ export const SITE_KIT = [
   `.k-tint{background:var(--k-tint,var(--k-surface))}`,
   // owner 2026-12-03 ("screens look cut out"): planes are rounded cards, never a hard edge or a grey fade; they stay rounded once the scroll clip has opened
   `.k-room,.k-plane,.k-tint,.k-film{border-radius:var(--k-radius-card,${u(40)})}`,
+  `.k-room:has(+.k-foot),.k-flow:has(+.k-foot)>.k-room:last-child{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}.k-room+.k-foot,.k-flow:has(>.k-room:last-child)+.k-foot{border-top-left-radius:0!important;border-top-right-radius:0!important}.k-room:has(>.k-ground){overflow:clip}`, // a room meets the footer as one block (owner 2026-12-03: Petal Post's seam)
   `.k-nav+.k-film{border-start-start-radius:0;border-start-end-radius:0}`, // the first screen meets the bar square, never with cream corners under it (review 2026-12-03)
   `.k-room>*+*,.k-plane>*+*,.k-tint>*+*{margin-top:calc(var(--gap)*.5)}`,
   // the bar
@@ -81,6 +83,7 @@ export const SITE_KIT = [
   `.k-nav-brand img.k-brand-row{height:max(44px,${u(64)})!important;width:auto!important;max-width:min(${u(340)},62vw)!important}`, // a whole logo in the bar reads at its size, whatever the page's own CSS says (owner 2026-12-03)
   `.k-nav-brand>span{font-family:var(--k-display,inherit);font-weight:var(--k-display-weight,600);letter-spacing:var(--k-track,0);font-size:max(17px,${u(21)});line-height:1;white-space:nowrap}.k-nav-brand:has(>span) img{height:max(30px,${u(38)})}`,
   `.k-nav.k-light .k-nav-brand img{filter:invert(1) hue-rotate(180deg)}`, // the logo is drawn for dark grounds, turned for a light bar (owner 2026-12-03)
+  `.k-nav-brand img.k-brand-light{display:none}.k-nav.k-light .k-nav-brand img:has(+img.k-brand-light){display:none}.k-nav.k-light .k-nav-brand img.k-brand-light{display:block;filter:none}`, // a logo with its own colours shows them on a light bar
   `.k-nav-links{display:flex;gap:${u(32)}}.k-nav-links a{display:inline-flex;align-items:center;min-height:44px}`,
   `.k-nav .k-btn{min-height:44px;padding-inline:max(18px,${u(22)})}@media (max-width:767px){.k-nav .k-btn{min-height:40px;padding-inline:14px;font-size:13px}.k-page p,.k-page dd,.k-page li,.k-page a{overflow-wrap:break-word}}@media (max-width:479px){.k-nav>.k-btn{display:none}}`,
   `.k-menu{display:none}`,
@@ -109,6 +112,7 @@ export const SITE_KIT = [
   `.k-film.k-center .k-film-mark{grid-column:1;grid-row:auto;justify-self:center;width:min(${u(220)},28svh)}`,
   `.k-film.k-center .k-lead{margin-inline:auto}`,
   `.k-open{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};align-content:center;align-items:end;background:var(--k-ground);color:var(--k-ink)}`,
+  `@media (max-width:767px){.k-open{column-gap:0}}`, // on a phone eleven gaps at the opening's own scale outgrew the screen and pushed its words off it (final pass 2026-12-03)
   `.k-open>:first-child{grid-column:1/9}.k-open>:nth-child(2){grid-column:9/13;display:grid;gap:${u(24)};justify-items:start}`,
   `@media (max-width:767px){.k-open{row-gap:${u(32)}}.k-open>:first-child,.k-open>:nth-child(2){grid-column:1/-1}}`,
   // a headline whose lines rise out of masks
@@ -122,6 +126,7 @@ export const SITE_KIT = [
   `@media (max-width:767px){.k-band p{font-size:${u(46)}}.k-band p>span{padding-inline:${u(14)}}}`,
   // the way in
   `.k-btn{display:inline-flex;align-items:center;justify-content:center;min-height:max(46px,${u(58)});padding-inline:max(22px,${u(30)});border-radius:var(--k-radius,999px);background:var(--k-accent);color:var(--k-on-accent,var(--k-ink));font-size:max(14px,${u(16)});font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer}`,
+  `.k-btn:not(i):not(b){color:var(--k-on-accent,var(--k-ink))}`, // outranks a page's `.k-page a{color:inherit}`, never its own `.x .k-btn` (owner 2026-12-03: white on orange)
   `.k-btn.k-ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}`,
   `.k-btn:focus-visible,.k-faq summary:focus-visible,.k-menu summary:focus-visible,.k-nav a:focus-visible{outline:3px solid currentColor;outline-offset:3px}`,
   `.k-roll{display:block;overflow:clip;height:1.3em;line-height:1.3em}.k-roll>span{display:block!important}`,
@@ -190,6 +195,52 @@ export const SITE_KIT = [
   `.k-menu .k-nav-links{counter-reset:k}.k-menu .k-nav-links a{counter-increment:k;display:flex;align-items:center;gap:${u(14)};min-height:44px;font-family:var(--k-display,inherit);font-weight:${WEIGHT};font-size:clamp(24px,7vw,48px);letter-spacing:${TRACK};line-height:1.05}`,
   `.k-menu .k-nav-links a::before{content:"0" counter(k);width:2.2em;font-family:var(--k-body,inherit);font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--k-accent)}`,
   `.k-menu .k-nav-links a:nth-child(2){--n:1}.k-menu .k-nav-links a:nth-child(3){--n:2}.k-menu .k-nav-links a:nth-child(4){--n:3}.k-menu .k-nav-links a:nth-child(n+5){--n:4}`,
+  // the page plan's layouts (site-layouts.ts, ADR-026): one section wrapper and one section header, then each layout's own grid
+  `.k-sec{box-sizing:border-box;min-width:0;margin:0;padding:0;list-style:none}.k-page>.k-sec{padding:calc(var(--gap)*.6) var(--g)}`,
+  `.k-head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};row-gap:${u(20)};align-items:end;margin:0 0 ${u(56)}}.k-head>*{grid-column:1/-1;min-width:0;margin:0}.k-head>.k-eyebrow{justify-self:start}.k-head>h2{grid-column:1/8}.k-head>h2+p{grid-column:8/13}`,
+  `.k-head.k-center{justify-items:center;text-align:center}.k-head.k-center>*,.k-head.k-center>h2+p{grid-column:2/12}.k-head.k-center>.k-eyebrow{justify-self:center}`,
+  `@media (max-width:767px){.k-head{margin-bottom:${u(32)}}.k-head>h2,.k-head>h2+p,.k-head.k-center>*,.k-head.k-center>h2+p{grid-column:1/-1}}`,
+  // hero bleed: the words sit on a solid room scrim at the photo's foot, never on the bare photo; on a phone they move under it
+  `.k-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr);overflow:clip;border-radius:var(--k-radius-card,${u(40)});background:var(--k-room);color:var(--k-ground);--k-muted:color-mix(in srgb,var(--k-ground) 72%,var(--k-room))}`,
+  `.k-hero>*{grid-area:1/1;min-width:0}.k-hero>.k-shot{width:100%;max-height:calc(100svh - var(--k-nav-h));aspect-ratio:16/9;border-radius:0}.k-nav+.k-hero{border-start-start-radius:0;border-start-end-radius:0}`,
+  `.k-hero>div{position:relative;z-index:1;align-self:end;padding:${u(200)} var(--g) ${u(56)};background:linear-gradient(to top,color-mix(in srgb,var(--k-room) 88%,transparent) calc(100% - ${u(160)}),transparent)}.k-hero>div>*{max-width:${u(960)};margin-block:0}.k-hero>div>*+*{margin-block-start:${u(24)}}.k-hero>div>div{display:flex;flex-wrap:wrap;gap:${u(12)}}.k-hero .k-d1{font-size:${u(96)}}`,
+  `@media (max-width:767px){.k-hero>.k-shot{aspect-ratio:4/5;max-height:62svh}.k-hero>div{grid-area:2/1;padding:${u(28)} var(--g) ${u(40)};background:none}.k-hero .k-d1{font-size:${u(46)}}}`,
+  // photo band: edge to edge inside a flow, inside the gutters on a phone
+  `.k-shot.k-bleed{position:relative}.k-flow>.k-shot.k-bleed{margin-inline:calc(var(--g)*-1)}`,
+  `.k-shot.k-bleed>figcaption{position:absolute;left:var(--g);bottom:${u(24)};max-width:calc(100% - var(--g)*2);padding:.45em .9em;border-radius:var(--k-radius,999px);background:color-mix(in srgb,var(--k-room) 82%,transparent);color:var(--k-ground);font-size:max(13px,${u(15)})}`,
+  `@media (max-width:767px){.k-shot.k-bleed{aspect-ratio:4/3}.k-flow>.k-shot.k-bleed{margin-inline:0}.k-shot.k-bleed>figcaption{left:${u(12)};bottom:${u(12)}}}`,
+  // feature split: exactly two children, so no row is ever half empty; a lone child spans the middle
+  `.k-split{--m:1/6;--t:7/13;display:grid;grid-template-columns:repeat(12,minmax(0,1fr))!important;column-gap:${u(24)};row-gap:${u(32)};align-items:center}.k-split.k-even{--m:1/7;--t:8/13}.k-split.k-flip{--m:8/13;--t:1/7}.k-split.k-even.k-flip{--m:7/13;--t:1/6}`,
+  `.k-split>*{min-width:0;margin:0}.k-split>:first-child{grid-row:1;grid-column:var(--m)}.k-split>:last-child{grid-row:1;grid-column:var(--t)}.k-split>:only-child{grid-column:2/12}.k-split>:nth-child(n+3){grid-row:auto;grid-column:1/-1}`,
+  `.k-split>.k-tint{display:grid;align-content:end;min-height:${u(420)};padding:${u(40)}}`,
+  `@media (max-width:767px){.k-split,.k-split.k-even.k-flip{--m:1/-1;--t:1/-1}.k-split>:last-child:not(:only-child){grid-row:2}.k-split>:only-child{grid-column:1/-1}.k-split>.k-shot:first-child{aspect-ratio:4/3}.k-split>.k-tint{min-height:0}}`,
+  // product cards: one subgrid, so titles, lines, prices and buttons share rows across a set; a flex column where subgrid is missing
+  `.k-cards{display:grid;grid-template-columns:repeat(var(--k-n,3),minmax(0,1fr));gap:${u(48)} ${u(24)};margin:0;padding:0;list-style:none}.k-cards:has(>li:nth-child(4):last-child){--k-n:4}.k-cards:has(>li:nth-child(2):last-child){--k-n:2}`,
+  `.k-cards>li{display:flex;flex-direction:column;gap:${u(12)};min-width:0}.k-cards>li>*{margin:0}.k-cards>li>.k-price{margin-top:auto}.k-cards>li>.k-btn{align-self:start}`,
+  `@supports (grid-template-rows:subgrid){.k-cards>li{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:${u(12)}}.k-cards>li:has(>.k-shot){grid-row:span 5}.k-cards>li>.k-price{margin-top:0;align-self:end}.k-cards>li>.k-btn{justify-self:start}}`,
+  `.k-cards h3,.k-list h3{font-family:var(--k-display,inherit);font-weight:${WEIGHT};font-size:max(19px,${u(26)});letter-spacing:calc(${TRACK}*.5);line-height:1.15;text-wrap:balance;overflow-wrap:break-word}.k-price{font-weight:600;font-variant-numeric:tabular-nums}`,
+  `@media (max-width:1023px){.k-cards:has(>li:nth-child(4):last-child){--k-n:2}}@media (max-width:767px){.k-cards{grid-template-columns:minmax(0,1fr)}.k-cards>li>.k-shot{aspect-ratio:4/3}}`,
+  // price list: name, detail and price on one twelve-column row; on a phone the name and price share a line, the detail below
+  `.k-list>.k-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};align-items:baseline}.k-list>.k-row>*{grid-column:5/10;min-width:0;margin:0}.k-list>.k-row>:first-child{grid-column:1/5}.k-list>.k-row>.k-price{grid-column:10/13;text-align:end}.k-list>.k-row:last-child{border-bottom:1px solid var(--k-line)}`,
+  `@media (max-width:767px){.k-list>.k-row{grid-template-columns:minmax(0,1fr) max-content;column-gap:${u(16)};row-gap:${u(6)}}.k-list>.k-row>*{grid-column:1/-1}.k-list>.k-row>:first-child{grid-column:1;grid-row:1}.k-list>.k-row>.k-price{grid-column:2;grid-row:1}}`,
+  // facts strip: equal columns whatever the count, the figure above its label
+  `.k-facts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:${u(32)} ${u(24)}}.k-facts>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:${u(10)};min-width:0;padding-top:${u(20)};border-top:1px solid var(--k-line)}`,
+  `.k-facts dt{color:var(--k-muted,inherit)}.k-facts dd{margin:0;font-family:var(--k-display,inherit);font-weight:${WEIGHT};font-size:${u(64)};letter-spacing:${TRACK};line-height:1;font-variant-numeric:tabular-nums;overflow-wrap:break-word}`,
+  `@media (max-width:767px){.k-facts{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.k-facts dd{font-size:${u(40)}}}`,
+  // footer: four columns, then the legal line under a hairline
+  `.k-foot{--k-muted:color-mix(in srgb,var(--k-ground) 72%,var(--k-room));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:${u(40)} ${u(24)};align-items:start;padding:var(--gap) var(--g) ${u(32)};border-radius:var(--k-radius-card,${u(40)}) var(--k-radius-card,${u(40)}) 0 0;background:var(--k-room);color:var(--k-ground);font-size:max(15px,${u(16)})}`,
+  `.k-foot>*{min-width:0;margin:0}.k-foot h2,.k-foot h3{margin:0 0 ${u(12)};font-size:max(13px,${u(14.5)});font-weight:600;color:var(--k-muted)}.k-foot nav{display:grid;justify-items:start}.k-foot nav a,.k-foot>div a{display:flex;align-items:center;width:fit-content;min-height:44px}.k-foot>.k-dl{margin:0}`,
+  `.k-foot>:only-child{grid-column:1/-1}`, // one wrapper in the footer takes its width, not a quarter (owner 2026-12-03)
+  `.k-foot{background:color-mix(in srgb,var(--k-room) 86%,var(--k-accent));box-shadow:inset 0 2px 0 color-mix(in srgb,var(--k-accent) 80%,transparent)}.k-page footer:not(.k-foot){box-shadow:inset 0 2px 0 color-mix(in srgb,var(--k-accent) 80%,transparent)}`, // the footer reads as its own end of the page (owner 2026-12-03)
+  `.k-foot .k-dl{grid-template-columns:minmax(0,1fr);row-gap:${u(4)};margin:0}.k-foot .k-dl dd+dt{margin-top:${u(10)}}.k-foot .k-eyebrow{margin:0 0 ${u(12)}}.k-foot>:not(nav)>*+*{margin-top:${u(10)}}.k-foot>nav:not(:has(>h2)):not(:has(>h3)){margin-top:calc((1lh - 44px)/2)}`, // labels over their values, never jammed (owner 2026-12-03: Petal Post)
+  `@media (max-width:767px){.k-page footer nav a{display:flex;align-items:center;width:fit-content;min-height:44px}.k-page footer li>a{display:flex;align-items:center;width:fit-content;min-height:44px}.k-page footer div>a{display:flex;align-items:center;width:fit-content;min-height:44px}}`, // a page's own footer links are thumb-sized too (owner 2026-12-03)
+  `.k-foot>.k-legal,.k-foot>.k-wordmark{grid-column:1/-1}.k-legal{padding-top:${u(24)};border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);color:var(--k-muted,inherit);font-size:max(13px,${u(14)})}`,
+  `@media (max-width:767px){.k-foot{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:479px){.k-foot{grid-template-columns:minmax(0,1fr)}}`,
+  // scroll moments (ADR-028): the gallery is a swipe row, pinned and slid sideways only by the scroll timeline below; parallax and reveal are stills here
+  `.k-gallery{--k-gh:min(${u(640)},calc(100svh - var(--k-nav-h) - ${u(150)}))}.k-page>.k-gallery{padding-inline:0}.k-flow>.k-gallery{margin-inline:calc(var(--g)*-1)}.k-gallery>*{padding-inline:var(--g)}`,
+  `.k-gallery>ul{display:flex;gap:${u(24)};margin:0;padding-block:0 ${u(16)};list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--g);scrollbar-width:thin}`,
+  `.k-gallery>ul>li{flex:none;display:flex;flex-direction:column;align-items:start;gap:${u(12)};width:min-content;margin:0;scroll-snap-align:start}.k-gallery>ul>li>*{margin:0}.k-gallery .k-shot{height:var(--k-gh);width:auto;max-width:86cqi}`,
+  `@media (max-width:767px){.k-gallery{--k-gh:min(${u(440)},56svh)}}`,
   // motion: only with no reduced-motion preference; every keyframe animates from, so the page without it is the finished page
   `${RM}{`,
   `@keyframes k-mark{from{opacity:0;transform:translateY(${u(48)})}}`,
@@ -223,8 +274,15 @@ export const SITE_KIT = [
   `@keyframes k-fill{from{background-position:0 100%}to{background-position:0 0}}`,
   `.k-fill{--k-on:var(--k-fill-on,var(--k-ink));padding-bottom:.14em;margin-bottom:-.14em;color:transparent;-webkit-background-clip:text;background-clip:text;background-size:100% 300%;background-image:linear-gradient(180deg,var(--k-on) 0,var(--k-on) 30%,color-mix(in srgb,var(--k-on) 50%,transparent) 70%,color-mix(in srgb,var(--k-on) 50%,transparent) 100%);animation:k-fill linear both;animation-timeline:view();animation-range:entry 30% cover 45%}`,
   // the other two kinds the runtime draws by class, here as CSS stills: a hard-edge sweep and a dimmed text unmasked (Bits.tsx Fill)
+  `@media (min-width:768px){.k-gallery{view-timeline:--k-gallery block;height:calc(100svh + var(--k-n,3)*30svh);overflow-x:clip}.k-gallery:has(>ul>li:nth-child(4)){--k-n:4}.k-gallery:has(>ul>li:nth-child(5)){--k-n:5}.k-gallery>ul{position:sticky;top:calc(var(--k-nav-h) + ${u(32)});width:max-content;overflow:visible;animation:k-gallery linear both;animation-timeline:--k-gallery;animation-range:contain 0% contain 100%}}`,
+  `@keyframes k-gallery{to{transform:translateX(min(0px,calc(100cqi - 100%)))}}`,
+  `.k-shot.k-parallax{view-timeline:--k-parallax block}.k-shot.k-parallax>img{animation:k-parallax linear both;animation-timeline:--k-parallax;animation-range:cover}`,
+  `@keyframes k-parallax{from{transform:translateY(-8%) scale(1.2)}to{transform:translateY(8%) scale(1.2)}}`,
+  `.k-shot.k-reveal{view-timeline:--k-reveal block;animation:k-reveal linear both;animation-timeline:--k-reveal;animation-range:entry 0% cover 50%}.k-shot.k-reveal>img{animation:k-reveal-img linear both;animation-timeline:--k-reveal;animation-range:entry 0% cover 50%}`,
+  `@keyframes k-reveal{from{clip-path:inset(14% 18% round ${u(240)})}to{clip-path:inset(0 round var(--k-radius-card,${u(24)}))}}@keyframes k-reveal-img{from{transform:scale(1.3)}}`,
   `}`,
   `.k-film .k-rise>span>span,.k-open .k-rise>span>span{animation:k-up 1.05s ${E} backwards;animation-delay:calc(.45s + var(--n,0)*.11s)}`,
+  `.k-hero .k-rise>span>span{animation:k-up 1.05s ${E} backwards;animation-delay:calc(.25s + var(--n,0)*.11s)}.k-hero>div>:not(h1){animation:k-in .85s ${E} .7s backwards}`,
   `@keyframes k-bob{to{transform:perspective(${u(800)}) rotateX(-22deg) rotateY(92deg) translateY(calc(var(--s)*-.22))}}`,
   `.k-block3{animation:k-bob var(--d,9s) ease-in-out infinite alternate}`,
   `.k-btn{transition:transform 200ms ${E},box-shadow 200ms ease}.k-btn:active{transform:scale(.97)}`,
@@ -265,9 +323,10 @@ export const fontFaces = (css: string): string => SITE_FONTS.map((f) => ({ f, at
 
 /** A draft refreshes as it streams: the kit's motion is switched off so it shows the finished page and does not replay (each element and its children). */
 export const SITE_KIT_STILL = [
-  ".k-film,.k-film *,.k-open,.k-open *,.k-rise,.k-rise *,.k-room,.k-room *,.k-band,.k-band *,.k-fill,.k-fill *,.k-block3,.k-block3 *,.k-eyebrow::before{animation:none!important}",
+  ".k-film,.k-film *,.k-open,.k-open *,.k-hero,.k-hero *,.k-rise,.k-rise *,.k-room,.k-room *,.k-band,.k-band *,.k-fill,.k-fill *,.k-block3,.k-block3 *,.k-eyebrow::before{animation:none!important}",
   ".k-fill{background-position:0 0!important}",
   ".k-film-mark img{animation:none!important}",
+  ".k-gallery,.k-gallery *,.k-parallax *,.k-reveal,.k-reveal *{animation:none!important}.k-gallery{height:auto!important}.k-gallery>ul{position:static!important;width:auto!important;overflow-x:auto!important}",
 ].join("\n");
 
 const KIT_BLOCK = /\/\*k:[\w.-]*\*\/[\s\S]*?\/\*k\*\//g;
@@ -299,7 +358,7 @@ export function withKit(html: string | null, o: { still?: boolean } = {}): strin
 }
 
 // the second pass over a new page: what independent reviewers marked down most across eight live Studio rounds (2026-12-03)
-export const POLISH_ASK = "Revise this page as a senior art director would before the client sees it. Keep its business, words, prices, brand, sections, nav ids, class names and every {{…}} slot; return the whole page. Fix: (1) no half-empty rows: a text block with nothing beside it gets a photograph slot, a pull quote or key figures, or spans the width; (2) one content width and side gutter for every section; (3) cards in a row share their height, with price and button pinned to the bottom; (4) after the first screen, at least one full-width photograph band, and a photograph slot in every section about something a visitor could see (up to 8 slots in all); (5) every section opens with its eyebrow and heading in the same style; (6) even, tight spacing between sections, no dead bands under a panel's content; (7) a footer with the nav links, contact, hours and a short legal line; (8) k-rise and k-fill only on headings of two short lines or fewer; (9) a dark or coloured panel never leaves half its width empty: add a photograph slot beside its text or centre it; (10) every email, phone number and address is a link (mailto:, tel:); (11) on a phone, rows of figures stack and product photographs are 4:3; (12) a price says exactly what it buys and how often; (13) no invented people: a name, role or quote the brief did not give goes; (14) on a phone every grid of cards or figures is one column, and a name column is never narrower than its longest word. Change nothing else.";
+export const POLISH_ASK = "Revise this page as a senior art director would before the client sees it. Keep its business, words, prices, brand, sections, nav ids, class names and every {{…}} slot; return the whole page. Fix: (1) no half-empty rows: a text block with nothing beside it gets a photograph slot, a pull quote or key figures, or spans the width; (2) after the first screen, at least one full-width photograph band, and a photograph slot in every section about something a visitor could see (up to 8 slots in all); (3) even, tight spacing between sections, no dead bands under a panel's content; (4) k-rise and k-fill only on headings of two short lines or fewer; (5) a dark or coloured panel never leaves half its width empty: add a photograph slot beside its text or centre it; (6) every email, phone number and address is a link (mailto:, tel:); (7) on a phone, rows of figures stack and product photographs are 4:3; (8) a price says exactly what it buys and how often; (9) no invented people: a name, role or quote the brief did not give goes; (10) on a phone every grid of cards or figures is one column, and a name column is never narrower than its longest word. Change nothing else.";
 
 // owner 2026-12-02: lessons taught to the craft, one line each; add a line as one is learned
 export const SITE_LESSONS = [
@@ -325,7 +384,7 @@ Techniques: use what this business's content calls for and leave out what has no
 - Fill headings (k-fill): for the one to three statements that carry the weight of the page, not every heading.
 - Photos (k-shot), owner 2026-12-03: a business that shows or sells physical things (vehicles, food, rooms, products, places, people at work) MUST use photograph slots: the first screen, plus one per item shown (each car's exterior, its interior), each a specific line. At most 8 slots on the page (12 with k-colours): plan the layout to that count, and a set of cards gets a photo on every card or on none. Never draw a product, map or 3D view in CSS or SVG. Software, finance or legal brands use flat colour panels.
 - 3D (k-solids, k-deck): only for block-like products (toys, building, storage, modules) or a real set of three or four products.
-The kit: ready-made classes. Their motion is theirs, never restyle it; shape, weight, tracking and colour come from the tokens and roles. Lead with k-film or k-open; the rest are optional.
+The kit: ready-made classes. Their motion is theirs, never restyle it; shape, weight, tracking and colour come from the tokens and roles. Lead with k-film, k-open or the plan's hero. Then ONE main scroll moment mid-page (k-pin, or the plan's gallery, parallax band or reveal) and at most one smaller one (k-room, k-stack or k-fill); never one in every section.
 - k-nav: <nav class="k-nav" aria-label="Main"><a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Name"></a><span class="k-nav-links"><a href="#a">A</a><a href="#b">B</a></span><details class="k-menu"><summary>Menu</summary><span class="k-nav-links"><a href="#a">A</a><a href="#b">B</a></span></details><a class="k-btn" href="#contact"><span class="k-roll"><span>Action</span><span aria-hidden="true">Action</span></span></a></nav> a sticky bar on the room (k-light puts it on the ground); the links show on wide screens and in the k-menu panel on a phone (list them in both); with no logo write the name as text.
 - k-film: <header class="k-film"><span class="k-film-mark"><img src="{{logo}}" alt=""></span><h1 class="k-d1 k-rise"><span><span>Line one </span></span><span><span>Line two</span></span></h1><p class="k-lead">…</p><div>buttons</div></header> a dark first screen, left-aligned, the logo on a slab that rises in on the right (k-center centres it); no logo, no k-film-mark span; or a photograph in that slot, <span class="k-film-mark k-photo"><img src="{{photo: what it shows}}" alt="what it shows"></span>.
 - k-open: <header class="k-open"><h1 class="k-d1 k-rise"><span><span>Line one </span></span><span><span>Line two</span></span></h1><div><p class="k-lead">…</p><a class="k-btn">…</a></div></header> a light first screen, content centred in the window: the headline across 8 of 12 columns, the lead and action in the last 4.
@@ -336,19 +395,15 @@ The kit: ready-made classes. Their motion is theirs, never restyle it; shape, we
 - k-btn: <a class="k-btn" href="#x"><span class="k-roll"><span>Label</span><span aria-hidden="true">Label</span></span></a> a rolling label; add k-ghost for the outlined one.
 - k-faq: <details class="k-faq"><summary>Question</summary><div>Answer</div></details> one per question, in a row.
 - k-shot: <figure class="k-shot" style="--k-ar:3/2"><img src="{{photo: what the photograph shows, in one specific line}}" alt="what it shows, in a few words"></figure> a photograph slot that Pantara fills with a real photograph in the brand's colours; --k-ar is 3/2, 4/5, 16/9 or 1/1; up to 8 slots, each of something different and concrete (for a coffee brand: the beans, the bag, a cup), never a face in close-up, never text in the picture; the first screen's picture comes first.
+- k-parallax, k-reveal: add to a k-shot: its photo drifts slower than the page (the photo band), or opens from a frame as it scrolls in (one product).
 - k-colours (2-3 colours of one product): <div class="k-colours"><input type="radio" name="c1" id="c1a" checked><label for="c1a" style="--c:#1c1c1e">Obsidian</label>…, then a <figure class="k-shot k-colour-shot"><img src="{{photo: the same car in black, front three-quarter}}" alt="…"></figure> per colour, in order</div>.
 - k-pin: <section class="k-pin"><p class="k-eyebrow">…</p><h2 class="k-d2">…</h2><div class="k-pin-stage"><ol class="k-pin-steps"><li><b>01</b><h3>Step</h3><p>What happens</p></li>…</ol><div class="k-pin-panel"><span class="k-pin-slide"><img src="{{photo: what step one shows}}" alt="…"><b>Caption</b></span>…</div></div></section> a pinned story of a real sequence of 3 to 5 steps, one slide per step (no photo when nothing to see), lit in turn on scroll; a plain list on a phone.
 - k-deck: <ul class="k-deck"><li><h3>Product</h3><p>One line</p></li>…</ul> three or four of the business's products, names of one or two short words, as cards that fan out side by side; more items or anything else is a k-grid of k-surface cards.
 - k-stack: <div class="k-stack"><article><h3>Promise</h3><p>…</p></article>…</div> two to five cards that stack and tip as the next slides over.
-- k-index: add class k-index to a wrapper of k-row rows (the index list): the rules draw in and a card in the accent follows the pointer.
+- k-index: add class k-index to a wrapper of k-row rows (a k-list): the rules draw in and a card in the accent follows the pointer.
 - k-wordmark: <p class="k-wordmark" aria-hidden="true" style="--k-chars:7">Ferrow</p> the brand's name across the foot, its letters rising in turn; --k-chars is its letter count, a space in the name counts and is written &nbsp; (Little&nbsp;Lotus).
 - k-solids: <div class="k-solids" style="--k-col:9/13" aria-hidden="true"><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span> ×4</div> four floating solids at four depths, ONLY when the business's own mark or product is made of blocks; a child of that room's k-grid with its own columns (the text in 1/8), never over text, never position:absolute.
-Layout: k-grid is twelve columns (four on a phone); a child takes columns with style="--k-col:1/6". Recipes:
-- index list: per item <div class="k-grid k-row"><h3 style="--k-col:1/6">Name</h3><p style="--k-col:6/11">Detail</p><p style="--k-col:11/13">Price</p></div>, a hairline between rows.
-- split: <section class="k-grid"><h2 class="k-d2 k-sticky" style="--k-col:1/6">…</h2><div style="--k-col:7/13">…</div></section>.
-- statement: a k-grid holding <h2 class="k-d1 k-fill" style="--k-col:1/11">.
-- details: <dl class="k-dl"><dt>Mon to Fri</dt><dd>7:00 to 17:00</dd>…</dl> for hours and address.
-- offset grid: k-surface cells at --k-col:1/8 and 8/13, then 1/6 and 6/13.
+Layout: build the sections the brief's Page plan names, in its order, each in its layout's classes; anything else sits on k-grid, twelve columns (four on a phone), a child taking columns with style="--k-col:1/6". Hours and address: <dl class="k-dl"><dt>Mon to Fri</dt><dd>7:00 to 17:00</dd>…</dl>.
 The rest of the page is yours, in the brand's roles and scale. Do not use <svg> or images beyond the logo and the photograph slots; where no photograph fits, a flat colour panel.
 Banned: decoration unrelated to the business; gradient blobs or washes; glass on everything; identical card grids with one grey shadow; all-caps tracked eyebrows; outlined or hollow type; "A · B · C" strings; an arrow appended to a label; emoji as icons; one accented word in a headline; numbering that is not a sequence; "Trusted by" walls; a centred logo, headline and two buttons as the first screen unless the brand is playful.
 Honest content: no testimonials, reviews, ratings, client logos, awards, user counts or press unless the brief gives them; a detail you had to assume goes in the markdown lines above the page, never on it (no "estimate", "placeholder", "confirm"); the only things in braces are the logo placeholder, the photograph slots and any {{kept:N}} token you were given (keep it in place).

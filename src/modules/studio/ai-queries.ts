@@ -5,7 +5,9 @@ import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
-import { sanitiseSvg } from "@/core/engine/svg";
+import { roomForWords, sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import type { SiteLogo } from "@/core/engine/site-runtime";
+import { barLogo, onPage } from "./svg-edit";
 import { withKit } from "@/core/engine/site-craft";
 import { photoFallbacks } from "@/core/engine/site-photos";
 import { workHref, aiRowOf, formOf, AI_WORK_KIND, CHANGE_KIND, EDIT_KIND } from "./ai-work";
@@ -47,7 +49,7 @@ export async function workLive(id: string, companyId: string, full = false): Pro
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
   return { id: w.id, title: w.title, state: w.state, form, href: w.href, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
-    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" ? w.svg : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
+    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" && w.svg ? roomForWords(w.svg) : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).map(roomForWords).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
     startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
     draft: full && w.state === "running" ? draftOf(w.body, form) : null, file: officeOf(w.office)?.kind ?? null };
 }
@@ -129,14 +131,49 @@ export async function threadOfPlan(planId: string, companyId: string, personId: 
 }
 
 /** A piece its company shared (studio.shareWork), as anyone with the link reads it: only a finished piece whose share id and company
- *  handle both match, while it is shared; nothing about the plan, the credits or who asked for it. */
+ *  handle both match, while it is shared; nothing about the plan (its ids find a site's logo), the credits or who asked for it. */
 export async function sharedWork(handle: string, shareId: string) {
   if (!/^[A-Za-z0-9]{12}$/.test(shareId) || !/^[a-z0-9-]{1,60}$/.test(handle)) return null;
   const w = await db().selectFrom("studio_ai_works as w").innerJoin("companies as c", "c.id", "w.company_id")
-    .select(["w.id", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.html", "w.shared_at", "w.finished_at", "c.name as company", "c.handle", "c.state as company_state"])
+    .select(["w.id", "w.plan_id", "w.company_id", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.html", "w.shared_at", "w.finished_at", "c.name as company", "c.handle", "c.state as company_state"])
     .where("w.share_id", "=", shareId).where("c.handle", "=", handle).where("w.shared_at", "is not", null).where("w.state", "=", "done").executeTakeFirst();
   if (!w || w.company_state !== "active") return null; // a suspended or closed company's shares stop opening
   const m = WorkMeta.safeParse(w.meta);
   return { ...w, meta: m.success ? m.data : null };
 }
 
+
+/** The plans that belong together with this one: its own conversation's and its project's. A company with several brands never lends one
+ *  brand's logo or copy to another's piece (live check 2026-11-26: a tea site came out under a coffee brand's name). */
+export async function kinPlans(planId: string, companyId: string): Promise<string[]> {
+  const [threads, plan] = await Promise.all([
+    db().selectFrom("assistant_threads").select("plan_ids").where("company_id", "=", companyId).where(sql<boolean>`${planId}::uuid = any(plan_ids)`).execute(),
+    db().selectFrom("studio_plans").select("project_id").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst(),
+  ]);
+  const inProject = plan?.project_id ? await db().selectFrom("studio_plans").select("id").where("company_id", "=", companyId).where("project_id", "=", plan.project_id).execute() : [];
+  return [...new Set([planId, ...threads.flatMap((t) => (t.plan_ids ?? []) as string[]), ...inProject.map((p) => p.id)])];
+}
+
+/** A conversation's logos, this piece's business first: its own plan's, then one its brief names, then one drawn before it; newest within (owner 2026-12-03: a sister's shop in the same chat took the website's logo). */
+export async function ownBrandFirst<T extends { plan_id: string; meta: unknown }>(planId: string, companyId: string, rows: T[]): Promise<T[]> {
+  const brief = (await db().selectFrom("studio_plans").select("objective").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst())?.objective ?? "";
+  const flat = (t: string) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const named = (r: T) => { const m = WorkMeta.safeParse(r.meta); const n = m.success ? flat(m.data.name) : ""; return n.trim() !== "" && flat(brief).includes(n); };
+  const rank = (r: T) => (r.plan_id === planId ? 3 : named(r) ? 2 : r.plan_id < planId ? 1 : 0); // plan ids are uuidv7: an earlier plan sorts lower
+  return [...rows].sort((x, y) => rank(y) - rank(x));
+}
+
+/** The logo a website shows when it is served: its own business's drawing first (`ownBrandFirst`), else its kin's, of the site's own company only (owner 2026-12-03). */
+// a light bar shows the logo in its own colours, not the dark bar's lifted one turned over (owner 2026-12-03: Petal Post's petal went black)
+const lightOf = (svg: string) => { const own = onPage(svg, false); return own === onPage(svg) ? {} : { light: svgDataUrl(own) }; };
+export async function siteLogo(planId: string, companyId: string): Promise<SiteLogo | null> {
+  const kin = await kinPlans(planId, companyId);
+  const rows = await db().selectFrom("studio_ai_works").select(["svg", "meta", "plan_id"]).where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
+    .where("plan_id", "in", kin).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(40).execute();
+  const [v] = await ownBrandFirst(planId, companyId, rows);
+  if (!v?.svg) return null;
+  const svg = roomForWords(v.svg); // logos drawn before the frame fix get room for their words at serve (QA 2026-12-03)
+  const bar = barLogo(svg);
+  const m = WorkMeta.safeParse(v.meta);
+  return { logo: svgDataUrl(onPage(svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named, ...lightOf(bar.svg) } : null, name: m.success ? m.data.name : null };
+}

@@ -205,7 +205,7 @@ export function barLogo(svg: string): { svg: string; named: boolean } | null {
   return mark ? { svg: mark, named: false } : null;
 }
 
-export function onPage(svg: string): string {
+export function onPage(svg: string, lift = true): string {
   const vbm = /viewBox="([\d.-]+)[ ,]+([\d.-]+)[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(svg);
   const vb: Box = vbm ? { x: Number(vbm[1]), y: Number(vbm[2]), w: Number(vbm[3]), h: Number(vbm[4]) } : { x: 0, y: 0, w: 100, h: 100 };
   let grounded = false;
@@ -215,7 +215,7 @@ export function onPage(svg: string): string {
     return self ? "" : `<${name}${paint(attrs, "none")}>`;
   });
   const light = recolour(out, Object.fromEntries(coloursOf(out).filter((c) => lum(c) < 0.35).map((c) => [c, "#f5f3ef"])));
-  if (coloursOf(light).length > 1 || coloursOf(out).length < 2) out = light; // a mark whose every colour would turn the same cream keeps its own (QA 2026-12-03: a flame vanished into its disc)
+  if (lift && (coloursOf(light).length > 1 || coloursOf(out).length < 2)) out = light; // a mark whose every colour would turn the same cream keeps its own (QA 2026-12-03: a flame vanished into its disc)
   if (!vbm || /\stransform="/.test(out)) return out;
   const boxes: Box[] = [];
   for (const m of out.matchAll(OPEN_TAG)) {
@@ -230,4 +230,29 @@ export function onPage(svg: string): string {
   const pad = Math.max(x1 - x0, y1 - y0) * 0.04;
   if (!(x1 > x0 && y1 > y0)) return out;
   return out.replace(/<svg\b[^>]*>/, (tag) => tag.replace(/\s(width|height)="[^"]*"/g, "").replace(vbm[0], `viewBox="${round(x0 - pad)} ${round(y0 - pad)} ${round(x1 - x0 + 2 * pad)} ${round(y1 - y0 + 2 * pad)}"`));
+}
+
+const BAR_PX = 32, MAX_SHAPES = 4, MAX_COLOURS = 3; // one shape and one cut-out colour over the prompt's 3 and 2 before a redraw is paid for
+/** Whether the logo's mark likely reads at 32 px (owner 2026-12-03: "name unreadable at bar size"), with each reason it may not. Pure: no raster,
+ *  so a gap between shapes is not measured. */
+export function smallSizeCheck(svg: string): { ok: boolean; reasons: string[] } {
+  const reasons: string[] = [];
+  const vbm = /viewBox="([\d.-]+)[ ,]+([\d.-]+)[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(svg);
+  const vb: Box = vbm ? { x: Number(vbm[1]), y: Number(vbm[2]), w: Number(vbm[3]), h: Number(vbm[4]) } : { x: 0, y: 0, w: 100, h: 100 };
+  const shapesOf = (s: string) => [...s.matchAll(OPEN_TAG)].filter((m) => SHAPES.has(m[1]!) && !isGround(m[1]!, m[2]!, vb)).map((m) => ({ name: m[1]!, attrs: m[2]!, box: shapeBox(m[1]!, m[2]!) }));
+  const badges = shapesOf(svg).filter((s) => sound(s.box));
+  if (textBoxes(svg).some((t) => badges.some((b) => inside(b.box!, t.x + t.w / 2, t.y + t.h / 2) && b.box!.w * b.box!.h > t.w * t.h))) reasons.push("words sit inside a shape (a badge)");
+  const mark = markOf(svg);
+  if (!mark) return { ok: !reasons.length, reasons }; // a wordmark alone reads at any size
+  const shapes = shapesOf(mark);
+  if (shapes.length > MAX_SHAPES) reasons.push(`busy: ${shapes.length} shapes`);
+  const colours = new Set(shapes.flatMap((s) => [...s.attrs.matchAll(PAINT)].map((p) => p[2]!).filter((c) => /^#[0-9a-fA-F]{3,6}$/.test(c)).map(normHex)));
+  if (colours.size > MAX_COLOURS) reasons.push(`${colours.size} colours`);
+  const boxes = shapes.map((s) => s.box).filter(sound);
+  const size = boxes.length ? Math.max(Math.max(...boxes.map((b) => b.x + b.w)) - Math.min(...boxes.map((b) => b.x)), Math.max(...boxes.map((b) => b.y + b.h)) - Math.min(...boxes.map((b) => b.y))) : Math.max(vb.w, vb.h);
+  const px = BAR_PX / (size || 1);
+  const strokes = [...mark.matchAll(OPEN_TAG)].map((m) => attrOf(m[2]!, "stroke") !== "none" ? Number(attrOf(m[2]!, "stroke-width") ?? NaN) : NaN).filter(Number.isFinite);
+  if (strokes.some((w) => w * px < 1)) reasons.push(`a line under 1 px at ${BAR_PX} px`);
+  if (shapes.some((s) => s.name !== "line" && sound(s.box) && Math.min(s.box.w, s.box.h) * px < 1)) reasons.push(`a part under 1 px at ${BAR_PX} px`);
+  return { ok: !reasons.length, reasons };
 }

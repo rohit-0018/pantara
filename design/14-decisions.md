@@ -295,3 +295,45 @@ with the same still frame under reduced motion and the same switch-off on a slow
 sites: their licence (MIT + Commons Clause) forbids redistributing the components or a ported version. Vanta's Clouds was left out
 (about 115 raymarch steps a pixel, and an original whose licence could not be confirmed). The page carries `k-ground-<name>` (`withGround`).
 
+
+## ADR-026 · A website's brief carries a page plan built from the kit's section layouts (2026-12-03)
+Owner 2026-12-03: reviewers kept marking down the same composition faults (half-empty rows, cards of different heights, misaligned price lists,
+uneven section spacing, thin footers), which a prompt can ask for but only CSS can guarantee. The kit gains a section frame (`k-sec`), one section
+header (`k-head`) and seven layouts besides the existing photo hero (`k-film k-photo`): hero bleed (`k-hero`, words on a solid room scrim, under the
+photo on a phone), photo band (`k-shot k-bleed`), feature split (`k-split`, `k-flip`, `k-even`; two children by construction), product cards
+(`k-cards`, a subgrid so titles, prices and buttons share rows; a flex column where subgrid is missing), price list (`k-list`), facts strip
+(`k-facts`) and footer (`k-foot`). All are our own CSS: Relume, Tailwind Plus, Aceternity and template marketplaces forbid use in a site builder,
+and the MIT block libraries are React/Tailwind, so nothing is vendored. `src/core/engine/site-layouts.ts` `planFor` picks one recipe by business kind
+(food, shop, service, rooms, firm, default) and its variants (hero, split side and ratio, card count and style, photo ratios) by a hash of the
+company name, so a remake keeps its plan and two cafés differ; the plan (≤ 1,850 chars, at most 8 photo slots) goes in the site brief beside the
+style layer, and SITE_CRAFT's Layout recipes shrink to one line pointing at it. The list's sticky aside photo and the other seven researched
+layouts (mosaic, steps, offer band, visit, FAQ wrapper) wait for one round of reviewer scores. No new dependency.
+
+## ADR-027 · A new website is checked from its own screenshots, and fixed by edits (2026-12-03)
+The blind art-director pass (ADR-024) rewrites the page before its photographs, so it never sees the finished site. A port,
+`core/ports/shot.ts`, renders raw HTML (fonts and photos are data, so no public URL) to PNG tiles at 1440 and 390 under reduced motion and
+`SITE_KIT_STILL` (no WebGL, no GPU); `SITE_SHOTS=off|local|cloudflare|service`, default off. `local` uses this machine's Playwright, loaded at run
+time only (a devDependency; the production build never imports it); tests use a fake (`setShotsForTests`). `SITE_POLISH` gains `vision`: with a
+port, the critique and an edit-based fix (`site-critique.ts`) run on the finished page in place of the blind pass, in one metered call; `on`
+stays the blind pass. First local run (Clay & Tide, Sonnet 5.5 both calls): shots 3.0 s, critique 11.0 s, edits 4.5 s, re-check ~2 s, about
+27k input and 1k output tokens (~$0.06); the blind pass took 32–65 s on the same days. `POLISH_ASK` drops the four points the section layouts
+now guarantee (ADR-026). No new dependency.
+**Open for Rohit: where the browser runs in production.** Chromium does not fit the 512 MB web service. (1) Cloudflare Browser Rendering:
+Workers Paid $5/mo with 10 browser-hours (~6,000 sites), then $0.09/h; accepts raw HTML; sends members' unpublished pages to Cloudflare, so it
+needs a privacy line and a DPA. (2) A Render private service with the Playwright Docker image: 1 CPU / 2 GB, $25/mo; nothing leaves our
+infrastructure, one more service to run. Until one is chosen and built (`cloudflare` and `service` give no port yet, so the blind pass runs),
+production keeps `SITE_POLISH=on`.
+
+## ADR-028 · Each Studio website has one main scroll moment mid-page, in CSS scroll timelines (2026-12-03)
+Owner 2026-12-03: sites read as "not immersive beyond the hero" because the prompt called every piece after the first screen optional. SITE_CRAFT
+now asks for ONE main scroll moment mid-page (k-pin, a gallery, a parallax band or a reveal) and at most one smaller one (k-room, k-stack, k-fill).
+The kit gains three pieces in pure CSS (`animation-timeline` on named view timelines, inside the reduced-motion guard and `@supports
+(animation-timeline:view())`; transform and clip-path only): `k-gallery`, a row of photos pinned and slid sideways by the scroll on screens 768px
+and wider, otherwise (phones, reduced motion, no scroll timelines, drafts) a swipe row with snap points; `k-parallax` on the photo band, its photo
+drifting slower than the page; `k-reveal` on one product photo, opening from an inset rounded frame. Chrome 115+ and Safari 26 move; older engines
+get the finished still. The page plan names the moment per recipe, varied by the company-name seed: food and rooms a gallery or parallax band (the
+food band moves after the cards so it sits mid-page), service a parallax band or gallery, shop a reveal or parallax band, firm a pinned story, the
+default a reveal; a gallery takes the band's place with 3 photo slots, so no recipe passes 8. The runtime gains no moment code (0 bytes of motion);
+it treats the bleed hero (`k-hero`) as a first screen for the bar's colour, the leaving drift of its words and the line rise, and leaves the
+moments' photos out of its own scale-in. The WebGL ground stays off `k-hero`: its photograph fills the screen, so the ground would cost a context
+and be hidden, or streak over the photo. GSAP was not used: its licence bars no-code animation builders. No new dependency.

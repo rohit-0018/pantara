@@ -64,6 +64,13 @@ describe("the runtime's source", () => {
   it("uses the landing's numbers: the two eases, the heading fill, the band, the mark", () => {
     for (const n of ["cubic-bezier(.16,1,.3,1)", "cubic-bezier(.76,0,.24,1)", "spring(140, 30, 0.35)", "2.4 : -2.4", "W.innerWidth * 0.45", "W.innerHeight * 0.5", "3000", "1 / 100", "0.09"].filter((n) => n !== "1 / 100")) expect(SRC, n).toContain(n);
   });
+  it("treats the bleed hero as a first screen: a dark bar over it, its words drift on leaving, its rise left to CSS; the moments' photos keep their own motion (ADR-028)", () => {
+    expect(SRC).toContain('near(under || D.body, ".k-film,.k-hero,.k-room,.k-plane")');
+    expect(SRC).toContain('var h = film || first(".k-open") || first(".k-hero");');
+    expect(SRC).toContain('!cls(c, 0, "k-shot")');
+    expect(SRC).toContain('if (near(h, ".k-film,.k-open,.k-hero")) return;');
+    expect(SRC).toContain(".k-shot:not(.k-parallax, .k-reveal) > img");
+  });
   it("leaves anchors to the browser, smoothed by CSS, so :target pages and the address work (owner 2026-12-02)", () => {
     expect(SRC).toContain('scrollBehavior = "smooth"');
     expect(SRC).not.toMatch(/preventDefault\(\)[^;]*;[^}]*scrollTo/);

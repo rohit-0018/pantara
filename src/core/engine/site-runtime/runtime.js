@@ -60,7 +60,7 @@
   safe(function () {
     if (!nav) return;
     var q = 0;
-    var read = function () { q = 0; var els = D.elementsFromPoint(W.innerWidth / 2, navH() + 4), under = null; for (var i = 0; i < els.length; i++) if (!near(els[i], ".k-nav")) { under = els[i]; break; } cls(nav, near(under || D.body, ".k-film,.k-room,.k-plane") ? -1 : 1, "k-light"); };
+    var read = function () { q = 0; var els = D.elementsFromPoint(W.innerWidth / 2, navH() + 4), under = null; for (var i = 0; i < els.length; i++) if (!near(els[i], ".k-nav")) { under = els[i]; break; } cls(nav, near(under || D.body, ".k-film,.k-hero,.k-room,.k-plane") ? -1 : 1, "k-light"); };
     var ask = function () { q = 1; wake(); };
     onTick(function () { if (q) read(); });
     listen(W, "scroll", ask, { passive: true }); listen(W, "resize", function () { nh = 0; ask(); }); ask();
@@ -96,8 +96,8 @@
 
   // ---- the hero leaving (Hero.tsx:63): the room draws in to the margins, its words drift away
   safe(function () {
-    var h = film || first(".k-open"); if (!h) return;
-    var kids = arr(h.children).filter(function (c) { return !cls(c, 0, "k-ground") && !cls(c, 0, "k-film-mark"); });
+    var h = film || first(".k-open") || first(".k-hero"); if (!h) return; // the bleed hero's photo stays, only its words drift (ADR-028)
+    var kids = arr(h.children).filter(function (c) { return !cls(c, 0, "k-ground") && !cls(c, 0, "k-film-mark") && !cls(c, 0, "k-shot"); });
     var drawn = -1;
     onTick(function () {
       var v = clamp(yv() / M.max(1, W.innerHeight), 0, 1); if (v === drawn) return; drawn = v;
@@ -212,7 +212,7 @@
   safe(function () {
     if (VT) return;
     all(".k-rise").forEach(function (h) {
-      if (near(h, ".k-film,.k-open")) return;
+      if (near(h, ".k-film,.k-open,.k-hero")) return;
       // played once as it comes in, so a visitor who stops scrolling never sees a line half up (review 2026-12-03)
       var lines = arr(qsaIn(h, "span > span")); if (!lines.length || rect(h).top < W.innerHeight) return;
       var as = lines.map(function (l, i) { var a = animate(l, [{ transform: "translateY(110%)" }, { transform: "none" }], { duration: 950, easing: EA, delay: i * 110, fill: "both" }); a.pause(); return a; });
@@ -223,7 +223,7 @@
   // ---- cards and photos come in once (owner 2026-12-03); by observer, not view(): an overflow:hidden parent stalls a view timeline
   safe(function () {
     var vh = W.innerHeight, io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); e.target._a.play(); }); }, { rootMargin: "0px 0px -12% 0px" });
-    all(".k-grid:not(.k-index *, .k-film *, .k-open *) > :not(.k-rise):not(.k-fill), .k-shot > img").forEach(function (el) {
+    all(".k-grid:not(.k-index *, .k-film *, .k-open *) > :not(.k-rise):not(.k-fill), .k-shot:not(.k-parallax, .k-reveal) > img").forEach(function (el) {
       if (rect(el).top < vh) return; var img = el.tagName === "IMG";
       el._a = animate(el, img ? [{ scale: "1.12" }, { scale: "1" }] : [{ opacity: 0, translate: "0 calc(var(--u) * 24)" }, { opacity: 1, translate: "0 0" }], { duration: img ? 1400 : 850, easing: EA, delay: img ? 0 : M.min(Array.prototype.indexOf.call(el.parentNode.children, el), 3) * 90, fill: "both" });
       el._a.pause(); io.observe(el);
@@ -235,9 +235,9 @@
     all(".k-room").forEach(function (r) {
       var prev = r.previousElementSibling; if (cls(r, 0, "k-foot") || r.tagName === "FOOTER" || (prev && cls(prev, 0, "k-room"))) return; // a footer never scrolls far enough to open, and a room after a room is already open (review 2026-12-03)
       cls(r, 1, "k-js"); var clip = function (k) { var rr = (k * 64).toFixed(2); return "inset(0px calc(var(--g) * " + k.toFixed(4) + ") 0px round calc(var(--u) * " + rr + ") calc(var(--u) * " + rr + ") 0px 0px)"; };
-      if (VT) return animate(r, [{ clipPath: clip(1) }, { clipPath: clip(0) }], { timeline: new ViewTimeline({ subject: r }), rangeStart: "cover", rangeEnd: "cover 100vh", fill: "backwards" });
+      if (VT) return animate(r, [{ clipPath: clip(1) }, { clipPath: clip(0) }], { timeline: new ViewTimeline({ subject: r }), rangeStart: "entry 0%", rangeEnd: "entry 100%", fill: "backwards" });
       var v = vis(r);
-      onTick(function () { if (!v.ok) return; var p = prog(r, 0, 1, 0, 0); ws(r, "clip-path", p >= 1 ? "" : clip(1 - p)); });
+      onTick(function () { if (!v.ok) return; var p = Math.max(prog(r, 0, 1, 0, 0), prog(r, 0, 1, 1, 1)); ws(r, "clip-path", p >= 1 ? "" : clip(1 - p)); });
     });
     // solids only where the page placed them: never added as decoration (owner 2026-12-02: cubes on a coffee site read as irrelevant)
     var DEPTH = [0.2, 0.37, 0.55, 0.75], BOB = [7, 8.5, 6.2, 9], fin = all(".k-room").pop();

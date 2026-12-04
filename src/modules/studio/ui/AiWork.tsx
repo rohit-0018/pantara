@@ -205,7 +205,7 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
             </section>
           )}
           {work.state === "done" && share !== undefined && <ShareLink workId={work.id} href={share} can={can.ok} />}
-          {work.html && <AiSite title={work.title} html={work.html} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
+          {work.html && <AiSite title={work.title} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
           {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} price={prices.edit ?? 0} />}
           {parts.length > 0 && !work.picture && (
             <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">

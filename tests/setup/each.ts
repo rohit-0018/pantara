@@ -13,6 +13,7 @@ if (process.env.E2B_LIVE_TEST !== "true") delete process.env.E2B_API_KEY;
 // stock photographs come from the fake (setStockForTests), never Openverse
 process.env.SITE_STOCK_PHOTOS = "off";
 process.env.SITE_POLISH = "off";
+process.env.SITE_SHOTS = "off";
 // thinking is on in every host by default (design/31 G3); tests that are not about it send plain requests, as before
 process.env.ENGINE_THINKING ??= "false";
 // the planning rules in every turn, as the tests that read the system prompt expect; the skill has its own test (planning-skill.test.ts)

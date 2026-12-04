@@ -17,6 +17,7 @@ vi.mock("@/modules/studio/ai-queries", async (orig) => ({
   ...(await orig<typeof import("@/modules/studio/ai-queries")>()),
   aiWorkById: async () => ({ plan_id: PLAN, html: stored }),
   sharedWork: async () => ({ html: stored }),
+  siteLogo: async () => null,
 }));
 
 describe("the runtime's hash", () => {

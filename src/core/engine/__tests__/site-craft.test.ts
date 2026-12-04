@@ -36,6 +36,9 @@ describe("the craft prompt", () => {
 
   it("is sized, has no gradients clause in the parts before it, and keeps the brand's colours first", () => {
     expect(SITE_CRAFT.length).toBeLessThanOrEqual(14_000);
+    expect(SITE_CRAFT).toContain("ONE main scroll moment mid-page");
+    expect(SITE_CRAFT).not.toContain("the rest are optional");
+    expect(SITE_CRAFT).toMatch(/- k-parallax, k-reveal: add to a k-shot/);
     expect(SITE_CRAFT).not.toContain("@property");
     expect(workSystem(false, false, "website").split("Site craft v1")[0]).not.toContain("gradients");
     expect(SITE_CRAFT).toMatch(/Cream with terracotta[^.]*banned only as a palette you pick yourself when the brief gives no colours/);
@@ -76,6 +79,11 @@ describe("the kit", () => {
     expect(SITE_KIT).toMatch(/\.k-room,\.k-film,\.k-pin-panel,\.k-dark \.k-flow\{--k-muted:color-mix\(in srgb,var\(--k-ground\)/);
     expect(SITE_KIT).toContain(".k-plane{--k-muted:var(--k-on-accent)}");
     expect(SITE_KIT).not.toMatch(/\.k-pin-steps[^{}]*\{[^}]*max-height/);
+  });
+  it("holds a button's ink over a page's link colour, a card grid's twelve columns and a lone footer wrapper's width (owner 2026-12-03)", () => {
+    expect(SITE_KIT).toContain(".k-btn:not(i):not(b){color:var(--k-on-accent,var(--k-ink))}");
+    expect(SITE_KIT).toContain(".k-grid.k-cards{grid-template-columns:repeat(12,minmax(0,1fr))}");
+    expect(SITE_KIT).toContain(".k-foot>:only-child{grid-column:1/-1}");
   });
   it("keeps both rolling labels, a full-height phone menu and no doubled gap after a dark plane, whatever the page's own CSS says (review 2026-12-03)", () => {
     expect(SITE_KIT).toContain(".k-roll>span{display:block!important}");
@@ -140,6 +148,27 @@ describe("the kit's rhythm and continuity", () => {
     expect(SITE_KIT).toMatch(/\.k-fill\.k-d1,\.k-fill\.k-d2\{font-size:calc\(var\(--u\)\*64\)\}/);
     expect(SITE_KIT).toMatch(/\.k-room,\.k-plane,\.k-tint,\.k-film\{border-radius:var\(--k-radius-card,/);
     expect(SITE_KIT).not.toMatch(/mask-image:linear-gradient|\.k-film::after/);
+  });
+
+  it("moves the gallery, parallax band and reveal only by scroll timeline and with no reduced-motion preference; a still otherwise (ADR-028)", () => {
+    const rm = SITE_KIT.indexOf("@media (prefers-reduced-motion:no-preference){"), at = SITE_KIT.indexOf("@supports (animation-timeline:view()){", rm);
+    let depth = 0, end = at;
+    do { const c = SITE_KIT[end++]; if (c === "{") depth++; else if (c === "}") depth--; } while (depth || SITE_KIT[end - 1] !== "}");
+    const view = SITE_KIT.slice(at, end), outside = SITE_KIT.slice(0, at) + SITE_KIT.slice(end);
+    for (const k of ["k-gallery", "k-parallax", "k-reveal"]) {
+      expect(view).toMatch(new RegExp(`\\.${k}[^{]*\\{[^}]*animation:${k} linear both;animation-timeline:--${k}`));
+      expect(outside).not.toMatch(new RegExp(`animation:${k}|view-timeline:--${k}`));
+    }
+    expect(view).toMatch(/@media \(min-width:768px\)\{\.k-gallery\{view-timeline:--k-gallery block;height:/);
+    expect(view).toMatch(/\.k-gallery>ul\{position:sticky;/);
+    expect(outside).toMatch(/\.k-gallery>ul\{display:flex;[^}]*overflow-x:auto;[^}]*scroll-snap-type:x mandatory/);
+    for (const k of ["k-gallery", "k-parallax", "k-reveal", "k-reveal-img"]) {
+      const frames = new RegExp(`@keyframes ${k}\\{((?:[^{}]*\\{[^}]*\\})*)\\}`).exec(SITE_KIT)![1]!;
+      for (const p of frames.matchAll(/([a-z-]+):/g)) expect(["transform", "clip-path"], `${k}: ${p[1]}`).toContain(p[1]);
+    }
+    expect(SITE_KIT).toMatch(/@keyframes k-reveal\{from\{clip-path:inset\([^}]*\}to\{clip-path:inset\(0 round var\(--k-radius-card,/);
+    expect(SITE_KIT_STILL).toContain(".k-gallery,.k-gallery *,.k-parallax *,.k-reveal,.k-reveal *{animation:none!important}");
+    expect(SITE_KIT_STILL).toContain(".k-gallery>ul{position:static!important");
   });
 });
 
@@ -234,8 +263,28 @@ describe("the brand leads, not Pantara's blocks", () => {
   it("gives twelve columns, four on a phone, and named recipes with spans", () => {
     expect(SITE_KIT).toContain(".k-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))");
     expect(SITE_KIT).toMatch(/max-width:767px\)\{\.k-grid\{grid-template-columns:repeat\(4,/);
-    for (const r of ["index list", "split:", "statement:", "details:", "offset grid"]) expect(SITE_CRAFT).toContain(r);
+    expect(SITE_CRAFT).toMatch(/build the sections the brief's Page plan names, in its order/);
     expect(SITE_CRAFT).toContain('style="--k-col:1/6"');
+    expect(SITE_CRAFT).toContain('<dl class="k-dl">');
+  });
+
+  it("holds the page plan's layouts: one section frame and header, two-child splits, subgrid cards, aligned rows (owner 2026-12-03, ADR-026)", () => {
+    expect(SITE_KIT).toMatch(/\.k-page>\.k-sec\{padding:calc\(var\(--gap\)\*\.6\) var\(--g\)\}/);
+    expect(SITE_KIT).toMatch(/\.k-head>h2\{grid-column:1\/8\}\.k-head>h2\+p\{grid-column:8\/13\}/);
+    expect(SITE_KIT).toMatch(/\.k-hero>div\{[^}]*linear-gradient\(to top,color-mix\(in srgb,var\(--k-room\) 88%/);
+    expect(SITE_KIT).toMatch(/max-width:767px\)\{\.k-hero>\.k-shot\{aspect-ratio:4\/5[^}]*\}\.k-hero>div\{grid-area:2\/1;[^}]*background:none/);
+    expect(SITE_KIT).toContain(".k-flow>.k-shot.k-bleed{margin-inline:calc(var(--g)*-1)}");
+    expect(SITE_KIT).toContain(".k-split>:only-child{grid-column:2/12}");
+    expect(SITE_KIT).toMatch(/\.k-split\.k-flip\{--m:8\/13;--t:1\/7\}/);
+    expect(SITE_KIT).toMatch(/@supports \(grid-template-rows:subgrid\)\{\.k-cards>li\{display:grid;grid-template-rows:subgrid;grid-row:span 4/);
+    expect(SITE_KIT).toContain(".k-cards>li:has(>.k-shot){grid-row:span 5}");
+    expect(SITE_KIT).toContain(".k-cards:has(>li:nth-child(4):last-child){--k-n:4}");
+    expect(SITE_KIT).toContain(".k-cards>li>.k-price{margin-top:auto}");
+    expect(SITE_KIT).toMatch(/\.k-list>\.k-row>\.k-price\{grid-column:10\/13;text-align:end\}/);
+    expect(SITE_KIT).toMatch(/\.k-facts\{display:grid;grid-auto-flow:column;grid-auto-columns:minmax\(0,1fr\)/);
+    expect(SITE_KIT).toMatch(/\.k-foot\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+    expect(SITE_KIT).toMatch(/max-width:479px\)\{\.k-foot\{grid-template-columns:minmax\(0,1fr\)\}/);
+    expect(SITE_KIT_STILL).toContain(".k-hero,.k-hero *");
   });
 
   it("runs the band edge to edge, with real names and a solid muted alternate, not hollow type", () => {
@@ -325,4 +374,25 @@ describe("generic craft and what a business teaches it", () => {
     expect(out).toContain('@font-face{font-family:"Inter Fallback";src:local("Arial"),local("Helvetica");size-adjust:');
     expect(withKit(out)).toBe(out);
   });
+
+  it("a page's own CSS cannot take the split grid, and a dark room meets the footer as one block (owner 2026-12-03: Petal Post)", () => {
+    expect(SITE_KIT).toContain("grid-template-columns:repeat(12,minmax(0,1fr))!important");
+    expect(SITE_KIT).toContain(".k-room:has(+.k-foot),.k-flow:has(+.k-foot)>.k-room:last-child{border-bottom-left-radius:0!important");
+    expect(SITE_KIT).toContain(".k-room+.k-foot,.k-flow:has(>.k-room:last-child)+.k-foot{border-top-left-radius:0!important");
+    expect(SITE_KIT).toContain(".k-room:has(>.k-ground){overflow:clip}");
+    expect(SITE_KIT).toContain(".k-nav.k-light .k-nav-brand img.k-brand-light{display:block;filter:none}");
+  });
+
+  it("a footer stands apart with an accent line, keeps labels over values with room between, and a page's own footer links are thumb-sized on phones (owner 2026-12-03)", () => {
+    expect(SITE_KIT).toContain(".k-foot{background:color-mix(in srgb,var(--k-room) 86%,var(--k-accent));box-shadow:inset 0 2px 0");
+    expect(SITE_KIT).toContain(".k-page footer:not(.k-foot){box-shadow:inset 0 2px 0");
+    expect(SITE_KIT).toContain(".k-foot .k-dl{grid-template-columns:minmax(0,1fr)");
+    expect(SITE_KIT).toContain(".k-foot .k-eyebrow{margin:0 0");
+    expect(SITE_KIT).toContain(".k-page footer div>a{display:flex;align-items:center;width:fit-content;min-height:44px}");
+  });
+
+  it("the opening's columns keep no gaps on a phone, so its words stay on screen (final pass 2026-12-03)", () => {
+    expect(SITE_KIT).toContain("@media (max-width:767px){.k-open{column-gap:0}}");
+  });
 });
+

@@ -79,3 +79,26 @@ export function sanitiseSvg(input: string | null | undefined): string | null {
 
 /** The drawing as an image source: a data URL, never markup in the page. */
 export const svgDataUrl = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
+
+const VIEWBOX = /viewBox="([\d.-]+)[ ,]+([\d.-]+)[ ,]+([\d.]+)[ ,]+([\d.]+)"/;
+/** A logo whose name or tagline runs past its frame gets a wider frame and ground, never squashed words (QA 2026-12-03: "Hearth & Crumb" lost its b).
+ *  Width is estimated on the wide side (0.66 em a letter), so a miss costs a little margin, not a cut letter. */
+export function roomForWords(svg: string): string {
+  const vb = VIEWBOX.exec(svg);
+  if (!vb) return svg;
+  const [x, y, w, h] = vb.slice(1).map(Number) as [number, number, number, number];
+  let lo = x, hi = x + w;
+  for (const t of svg.matchAll(/<text\b([^>]*\bid="(?:name|tagline)"[^>]*)>([\s\S]*?)<\/text>/g)) {
+    const a = t[1]!; const num = (k: string) => Number(new RegExp(`\\s${k}="([\\d.-]+)"`).exec(a)?.[1]);
+    const fs = num("font-size") || 16, tx = num("x") || 0, ls = num("letter-spacing") || 0;
+    const n = t[2]!.replace(/<[^>]+>/g, "").replace(/&[a-z#\d]+;/g, "&").trim().length;
+    const tw = n * (fs * 0.66 + ls), pad = fs * 0.4, anchor = /text-anchor="(middle|end)"/.exec(a)?.[1];
+    const from = anchor === "middle" ? tx - tw / 2 : anchor === "end" ? tx - tw : tx;
+    lo = Math.min(lo, from - pad); hi = Math.max(hi, from + tw + pad);
+  }
+  if (lo >= x && hi <= x + w) return svg;
+  const r = (v: number) => Math.round(v * 10) / 10;
+  const out = svg.replace(vb[0], `viewBox="${r(lo)} ${y} ${r(hi - lo)} ${h}"`);
+  // the ground the drawing came with spans the new frame too
+  return out.replace(/<rect\b([^>]*\bid="bg"[^>]*)\/?>/, (tag, attrs: string) => /\swidth="/.test(attrs) ? tag.replace(attrs, attrs.replace(/\sx="[^"]*"/, "").replace(/\swidth="[^"]*"/, ` x="${r(lo)}" width="${r(hi - lo)}"`)) : tag);
+}

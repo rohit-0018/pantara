@@ -3,9 +3,8 @@
 import { NextResponse } from "next/server";
 import { viewer } from "@/core/session";
 import { PREVIEW_CSP } from "@/core/engine/html";
-import { withRuntime } from "@/core/engine/site-runtime";
-import { withKit } from "@/core/engine/site-craft";
-import { aiWorkById } from "@/modules/studio/ai-queries";
+import { servedSite } from "@/core/engine/site-runtime";
+import { aiWorkById, siteLogo } from "@/modules/studio/ai-queries";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f-]{36}$/;
@@ -16,7 +15,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; wor
   const who = await viewer();
   const w = who?.companyId && UUID.test(id) && UUID.test(workId) ? await aiWorkById(workId, who.companyId) : null;
   if (!w || w.plan_id !== id || !w.html) return new NextResponse("Not found", { status: 404 });
-  return new NextResponse(new URL(req.url).searchParams.get("still") === "1" ? withKit(w.html, { still: true }) : withRuntime(w.html), {
+  return new NextResponse(servedSite(w.html, await siteLogo(w.plan_id, who!.companyId!), { still: new URL(req.url).searchParams.get("still") === "1" }), {
     headers: {
       "content-type": "text/html; charset=utf-8", "content-security-policy": PREVIEW_CSP, "x-content-type-options": "nosniff",
       "x-frame-options": "SAMEORIGIN", "referrer-policy": "no-referrer", "cache-control": "private, no-store",

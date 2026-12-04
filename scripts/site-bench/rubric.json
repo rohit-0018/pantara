@@ -1,0 +1,28 @@
+{
+  "source": "PREMIUM-SCORECARD (2026-12-02): the items a rater can judge from 1440 and 390 stills plus measured facts. Motion, WebKit flicker, frame time, CLS, no-JS and bytes stay with the capture harness.",
+  "items": [
+    { "id": "T1", "weight": 3, "check": "The display type is a real, characterful face suited to the brand, not a default system stack." },
+    { "id": "T2", "weight": 4, "check": "Clear type scale: h1 at least 3.5x body, each heading step visibly smaller (ratio 1.3+), one h1." },
+    { "id": "T3", "weight": 3, "check": "Body and lead read comfortably: 45-75 characters per line, body at least 16px, open line-height." },
+    { "id": "T4", "weight": 2, "check": "Tracking and weight suit the face; no colliding glyphs, widows or a lone last word on a heading." },
+    { "id": "L2", "weight": 4, "check": "A spacing system with deliberate near and far variation, not uniform padding; no dead bands under content." },
+    { "id": "L3", "weight": 4, "check": "Section shapes suit the content (list as list, steps as steps, statement as large type); at least 3 shapes, never a generic card grid twice." },
+    { "id": "L4", "weight": 3, "check": "Rows hold: cards in a row share their height (fact cardSpread above 0.15 at 1440 scores at most 0.5, above 0.3 scores 0), no half-empty rows, one content width." },
+    { "id": "C1", "weight": 4, "check": "A one-hue colour system around the brand colour; a second hue only as the brand's own accent; no decorative rainbow gradients." },
+    { "id": "C2", "weight": 4, "check": "Contrast: body text clearly readable on its ground everywhere, including text over photos and dark panels." },
+    { "id": "S1", "weight": 3, "check": "Curved by default: pill or 10px+ buttons, cards and panels 12px+, unless the brief asks for sharp corners." },
+    { "id": "S2", "weight": 2, "check": "A consistent radius set: no more than 3 distinct radii across buttons, cards and panels." },
+    { "id": "I1", "weight": 6, "check": "Every image slot shows a real-looking photo matched to the business at its aspect. A labelled panel or empty box in place of a photo fails (fact photoStandIns counts them; any at all scores at most 0.5, more than 2 scores 0)." },
+    { "id": "P1", "weight": 4, "check": "One premium technique visibly carries the first screen (a moving ground, glass, 3D, a cinematic photo film) and fits the brand. In a still, a moving ground shows as a soft textured or blurred colour field behind the hero." },
+    { "id": "P3", "weight": 2, "check": "Nothing forced: no technique or object that has no job on this business's page." },
+    { "id": "R1", "weight": 6, "check": "Every decorative element earns its place through the business's subject, product, mark or story: 0 unrelated groups scores 1, 1 group 0.5, more 0." },
+    { "id": "B1", "weight": 4, "check": "The business's logo, colour and type lead the first screen and the finale (footer)." },
+    { "id": "CP1", "weight": 5, "check": "Real, specific copy for this brief (names, prices, hours, places); no placeholder text or braces; no invented testimonials, ratings or client logos." },
+    { "id": "PH1", "weight": 6, "check": "Phone (390): the first screen holds headline and action; no sideways scroll (fact overflow390 true scores 0); grids stack to one column; targets look 44px+." },
+    { "id": "J1", "weight": 6, "check": "Blind: would a studio art director sign this as their own? 1 = as is; 0.5 = after the fixes you list; 0 = no." }
+  ],
+  "gates": [
+    { "id": "G1", "cap": 0, "check": "Fails when any Pantara word, mark or Pantara-branded copy appears on the business's site." },
+    { "id": "G6", "cap": 60, "check": "Fails when the page is visibly broken: an unstyled page, overlapping sections, a blank first screen, or text cut off at the edge." }
+  ]
+}

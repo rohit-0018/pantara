@@ -3,6 +3,8 @@
 // as drawn; a money card is held to confirm, so a stray click never moves money; Not now closes it. Its state is the server's.
 import { useEffect, useRef, useState, useTransition } from "react";
 import { FRESH } from "./turnStream";
+// only these start on their own, whatever a part says: a plan cut, or a project the member asked for (owner 2026-12-03)
+const AUTO_ACTS = new Set(["studio.decompose", "projects.create", "projects.fromPlan", "projects.fromPieces"]);
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
@@ -73,7 +75,7 @@ export function Versions({ quoteId, n }: { quoteId: string; n: number }) {
   );
 }
 
-export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, compact, versions }: { /** a new logo's directions, picked here (call 2026-11-26, 17:39) */ versions?: { quoteId: string; n: number }; /** one line of a batch of Pantara AI's jobs (AiBatch): its title, what it makes, Make and Skip (owner 2026-11-28) */ compact?: boolean; /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, compact, versions }: { /** a new logo's directions, picked here (call 2026-11-26, 17:39) */ versions?: { quoteId: string; n: number }; /** one line of a batch of Pantara AI's jobs (AiBatch): its title, what it makes, Make and Skip (owner 2026-11-28) */ compact?: boolean; /** a break-down drawn in the newest answer, or a project the member asked for, starts by itself (user 2026-11-26; owner 2026-12-03) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -90,7 +92,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
     router.refresh(); // the canvas, the conversation's note of what was done, the credits
   });
   const started = useRef(false);
-  useEffect(() => { if (auto && act === "studio.decompose" && !initial && !started.current && FRESH.delete(id)) { started.current = true; decide(true); } });
+  useEffect(() => { if (auto && !!act && AUTO_ACTS.has(act) && !initial && !started.current && FRESH.delete(id)) { started.current = true; decide(true); } });
   // the member's own "yes" typed in the box presses the card waiting, a money card excepted (user 2026-11-25)
   useEffect(() => {
     if (tier === "money" || s.state !== "pending") return;

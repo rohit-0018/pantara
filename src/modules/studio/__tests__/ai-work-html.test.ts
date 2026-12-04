@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { sanitiseHtml, cleanCss, HTML_MAX } from "@/core/engine/html";
 import { scopeByRules } from "@/core/engine/work";
-import { withLogo } from "../jobs";
+import { withLogo, logoSlot, servedSite, LOGO_SLOT } from "@/core/engine/site-runtime";
 
 const PAGE = `<nav><a href="#home">Home</a> <a href="#menu">Menu</a></nav><section id="home" class="page"><h1>Nemo Shoes</h1><p>Shoes &amp; boots, made in Leeds.</p><button type="button" disabled>Shop</button></section>`;
 
@@ -78,6 +78,14 @@ describe("sanitiseHtml", () => {
     // a logo in a row carries its own name: the bar shows it alone, never the name twice (owner 2026-12-03)
     expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="x">Spoke &amp; Chain</a>`, "data:L", { src: "data:R", name: "Spoke & Chain", named: true })).toBe(`<a class="k-nav-brand" href="#top"><img class="k-brand-row" src="data:R" alt="Spoke &amp; Chain"></a>`);
     expect(withLogo(`<p>Visit us at {{address}}, {{ opening_hours }}{{???}}.</p>`, null)).toBe("<p>Visit us at your address, your opening hours.</p>");
+  });
+  it("keeps the logo slot through the sanitiser for the serve, and the serve puts back a baked logo's place only when there is a logo now (owner 2026-12-03)", () => {
+    expect(logoSlot(`<img src="{{ logo }}" alt=""><p>{{address}}</p>`)).toBe(`<img src="${LOGO_SLOT}" alt=""><p>your address</p>`);
+    expect(sanitiseHtml(`<main><h1>Hi</h1>${logoSlot(`<img src="{{logo}}" alt="">`)}<p>x</p></main>`)).toContain(LOGO_SLOT);
+    const baked = `<a class="k-nav-brand" href="#top"><img class="k-brand-row" src="data:image/svg+xml;base64,T0xE" alt="Old"></a><span class="k-film-mark k-photo"><img src="data:image/svg+xml;base64,UEhP" alt=""></span>`;
+    const now = { logo: "data:image/svg+xml;base64,TkVX", mark: { src: "data:image/svg+xml;base64,TUFSSw==", named: false }, name: "Ember" };
+    expect(servedSite(baked, now, { still: true })).toBe(`<a class="k-nav-brand" href="#top"><img src="data:image/svg+xml;base64,TUFSSw==" alt=""><span>Ember</span></a><span class="k-film-mark k-photo"><img src="data:image/svg+xml;base64,UEhP" alt=""></span>`);
+    expect(servedSite(baked, null, { still: true })).toBe(baked);
   });
 });
 
