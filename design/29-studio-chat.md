@@ -757,3 +757,14 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   "Share the Doc with them (can view)", ticked; on Send, `connectors.sendMail` first gives each recipient reader access (no Google invite
   mail unless the address has no Google account) and sends only when every share went through; a file id that is not this person's
   saved file is refused server-side.
+- **Beside the chat** (owner 2026-12-05: "all of it should be visible to the user"): what a turn saves, edits or drafts in Google opens in
+  the panel beside the chat by itself, as a made piece does, and stays a tab in the panel's one strip (`PlanTabs` `PanelTabs`, now drawn
+  by `StudioChat` above the plan, piece or Google item): plans and a project's pieces as before, then the Google items. A piece saved to
+  Drive is its own plan's tab, labelled "(Doc)" or "(Sheet)", never a second one. A Doc is drawn by Pantara from `documents.get`
+  (headings, paragraphs, lists, bold, italic, http/mailto links) in the app's own type, never a Google frame (Safari and third-party
+  cookie blocking break those); a Sheet is its first tab's values (`values.get`, drive.file) as a table; a logo, picture or page saved as
+  a file shows its piece. After an edit the panel reads the Doc again and marks the paragraphs that changed (a glow once; a still mark
+  under reduced motion). The read is `driveViewAction` → `connectors/queries driveView`: only a file id with a `drive.saved` event for the
+  viewer, `connectors.read` rate gate; the text goes to the browser, never the model. A mail draft is a tab while it is a draft: the panel
+  and the chat's card are one draft (`connectors/ui/mailDraft`), so typing in one shows in the other and Send in either says Sent in both;
+  a sent mail's tab is gone on the next load.

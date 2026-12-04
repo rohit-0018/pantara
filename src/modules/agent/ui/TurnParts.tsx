@@ -24,6 +24,7 @@ import { answerMessage, optionsOf, ALL_OF_THESE, DONT_KNOW } from "../ask";
 import { workWords } from "./steps";
 import { START, doneOf, dropWalk, goTo, keepWalk, nextOpen, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
 import { MailCard } from "@/modules/connectors/ui/MailCard";
+import { useSentHere } from "@/modules/connectors/ui/mailDraft";
 import { afterSend } from "@/modules/connectors/words";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
@@ -80,8 +81,8 @@ function TemplateOffer({ x, live, onTemplate, onChip }: { x: Extract<Part, { typ
 }
 
 export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onTemplate, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; /** a template offered here: open its questions */ onTemplate?: (label: string) => void; busy: boolean }) {
-  const [sentNow, setSentNow] = useState(false);
-  const mailSent = sentNow || t.parts.some((x) => x.type === "mail" && x.sent);
+  const sentHere = useSentHere(t.parts.flatMap((x) => (x.type === "mail" ? [x.id] : [])));
+  const mailSent = sentHere || t.parts.some((x) => x.type === "mail" && x.sent);
   const trail = t.parts.filter((x): x is Extract<Part, { type: "tool" }> => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
   const firstTrail = t.parts.findIndex((x) => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
   const batch = t.parts.filter((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal" && x.act === "studio.runAiWork");
@@ -106,7 +107,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         // the workspace's commands one after another, drawn as one terminal (design/31 G11; Jamie, 2026-12-01)
         if (x.type === "terminal") return t.parts[i - 1]?.type === "terminal" ? null : <Terminal key={i} runs={runOf(t.parts, i)} />;
         if (x.type === "preview") return <PreviewLink key={i} url={x.url} port={x.port} />;
-        if (x.type === "mail") return <MailCard key={i} m={x} onSent={() => setSentNow(true)} />;
+        if (x.type === "mail") return <MailCard key={i} m={x} />;
         if (x.type === "results") return <ResultCards key={i} part={x} />;
         if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;

@@ -24,6 +24,7 @@ import { fmtDate } from "@/core/when";
 import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
 import { StudioGoogle } from "@/modules/connectors/ui/StudioGoogle";
+import { driveHere } from "@/modules/connectors/queries";
 import { GOALS } from "@/modules/agent/schema";
 import { parseSections, parseLast, ageOf, SECTION_COOKIE, LAST_COOKIE } from "@/modules/agent/ui/sideList";
 import { PlanCanvas, PiecesCanvas } from "@/modules/agent/ui/PlanCanvas";
@@ -54,7 +55,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const [plan, hues, types] = planId ? await Promise.all([planById(planId, actor.companyId, actor), fieldHues(), jobTypes()]) : [null, null, []];
   const groups = await pieceGroups(planIds, actor);
   const groupOf = (id: string) => groups.find((g) => g.planIds.includes(id));
-  const tabs = planIds.length > 1 ? await Promise.all(planIds.filter((id) => (groupOf(id)?.planIds[0] ?? id) === id).map(async (id) => { const g = groupOf(id); return g ? { id, label: g.title, plans: g.planIds } : { id, label: (await planById(id, actor.companyId!))?.objective.slice(0, 40) ?? "a plan" }; })) : [];
+  const tabs = planIds.length ? await Promise.all(planIds.filter((id) => (groupOf(id)?.planIds[0] ?? id) === id).map(async (id) => { const g = groupOf(id); return g ? { id, label: g.title, plans: g.planIds } : { id, label: (await planById(id, actor.companyId!))?.objective.slice(0, 40) ?? "a plan" }; })) : [];
   const together = plan && hues ? groupOf(plan.id) ?? null : null;
   const pieces = together ? (await Promise.all(together.planIds.map((id) => planById(id, actor.companyId!, actor)))).filter((x) => !!x) : [];
   const gate = allowed(actor, "company.act", null);
@@ -84,8 +85,8 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       running={!!convo && isRunning(convo.id)}
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
       starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, doc: q.doc, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
-      canvas={together && hues ? <PiecesCanvas project={together} plans={pieces} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} /> : plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
-      canvasPlanId={plan?.id} canvasProjectId={together?.id} bookmarks={convo?.bookmarks ?? []}
+      canvas={together && hues ? <PiecesCanvas project={together} plans={pieces} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} threadId={convo?.id ?? null} /> : plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} threadId={convo?.id ?? null} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
+      canvasPlanId={plan?.id} canvasProjectId={together?.id} bookmarks={convo?.bookmarks ?? []} tabs={tabs} drive={await driveHere(actor.personId, planIds)}
       planSays={together ? `${pieces.length} pieces` : plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}

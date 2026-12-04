@@ -12,7 +12,10 @@ export type MailHead = { id: string; from: string; subject: string; date: string
 export type MailBody = MailHead & { to: string; text: string };
 export type DriveFile = { id: string; name: string; link: string };
 export type DriveUpload = { name: string; mime: string; body: Buffer; as?: string };
-export type DocText = { text: string; revision: string; headings: { text: string; start: number; end: number }[] };
+export type DocRun = { text: string; bold?: true; italic?: true; link?: string };
+/** A paragraph as the Studio's panel draws it: its style, its list place, its runs. */
+export type DocBlock = { style: "title" | "h1" | "h2" | "h3" | "p"; list?: { ordered: boolean; level: number }; runs: DocRun[] };
+export type DocText = { text: string; revision: string; headings: { text: string; start: number; end: number }[]; blocks: DocBlock[] };
 export type DocEdit = { replace: { find: string; with: string } } | { append: string } | { heading: { start: number; end: number; to: string; revision: string } };
 
 /** Google refused the refresh token (revoked, or a Testing-mode app's seven days ran out): only a new consent helps. */
@@ -32,6 +35,8 @@ export interface GooglePort {
   upload(access: string, folderId: string, f: DriveUpload): Promise<DriveFile>;
   share(access: string, fileId: string, email: string): Promise<void>;
   docRead(access: string, docId: string): Promise<DocText | null>;
+  /** The first sheet's values, at most 200 rows by 26 columns. */
+  sheetRead(access: string, sheetId: string): Promise<string[][] | null>;
   /** How many places changed. */
   docEdit(access: string, docId: string, e: DocEdit): Promise<number>;
 }
@@ -41,7 +46,30 @@ const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const FOLDER = "application/vnd.google-apps.folder";
 const DOCS = "https://docs.googleapis.com/v1/documents";
-type DocsBody = { revisionId?: string; body?: { content?: { endIndex?: number; paragraph?: { paragraphStyle?: { namedStyleType?: string }; elements?: { startIndex?: number; endIndex?: number; textRun?: { content?: string } }[] } }[] } };
+const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
+type TextStyle = { bold?: boolean; italic?: boolean; link?: { url?: string } };
+export type DocsBody = { revisionId?: string; lists?: Record<string, { listProperties?: { nestingLevels?: { glyphType?: string }[] } }>; body?: { content?: { endIndex?: number; paragraph?: { paragraphStyle?: { namedStyleType?: string }; bullet?: { listId?: string; nestingLevel?: number }; elements?: { startIndex?: number; endIndex?: number; textRun?: { content?: string; textStyle?: TextStyle } }[] } }[] } };
+
+const STYLE: Record<string, DocBlock["style"]> = { TITLE: "title", HEADING_1: "h1", HEADING_2: "h2", HEADING_3: "h3", HEADING_4: "h3", HEADING_5: "h3", HEADING_6: "h3" };
+const safeLink = (u: string | undefined) => (u && /^(https?:|mailto:)/i.test(u) ? u : undefined);
+/** The Docs API's body as blocks; a numbered list is one whose level has a glyph type (bullets carry a symbol instead). */
+export function docBlocks(d: DocsBody): DocBlock[] {
+  const out: DocBlock[] = [];
+  for (const c of d.body?.content ?? []) {
+    const p = c.paragraph;
+    if (!p) continue;
+    const runs = (p.elements ?? []).flatMap((e) => {
+      const t = (e.textRun?.content ?? "").replace(/\n$/, "");
+      if (!t) return [];
+      const st = e.textRun?.textStyle ?? {}; const link = safeLink(st.link?.url);
+      return [{ text: t, ...(st.bold && { bold: true as const }), ...(st.italic && { italic: true as const }), ...(link && { link }) }];
+    });
+    const b = p.bullet;
+    const glyph = b?.listId ? d.lists?.[b.listId]?.listProperties?.nestingLevels?.[b.nestingLevel ?? 0]?.glyphType : undefined;
+    out.push({ style: STYLE[p.paragraphStyle?.namedStyleType ?? ""] ?? "p", ...(b && { list: { ordered: !!glyph && glyph !== "GLYPH_TYPE_UNSPECIFIED", level: b.nestingLevel ?? 0 } }), runs });
+  }
+  return out;
+}
 const TIMEOUT = 15_000;
 const json = { "content-type": "application/json" };
 
@@ -136,7 +164,11 @@ function real(clientId: string, secret: string): GooglePort {
         text += t;
         if (/^(HEADING_|TITLE)/.test(c.paragraph?.paragraphStyle?.namedStyleType ?? "") && t.trim() && els[0]?.startIndex !== undefined) headings.push({ text: t.trim(), start: els[0].startIndex, end: els.at(-1)!.endIndex! });
       }
-      return { text, revision: d.revisionId ?? "", headings };
+      return { text, revision: d.revisionId ?? "", headings, blocks: docBlocks(d) };
+    },
+    async sheetRead(access, sheetId) {
+      const r = await call<{ values?: unknown[][] }>(access, `${SHEETS}/${encodeURIComponent(sheetId)}/values/A1:Z200`).catch((e) => { if ((e as { status?: number }).status === 404) return null; throw e; });
+      return r ? (r.values ?? []).map((row) => row.map((v) => String(v ?? ""))) : null;
     },
     async docEdit(access, docId, e) {
       const requests = "replace" in e ? [{ replaceAllText: { containsText: { text: e.replace.find, matchCase: true }, replaceText: e.replace.with } }]
@@ -197,8 +229,12 @@ export class FakeGoogle implements GooglePort {
     if (!ps) return null;
     let at = 1; const headings: DocText["headings"] = [];
     for (const p of ps) { if (p.heading && p.text.trim()) headings.push({ text: p.text.trim(), start: at, end: at + p.text.length + 1 }); at += p.text.length + 1; }
-    return { text: ps.map((p) => `${p.text}\n`).join(""), revision: "r1", headings };
+    const blocks = ps.map((p): DocBlock => p.heading ? { style: "h1", runs: [{ text: p.text }] } : /^[-*] /.test(p.text) ? { style: "p", list: { ordered: false, level: 0 }, runs: [{ text: p.text.slice(2) }] } : { style: "p", runs: p.text ? [{ text: p.text }] : [] });
+    return { text: ps.map((p) => `${p.text}\n`).join(""), revision: "r1", headings, blocks };
   }
+  /** Sheets saved from a spreadsheet piece; tests set their values. */
+  sheets = new Map<string, string[][]>();
+  async sheetRead(_: string, id: string) { return this.sheets.get(id) ?? null; }
   async docEdit(_: string, id: string, e: DocEdit) {
     const ps = this.docs.get(id);
     if (!ps) throw Object.assign(new Error("fake google: 404"), { status: 404 });

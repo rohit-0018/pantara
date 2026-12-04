@@ -1,7 +1,11 @@
 // A connection is the person's own: every read is by the viewer (client chat 2026-12-02: Notion-style integrations).
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { GOOGLE_SCOPES } from "@/core/ports/google";
+import { sql } from "kysely";
+import { within } from "@/core/rate";
+import { googleAccess, markReconnect } from "@/core/google-access";
+import { GOOGLE_SCOPES, googlePort, GoogleAuthLost, type DocBlock } from "@/core/ports/google";
+import { DriveId } from "./schema";
 
 const DRIVE_SCOPE = GOOGLE_SCOPES.find((s) => s.endsWith("/drive.file"))!;
 
@@ -13,9 +17,46 @@ export async function googleConnectionOf(viewer: Actor | null): Promise<GoogleCo
   return r ? { email: r.email, state: r.state === "live" ? "live" : "reconnect", since: r.created_at, drive: r.scopes.split(" ").includes(DRIVE_SCOPE) } : null;
 }
 
-export type DriveSaved = { id: string; name: string; link: string; as: string };
+export type DriveSaved = { id: string; name: string; link: string; as: string; work?: string };
 /** The only files a mail may share or the Studio may edit, newest first. */
 export async function driveSavedOf(personId: string): Promise<DriveSaved[]> {
   const rows = await db().selectFrom("events").select("data").where("name", "=", "drive.saved").where("subject_id", "=", personId).orderBy("at", "desc").limit(50).execute();
   return rows.map((r) => r.data as { file: string; name: string; link: string; as: string }).map((d) => ({ id: d.file, name: d.name, link: d.link, as: d.as }));
+}
+
+export type DriveHere = DriveSaved & { work: string; plan: string };
+/** What this person saved to Drive from these plans' pieces, one entry per file, newest first. */
+export async function driveHere(personId: string, planIds: string[]): Promise<DriveHere[]> {
+  if (!planIds.length) return [];
+  const rows = await db().selectFrom("events as e").innerJoin("studio_ai_works as w", (j) => j.on(sql<boolean>`w.id::text = e.data->>'work'`))
+    .select(["e.data", "w.plan_id"]).where("e.name", "=", "drive.saved").where("e.subject_id", "=", personId).where("w.plan_id", "in", planIds).orderBy("e.at", "desc").limit(50).execute();
+  return rows.map((r) => ({ ...(r.data as { file: string; name: string; link: string; as: string; work: string }), plan: r.plan_id })).map((d) => ({ id: d.file, name: d.name, link: d.link, as: d.as, work: d.work, plan: d.plan }));
+}
+
+export type DriveView =
+  | { ok: true; kind: "doc"; blocks: DocBlock[] } | { ok: true; kind: "sheet"; rows: string[][] } | { ok: true; kind: "file"; work: string | null }
+  | { ok: false; says: string };
+/** A Doc's or Sheet's content for the panel beside the chat, only for a file Pantara saved for this viewer; it goes to the browser, never the model. */
+export async function driveView(viewer: Actor | null, fileId: unknown): Promise<DriveView> {
+  const id = DriveId.safeParse(fileId);
+  if (!viewer?.personId || !id.success) return { ok: false, says: "That file cannot be shown here." };
+  const saved = await db().selectFrom("events").select("data").where("name", "=", "drive.saved").where("subject_id", "=", viewer.personId).where(sql<boolean>`data->>'file' = ${id.data}`).orderBy("at", "desc").limit(1).executeTakeFirst();
+  if (!saved) return { ok: false, says: "Only a file Pantara saved to your Drive can be shown here." };
+  const d = saved.data as { as: string; work?: string };
+  if (d.as !== "doc" && d.as !== "sheet") return { ok: true, kind: "file", work: d.work ?? null };
+  const port = googlePort();
+  if (!port) return { ok: false, says: "Google is not set up on Pantara yet." };
+  const gate = await within("connectors.read", viewer.personId);
+  if (!gate.ok) return { ok: false, says: gate.says };
+  const a = await googleAccess(viewer.personId);
+  if (!a.ok) return { ok: false, says: a.why === "reconnect" ? "Reconnect Google to see it here." : "Connect Google to see it here." };
+  const since = new Date();
+  try {
+    if (d.as === "doc") { const doc = await port.docRead(a.token, id.data); return doc ? { ok: true, kind: "doc", blocks: doc.blocks } : { ok: false, says: "That Doc is no longer in your Drive." }; }
+    const rows = await port.sheetRead(a.token, id.data);
+    return rows ? { ok: true, kind: "sheet", rows } : { ok: false, says: "That Sheet is no longer in your Drive." };
+  } catch (e) {
+    if (e instanceof GoogleAuthLost) { await markReconnect(viewer.personId, since); return { ok: false, says: "Reconnect Google to see it here." }; }
+    return { ok: false, says: "Google did not answer. Try again in a moment." };
+  }
 }
