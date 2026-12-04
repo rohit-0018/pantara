@@ -45,12 +45,13 @@
   background: var(--color-brand-deep); color: #fdfbff; font-size: max(14px, calc(var(--u) * 17)); line-height: 1.4; font-weight: 500; }
 .lp-sw-best { display: flex; align-items: baseline; gap: calc(var(--u) * 10); font-family: var(--font-display); font-weight: 800;
   font-size: max(20px, calc(var(--u) * 30)); line-height: 1.1; letter-spacing: -0.03em; }
-.lp-sw-best-k { flex: none; font-family: var(--font-sans); font-size: max(12px, calc(var(--u) * 13)); font-weight: 700; letter-spacing: 0; color: var(--color-ink-3); }
+.lp-sw-best-k { flex: none; font-family: var(--font-sans); font-size: max(12px, calc(var(--u) * 13)); font-weight: 700; letter-spacing: 0; color: #625a70; }
 /* what Pantara uses the model for, and its spread: a bar a skill, filled to its strength (scaleX, so a swap never lays anything out) */
 .lp-sw-use { display: flex; align-items: baseline; gap: calc(var(--u) * 10); font-size: max(14px, calc(var(--u) * 16)); font-weight: 600; line-height: 1.35; }
 .lp-sw-spread { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 9) calc(var(--u) * 20); }
 .lp-sw-skill { display: grid; grid-template-columns: calc(var(--u) * 104) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 10); }
-.lp-sw-skill-k { font-size: max(11.5px, calc(var(--u) * 12.5)); font-weight: 600; color: var(--color-ink-2); }
+.lp-sw-skill-k { font-size: max(11.5px, calc(var(--u) * 12.5)); font-weight: 600; color: #625a70; }
+/* the card is always light (#fdfbff), so its keys take a fixed ink: the ink tokens are the night ones under the dark band (axe, review of #50) */
 .lp-sw-track { display: block; height: calc(var(--u) * 8); border-radius: 999px; background: var(--color-sunk); overflow: hidden; }
 .lp-sw-fill { display: block; height: 100%; border-radius: 999px; background: var(--color-brand); transform-origin: left; }
 .lp-sw-fill[data-skill="design"], .lp-sw-fill[data-skill="pictures"] { background: var(--house-accent); }
@@ -80,6 +81,8 @@
 .lp-sw-note { grid-area: note; padding: calc(var(--u) * 4) calc(var(--u) * 12); border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor;
   font-size: max(11px, calc(var(--u) * 12.5)); font-weight: 700; white-space: nowrap; }
 .lp-sw-row:hover:not([aria-pressed="true"]) { color: rgb(253 251 255 / .78); }
+/* a row's note (Private, Open) reads at 4.5:1 on the dark board even while the row itself rests faded; a row faded by a lit kind fades it too */
+.lp-sw-board > li:not([data-lit="off"]) .lp-sw-row:not([aria-pressed="true"]) .lp-sw-note { color: rgb(253 251 255 / .82); }
 /* a kind of work pointed at under the board: its models lit, the rest faded back */
 .lp-sw-board > li[data-lit="on"] .lp-sw-row:not([aria-pressed="true"]) { color: #fdfbff; box-shadow: inset 0 0 0 1.5px rgb(253 251 255 / .5); }
 .lp-sw-board > li[data-lit="off"] .lp-sw-row:not([aria-pressed="true"]) { color: rgb(253 251 255 / .2); }

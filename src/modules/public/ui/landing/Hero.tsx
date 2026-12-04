@@ -73,7 +73,7 @@ export function Hero() {
       <m.div data-nav-dark={room || undefined} className={`lp-room absolute inset-0 grid place-items-center px-[var(--g)] pt-[72px] pb-[24px] ${room ? "" : "opacity-0"}`} style={still ? undefined : { clipPath: clip }}>
         {room && <MoltenMetal className="absolute inset-0" />}
         <m.div className="relative grid justify-items-center text-center gap-[calc(var(--u)*36)]" style={still ? undefined : { y: drift, opacity: fade }}>
-          <h1 id="lp-h1" className="lp-display lp-d1 text-oink">
+          <h1 id="lp-h1" aria-label={LINES.map(([a, w, b]) => a + w + b).join(" ")} className="lp-display lp-d1 text-oink">
             {LINES.map(([a, word, b, mark], i) => (
               <span key={a + b} className="block overflow-hidden pb-[0.12em] -mb-[0.07em]">
                 <m.span className="block" initial={{ y: "110%" }} animate={room ? { y: "0%" } : undefined} transition={{ duration: 1.05, ease: EASE, delay: 0.05 + i * 0.11 }}>{a}<span className={`lp-mark-word ${mark}`}>{word}</span>{b}</m.span>

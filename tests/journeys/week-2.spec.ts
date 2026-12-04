@@ -74,7 +74,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   // the details alone are not a payment: it is still the payer's step until they say it is sent
   await expect(pp.locator("#fund").getByText("Waiting on you: your transfer", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "I've sent the transfer" }).click();
-  await expect(pp.getByRole("heading", { name: "You said it is sent · an operator confirms it arrived · 1" })).toBeVisible();
+  await expect(pp.getByRole("heading", { name: "Sent, being confirmed · 1" })).toBeVisible();
   await expect(pp.locator("#fund").getByText("Waiting on an operator to see your transfer arrive")).toBeVisible();
   await expect(pp.getByRole("button", { name: "I've sent the transfer" })).toHaveCount(0);
   // said too early: taken back (asked first), it is the payer's step again; then said once more
@@ -82,7 +82,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await pp.getByRole("button", { name: "Yes, not sent yet" }).click();
   await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible();
   await pp.getByRole("button", { name: "I've sent the transfer" }).click();
-  await expect(pp.getByRole("heading", { name: "You said it is sent · an operator confirms it arrived · 1" })).toBeVisible();
+  await expect(pp.getByRole("heading", { name: "Sent, being confirmed · 1" })).toBeVisible();
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
