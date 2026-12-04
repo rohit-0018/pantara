@@ -594,6 +594,14 @@ What changed on the server:
   plans and projects are read fresh by their tools. Each turn's `done` event carries `context: { used, window, share, earlier }`
   (estimated at four characters a token against the model's window), and `conversationContext` gives the same when a conversation
   opens, for the meter the frontend draws beside the credits.
+  **What is in it, on hover** (client chat 2026-12-02: "make sure it is accurate… displays what the context is when you hover"): the
+  ring by the composer is a button; hover, keyboard focus or a tap opens a popover (portal, `role="tooltip"`, Escape closes) listing
+  `nextTurnMeter(...).parts` in tokens: instructions and tools, messages, the summary of older messages, pieces, project and plan,
+  files attached; how many older turns are summarised and how many left out; the total against the picked model's window, with its id.
+  The instruction sizes are per kind of conversation (`INSTRUCTION_CHARS`: Studio, with a plan, project, job), pinned within 10% of the
+  real `systemFor` + tool schemas in `context.test.ts`. Tokens per character is one constant, `CHARS_PER_TOKEN` (4), to be tuned from
+  provider-reported input (`engine_calls.input_tokens` of the reply; billed with cache weights and summed over tool rounds, so only
+  single-round turns with a cold cache measure the context).
 - **Template coverage** (S6) is the share of a template's bricks Pantara can take on today (Pantara AI makes it, or its kind of work
   is open in an open field), not the template's match confidence; every seeded template reads 100%.
 - **A result changed from the conversation** (B16; Kirill, 01:43:19: "reference it on the right, change it"), in a project's

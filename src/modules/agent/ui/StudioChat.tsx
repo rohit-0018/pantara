@@ -168,8 +168,12 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
   // the model's memory the next turn fills, typed words and attached files included (ContextRing, context.ts)
-  const meter = useMemo(() => nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback,
-    text.length + files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0)), [turns, model, p.models?.fallback, text, files]);
+  const meter = useMemo(() => nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback, text.length, {
+    kind: p.jobScope ? "job" : p.scope || p.column?.projectId ? "project" : "studio",
+    plans: new Set((p.bookmarks ?? []).filter((b) => b.kind === "plan" && b.planId).map((b) => b.planId)).size,
+    pieces: new Set((p.bookmarks ?? []).filter((b) => b.kind === "piece" && b.planId).map((b) => b.planId)).size,
+    fileChars: files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0) }),
+  [turns, model, p.models?.fallback, text, files, p.jobScope, p.scope, p.column?.projectId, p.bookmarks]);
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [fileStatus, setFileStatus] = useState<string | null>(null); // a large PDF being read in the browser (pdf-text.ts)
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
