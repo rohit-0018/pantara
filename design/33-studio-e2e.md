@@ -98,6 +98,11 @@ Built:
   `web_fetch` from our own server.
 - The picker marks it **Private** and says it runs on sealed hardware, is not kept or trained on, and has no web search.
 - Tested in `core/engine/__tests__/private-models.test.ts`.
+- Rate-limited at its provider (a 429; OpenRouter shares one allowance for NEAR AI's GLM across its users), it is asked again on the
+  same provider after 1.5 s and 4 s. Every round of the turn gets its own two retries. Before 2026-12-04 the count was spent once
+  per turn, so a short spike before the website was made left the final round with no retry, and the member read "stopped partway".
+  When the retries run out the member reads, in plain words, that the model is busy, that what was already done is kept, and to pick
+  another model or ask again (`converse-rate-limit.test.ts`).
 
 Scored:
 - GLM 5.3 Flash held to NEAR AI passed the 28 Studio evals, **28/28**: template card, questions, cut, pieces, code, files, pictures,

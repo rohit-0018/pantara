@@ -107,15 +107,15 @@ export function _setPrivateRetryForTests(ms: number[]) { PRIVATE_RETRY_MS.splice
 /** The model dropped out after a tool round: the note is streamed (only streamed words reach the member), and with nothing said before it
  *  the turn is a refusal, so its credits come back (prod 2026-12-01: an empty "answered" turn charged a credit for "No answer came back"). */
 function stoppedPartway(req: ConverseRequest, said: string, usage: Usage): ConverseResult {
-  const note = `${said.trim() ? "\n\n" : ""}The model stopped answering partway${said.trim() ? "; what is above stands" : ", so nothing was changed"}. Ask again in a moment.`;
+  const note = `${said.trim() && !said.endsWith("\n") ? "\n\n" : ""}The model stopped answering partway${said.trim() ? "; what is above stands" : ", so nothing was changed"}. Ask again in a moment.`;
   req.onText(note);
-  return said.trim() ? { outcome: "answered", text: `${said.trim()}${note}`, usage } : { outcome: "refused", reason: note.trim(), usage };
+  return said.trim() ? { outcome: "answered", text: `${said.trim()}\n\n${note.trim()}`, usage } : { outcome: "refused", reason: note.trim(), usage };
 }
 /** A private model busy at its own provider: said in plain words, with what to do, and refunded when nothing was said. */
 function busy(req: ConverseRequest, said: string, usage: Usage, name: string): ConverseResult {
-  const note = `${said.trim() ? "\n\n" : ""}${name} is busy at its provider right now, so it stopped${said.trim() ? " partway; what is above stands" : " and nothing was changed or charged"}. Pick another model below, or ask again in a minute.`;
+  const note = `${said.trim() && !said.endsWith("\n") ? "\n\n" : ""}${name} is busy at its provider right now, so it could not finish this reply.${said.trim() ? " Everything above was done and is kept." : " Nothing was changed or charged."} Pick another model below, or ask again in a minute.`;
   req.onText(note);
-  return said.trim() ? { outcome: "answered", text: `${said.trim()}${note}`, usage } : { outcome: "refused", reason: note.trim(), usage };
+  return said.trim() ? { outcome: "answered", text: `${said.trim()}\n\n${note.trim()}`, usage } : { outcome: "refused", reason: note.trim(), usage };
 }
 const label = (model: string) => modelChoices().find((c) => c.id === model)?.label ?? "The model";
 
@@ -168,6 +168,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       if (round === 0 && !said && (res.status === 400 || res.status === 404) && docs.some((d) => d.kind === "image")) { const note = "The model could not read the attached image: pick a Claude model in the list, or send a smaller PNG, JPEG, WebP or GIF."; req.onText(note); log.warn({ status: res.status, err: e.message, model }, "image refused by the model"); return { outcome: "refused", reason: note }; }
       throw e;
     }
+    privateTries = 0; // each round gets its own retries: a spike early in the turn no longer leaves the last round none (prod 2026-12-04)
     let m: Streamed;
     try { m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool); }
     catch (e) { if (nudged) return nudgeFailed(e, said, usage); if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : stoppedPartway(req, said, usage); }
