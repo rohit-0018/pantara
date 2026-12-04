@@ -14,9 +14,6 @@
 
 /* the band in the person's colour, Pantara's rounded squares drifting in it */
 .pf-band { position: relative; height: 120px; background: var(--ph-room); overflow: hidden; }
-.pf-brick { position: absolute; width: 26px; height: 26px; border-radius: 8px; background: var(--ph); top: var(--y); left: var(--x); rotate: calc(var(--i) * 17deg); }
-.pf-brick:nth-child(3n) { background: var(--ph-deep); width: 18px; height: 18px; border-radius: 6px; }
-.pf-brick:nth-child(4n) { background: var(--color-surface); width: 14px; height: 14px; border-radius: 5px; }
 
 .pf-avatar { display: grid; border: 5px solid var(--color-surface); box-shadow: 0 14px 30px -16px rgb(22 12 39 / 0.5); position: relative; z-index: 1; }
 .pf-stats { background: var(--color-line); gap: 1px; box-shadow: 0 0 0 1px var(--color-line); }
@@ -66,7 +63,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .pf-card { animation: pf-rise 900ms var(--ease-out) backwards; }
   .pf-avatar { animation: pf-pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms backwards; }
-  .pf-brick { animation: pf-drift 9s ease-in-out infinite; animation-delay: calc(var(--i) * -1.1s); }
   .pf-face { transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1); }
   .pf-turn svg { transition: transform 300ms var(--ease-out); }
   .pf-turn:hover svg { transform: rotate(-12deg); }
@@ -92,11 +88,96 @@
 @media (max-width: 639px) { .rec-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 104px; } .rec-shot:nth-child(n + 4) { display: none; } }
 /* a record's cover (record/Hero.tsx): the record's colour, flat, Pantara's rounded squares drifting on it, as a profile's band */
 .rec-cover { position: relative; height: 132px; border-radius: 24px; overflow: hidden; background: var(--color-d-in-room); }
-.rec-cover > span { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 30%; background: var(--c); }
-@media (max-width: 767px) { .rec-cover { height: 96px; border-radius: 18px; } }
+/* a record's head as a social profile (the owner 2026-12-04, "early Facebook"): the cover in Pantara's ink (#160c27) with Pantara's
+   mark on its right, the picture overlapping its foot, the name, plan and checks beside it, the score on the right */
+.rec-hero .rec-cover { height: 210px; border-radius: 24px; background: #160c27; }
+/* the cover carries Pantara's own mark and name, as the nav draws them (the owner 2026-12-04: "just show normal pantara logo here") */
+.rec-cover-mark { position: absolute; right: 6%; top: 50%; translate: 0 -50%; display: inline-flex; align-items: center; gap: 14px; font-family: var(--font-display); font-weight: 800; font-size: 34px; letter-spacing: -0.03em; color: #fff; }
+.rec-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 20px; padding: 0 24px; margin-top: -64px; position: relative; }
+.rec-avatar { position: relative; width: 136px; height: 136px; border-radius: 32px; overflow: visible; background: var(--color-surface); color: var(--color-ink);
+  box-shadow: 0 0 0 5px var(--color-paper), 0 18px 36px -22px rgb(22 12 39 / .45); }
+.rec-avatar > img:first-child, .rec-avatar > span { border-radius: 32px; overflow: hidden; }
+.rec-avatar-person { position: absolute; right: -8px; bottom: -8px; width: 44px; height: 44px; border-radius: 14px; object-fit: cover; box-shadow: 0 0 0 3px var(--color-paper); }
+/* the name starts just under the cover's foot, whatever is said under it, so it never rides up onto the cover */
+.rec-head-who { display: grid; gap: 8px; min-width: 0; padding-top: 76px; }
+/* posts, followers, following: three counts in a row, the figure bold, as a social profile shows them */
+.rec-stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 14.5px; color: var(--color-ink-2); }
+.rec-stats b { font-weight: 800; color: var(--color-ink); }
+.rec-under { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; margin-top: 20px; }
+.rec-head-score { display: grid; justify-items: center; gap: 6px; padding: 14px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+@media (max-width: 1023px) {
+  .rec-under { grid-template-columns: minmax(0, 1fr); }
+  .rec-head-score { justify-self: start; grid-auto-flow: column; align-items: center; gap: 16px; }
+}
+@media (max-width: 767px) {
+  .rec-hero .rec-cover { height: 120px; border-radius: 18px; }
+  .rec-cover-mark { gap: 8px; font-size: 18px; }
+  .rec-cover-mark > svg { width: 32px; height: 32px; }
+  .rec-head { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 12px; margin-top: -48px; align-items: start; }
+  .rec-head-who { padding-top: 0; }
+  .rec-avatar { width: 92px; height: 92px; border-radius: 24px; }
+  .rec-avatar > img:first-child, .rec-avatar > span { border-radius: 24px; }
+}
+/* Pantara's mark on a band (a record's cover, a profile's band): four cells in two rows, set once on the right in the band's own colours,
+   the brand and the confirm green among them; it bobs a little. The client 2026-12-04: scattered squares read as random. */
+.cover-mark { position: absolute; right: 6%; top: 50%; display: grid; grid-template-columns: repeat(2, var(--cm, 30px)); gap: calc(var(--cm, 30px) * 0.26);
+  padding: calc(var(--cm, 30px) * 0.42); border-radius: 30%; translate: 0 -50%; rotate: -8deg; background: var(--cm-slab, var(--color-d-in-deep)); }
+.cover-mark > i { width: var(--cm, 30px); height: var(--cm, 30px); border-radius: 30%; background: rgb(255 255 255 / 0.22); }
+.cover-mark > i:nth-child(1) { background: var(--color-brand); }
+.cover-mark > i:nth-child(4) { background: var(--color-verified); }
+.rec-cover .cover-mark { --cm: 22px; }
+.pf-band .cover-mark { --cm: 20px; --cm-slab: var(--ph-deep); }
+@media (max-width: 767px) { .rec-cover { height: 96px; border-radius: 18px; } .rec-cover .cover-mark, .pf-band .cover-mark { --cm: 15px; } }
 @media (prefers-reduced-motion: no-preference) {
   .rec-shot img { transition: transform 600ms var(--ease-out); }
   .rec-shot:hover img { transform: scale(1.06); }
   .rec-shot { animation: pf-in 600ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 80ms); }
-  .rec-cover > span { animation: pf-drift 9s ease-in-out infinite; animation-delay: calc(var(--i) * -1.3s); }
+  .cover-mark { animation: cover-bob 7s ease-in-out infinite; }
 }
+
+@keyframes cover-bob { 0%, 100% { translate: 0 -50%; } 50% { translate: 0 calc(-50% - 6px); } }
+
+/* the record in three columns under its head, as the Wire lays out (the owner 2026-12-04: "overview and work on the left panel, the middle is
+   only posts, so we don't need any tabs; score and documents on the right"): the overview and work on the left, the Wire's own feed column
+   in the middle, a sticky column of quiet panels on the right, the score's workings in a modal (ScoreModal). Under 1280 the right panel sits
+   under the left beside the posts; under 900 one column: the head, the posts, the overview and work, then the panels */
+/* the middle no wider than the Wire's own column (600px, the owner 2026-12-04: "reduce its overall width"), the panels either side a little
+   wider, the three centred */
+.rec-x { display: grid; grid-template-columns: 340px minmax(0, 600px) 360px; justify-content: center; grid-template-areas: "head head head" "left main side"; column-gap: 28px; row-gap: 24px; align-items: start; }
+.rec-x-head { grid-area: head; }
+.rec-x-left { grid-area: left; }
+.rec-x-main { grid-area: main; align-self: stretch; }
+.rec-x-side { grid-area: side; position: sticky; top: 72px; display: grid; gap: 14px; align-self: start; }
+.rec-side-card { display: grid; gap: 10px; padding: 16px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); min-width: 0; }
+.rec-side-h { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+.rec-x .rec-under { display: block; }
+/* a narrow panel: what lays out in columns on a wide page stacks here; the figures keep two to a row */
+.rec-x-left [class*="md:grid-cols"], .rec-x-left [class*="lg:grid-cols"], .rec-x-left [class*="sm:grid-cols"],
+.rec-x-side [class*="md:grid-cols"], .rec-x-side [class*="lg:grid-cols"], .rec-x-side [class*="sm:grid-cols"] { grid-template-columns: minmax(0, 1fr) !important; }
+.rec-x-left [aria-label="The record in figures"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.rec-x-left [aria-label="The record in figures"] > * { grid-row: auto !important; }
+.rec-x-left [aria-label="The record in figures"] > [class*="col-span-4"], .rec-x-left [aria-label="The record in figures"] > [class*="lg:col-span-2"] { grid-column: span 2 / span 2 !important; }
+.rec-x-left [class*="lg:col-span"], .rec-x-side [class*="lg:col-span"] { grid-column: auto; }
+.rec-x-left .rec-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 96px; }
+.rec-x-left .rec-gallery > :nth-child(n + 5) { display: none; }
+/* inside a side panel a section's own heading steps down under the panel's: "Attached", "Vouches" read as small labels, not a second title */
+.rec-x-side .rec-side-card h2:not(.rec-side-h), .rec-x-side .rec-side-card h3:not(.rec-side-h) { font-size: 14px !important; line-height: 1.3; letter-spacing: -0.01em; }
+@media (max-width: 1279px) {
+  .rec-x { grid-template-columns: 320px minmax(0, 1fr); justify-content: stretch; grid-template-areas: "head head" "left main" "side main"; }
+  .rec-x-side { position: static; }
+}
+@media (max-width: 899px) {
+  .rec-x { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "main" "left" "side"; }
+}
+/* the plan and the other badges beside the record's name at the height of Home's identity pills (the owner 2026-12-04), the shared pills
+   (PlanBadge, BadgePills, RaceBadge) drawn larger here only */
+.rec-badges > span { height: 36px; padding-inline: 14px; gap: 8px; font-size: 13.5px; }
+.rec-badges > span > svg { width: 15px; height: 15px; }
+@media (max-width: 767px) { .rec-badges > span { height: 32px; padding-inline: 12px; font-size: 12.5px; } }
+/* a job on the Wall tab as a card (the owner 2026-12-04: "i want better cards"): a hairline ring that turns the verified green on hover,
+   never a lift or a move (the hover rule, 2026-10-29) */
+.rec-job { box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 200ms var(--ease-out); }
+.rec-job:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-verified) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) { .rec-job { transition: none; } }
+/* the sections under the wall (what clients wrote, what it accepted) take a column's heading, not a page section's */
+.rec-x-main .rec-wall-more h2 { font-size: 18px; line-height: 1.15; }

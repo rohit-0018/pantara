@@ -85,13 +85,17 @@ export async function posterScores(viewer: Actor | null, handles: string[]): Pro
 /** The availability flag for the record's header, under the directory's own rule: set, not past its date, and the company listed (SPEC l.393). */
 /** Following a company (client call 2026-11-26, 36:45): how many companies follow it, and whether the viewer's does. A follow is a Wire
  *  topic (`company:<id>`, feed.follow), so the count is public, as a follower count is. */
-export async function followOf(companyId: string, viewerCompanyId: string | null): Promise<{ on: boolean; followers: number }> {
+/** Whether the viewer follows this company, and the profile's three counts as a social page shows them (the owner 2026-12-04: "just show
+ *  posts, followers, following"): its posts on the Wire that start a thread, the companies following it, the companies it follows. */
+export async function followOf(companyId: string, viewerCompanyId: string | null): Promise<{ on: boolean; followers: number; following: number; posts: number }> {
   const topic = `company:${companyId}`;
-  const [n, mine] = await Promise.all([
+  const [n, mine, follows, posts] = await Promise.all([
     db().selectFrom("topic_follows").select(sql<number>`count(*)`.as("n")).where("topic", "=", topic).executeTakeFirst(),
     viewerCompanyId ? db().selectFrom("topic_follows").select("topic").where("topic", "=", topic).where("company_id", "=", viewerCompanyId).executeTakeFirst() : Promise.resolve(undefined),
+    db().selectFrom("topic_follows").select(sql<number>`count(*)`.as("n")).where("company_id", "=", companyId).where("topic", "like", "company:%").executeTakeFirst(),
+    db().selectFrom("posts").select(sql<number>`count(*)`.as("n")).where("company_id", "=", companyId).where("parent_id", "is", null).where("deleted_at", "is", null).executeTakeFirst(),
   ]);
-  return { on: !!mine, followers: Number(n?.n ?? 0) };
+  return { on: !!mine, followers: Number(n?.n ?? 0), following: Number(follows?.n ?? 0), posts: Number(posts?.n ?? 0) };
 }
 
 export async function availabilityShown(companyId: string) {

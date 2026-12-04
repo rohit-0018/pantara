@@ -9,7 +9,7 @@ import path from "node:path";
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }), usePathname: () => "/" }));
 
-import { Hero, isVerified } from "../ui/record/Hero";
+import { Hero, RecordScore, isVerified } from "../ui/record/Hero";
 import { Tiles, Sides } from "../ui/record/Strips";
 import { Wall } from "../ui/record/Wall";
 import { Vouches, AcceptedFromOthers, Voices } from "../ui/record/Sections";
@@ -41,7 +41,7 @@ const gate = () => ({ ok: true as const });
 
 describe("the head of a record is flat (2026-11-26: \"weird lines, text, like boxes ... not consistent shapes\")", () => {
   it("draws no security pattern, rosette, dashed ring or tilting card, and its stylesheet paints none", () => {
-    const html = renderToStaticMarkup(<Hero r={record()} tz="Europe/London" />);
+    const html = renderToStaticMarkup(<><Hero r={record()} tz="Europe/London" /><RecordScore r={record()} /></>); // the score sits in the right column (2026-12-04)
     for (const gone of ["rec-guil", "rec-mono", "rec-seal", "rec-holo", "rec-glint", "rec-cred", "fx-sheen"]) expect(html).not.toContain(gone);
     expect(html).toContain('aria-label="Trust Score"');
     expect(html).not.toMatch(/–|—/); // the likely range reads "Likely 30 to 50", never with a dash
@@ -56,7 +56,7 @@ describe("the head of a record is flat (2026-11-26: \"weird lines, text, like bo
     expect(isVerified(record())).toBe(true);
     const half = record({ score: { value: 40, components: { identity: { points: 6, emailProven: true, identityPassed: true, entityPassed: false } } } } as Partial<RecordView>);
     expect(isVerified(half)).toBe(false);
-    expect(renderToStaticMarkup(<Hero r={half} tz="Europe/London" />)).toContain("Person checked");
+    expect(renderToStaticMarkup(<Hero r={half} tz="Europe/London" />)).toContain("Identity checked");
   });
 });
 
@@ -67,9 +67,9 @@ describe("a company's mark without a picture is always a letter (controller's ch
     expect(initialsFor(null, "9lives")).toBe("9");
     expect(initialsFor("★ · —", "studio-x")).toBe("S");
     const head = renderToStaticMarkup(<Hero r={record({ company: { ...record().company, name: "★" } } as Partial<RecordView>)} tz="Europe/London" />);
-    expect(head).toMatch(/rounded-\[18px\] grid place-items-center[^>]*>A<\/span>/); // @acme
+    expect(head).toMatch(/size-full grid place-items-center[^>]*>A<\/span>/); // @acme, in the profile's big picture (2026-12-04 social head)
     const wall = renderToStaticMarkup(<Wall r={record({ deliveries: [{ ...delivery(1, "north"), poster_name: "" }] } as Partial<RecordView>)} x={extras()} tz="Europe/London" gate={gate} all={false} moreHref="#" fields={[]} credentials={null} showScore={false} />);
-    expect(wall).toMatch(/bg-sunk grid place-items-center text-\[9\.5px\] font-bold text-ink">N<\/span>/);
+    expect(wall).toMatch(/bg-sunk grid place-items-center text-\[10\.5px\] font-bold text-ink">N<\/span>/); // the confirming company on its job card
   });
 });
 
@@ -101,22 +101,21 @@ describe("only a viewer acting as the company gets the doors that change it (202
 });
 
 describe("the figures as one hairline strip (2026-11-28, before that Home's tiles of 2026-11-26)", () => {
-  it("a stranger reads the lead tile and four more, the last row full; a member three more besides", () => {
+  it("a stranger reads four tiles, a member three more besides, the last row full", () => {
     const stranger = renderToStaticMarkup(<Tiles r={record()} x={extras(false)} />);
-    for (const l of ["Work confirmed", "Settled to them", "Taken on", "Handed back", "On Pantara"]) expect(stranger).toContain(l);
+    for (const l of ["Settled to them", "Taken on", "Handed back", "On Pantara"]) expect(stranger).toContain(l);
     expect(stranger).not.toContain("Jobs posted");
-    expect((stranger.match(/class="rec-fig /g) ?? []).length).toBe(5);
+    expect((stranger.match(/class="rec-fig /g) ?? []).length).toBe(4);
     const member = renderToStaticMarkup(<Tiles r={record()} x={extras(true)} />);
     for (const l of ["Jobs posted", "Worked with", "They confirmed"]) expect(member).toContain(l);
-    expect(member).toContain("lg:col-span-2"); // 4 for the lead and its chart, 7 more: the last one fills the row
+    expect(member).toContain("col-span-2 lg:col-span-2"); // 7 tiles: the last one fills the row
   });
 
-  it("who confirmed the work is one split bar in the lead tile, its key small squares, never dots", () => {
+  it("the lead Work confirmed tile and its split bar by company are gone (the owner 2026-12-04: \"remove the content\")", () => {
     const html = renderToStaticMarkup(<Tiles r={record()} x={extras()} />);
-    expect(html).toContain("Confirmed by 2 companies");
-    expect(html).toContain("size-2.5 shrink-0 rounded-[3px]");
-    expect(html).not.toMatch(/size-2(\.5)? shrink-0 rounded-full/);
-    expect(html).toContain('href="/record/north"');
+    expect(html).not.toContain("Work confirmed");
+    expect(html).not.toContain("Confirmed by 2 companies");
+    expect(html).not.toContain('role="img"');
   });
 
   it("the two sides are two tiles of one shape, the second named Pantara Life", () => {
@@ -139,9 +138,9 @@ describe("follow, report and the name's card", () => {
     expect(read("src/modules/records/ui/record/FollowButton.tsx")).not.toContain("Coming soon");
   });
 
-  it("Report on another's record is a small word that opens its form, not a heading", () => {
+  it("Report on another's record is a button like the doors beside it that opens its form, not a heading (the owner 2026-12-04)", () => {
     const page = read("src/app/(public)/record/[handle]/page.tsx");
-    expect(page).toMatch(/<summary[^>]*text-\[12\.5px\] text-ink-3[^>]*>Report<\/summary>/);
+    expect(page).toContain("<summary className={MENU}>Report</summary>");
     expect(page).not.toContain("Report this company</summary>");
   });
 

@@ -12,6 +12,7 @@ import { SOCIAL_HUE } from "@/modules/accounts/ui/CardFaces";
 import { RECORD_HUE } from "./Hero";
 import { NamePeek } from "./NamePeek";
 import { peekOf, type Peeks } from "./peeks";
+import { initialsFor } from "./initials";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
 import "./depth.css";
@@ -27,56 +28,19 @@ function settled(rows: Delivery[]) {
   return { lead: sorted[0] ? { currency: sorted[0][0], minor: sorted[0][1].minor } : null, others: Math.max(0, sorted.length - 1) };
 }
 
-/** One colour a company in the split bar: field hues in turn, the long tail in iron. */
-const PART = ["var(--color-d-in)", "var(--color-d-pr)", "var(--color-d-ds)", "var(--color-d-gr)", "var(--color-d-le)", "var(--color-d-cp)"];
-const partHue = (i: number) => PART[i] ?? "var(--color-iron)";
+type Tile = { label: string; figure: React.ReactNode; sub?: React.ReactNode };
 
-/** Who confirmed the work, one bar split by company (as Home splits the jobs open by field): each part as wide as its share, a 2px gap
- *  between parts; under it the first four by name, each name opening its card. */
-function WhoBar({ r, peek }: { r: RecordView; peek?: Peeks }) {
-  const by = new Map<string, { name: string; handle: string; face: string | null; n: number }>();
-  for (const d of r.deliveries) { const e = by.get(d.poster_handle) ?? { name: d.poster_name, handle: d.poster_handle, face: d.poster_face, n: 0 }; e.n++; by.set(d.poster_handle, e); }
-  const rows = [...by.values()].sort((a, z) => z.n - a.n);
-  if (rows.length === 0) return null;
-  const drawn = rows.slice(0, 24), shown = rows.slice(0, 4), more = rows.length - shown.length;
-  return (
-    <div className="grid gap-2 w-full">
-      <div className="flex gap-[2px] h-3.5 w-full" role="img" aria-label={`Confirmed by ${rows.length} ${rows.length === 1 ? "company" : "companies"}: ${rows.slice(0, 6).map((w) => `${w.name} ${w.n}`).join(", ")}${rows.length > 6 ? ", and more" : ""}`}>
-        {drawn.map((w, i) => <span key={w.handle} title={`${w.name} · ${w.n}`} className="grow-x h-full first:rounded-l-full last:rounded-r-full" style={{ flexGrow: w.n, flexBasis: 0, background: partHue(i), "--delay": `${i * 50}ms` } as React.CSSProperties} />)}
-      </div>
-      <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-ink-2">
-        {shown.map((w, i) => (
-          <li key={w.handle} className="inline-flex items-center gap-1.5 min-w-0">
-            <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: partHue(i) }} />
-            <NamePeek name={w.name} handle={w.handle} face={w.face} className="text-ink" {...peekOf(peek, w.handle)} />
-            <b className="font-semibold text-ink tabular-nums">{w.n}</b>
-          </li>
-        ))}
-        {more > 0 && <li className="text-ink-3">+{more} more</li>}
-      </ul>
-    </div>
-  );
-}
-
-type Tile = { label: string; figure: React.ReactNode; sub?: React.ReactNode; chart?: React.ReactNode };
-
-/** The record's figures as tiles: the work confirmed leads, wide, with who confirmed it; then the money settled, the jobs taken on and
- *  handed back, and for a signed-in reader the work it put up, who it worked with and the work it ticked for others; then its age.
- *  The last row is always full, as on Home. */
-export function Tiles({ r, x, peek }: { r: RecordView; x: RecordExtras; peek?: Peeks }) {
+/** The record's figures as tiles: the money settled, the jobs taken on and handed back, and for a signed-in reader the work it put up, who
+ *  it worked with and the work it ticked for others; then its age. The lead "Work confirmed" tile and its split bar by company went
+ *  (the owner 2026-12-04: "remove the content"): the count is on the Work profile tile above the head and on the Wall tab. The last row is
+ *  always full, as on Home. */
+export function Tiles({ r, x }: { r: RecordView; x: RecordExtras; peek?: Peeks }) {
   // a demo row is drawn with its mark but counts only on a demo company's own record, as deliveriesTotal does (24 E-8)
   const counted = r.company.demo ? r.deliveries : r.deliveries.filter((d) => !d.demo);
   const s = settled(counted);
-  const companies = new Set(counted.map((d) => d.poster_handle)).size;
-  const top = Math.max(0, ...[...counted.reduce((m, d) => m.set(d.poster_handle, (m.get(d.poster_handle) ?? 0) + 1), new Map<string, number>()).values()]);
   const money = s.lead ? compact(s.lead.minor, s.lead.currency, false, true) : null;
   // eslint-disable-next-line react-hooks/purity -- the age of the record at the moment the page was drawn
   const ms = Date.now() - new Date(r.company.created_at).getTime();
-  const lead: Tile = {
-    label: "Work confirmed", figure: r.deliveriesTotal,
-    sub: companies ? `By ${companies} ${companies === 1 ? "company" : "companies"}${companies > 1 && counted.length ? ` · ${Math.round((top / counted.length) * 100)}% from one` : ""}` : "None yet",
-    chart: r.deliveries.length ? <WhoBar r={r} peek={peek} /> : undefined,
-  };
   const rest: Tile[] = [
     { label: "Settled to them", figure: money ? <>{money.symbol}{money.figure}{money.unit}</> : "0",
       sub: s.lead ? <>{s.others ? `Plus ${s.others} other ${s.others === 1 ? "currency" : "currencies"}` : <Approx minor={s.lead.minor} currency={s.lead.currency} />}</> : "Paid on confirmed work" },
@@ -89,27 +53,25 @@ export function Tiles({ r, x, peek }: { r: RecordView; x: RecordExtras; peek?: P
     ] : []),
     { label: "On Pantara", figure: ms < 3600_000 ? "<1h" : span(ms), sub: `Since ${fmtMonth(r.company.created_at, undefined, true)}` },
   ];
-  // the lead takes two columns, and two rows where it has its chart; the last row is filled, never half empty (Home's rule)
-  const cells = (lead.chart ? 4 : 2) + rest.length, left = cells % 4, last = rest.length - 1;
+  // the last row is filled, never half empty (Home's rule)
+  const left = rest.length % 4, last = rest.length - 1;
   const fill = (i: number) => [i === last && rest.length % 2 ? "col-span-2" : "", left === 1 && i === last ? "lg:col-span-4" : left === 2 && i >= last - 1 ? "lg:col-span-2" : left === 3 && i === last ? "lg:col-span-2" : rest.length % 2 && i === last ? "lg:col-span-1" : ""].join(" ").trim();
   return (
     <section aria-label="The record in figures" className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] min-w-0">
-      <TileCard t={lead} className={`col-span-2 ${lead.chart ? "lg:row-span-2" : ""}`} big />
       {rest.map((t, i) => <TileCard key={t.label} t={t} className={fill(i)} />)}
     </section>
   );
 }
 
-/** One cell of the strip: the figure, what it counts, and a line under it; the lead's split bar at its foot. */
-function TileCard({ t, className, big }: { t: Tile; className?: string; big?: boolean }) {
+/** One cell of the strip: the figure, what it counts, and a line under it. */
+function TileCard({ t, className }: { t: Tile; className?: string }) {
   return (
     <div className={`rec-fig bg-surface grid content-between gap-3 px-4 md:px-5 py-4 min-w-0 text-ink ${className ?? ""}`}>
       <span className="grid gap-1 min-w-0">
-        <b className={`font-display font-[800] ${big ? "text-[44px]" : "text-[26px]"} leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]`}>{t.figure}</b>
+        <b className={`font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]`}>{t.figure}</b>
         <span className="text-[13px] font-semibold text-ink">{t.label}</span>
         {t.sub && <span className="text-[12.5px] leading-[1.35] text-ink-2">{t.sub}</span>}
       </span>
-      {t.chart}
     </div>
   );
 }
@@ -138,19 +100,32 @@ export function OwnerDoors({ x }: { x: RecordExtras }) {
   );
 }
 
-/** On someone else's record, the companies you have both worked with (client call 2026-10-19, item 8): a reason to trust, or to ask. */
+/** On someone else's record, the companies you have both worked with (client call 2026-10-19, item 8): a reason to trust, or to ask. A card of
+ *  the right column (the owner 2026-12-04: "clean up companies you have both worked with"): the count in the heading, then a row each. */
 export function Mutuals({ m, name, peek }: { m: { named: { handle: string; name: string; face?: string | null }[]; unlisted: number }; name: string; peek?: Peeks }) {
   const n = m.named.length + m.unlisted;
   if (n === 0) return null;
-  const SHOWN = 6;
+  const SHOWN = 5;
+  const more = Math.max(0, m.named.length - SHOWN);
   return (
-    <section className="rounded-[20px] bg-surface border border-line p-4 md:p-5 grid gap-2" aria-labelledby="mutuals-h">
-      <h2 id="mutuals-h" className="text-[15px] font-[650] leading-snug">{n === 1 ? "1 company" : `${n} companies`} you and {name} have both worked with</h2>
-      <p className="text-[13.5px] leading-[1.5] text-ink-2">
-        {m.named.slice(0, SHOWN).map((c, i) => <span key={c.handle}>{i > 0 && ", "}<NamePeek name={c.name} handle={c.handle} face={c.face} className="font-semibold" {...peekOf(peek, c.handle)} /></span>)}
-        {m.named.length > SHOWN && <span className="text-ink-2">, and {m.named.length - SHOWN} more</span>}
-        {m.unlisted > 0 && <span className="text-ink-2">{m.named.length ? ", and " : ""}{m.unlisted === 1 ? "1 company not in the directory" : `${m.unlisted} companies not in the directory`}</span>}
-      </p>
+    <section className="rec-side-card" aria-labelledby="mutuals-h">
+      <h2 id="mutuals-h" className="rec-side-h">You both worked with <span className="text-ink-3 font-semibold tabular-nums">{n}</span></h2>
+      {m.named.length > 0 && (
+        <ul className="grid gap-2.5">
+          {m.named.slice(0, SHOWN).map((c) => (
+            <li key={c.handle} className="flex items-center gap-3 min-w-0">
+              <span aria-hidden className="size-8 shrink-0 rounded-[10px] bg-sunk grid place-items-center text-[10.5px] font-bold text-ink">{initialsFor(c.name, c.handle)}</span>
+              <NamePeek name={c.name} handle={c.handle} face={c.face} className="font-semibold text-[14px] text-ink truncate" {...peekOf(peek, c.handle)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {(more > 0 || m.unlisted > 0) && (
+        <p className="text-[12.5px] text-ink-3">
+          {more > 0 && <>and {more} more</>}
+          {m.unlisted > 0 && <>{more > 0 ? ", " : m.named.length ? "and " : ""}{m.unlisted === 1 ? "1 company not in the directory" : `${m.unlisted} companies not in the directory`}</>}
+        </p>
+      )}
     </section>
   );
 }
