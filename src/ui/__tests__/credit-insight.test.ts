@@ -34,7 +34,7 @@ describe("what used the credits, in a member's words", () => {
 describe("the credits card's plan perk line", () => {
   it("names the top plan's grant from the rows given and compares to the current plan", async () => {
     const { perkLine } = await import("../CreditsRing");
-    // one short line (Kirill 2026-12-03: "clean up the House a little bit")
+    // one short line (client 2026-12-03: "clean up the House a little bit")
     expect(perkLine({ name: "House", monthly: 12000 }, 12000, "House", true)).toBe("12,000 credits every month on House");
     expect(perkLine({ name: "House", monthly: 12000 }, 360, "Free", false)).toBe("House gives 12,000 a month, Free 360");
     expect(perkLine({ name: "House", monthly: 12000 }, 0, "Free", false)).toBe("House gives 12,000 a month");

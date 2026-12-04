@@ -1,7 +1,7 @@
 "use client";
 // A cap's use as a stack of bricks in the plan's colour (client via the user, 2026-12-01: "the animations for bricks etc is good", from
 // Xeeno's Your plan): one brick a slot in use (none in use: one brick drawn as a dashed outline), at most twelve drawn and the rest said as
-// +N on the stack. 2026-12-03 (Kirill: "same consistent assets, use here from the landing page"): each brick is the front door's block, a
+// +N on the stack. 2026-12-03 (client: "same consistent assets, use here from the landing page"): each brick is the front door's block, a
 // rounded cube of six flat faces shaded by side (public landing .lp-block3), seen from above at an angle; they drop into place one after
 // another, in the order they were laid, the first time the stack comes into view, each with a spring, over a soft shadow on the floor.
 // Still for reduced motion; hidden from a screen reader, as the figure beside it says the same.

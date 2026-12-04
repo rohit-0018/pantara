@@ -1,5 +1,5 @@
 // The Plans page's questions (Faq), answered from what the page already reads: the plan rows, the price list and the fee, so an answer
-// moves when a plan or a price does. Plain words, and nothing the page does not do. 2026-12-03 (Kirill: "in faq show the useful questions"):
+// moves when a plan or a price does. Plain words, and nothing the page does not do. 2026-12-03 (client: "in faq show the useful questions"):
 // what people ask before paying, in order: paying, six months, changing or cancelling, what Operator and House add, credits, the held
 // money, the fee, who may take an investor plan, and whether money buys a better place.
 import { fmt } from "@/core/money";

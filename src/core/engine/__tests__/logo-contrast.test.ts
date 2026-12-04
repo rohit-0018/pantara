@@ -18,6 +18,11 @@ describe("a logo in a website's bar", () => {
     expect(tokenOf(":root{--k-ink:var(--k-ground);--k-ink:#112233}", "--k-ink")).toEqual(parseColour("#112233"));
   });
 
+  it("a word colour it cannot read (#abcd survives the SVG sanitiser) is skipped, never a throw on the public site", () => {
+    expect(() => reads(LOGO("#000000", "#000000", "#abcd"), [1, 1, 1])).not.toThrow();
+    expect(reads(LOGO("#000000", "#000000", "#abcd"), [1, 1, 1])).toBe(true);
+  });
+
   it("a dark green logo on a brown bar turns one ink; a small quiet accent alone keeps the brand's colours", () => {
     const brown = parseColour("#6b4a2f")!;
     expect(reads(LOGO("#1f4d2b", "#1f4d2b", "#1f4d2b"), brown)).toBe(false);

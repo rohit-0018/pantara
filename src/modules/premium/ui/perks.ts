@@ -75,7 +75,7 @@ export function leadPerks(p: PlanRow, below: PlanRow | null, x: Extra = {}): str
 /** Every cap of the plan has no limit: said once on its card. */
 export const noLimits = (p: PlanRow) => Object.values(capsOf(p)).every((v) => !Number.isFinite(v));
 
-/** What each paid plan is known for, said on its card and over its column (Kirill 2026-12-03: "Pantara AI is Operator, and business
+/** What each paid plan is known for, said on its card and over its column (client 2026-12-03: "Pantara AI is Operator, and business
  *  analytics in House"): Operator is where Pantara AI comes every month, House where Business analytics, with SEO and GEO, opens. */
 export const PLAN_LEAD: Record<string, { text: string; icon: "bolt" | "chart" }> = { operator: { text: "Pantara AI", icon: "bolt" }, house: { text: "Business analytics", icon: "chart" } };
 

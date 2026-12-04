@@ -101,7 +101,7 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own }: { r: 
       <aside aria-label="Trust Score" className="rec-score rec-tile grid gap-3 justify-items-center rounded-[20px] p-5 text-ink" style={{ "--tint": RECORD_HUE.solid } as React.CSSProperties}>
         {r.score ? (
           <>
-            {/* the platform's one score card (ui/ScoreCard, Kirill 2026-12-03: "keep this design everywhere"), its likely range under it */}
+            {/* the platform's one score card (ui/ScoreCard, client 2026-12-03: "keep this design everywhere"), its likely range under it */}
             <ScoreCard value={r.score.value} size="lg" sub={band ? `Likely ${band.lo} to ${band.hi}` : undefined} />
             {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" labels={[...r.scoreHistory].reverse().map((h) => fmtDate(h.at, tz))} note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
             <a href="#score" className="justify-self-stretch text-center rounded-full bg-brand px-4 py-2 text-[13px] font-bold text-[#1b1420] transition-colors hover:bg-brand-lo">How this score is made</a>

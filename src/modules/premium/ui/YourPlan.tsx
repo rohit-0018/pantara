@@ -124,7 +124,7 @@ export function YourPlan({ all, me, live, canCancel, holders, bank = null, tz }:
       </div>
       {full.length > 0 && <p className="text-[14px] font-semibold text-disputed-deep px-1">You are at your limit for {full.map((k) => CAP_NAMES[k].toLowerCase()).join(" and ")}.{lifts ? ` ${lifts.name} lifts it.` : ""}</p>}
       <Ceiling nextName={nextUp?.name ?? null} rows={full.map((k) => ({ key: k, label: CAP_NAMES[k], used: me.usage[k], cap: me.plan.caps[k], next: nextUp ? capsOf(nextUp)[k] ?? null : null }))} />
-      {/* what holds the slots, lean (Kirill 2026-12-03: "lean"): the first few, the rest as a count, each chip one short line */}
+      {/* what holds the slots, lean (client 2026-12-03: "lean"): the first few, the rest as a count, each chip one short line */}
       {(holders.projects.length > 0 || holders.rooms.length > 0) && (() => {
         const all = [...holders.projects.map((p) => ({ key: `p-${p.code}`, href: `/projects/${p.code}`, name: p.title })), ...holders.rooms.map((s) => ({ key: `s-${s.slug}`, href: `/societies/${s.slug}`, name: s.name }))];
         const shown = all.slice(0, 4), more = all.length - shown.length;

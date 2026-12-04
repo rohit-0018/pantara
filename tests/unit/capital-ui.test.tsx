@@ -18,7 +18,7 @@ const readings: CapitalReading[] = [
 describe("Capital reads like the Market", () => {
   it("the column: its name, a search that stays on Capital, the readings with their counts, the order, raising, the facts", () => {
     const html = renderToStaticMarkup(<CapitalNav readings={readings} sort="rated" sortHref={(s) => `/capital?sort=${s}`} search={<CapitalSearch q="solar" />} raise facts={<CapitalFacts open={4} fee="£500" free={2} />} />);
-    expect(html).toMatch(/<h1[^>]*>Capital markets<\/h1>/); // "Capital markets" (Kirill via the user, 2026-12-04)
+    expect(html).toMatch(/<h1[^>]*>Capital markets<\/h1>/); // "Capital markets" (the client via the owner, 2026-12-04)
     expect(html).toContain('action="/capital"');
     expect(html).toContain('value="solar"');
     expect(html).toContain('aria-current="true" class="block"'); // the reading that is on

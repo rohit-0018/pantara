@@ -120,6 +120,9 @@ describe("opening a project from the Studio", () => {
     expect(ASKS_PROJECT("Make a logo for my project")).toBe(false);
     expect(ASKS_PROJECT("I want you to merge both the jobs into one project and then open that project")).toBe(true);
     expect(ASKS_PROJECT("Open a new project for my bike repair shop")).toBe(true);
+    // a message about a project that exists, or about where to put a piece, never starts a new one by itself (review of #49)
+    for (const m of ["open my projects", "Open the project page please", "start the project tomorrow", "Put the logo into the project", "open that project"])
+      expect(ASKS_PROJECT(m)).toBe(false);
   });
 
   it("the canvas shows pieces gathered into one project as that project, and keeps tabs otherwise (owner 2026-12-03)", async () => {

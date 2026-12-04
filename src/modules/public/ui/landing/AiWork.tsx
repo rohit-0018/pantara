@@ -7,7 +7,7 @@
 // holds, so the middle of the hand is dragged sideways with a mouse or a finger, thrown and settled on a card; the arrows, the keys and a
 // tap on a card move it too, and a counter says where you are. Cards far from the middle sit further out, smaller, and fade. Everything
 // moves on motion values, no state a frame. With reduced motion the hand stands fanned.
-// 2026-12-04 (Kirill: "look at the key things Claude does and add them here also"): the hand holds the everyday work as well, analysis,
+// 2026-12-04 (client: "look at the key things Claude does and add them here also"): the hand holds the everyday work as well, analysis,
 // writing, emails, summaries, translation, contract review, specs, posts, replies, plans, debugging and automations, 26 cards in all; the
 // flywheel of 29 kinds of work under it is gone ("unnecessary, the AI system can do a lot more than this"). Under the deck, what is only on
 // Pantara, beside what it is elsewhere. Far from the middle a card is hidden outright, so a long hand paints no more than a short one.

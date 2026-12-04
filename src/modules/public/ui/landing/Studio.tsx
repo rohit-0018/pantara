@@ -254,7 +254,7 @@ const TURN_MODEL = 2600; // how long the switchboard rests on a model before it 
  *  that model and what it is best at. It moves down the board by itself while in view, until a reader points at a name; a member picks
  *  one per conversation. Memoised (it takes no props), so the Studio's typing above never re-renders it; the bar is one element under the
  *  rows, moved to the picked row's place by transform, its place read once per pick and on resize. Under reduced motion the bar jumps and
- *  nothing turns. 2026-12-04 (Kirill: "highlight privacy and what different models could be used for when optimised within the platform ...
+ *  nothing turns. 2026-12-04 (client: "highlight privacy and what different models could be used for when optimised within the platform ...
  *  a spread, some better at design, some at decomposition, some private"): the card shows the picked model's spread as bars and what Pantara
  *  uses it for, a private one says it keeps nothing; under the board, the spread by job: each kind of work with the models at their best at
  *  it, and pointing at one lights those models on the board (one state change per job, not per frame). */

@@ -152,7 +152,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     ...(company && !solo ? [{ tab: "people", title: "People", hue: TILE_HUE.people!, faces: [...members].sort((a, b) => Number(b.person_id === actor.personId) - Number(a.person_id === actor.personId)).map((m) => ({ key: m.id, initials: initialsOf(m.name, m.email) })),
       facts: [{ what: `${members.length} ${members.length === 1 ? "person" : "people"}`, value: invites.length ? `${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : "No invitations open" }] }] : []),
     ...(company ? [{ tab: "record", title: own?.score ? "Record and Trust Score" : "Record", hue: TILE_HUE.record!,
-      big: own?.score ? <ScoreCard value={own.score.value} size="sm" sub="out of 100" /> : undefined, // the platform's one score card (Kirill 2026-12-03)
+      big: own?.score ? <ScoreCard value={own.score.value} size="sm" sub="out of 100" /> : undefined, // the platform's one score card (client 2026-12-03)
       facts: [{ what: "Who sees the score", value: cap(audienceWords(company.score_audience)) }] }] : []),
   ];
 

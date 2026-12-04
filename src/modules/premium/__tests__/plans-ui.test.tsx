@@ -144,7 +144,7 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     const plans = [{ code: "investor", name: "Investor", monthly_minor: 19900n, six_months_minor: 109900n, currency: "GBP", raise_cap_minor: 5000000n }, { code: "investor_pro", name: "Investor Pro", monthly_minor: 49900n, six_months_minor: 274900n, currency: "GBP", raise_cap_minor: null }];
     const firm = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} investors={{ plans, mine: null, pending: null }} />);
     expect(firm).toMatch(/role="radiogroup" aria-label="Plans for"/);
-    expect(firm).toMatch(/role="radio" aria-checked="true"[^>]*>.*?For entrepreneurs/); // Kirill 2026-12-03: "for entrepreneurs and investors"
+    expect(firm).toMatch(/role="radio" aria-checked="true"[^>]*>.*?For entrepreneurs/); // client 2026-12-03: "for entrepreneurs and investors"
     expect(firm).toMatch(/role="radio" aria-checked="false"[^>]*>.*?For investors/);
     expect(firm).not.toContain('id="plan-investor"'); // the companies' page shows only theirs
     expect(firm).toContain('data-for="companies"');
@@ -229,7 +229,7 @@ describe("every plan compared (in place of the capacity ladder)", () => {
     expect(html).toContain('id="ladder"');
     expect(words(html)).toMatch(/What each plan includes/);
     expect(words(html)).toMatch(/Pantara Life Coming soon on House/); // Life under the table, on House (Kirill 2026-11-26)
-    expect(words(html)).toMatch(/Operator Pantara AI Your plan/); // each paid column says what it is known for (perks PLAN_LEAD, Kirill 2026-12-03)
+    expect(words(html)).toMatch(/Operator Pantara AI Your plan/); // each paid column says what it is known for (perks PLAN_LEAD, client 2026-12-03)
     expect(words(html)).toMatch(/House Business analytics/);
     expect((html.match(/compare-mine/g) ?? []).length).toBeGreaterThan(10);
     for (const g of ["Pantara AI", "Work at once", "Reach", "Tools"]) expect(html).toMatch(new RegExp(`scope="rowgroup"[^>]*><span[^>]*>${g}</span></th>`));
@@ -243,7 +243,7 @@ describe("every plan compared (in place of the capacity ladder)", () => {
     expect(cells("Open jobs").match(/compare-up/g)).toHaveLength(2); // 3, then 20 on Operator, then No limit on House: each adds
     expect(cells("Templates").match(/compare-up/g)).toHaveLength(1); // 3, No limit, No limit: only Operator adds
     expect(cells("Free Capital raises").match(/compare-up/g)).toHaveLength(1); // only House has it
-    // @spec Kirill 2026-12-03 · "remove the boxes, yellow and purple, in Operator and House": a step up pops in on no box; the investor
+    // @spec client 2026-12-03 · "remove the boxes, yellow and purple, in Operator and House": a step up pops in on no box; the investor
     // cards lose their gold edge and band; the orbit's bricks ride the drawn rings (one SVG), the caps drawn as the landing's cubes
     const depth = read("src/modules/premium/ui/plans-depth.css");
     expect(depth).not.toMatch(/\.compare-up \{[^}]*(background|box-shadow)/);
@@ -273,7 +273,7 @@ describe("what is free on every plan, and the questions asked before paying", ()
     expect(words(html)).not.toMatch(/What paying may move|More room to work|yours to keep if you stop paying/);
     expect(read("src/modules/premium/ui/plans-depth.css")).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.free-run\[aria-hidden\] \{ display: none; \}/);
   });
-  it("answers what people ask before paying (Kirill 2026-12-03: \"show the useful questions\"), from the rows and the price list", () => {
+  it("answers what people ask before paying (client 2026-12-03: \"show the useful questions\"), from the rows and the price list", () => {
     const qs = questionsOf(ALL, USE);
     expect(qs.map((q) => q.q)).toEqual(["How do I pay?", "Is six months cheaper?", "Can I change or cancel my plan?", "What does Operator add?", "What does House add?", "What are AI credits?", "Is the money for work held on every plan?", "Is there a fee on work?", "Does a plan move me up the Market?"]);
     expect(qs[1]!.a).toContain("£95 less on House");

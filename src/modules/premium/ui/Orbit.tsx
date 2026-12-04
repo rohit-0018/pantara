@@ -1,6 +1,6 @@
 "use client";
 // The plan's mark with small bricks circling it on three tilted rings (client via the user, 2026-12-01, from Xeeno's Your plan): drawn in
-// the plan's own colour, the bricks travelling their rings slowly. Redrawn clean (Kirill 2026-12-03: "buggy"): rings and bricks are one
+// the plan's own colour, the bricks travelling their rings slowly. Redrawn clean (client 2026-12-03: "buggy"): rings and bricks are one
 // SVG, so a brick rides exactly the ring drawn whatever the box's size (the CSS offset paths did not scale with it and bricks sat off their
 // rings); the inner ring runs wide of the mark, so no brick passes under it; each ring's bricks are evenly spaced and one size. With
 // reduced motion they stand where they start. Decoration only, hidden from a screen reader.

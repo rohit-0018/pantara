@@ -142,7 +142,7 @@ export default async function Home() {
             {workTotal === 0 ? <Empty title="No work yet">Jobs you post or take show here by where they stand.</Empty>
               : <Reveal className="self-center"><ChartView big chart={{ kind: "donut", segs, label: `Your work: ${segs.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}` }} /></Reveal>}
           </PRoom>
-          {/* the score as the one Trust Score card the platform wears everywhere (Kirill 2026-12-03: "keep this design everywhere") */}
+          {/* the score as the one Trust Score card the platform wears everywhere (client 2026-12-03: "keep this design everywhere") */}
           <PRoom className="grid gap-3 justify-items-center content-center text-center min-w-0 overflow-hidden" style={{ boxShadow: "inset 0 3px 0 var(--color-verified)" }}>
             <Label>Your standing</Label>
             {!record || record.confirmed === 0 ? (

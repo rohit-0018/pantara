@@ -9,7 +9,7 @@
 // "Only the differences" folds those away. The rows rise in as they come into view, each group's after its heading. Each plan's colour
 // leads the eye down its own column (client via the user, 2026-12-01: "highlight the differences between plans and their colours and the
 // animations"): pointing at a plan tints its whole column in that colour, and each cell that adds to the plan before it pops in its colour
-// as its row comes into view, one plan after another. 2026-12-03 (Kirill, "remove the boxes, yellow and purple, in Operator and House"): what a
+// as its row comes into view, one plan after another. 2026-12-03 (client, "remove the boxes, yellow and purple, in Operator and House"): what a
 // step up buys reads in full ink and pops in, on no box of its own; over each paid column what that plan is known for (perks PLAN_LEAD).
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import { useState } from "react";

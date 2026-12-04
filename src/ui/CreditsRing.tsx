@@ -27,7 +27,7 @@ export function creditDots(left: number, monthly: number, n = 20): number {
   return Math.max(1, Math.min(n, Math.round((left / monthly) * n)));
 }
 
-/** One short line on the top plan's monthly credits, from the plan rows; null when there is no plan to name (Kirill 2026-12-03: "clean up
+/** One short line on the top plan's monthly credits, from the plan rows; null when there is no plan to name (client 2026-12-03: "clean up
  *  the House a little bit"). */
 export function perkLine(perk: { name: string; monthly: number } | null, monthly: number, plan: string, top: boolean): string | null {
   if (!perk || perk.monthly <= 0) return null;
@@ -138,7 +138,7 @@ function Card({ left, monthly, once = 0, plan, used, top, perk = null, code, nam
         </span>
       </div>
       {perkLine(perk, monthly, plan, top) && (
-        // House's line, tidy: its crown on a tile of its own, one short line and the way to it (Kirill 2026-12-03)
+        // House's line, tidy: its crown on a tile of its own, one short line and the way to it (client 2026-12-03)
         <Link href="/premium#plan-house" className="house-room mx-3 mt-3 rounded-[14px] pl-2.5 pr-3 py-2 flex items-center gap-2.5 text-[12.5px] font-semibold leading-snug text-[color:var(--house-ink)] group">
           <span aria-hidden className="grid place-items-center size-7 shrink-0 rounded-[9px] bg-[var(--house-accent)] text-[color:var(--house-on)]"><Icon name="crown" size={14} /></span>
           <span className="flex-1 min-w-0">{perkLine(perk, monthly, plan, top)}</span>

@@ -6,7 +6,7 @@
 // table, done by people and companies), and what is not built yet (nav-places SOON, design/DEVIATIONS). A front door is static: when the
 // operator changes the model list, change MODELS here too.
 
-/** What a model is good for inside Pantara, each 0 to 3 (the spread on the front door, Kirill 2026-12-04: "some models better at design,
+/** What a model is good for inside Pantara, each 0 to 3 (the spread on the front door, client 2026-12-04: "some models better at design,
  *  some better at decomposition, some private"). */
 export type Skill = "decomposition" | "design" | "code" | "writing" | "research" | "pictures" | "speed";
 export const SKILLS: readonly { key: Skill; label: string }[] = [
@@ -20,7 +20,7 @@ export type Model = {
   strengths: Record<Skill, 0 | 1 | 2 | 3>;
 };
 
-/** The models the Studio runs on; a member picks one per conversation (Kirill 2026-11-16), a private one keeps no data (2026-11-28). Each
+/** The models the Studio runs on; a member picks one per conversation (client 2026-11-16), a private one keeps no data (2026-11-28). Each
  *  with what it is best at and something a member might ask it (the front door's switchboard, the user 2026-12-03: "restyle this"), and
  *  its spread. What is read from the code: GLM 5.3 Flash is the private choice (zero data retention, no training, sealed providers), Nano
  *  Banana makes the pictures (ENGINE_MODEL_IMAGE), Sonnet made the best and most faithful sites in the model check (env ENGINE_MODEL_SITE).

@@ -1,5 +1,5 @@
 "use client";
-// The automated verticals (Kirill, 2026-12-03: "when you click on someone's profile it instantly highlights where applicable the verticals
+// The automated verticals (client, 2026-12-03: "when you click on someone's profile it instantly highlights where applicable the verticals
 // (ie, user A runs this company, you own a part of a company which makes x parts, this can fit into user A's supply chain and save costs) or
 // (user A knows someone who has built this company 2 months ago, your company could be a client for them and directly do a joint venture)
 // ... imagine us as the home for all of business, including socialfi, the race"). A profile is opened, a light reads down it, and the places

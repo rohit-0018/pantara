@@ -1,5 +1,5 @@
 "use client";
-// The Trust Score card (Kirill 2026-12-03, of the white tile floating beside Join: "let's keep this design everywhere in our platform"): a
+// The Trust Score card (client 2026-12-03, of the white tile floating beside Join: "let's keep this design everywhere in our platform"): a
 // white card, the figure in a green ring that fills to its share, the name of the score under it. One design wherever a score shows (Home,
 // Settings, a record's history, the Race). The ring fills once the card comes into view; with reduced motion it stands full at once.
 import { useEffect, useRef, useState } from "react";

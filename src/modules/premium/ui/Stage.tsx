@@ -13,7 +13,7 @@
 // after another as the page opens, each mark landing after its card, the line and button after it; a light follows the pointer across each, and
 // a band of light crosses every card when the term changes. A hovered card never moves (house rule 2026-10-29). The rules are the old
 // cards': the next plan up wears the page's one bright button, a change waiting for payment holds every other choice on its track until it
-// is paid or withdrawn, and only an owner changes the plan. 2026-12-03 (Kirill): the switch reads For entrepreneurs and For investors; each
+// is paid or withdrawn, and only an owner changes the plan. 2026-12-03 (client): the switch reads For entrepreneurs and For investors; each
 // paid card says what its plan is known for (Pantara AI on Operator, Business analytics on House); the investor cards drop their gold edge
 // and band, and what each investor plan includes marks, row by row, where Investor Pro differs, read from the plan rows.
 import { LazyMotion, domMax, m, useReducedMotion } from "motion/react";

@@ -29,8 +29,9 @@ export function reads(svg: string, bar: Rgb): boolean {
   if (!inks.length) return true;
   const count = new Map<string, number>(); for (const i of inks) count.set(i, (count.get(i) ?? 0) + 1);
   const most = [...count].sort((x, y) => y[1] - x[1])[0]![0];
-  const words = [...svg.matchAll(/<text\b[^>]*\bfill="(#[0-9a-fA-F]{3,6})"/g)].map((m) => m[1]!.toLowerCase());
-  return [most, ...words].every((i) => contrast(parseColour(i)!, bar) >= 3);
+  const words = [...svg.matchAll(/<text\b[^>]*\bfill="(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})"/g)].map((m) => m[1]!.toLowerCase());
+  // a colour that does not parse (#abcd survives sanitiseSvg) is skipped, never a throw on the public site route
+  return [most, ...words].every((i) => { const c = parseColour(i); return !c || contrast(c, bar) >= 3; });
 }
 /** Of the page's own colours, the one that reads best on the bar; white or black when none reaches 3:1. */
 export function bestInk(bar: Rgb, ...own: Rgb[]): Rgb {

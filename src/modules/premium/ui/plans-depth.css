@@ -73,7 +73,7 @@
 /* the comparison: your plan's column, and the labels kept in view when the table scrolls sideways on a phone */
 .compare-mine { background: color-mix(in srgb, var(--color-sunk) 75%, transparent); }
 .compare-first { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
-/* what a step up buys (Compare.tsx, client 2026-11-30): the cell that adds to the plan before it pops in, in full ink, on no box (Kirill
+/* what a step up buys (Compare.tsx, client 2026-11-30): the cell that adds to the plan before it pops in, in full ink, on no box (client
    2026-12-03: "remove the boxes, yellow and purple"); a row every plan shares reads quiet, its ticks lighter */
 .compare-val { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
 .compare-up { min-height: 30px; min-width: 30px; }
@@ -145,7 +145,7 @@ input:checked + .compare-switch::after { transform: translateX(16px); }
 
 /* The investors' own page (Stage.tsx, client via the user 2026-12-01): what each company plan includes is not theirs, so it folds away */
 main:has(.plan-top[data-for="investors"]) #ladder { display: none; }
-/* its cards keep their tint and mark but no gold edge or band (Kirill 2026-12-03: "remove these") */
+/* its cards keep their tint and mark but no gold edge or band (client 2026-12-03: "remove these") */
 .plan-top[data-for="investors"] .price-light { box-shadow: inset 0 0 0 1px var(--color-line); }
 .plan-top[data-for="investors"] .price-light:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
 .plan-top[data-for="investors"] .price-light::after { display: none; }
@@ -166,7 +166,7 @@ main:has(.plan-top[data-for="investors"]) #ladder { display: none; }
 /* the plan's mark circled by small bricks on three tilted rings (Orbit.tsx): rings and bricks are one SVG, each brick riding its ring */
 .orbit-brick { filter: drop-shadow(0 1.5px 1.5px rgb(27 20 32 / 0.28)); }
 .orbit-mark { box-shadow: 0 10px 22px -10px rgb(27 20 32 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.35); }
-/* a cap's bricks (Bricks.tsx, Kirill 2026-12-03: "same consistent assets as the landing page"): the front door's block, a rounded cube of
+/* a cap's bricks (Bricks.tsx, client 2026-12-03: "same consistent assets as the landing page"): the front door's block, a rounded cube of
    six flat faces shaded by side (landing.css .lp-block3), seen from above at an angle, over a soft shadow on the floor; +N for the rest */
 .brick-wrap { display: grid; place-items: center; width: 124px; height: 112px; flex: none; perspective: 560px; }
 .brick-scene { position: relative; width: 0; height: 0; transform-style: preserve-3d; transform: translateY(6px) rotateX(-32deg) rotateY(45deg); }

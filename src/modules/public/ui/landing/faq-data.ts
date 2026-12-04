@@ -1,8 +1,8 @@
 // The front door's questions (client 2026-12-01), read by the section (./Faq) and by the page's FAQ structured data, so a search engine
 // and a reader see the same words. Each answer is true of this build; no prices (the user, 2026-12-01: not on the landing page).
-// 2026-12-04 (Kirill via the user: "the descriptions are AI", "be more ambitious: the infrastructure for connectivity, hyper modular human
+// 2026-12-04 (the client via the owner: "the descriptions are AI", "be more ambitious: the infrastructure for connectivity, hyper modular human
 // capital and AI, designed to automate business", "make sure the text is not AI obvious"): plain, short answers in a person's voice; the
-// prices question went (Kirill 2026-12-03: prices are not what sells it), the models and raising were added.
+// prices question went (client 2026-12-03: prices are not what sells it), the models and raising were added.
 export const FAQ: { q: string; a: string }[] = [
   { q: "What is Pantara?", a: "Pantara is the infrastructure for connectivity. It brings hyper modular human capital and AI together, and it's designed to automate business. You say what you want built, it gets split into small jobs, Pantara AI does the ones it can and people on the market do the rest." },
   { q: "What can Pantara AI do?", a: "Most of the desk work a company runs on. Sites, code, decks, contracts, spreadsheets, research, emails, data analysis. When something needs a person, it becomes a priced job on the market." },
