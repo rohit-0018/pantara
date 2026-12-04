@@ -4,6 +4,9 @@
 // (ui/Mark): the ink-violet tile stacked in thin slices for its thickness, the persimmon and green squares raised off it, the two empty
 // ones barely; one rotation is written per frame, eased toward where the pointer is, and with no pointer for a while it drifts on its own.
 // Only on a window wide enough to show it (entry.css .en-pitch); still under reduced motion. Decoration, hidden from a screen reader.
+// Sign in asks for the mark in its own ink (`tone="ink"`, the client via the owner 2026-12-04: "it's still light blue and not a clean 3D
+// model, it's meant to be black"): a near-black body ringed at its top edge, and its squares landing on it one after another as the room
+// opens (`assemble`). The tour keeps the default.
 import { useEffect, useRef } from "react";
 
 const S = 300, PAD = S * 0.22, GAP = S * 0.055, CELL = (S - PAD * 2 - GAP) / 2;
@@ -14,7 +17,7 @@ const CELLS: { i: number; tone: string; h: number }[] = [
 const BASE = 18; // slices of 2px under the tile's top face
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
-export function MarkFollow() {
+export function MarkFollow({ tone, assemble = false }: { tone?: "ink"; /** the four squares fly in and land as the room opens */ assemble?: boolean } = {}) {
   const stage = useRef<HTMLDivElement>(null);
   const obj = useRef<HTMLDivElement>(null);
   const floor = useRef<HTMLDivElement>(null);
@@ -52,12 +55,13 @@ export function MarkFollow() {
     return () => { cancelAnimationFrame(raf); window.removeEventListener("pointermove", move); wide.removeEventListener("change", run); still.removeEventListener("change", run); };
   }, []);
   return (
-    <div ref={stage} aria-hidden className="mf-stage" style={{ "--s": `${S}px` } as React.CSSProperties}>
+    <div ref={stage} aria-hidden className="mf-stage" data-tone={tone} data-assemble={assemble || undefined} style={{ "--s": `${S}px` } as React.CSSProperties}>
       <div className="mf-float">
         <div ref={obj} className="mf-obj">
           {Array.from({ length: BASE }, (_, k) => <span key={k} className="mf-slab" data-top={k === 0 || undefined} style={{ "--z": `${-k * 2}px`, "--k": k / BASE } as React.CSSProperties} />)}
           {CELLS.map((c) => (
-            <span key={c.i} className="mf-cell" style={{ left: PAD + (c.i % 2) * (CELL + GAP), top: PAD + Math.floor(c.i / 2) * (CELL + GAP), width: CELL, height: CELL } as React.CSSProperties}>
+            <span key={c.i} className="mf-cell" style={{ left: PAD + (c.i % 2) * (CELL + GAP), top: PAD + Math.floor(c.i / 2) * (CELL + GAP), width: CELL, height: CELL,
+              "--ax": c.i % 2 ? 1 : -1, "--ay": c.i < 2 ? -1 : 1, "--ci": c.i } as React.CSSProperties}>
               {Array.from({ length: c.h }, (_, k) => <span key={k} className="mf-slice" data-tone={c.tone} data-top={k === c.h - 1 || undefined} style={{ "--z": `${(k + 1) * 2.5}px` } as React.CSSProperties} />)}
             </span>
           ))}
