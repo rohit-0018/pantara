@@ -14,6 +14,8 @@ import { TrackRecord, PastWork, Synergies, MutualsBlock } from "@/modules/record
 import { synergiesOf } from "@/modules/records/ui/person/synergy";
 import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_WORK } from "@/modules/records/ui/person/sample";
 import { personLook } from "@/modules/records/ui/person/look";
+import { Gallery } from "@/modules/records/ui/record/Gallery";
+import { Floaters } from "@/ui/Floaters";
 
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... clean and animated with info displayed in consumable manners ...
 // past track record like LinkedIn ... images and bio and trust score ... a work card and a social card; social card is Pantara Life, put it
@@ -70,7 +72,8 @@ export default async function PersonProfile({ params }: P) {
     minor: d.price, currency: d.currency, when: fmtMonth(d.paid_at ?? d.confirmed_at, tz),
   }));
   return (
-    <div className="grid gap-6 pt-2 max-w-[1180px] w-full mx-auto min-w-0">
+    <div className="relative isolate grid gap-6 pt-2 max-w-[1180px] w-full mx-auto min-w-0">
+      <Floaters set="record" />
       <Link href={`${companyHref}#people`} className="justify-self-start inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 hover:text-ink">← {c.name}</Link>
       <ProfileCard f={{
         name, initials: initialsFor(p.name, c.handle), picture: p.picture ?? look.picture, hue: look.hue, headline: p.headline, where: { role, company: { name: c.name, href: companyHref } },
@@ -79,12 +82,16 @@ export default async function PersonProfile({ params }: P) {
       }} actions={<ProfileActions message={other ? `/inbox?with=${c.handle}` : null} record={companyHref} />} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="grid gap-5 min-w-0">
-          {p.bio && (
+          {p.bio ? (
             <section className="pf-block grid gap-2">
               <h2 className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">About</h2>
               <p className="text-[14.5px] leading-[1.6] text-ink-2 whitespace-pre-wrap">{p.bio}</p>
             </section>
+          ) : r.viewerKind === "self" && (
+            // their own profile with no biography yet: where to write one, in one line
+            <Link href="/settings#account" className="pf-block flex items-center justify-between gap-3 text-[14.5px] font-semibold hover:shadow-[0_0_0_1.5px_var(--color-ink-3)]">Add a short biography<span aria-hidden>→</span></Link>
           )}
+          <Gallery />
           <TrackRecord now={{ role, company: c.name, href: companyHref, since: String(new Date(c.created_at).getFullYear()), hue: look.hue, line: c.headline ?? null }} past={SAMPLE_PAST} />
           <PastWork rows={rows} sample={rows.length ? null : SAMPLE_WORK} total={r.deliveriesTotal} company={{ name: c.name, href: companyHref }} />
         </div>

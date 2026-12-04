@@ -6,12 +6,20 @@ import { Icon } from "@/ui/icons";
 export type OverviewTile = { tab: string; title: string; hue: string; facts: { what: string; value: React.ReactNode }[]; note?: string; flag?: boolean; big?: React.ReactNode; faces?: { initials: string; key: string }[] };
 
 /** A field palette per tab, so a tile reads the same colour wherever the tab is drawn. */
+// the landing's colours and the plans' (the user, 2026-12-03: "same colors in landing page use it here"): the persimmon, the confirm
+// green, Operator's gold, House's lavender and the quiet ink, taken in turn so no two tiles side by side share one
 export const TILE_HUE: Record<string, string> = {
-  account: "pr", security: "held", verification: "verified", display: "open", notifications: "fe", privacy: "in", company: "tk", people: "le", record: "cp",
+  account: "house", security: "brand", verification: "verified", display: "op", notifications: "house", privacy: "ink", company: "brand", people: "verified", record: "op",
 };
-export const hueVars = (h: string) => ["held", "verified", "open"].includes(h)
+const PLAN_HUES: Record<string, { bg: string; ink: string; solid: string }> = {
+  brand: { bg: "var(--color-brand-soft)", ink: "var(--color-brand-ink)", solid: "var(--color-brand)" },
+  op: { bg: "var(--op-room)", ink: "var(--op-ink)", solid: "var(--op-accent)" },
+  house: { bg: "var(--house-room)", ink: "var(--house-ink)", solid: "var(--house-accent)" },
+  ink: { bg: "var(--color-sunk)", ink: "var(--color-ink)", solid: "var(--color-ink)" },
+};
+export const hueVars = (h: string) => PLAN_HUES[h] ?? (["held", "verified", "open"].includes(h)
   ? { bg: `var(--color-${h}-room)`, ink: `var(--color-${h}-deep)`, solid: `var(--color-${h})` }
-  : { bg: `var(--color-d-${h}-room)`, ink: `var(--color-d-${h}-deep)`, solid: `var(--color-d-${h})` };
+  : { bg: `var(--color-d-${h}-room)`, ink: `var(--color-d-${h}-deep)`, solid: `var(--color-d-${h})` });
 
 export function OverviewRoom({ tiles, children }: { tiles: OverviewTile[]; children?: React.ReactNode }) {
   return (

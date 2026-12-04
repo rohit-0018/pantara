@@ -82,3 +82,21 @@
 @keyframes pf-drift { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 @keyframes pf-draw { from { transform: scaleY(0); } }
 @keyframes pf-in { from { transform: translateY(14px); } }
+
+/* Pictures on a record or a profile (record/Gallery.tsx, 2026-12-03 "do it like social media"): one tall picture and four beside it, each in
+   a rounded frame; the photo inside leans in under the pointer, the frame stays put. Each comes up after the one before. */
+.rec-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 120px; gap: 8px; }
+.rec-shot { position: relative; overflow: hidden; border-radius: 16px; background: var(--color-sunk); }
+.rec-shot:first-child { grid-column: span 2; grid-row: span 2; }
+.rec-shot-line { position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; background: rgb(255 255 255 / 0.9); color: #1b1420; font-size: 11.5px; font-weight: 700; }
+@media (max-width: 639px) { .rec-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 104px; } .rec-shot:nth-child(n + 4) { display: none; } }
+/* a record's cover (record/Hero.tsx): the record's colour, flat, Pantara's rounded squares drifting on it, as a profile's band */
+.rec-cover { position: relative; height: 132px; border-radius: 24px; overflow: hidden; background: var(--color-d-in-room); }
+.rec-cover > span { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 30%; background: var(--c); }
+@media (max-width: 767px) { .rec-cover { height: 96px; border-radius: 18px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-shot img { transition: transform 600ms var(--ease-out); }
+  .rec-shot:hover img { transform: scale(1.06); }
+  .rec-shot { animation: pf-in 600ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 80ms); }
+  .rec-cover > span { animation: pf-drift 9s ease-in-out infinite; animation-delay: calc(var(--i) * -1.3s); }
+}

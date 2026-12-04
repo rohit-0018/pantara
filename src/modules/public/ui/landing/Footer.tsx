@@ -21,7 +21,7 @@ export function Footer() {
       <div className="grid gap-[calc(var(--u)*40)] md:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,0.6fr))_auto]">
         <div className="grid gap-[calc(var(--u)*16)] content-start justify-items-start">
           <Link href="/welcome" className="lp-d4 inline-flex items-center gap-[calc(var(--u)*12)] font-display font-[800] text-oink"><Mark size={30} className="size-[max(26px,calc(var(--u)*36))] rounded-[31%] shadow-[0_0_0_1px_rgb(255_255_255/.16)]" />Pantara</Link>
-          <p className="lp-sm text-oink-2 max-w-[38ch]">A market for work where the money waits until it is done, and the record is written by the people you worked with.</p>
+          <p className="lp-sm text-oink-2 max-w-[38ch]">We&apos;re building the infrastructure for connectivity, with hyper modular human capital and AI designed to automate business.</p>
         </div>
         {COLS.map((c) => (
           <nav key={c.h} aria-label={c.h} className="grid gap-[calc(var(--u)*12)] content-start justify-items-start">

@@ -44,10 +44,10 @@ export function JoinWho({ name }: { name?: string } = {}) {
   };
   return (
     <>
-      <Field label="Your name" hint="As people who pay you know you.">
+      <Field label="Your name">
         <Input name="personName" required maxLength={120} autoComplete="name" defaultValue={name} placeholder="e.g. Ada Okafor" onInput={(e) => onName(e.currentTarget.value, e.currentTarget.form)} />
       </Field>
-      <Field label="Username" hint={`Your Pantara tag: @${handle || "your-tag"}. Lowercase letters, digits, hyphens.`}>
+      <Field label="Username" hint={`@${handle || "your-tag"}`}>
         {/* the hyphen is escaped: browsers compile pattern with the v flag, where a bare "-" at the end of a class is an error */}
         <Input ref={box} name="handle" required pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder="e.g. ada-okafor" onInput={(e) => setHandle(e.currentTarget.value.trim().toLowerCase())}
           aria-describedby="handle-said" aria-invalid={said && !said.ok ? true : undefined} />

@@ -1,0 +1,41 @@
+/* What you get and the places (./Trust, ./MoreThan; the user, 2026-12-03). Flat Pantara colours and rounded squares; every size in the
+   page's unit (--u, landing.css). The switches and choices change on a delay so they turn one after another as a card comes up; a hovered
+   element never moves itself; with reduced motion nothing slides. */
+
+/* a panel a drawing sits on */
+.ld-panel { border-radius: calc(var(--u) * 18); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+
+/* Browse privately: a switch that turns on as the card comes up */
+.ld-switch { position: relative; flex: none; width: calc(var(--u) * 52); height: calc(var(--u) * 30); border-radius: 999px; background: var(--color-line); }
+.ld-switch::after { content: ""; position: absolute; top: calc(var(--u) * 3); left: calc(var(--u) * 3); width: calc(var(--u) * 24); height: calc(var(--u) * 24); border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .2); }
+.ld-switch[data-on] { background: var(--color-ink); }
+.ld-switch[data-on]::after { transform: translateX(calc(var(--u) * 22)); }
+
+/* who sees it: three choices, the picked one dark */
+.ld-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 4); padding: calc(var(--u) * 4); border-radius: 999px; background: var(--color-sunk); }
+.ld-seg > span { display: grid; place-items: center; height: calc(var(--u) * 32); border-radius: 999px; font-size: max(11px, calc(var(--u) * 12.5)); font-weight: 600; color: var(--color-ink-2); }
+.ld-seg > span[data-on] { background: var(--color-ink); color: var(--color-paper); }
+
+/* a society's members: rounded squares of their own colours, as the mark's cells */
+.ld-member { position: relative; display: block; aspect-ratio: 1; border-radius: 30%; overflow: hidden; background: var(--color-sunk); }
+
+/* a job on the market: its field's colour down its edge */
+.ld-job { box-shadow: 0 0 0 1px var(--color-line), inset calc(var(--u) * 4) 0 0 var(--h); }
+
+/* a person's card: a band of Pantara's squares, the picture over its edge */
+.ld-card { border-radius: calc(var(--u) * 24); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 24) calc(var(--u) * 50) calc(var(--u) * -28) rgb(22 12 39 / .35); }
+.ld-band { position: relative; display: block; height: calc(var(--u) * 92); background: var(--color-d-pr-room); }
+.ld-band > i { position: absolute; width: calc(var(--u) * 18); height: calc(var(--u) * 18); border-radius: calc(var(--u) * 6); background: var(--color-d-pr); }
+.ld-band > i:nth-child(3n) { background: var(--color-d-pr-deep); width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+.ld-avatar { display: grid; place-items: center; width: calc(var(--u) * 72); height: calc(var(--u) * 72); margin-top: calc(var(--u) * -40); border-radius: calc(var(--u) * 22); border: calc(var(--u) * 4) solid var(--color-surface);
+  background: var(--color-d-pr-room); position: relative; overflow: hidden; }
+
+/* the places, two columns on a wide window; the last rule under them */
+.ld-places { border-bottom: 1px solid var(--color-line); }
+.ld-place-name { font-size: max(22px, calc(var(--u) * 36)); letter-spacing: -0.035em; line-height: 1.05; }
+@media (max-width: 767px) { .ld-place-name { font-size: calc(var(--u) * 26); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ld-switch, .ld-switch::after { transition: background-color 300ms ease 600ms, transform 420ms cubic-bezier(.34, 1.56, .64, 1) 600ms; }
+  .ld-seg > span { transition: background-color 300ms ease var(--d, 0s), color 300ms ease var(--d, 0s); }
+}

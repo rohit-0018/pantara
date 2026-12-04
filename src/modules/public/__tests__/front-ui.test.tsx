@@ -15,7 +15,7 @@ vi.mock("@/core/session", async (orig) => ({ ...(await orig<typeof import("@/cor
 import Welcome from "@/app/(public)/welcome/page";
 import { FAQ } from "../ui/landing/faq-data";
 import { SECTIONS } from "../ui/landing/Nav";
-import { cut, sum, EXAMPLES } from "../ui/landing/Studio";
+import { cut, plan, sum, EXAMPLES } from "../ui/landing/Studio";
 
 const LANDING = path.resolve(__dirname, "../ui/landing");
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -23,10 +23,11 @@ const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " 
 describe("the front door (client 2026-12-01)", () => {
   it("says the promise, the way in and every section's heading, in the markup a crawler reads", async () => {
     const html = renderToStaticMarkup(await Welcome());
-    expect(html).toMatch(/<h1 id="lp-h1"[^>]*>.*Ask anyone for anything\..*Do anything for anyone\./s);
+    expect(words(html)).toMatch(/Ask anyone for anything ?\. Do anything for anyone\./); // each "anything" on a block of its own colour (2026-12-03), the stop after the block's tag
+    expect(html).toMatch(/<h1 id="lp-h1"[^>]*>.*lp-mark-a[^>]*>anything<.*lp-mark-b[^>]*>anything</s);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain('href="/join"'); // a stranger is offered the way in
-    for (const h of ["From one sentence to paid, in four steps.", "Say it in a sentence. Watch it become jobs.", "One market, two ways in.", "It does part of the work itself.", "Four things Pantara will not let slide.", "Nobody writes their own record.", "Everything a company needs, beside it.", "Asked before joining.", "Say what you want. Take what you want."]) expect(words(html), h).toContain(h);
+    for (const h of ["From one sentence to paid.", "Someone takes it", "It goes on the record", "Say it in a sentence. Watch it become jobs.", "One market, two ways in.", "It does part of the work itself.", "Six reasons to run on Pantara.", "You decide who sees what.", "Everything a company needs, beside it.", "FAQ", "Data analysis", "Automations", "Only on Pantara.", "Have your AI do exactly what you wanted it to do.", "Capital markets", "Pantara Life", "Start free. Grow when the work does.", "Open a profile. See where you fit.", "The home for all of business.", "Choose House"]) expect(words(html), h).toContain(h);
     for (const f of FAQ) { expect(html).toContain(f.q); expect(html).toContain(f.a.replace(/'/g, "&#x27;")); } // every answer, open or not
     expect(html).toContain('"@type":"FAQPage"');
     expect(html).toContain('href="/market"'); // and the way to look around first
@@ -38,6 +39,14 @@ describe("the front door (client 2026-12-01)", () => {
     expect(cut(EXAMPLES[0]!).map((j) => j.title)).toEqual(expect.arrayContaining(["Landing page with a waitlist", "Audit the token contract"]));
     expect(cut("Something nobody has a word for").map((j) => j.title)).toEqual(["Turn the goal into a brief", "First designs to agree on", "Build the first version"]);
     expect(sum([{ field: "F", hue: "", title: "a", price: "£6,500" }, { field: "F", hue: "", title: "b", price: "35 credits" }, { field: "F", hue: "", title: "c", price: "£900" }])).toEqual({ money: 7400, credits: 35 });
+    // the whole plan (the user, 2026-12-03: "there are lots of jobs that are generated not just 4"): the lead jobs first, then many more, each once
+    for (const goal of EXAMPLES) {
+      const all = plan(goal);
+      expect(all.length, goal).toBeGreaterThanOrEqual(12); expect(all.length).toBeLessThanOrEqual(18);
+      expect(all.slice(0, cut(goal).length)).toEqual(cut(goal));
+      expect(new Set(all.map((j) => j.title)).size).toBe(all.length);
+      expect(all.some((j) => j.ai) && all.some((j) => !j.ai)).toBe(true);
+    }
   });
   it("no prices, no monospace and no en or em dash anywhere a stranger reads", () => {
     const src = readdirSync(LANDING).filter((f) => /\.(tsx|ts)$/.test(f)).map((f) => readFileSync(path.join(LANDING, f), "utf8")).join("\n");

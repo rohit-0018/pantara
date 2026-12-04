@@ -4,7 +4,8 @@
 // Flat (2026-11-27): the figures as one rectangle cut by hairlines, the chart's dates in the body face, the two choices as rows.
 import Link from "next/link";
 import { Select } from "@/ui/prim";
-import { Dial, Fig, Area } from "@/ui/proto";
+import { Fig, Area } from "@/ui/proto";
+import { ScoreCard } from "@/ui/ScoreCard";
 import { Icon } from "@/ui/icons";
 import { InstantForm } from "@/ui/InstantForm";
 import { AUDIENCE_CHOICES } from "@/core/visibility";
@@ -25,7 +26,7 @@ export function TrustRoom({ r, live, tz, canEdit }: { r: RecordView; live?: Comp
     <SettingsRoom id="trust" title="Trust Score">
       <div className="@container grid gap-6 min-w-0">
         <div className="grid gap-6 @2xl:grid-cols-[176px_minmax(0,1fr)] @2xl:items-center">
-          <div className="justify-self-center"><Dial value={score} max={100} size={164} hue="var(--color-verified-deep)" sub="out of 100" /></div>
+          <div className="justify-self-center"><ScoreCard value={score} size="lg" sub="out of 100" /></div>
           <div className="grid gap-5 min-w-0">
             <div className={`${LIST} grid-cols-3`}>
               {tallies.map(([v, l]) => <div key={l} className="bg-surface px-4 py-3.5 min-w-0"><Fig value={v} label={l} size={26} /></div>)}

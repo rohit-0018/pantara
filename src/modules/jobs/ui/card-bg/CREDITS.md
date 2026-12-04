@@ -98,7 +98,7 @@ its still (`<name>-sm.jpg`).
 | 47 | Lake | landscape-of-a-lake-during-a-red-sunset-5002 | 2 s |
 | 48 | Rain | window-on-a-rainy-day-2846 | 3 s |
 | 49 | Ripple | waves-lines-of-light-underwater-in-a-pool-1280 (shot upright, so its full width and the middle of its height, at 5:4) | 3 s |
-| 50 | Midnight | traffic-on-a-rainy-night-4331 | 4.5 s |
+| 50 | Meadow | (ours, 2026-12-03, in place of Midnight) a 6 s slow drift over the Unsplash photo below, made with ffmpeg: a cosine zoom and sway that return to their start, so it loops without a seam | |
 
 Each clip's page is `https://mixkit.co/free-stock-video/<clip>/`.
 
@@ -125,7 +125,10 @@ Six more (client 2026-11-30: "each group two rows of six"), so the photos are tw
 | 53 | Metropolis | Dmitry Sytnik | 857 | 5000×3088 | https://unsplash.com/photos/bW2vHKCxbx4 |
 | 54 | Glacier | Pierre Bouillot | 907 | 5000×3259 | https://unsplash.com/photos/FRYtAMzphLs |
 | 55 | Horizon | Jenna Beekhuis | 896 | 5000×3333 | https://unsplash.com/photos/Bm0Ja6LZWl4 |
-| 56 | Galaxy | Greg Rakozy | 903 | 5000×3333 | https://unsplash.com/photos/oMpAz-DN-9I |
+| 56 | Alpine (2026-12-03, in place of Galaxy) | Wolfgang Lutz | 1036 | 4608×3072 | https://unsplash.com/photos/yOujaSETXlo |
+
+Meadow (50), the video, is drawn from Kenneth Thewissen's photo (Picsum id 110, 5000×3333, https://unsplash.com/photos/D76DklsG-5U),
+Lorem Picsum's 1920×1536 cut of it.
 
 Out since 2026-11-27 (user), their files removed: Particles (1) and Terrain (6), shaders; Sparks (14) and Code (15), videos; Avenue (18),
 Studio (19) and Tools (20), photos. Their numbers name the new pictures above and in `index.ts`. Later the same day (Kirill) Swirl (6),

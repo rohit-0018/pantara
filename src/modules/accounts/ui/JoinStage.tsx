@@ -2,7 +2,8 @@
 // a few pieces of Pantara itself float (a job brick, a tick both sides gave, a paid line, a Trust Score, what Pantara AI cut), dealt out
 // from behind the card as the page opens and drifting after; at the top of the card, the three steps of the way in, the first lit. Plain
 // markup and CSS (entry.css), so nothing waits on a script; the pieces are pictures of the product, hidden from a screen reader, and only
-// on a screen wide enough to hold them beside the card. Still for reduced motion.
+// on a screen wide enough to hold them beside the card. Still for reduced motion. Sign in floats the same pieces round the mark in its ink
+// room (PitchFloaters, the user 2026-12-03: "have this floating in the enter page as well").
 import { Mark } from "@/ui/Mark";
 
 const TICK = <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>;
@@ -12,15 +13,16 @@ function Brick({ field, hue, price, title, state }: { field: string; hue: string
   return (
     <span className="relative grid gap-1 w-[214px] rounded-[14px] bg-surface pl-[15px] pr-3 pt-2.5 pb-2.5 overflow-hidden shadow-[0_0_0_1px_var(--color-line),var(--lift-2)]">
       <span className="absolute inset-y-0 left-0 w-[4px]" style={{ background: hue }} />
-      <span className="flex items-center gap-1.5 text-[11px] leading-[14px]"><span className="size-2 rounded-[3px]" style={{ background: hue }} /><span className="font-semibold text-ink-2">{field}</span><span className="ml-auto font-semibold text-ink tabular-nums">{price}</span></span>
+      <span className="flex items-center gap-1.5 text-[11px] leading-[14px]"><span className="font-semibold text-ink-2">{field}</span><span className="ml-auto font-semibold text-ink tabular-nums">{price}</span></span>
       <span className="text-[13px] font-semibold leading-[1.22] text-ink">{title}</span>
       <span className="text-[11px] font-semibold text-ink-3">{state}</span>
     </span>
   );
 }
 
+type Piece = { at: React.CSSProperties; turn: string; from: string; drift: string; node: React.ReactNode };
 /** The pieces, each with where it stands beside the card, its turn, and the way it is dealt out from behind the card. */
-const PIECES: { at: React.CSSProperties; turn: string; from: string; drift: string; node: React.ReactNode }[] = [
+const PIECES: Piece[] = [
   { at: { left: "calc(50% - 560px)", top: "70px" }, turn: "-6deg", from: "240px, 60px", drift: "7.5s",
     node: <Brick field="Security & Audit" hue="var(--color-d-sc)" price="£4,200" title="Audit the bridge contracts" state="Open · due in 6 days" /> },
   { at: { left: "calc(50% - 452px)", top: "262px" }, turn: "4deg", from: "200px, 0px", drift: "6.5s",
@@ -43,10 +45,10 @@ const PIECES: { at: React.CSSProperties; turn: string; from: string; drift: stri
     node: <span className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold shadow-[var(--lift-2)]">Paid<b className="font-display font-[800] text-[15px] tabular-nums">£1,800</b></span> },
 ];
 
-export function JoinFloaters() {
+function Pieces({ pieces, className }: { pieces: Piece[]; className: string }) {
   return (
-    <div aria-hidden className="join-floaters hidden xl:block absolute inset-0 pointer-events-none">
-      {PIECES.map((p, i) => (
+    <div aria-hidden className={`join-floaters ${className} absolute inset-0 pointer-events-none`}>
+      {pieces.map((p, i) => (
         <span key={i} className="join-piece absolute" style={{ ...p.at, "--turn": p.turn, "--from": p.from, "--drift": p.drift, "--i": i } as React.CSSProperties}>
           <span className="join-float block">{p.node}</span>
         </span>
@@ -55,7 +57,26 @@ export function JoinFloaters() {
   );
 }
 
-/** The way in, in three steps: joining, the code sent to the email, then what brings you (/start). */
+export function JoinFloaters() {
+  return <Pieces pieces={PIECES} className="hidden xl:block" />;
+}
+
+/** The same pieces in Sign in's ink room, round the mark: in its corners and along its edges, clear of the mark in the middle, each dealt
+ *  out from the mark. The room only shows on a wide screen (entry.css .en-pitch). */
+const AT_PITCH: Pick<Piece, "at" | "from">[] = [
+  { at: { left: "5%", top: "7%" }, from: "160px, 140px" },
+  { at: { left: "3%", top: "46%" }, from: "200px, 0px" },
+  { at: { left: "7%", bottom: "10%" }, from: "160px, -140px" },
+  { at: { right: "7%", top: "5%" }, from: "-160px, 140px" },
+  { at: { right: "2%", top: "27%" }, from: "-200px, 60px" },
+  { at: { right: "8%", bottom: "11%" }, from: "-160px, -140px" },
+];
+export function PitchFloaters() {
+  return <Pieces pieces={PIECES.map((p, i) => ({ ...p, ...AT_PITCH[i]! }))} className="join-floaters-pitch" />;
+}
+
+/** The way in, in three steps: joining, the code sent to the email, then what brings you (/start). The bar of the step in hand fills as the
+ *  page opens and a light keeps running along it; the next bar leans in (the user, 2026-12-03: "animate the progress bar"). */
 const STEPS = ["Join", "Confirm your email", "What brings you"] as const;
 
 export function JoinSteps({ at = 0 }: { at?: number }) {
@@ -63,7 +84,12 @@ export function JoinSteps({ at = 0 }: { at?: number }) {
     <ol aria-label={`Step ${at + 1} of ${STEPS.length}`} className="join-steps grid grid-cols-3 gap-2">
       {STEPS.map((s, i) => (
         <li key={s} className="grid gap-1.5 min-w-0" aria-current={i === at ? "step" : undefined}>
-          <span className="relative block h-[5px] rounded-full bg-sunk overflow-hidden">{i <= at && <span className="join-fill absolute inset-0 rounded-full bg-brand" />}</span>
+          <span className="relative block h-[5px] rounded-full bg-sunk overflow-hidden">
+            {i <= at && <span className="join-fill absolute inset-0 rounded-full bg-brand" />}
+            {/* the step in hand: a light runs along its bar; the next one's bar leans in a little, what comes after */}
+            {i === at && <span aria-hidden className="join-run absolute inset-y-0 left-0 w-[34%] rounded-full" />}
+            {i === at + 1 && <span aria-hidden className="join-next absolute inset-0 rounded-full bg-brand" />}
+          </span>
           <span className={`text-[12px] font-semibold truncate ${i === at ? "text-ink" : "text-ink-3"}`}><span className="tabular-nums">{i + 1}</span> · {s}</span>
         </li>
       ))}

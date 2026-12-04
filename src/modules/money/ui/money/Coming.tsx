@@ -3,6 +3,8 @@
 // the total by how close it is. Only what the rows say: a hold's state, its job's state and deadline, whose tick is missing, a payout's
 // state. Money paid outside Pantara and holds the buyer has not paid in yet are listed, never added to the total. 2026-11-28: a row leads
 // with its title, when it lands and from whom on one quiet line under it (brand when it waits on you), its stage as a small key.
+// 2026-12-03: the stage is said as a chip on a tint of its colour, the key under the bar likewise; no coloured square before a label (the
+// user's rule: no status dots).
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -17,13 +19,15 @@ import { Reveal } from "@/ui/motion";
 
 /** How close a payment is, soonest first; the bar and the list keep this order. */
 export const STAGES = [
-  { key: "ready", name: "Ready now", color: "var(--color-verified)" },
-  { key: "bank", name: "On its way to your bank", color: "var(--color-d-it)" },
-  { key: "confirming", name: "Being confirmed", color: "var(--color-d-in)" },
-  { key: "tick", name: "Waiting on a tick", color: "var(--color-gold)" },
-  { key: "work", name: "Work in progress", color: "var(--color-brand)" },
-  { key: "dispute", name: "In a dispute", color: "var(--color-disputed)" },
+  { key: "ready", name: "Ready now", color: "var(--color-verified)", ink: "var(--color-verified-deep)" },
+  { key: "bank", name: "On its way to your bank", color: "var(--color-d-it)", ink: "var(--color-d-it-deep)" },
+  { key: "confirming", name: "Being confirmed", color: "var(--color-d-in)", ink: "var(--color-d-in-deep)" },
+  { key: "tick", name: "Waiting on a tick", color: "var(--color-gold)", ink: "var(--color-gold-deep)" },
+  { key: "work", name: "Work in progress", color: "var(--color-brand)", ink: "var(--color-brand-ink)" },
+  { key: "dispute", name: "In a dispute", color: "var(--color-disputed)", ink: "var(--color-disputed-deep)" },
 ] as const;
+/** a stage said as a chip: its words in its ink on a tint of its colour */
+const chip = (x: (typeof STAGES)[number]) => ({ background: `color-mix(in srgb, ${x.color} 16%, var(--color-surface))`, color: x.ink });
 export type Stage = (typeof STAGES)[number]["key"] | "unpaid" | "outside";
 
 export type ComingRow = { key: string; stage: Stage; title: string; href: string | null; who: { name: string; face: string | null } | null; when: string; mine: boolean; amount: bigint | null; currency: string };
@@ -94,9 +98,9 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
               <span key={x.key} className="grow-x h-full min-w-[6px] first:rounded-l-full last:rounded-r-full" style={{ flex: `${Number(((c.by.get(x.key) ?? 0n) * 10000n) / all) / 10000} 1 0`, background: x.color, "--delay": `${i * 60}ms`, "--i": i * 2 } as React.CSSProperties} />
             ))}
           </div>
-          <ul className="flex gap-x-5 gap-y-1.5 flex-wrap text-[12.5px] text-ink-2" aria-hidden>
+          <ul className="flex gap-2 flex-wrap text-[12.5px]" aria-hidden>
             {STAGES.filter((x) => (c.by.get(x.key) ?? 0n) > 0n).map((x) => (
-              <li key={x.key} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] shrink-0" style={{ background: x.color }} />{x.name}<b className="font-semibold text-ink">{fmt(c.by.get(x.key)!, c.lead)}</b></li>
+              <li key={x.key} className="inline-flex items-center gap-2 h-7 px-3 rounded-full font-semibold" style={chip(x)}>{x.name}<b className="font-[800] text-ink tabular-nums">{fmt(c.by.get(x.key)!, c.lead)}</b></li>
             ))}
           </ul>
         </div>
@@ -118,7 +122,7 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
                 </span>
                 <span className="grid justify-items-end gap-1 shrink-0">
                   {r.amount !== null ? <Money minor={r.amount} currency={r.currency} size={17} weight={800} /> : <span className="text-[12.5px] text-ink-3">Not paid in</span>}
-                  {st && <span aria-hidden className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 whitespace-nowrap"><span className="size-2 rounded-[2px]" style={{ background: st.color }} />{st.name}</span>}
+                  {st && <span aria-hidden className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap" style={chip(st)}>{st.name}</span>}
                 </span>
               </>
             );

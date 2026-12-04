@@ -1,0 +1,75 @@
+/* The hand of cards and Only on Pantara (./AiWork, the user 2026-12-03), and nothing else: the rest of the front door is ./landing.css. Every
+   size in the page's scale (--u). Flat colours, no gradients; a hovered card never moves itself; motion travels, and reduced motion stills it. */
+
+/* Only on Pantara: what it is here beside what it is elsewhere, a row a promise */
+.lp-vs-table { display: grid; max-width: calc(var(--u) * 980); width: 100%; justify-self: center; border-radius: calc(var(--u) * 24); overflow: hidden; box-shadow: 0 0 0 1px var(--color-line); }
+.lp-vs-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.lp-vs-row > span { display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 18) calc(var(--u) * 22); font-size: max(13.5px, calc(var(--u) * 16)); line-height: 1.4; }
+.lp-vs-row + .lp-vs-row > span { border-top: 1px solid var(--color-line); }
+.lp-vs-ours { background: var(--color-brand-deep); color: var(--color-oink); font-weight: 600; }
+.lp-vs-row + .lp-vs-row > .lp-vs-ours { border-top-color: rgb(255 255 255 / .1); }
+.lp-vs-theirs { background: var(--color-surface); color: var(--color-ink-3); }
+.lp-vs-head > span { padding-block: calc(var(--u) * 12); font-size: max(12px, calc(var(--u) * 13)); font-weight: 700; }
+.lp-vs-head .lp-vs-ours { font-weight: 700; }
+.lp-vs-tick { display: grid; place-items: center; flex: none; width: calc(var(--u) * 24); height: calc(var(--u) * 24); min-width: 20px; min-height: 20px; border-radius: 30%; background: var(--color-verified); color: #ffffff; font-size: max(11px, calc(var(--u) * 13)); font-weight: 800; }
+
+@media (max-width: 767px) {
+  .lp-vs-row { grid-template-columns: 1fr; }
+  .lp-vs-row > .lp-vs-theirs { padding-top: calc(var(--u) * 6); border-top: 0 !important; }
+  .lp-vs-row > .lp-vs-theirs::before { content: "Elsewhere: "; font-weight: 700; }
+  .lp-vs-head > .lp-vs-theirs { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-vs-row { animation: lp-tile-in 600ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+}
+@keyframes lp-tile-in { from { transform: translateY(calc(var(--u) * 18)) scale(0.97); } }
+
+/* the hand of cards (./AiWork Deck): stacked, then fanned by the scroll in 3D, each card in its own perspective so they paint in order
+   and never cut through each other; its middle dragged sideways. It reaches the window's edges,
+   which fade it out; the drag moves a number, so the hand itself never leaves the pointer */
+.lp-fan { position: relative; height: calc(var(--u) * 640); margin-inline: calc(var(--g) * -1); cursor: grab; touch-action: pan-y; user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
+.lp-fan:active { cursor: grabbing; }
+.lp-fan:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+.lp-fan-list { position: absolute; inset: 0; }
+.lp-fan-card { position: absolute; left: 50%; top: 42%; width: calc(var(--u) * 330); height: calc(var(--u) * 460); margin: calc(var(--u) * -230) 0 0 calc(var(--u) * -165); }
+.lp-fan img { -webkit-user-drag: none; pointer-events: none; }
+.lp-deck-face { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; border-radius: calc(var(--u) * 30); padding: calc(var(--u) * 26);
+  background: var(--c); box-shadow: 0 0 0 1px rgb(22 12 39 / .06), 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -30) rgb(22 12 39 / .5); }
+.lp-fan-card[data-on] .lp-deck-face { box-shadow: 0 0 0 1.5px rgb(22 12 39 / .18), 0 calc(var(--u) * 40) calc(var(--u) * 70) calc(var(--u) * -30) rgb(22 12 39 / .55); }
+/* a phone's screen inside a card */
+.lp-phone { padding: calc(var(--u) * 8); border-radius: calc(var(--u) * 14); box-shadow: 0 0 0 calc(var(--u) * 3) #1b1420, 0 calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * -12) rgb(22 12 39 / .5); }
+
+/* under the deck: where you are, the hint, the arrows */
+.lp-deck-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 20); }
+.lp-deck-bar > :last-child { justify-self: end; }
+.lp-deck-count { font-family: var(--font-display); font-weight: 800; font-size: max(22px, calc(var(--u) * 34)); line-height: 1; letter-spacing: -0.04em; color: var(--color-ink); }
+.lp-deck-hint { display: inline-flex; align-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 8) calc(var(--u) * 16); border-radius: 999px;
+  background: var(--color-sunk); font-size: max(12.5px, calc(var(--u) * 14)); font-weight: 600; color: var(--color-ink-2); }
+.lp-deck-hand { display: inline-block; font-size: 1.2em; color: var(--color-ink); }
+.lp-deck-btn { position: relative; display: grid; place-items: center; overflow: hidden; width: max(44px, calc(var(--u) * 56)); height: max(44px, calc(var(--u) * 56));
+  border-radius: 999px; background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-line); cursor: pointer; }
+.lp-deck-btn::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-ink); transform: scaleY(0); transform-origin: bottom; }
+.lp-deck-btn-in { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.lp-deck-btn:hover:not(:disabled) { color: var(--color-paper); }
+.lp-deck-btn:hover:not(:disabled)::before { transform: scaleY(1); }
+.lp-deck-btn:hover:not(:disabled) .lp-deck-arrow { transform: translateX(15%); }
+.lp-deck-btn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.lp-deck-btn:disabled { opacity: 0.4; cursor: default; }
+
+@media (max-width: 767px) {
+  .lp-fan { height: 540px; }
+  .lp-fan-card { width: 272px; height: 420px; margin: -210px 0 0 -136px; top: 44%; }
+  .lp-deck-face { border-radius: 24px; }
+  .lp-deck-face { padding: 20px; }
+  .lp-deck-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .lp-deck-hint { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-deck-face { transition: box-shadow 400ms var(--ease-out); }
+  .lp-deck-btn, .lp-deck-btn::before, .lp-deck-arrow { transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), color 250ms ease; }
+  .lp-deck-hand { animation: lp-deck-nudge 2.4s ease-in-out infinite; }
+}
+@keyframes lp-deck-nudge { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }

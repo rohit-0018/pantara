@@ -124,14 +124,19 @@ export function YourPlan({ all, me, live, canCancel, holders, bank = null, tz }:
       </div>
       {full.length > 0 && <p className="text-[14px] font-semibold text-disputed-deep px-1">You are at your limit for {full.map((k) => CAP_NAMES[k].toLowerCase()).join(" and ")}.{lifts ? ` ${lifts.name} lifts it.` : ""}</p>}
       <Ceiling nextName={nextUp?.name ?? null} rows={full.map((k) => ({ key: k, label: CAP_NAMES[k], used: me.usage[k], cap: me.plan.caps[k], next: nextUp ? capsOf(nextUp)[k] ?? null : null }))} />
-      {(holders.projects.length > 0 || holders.rooms.length > 0) && (
-        <div className="flex items-center gap-2 flex-wrap px-1" role="group" aria-label="What holds your slots">
-          <span className="text-[12.5px] font-semibold text-ink-2">Using your slots:</span>
-          {holders.projects.map((p) => <Chip key={p.code} href={`/projects/${p.code}`} className="bg-surface max-w-[min(100%,300px)] min-w-0"><span className="truncate" title={p.title}>{p.title}</span></Chip>)}
-          {holders.rooms.map((s) => <Chip key={s.slug} href={`/societies/${s.slug}`} className="max-w-full min-w-0"><span className="truncate">{s.name}</span></Chip>)}
-          <Link href="/work?side=issued" className="text-[12.5px] font-semibold underline underline-offset-2">your open jobs</Link>
-        </div>
-      )}
+      {/* what holds the slots, lean (Kirill 2026-12-03: "lean"): the first few, the rest as a count, each chip one short line */}
+      {(holders.projects.length > 0 || holders.rooms.length > 0) && (() => {
+        const all = [...holders.projects.map((p) => ({ key: `p-${p.code}`, href: `/projects/${p.code}`, name: p.title })), ...holders.rooms.map((s) => ({ key: `s-${s.slug}`, href: `/societies/${s.slug}`, name: s.name }))];
+        const shown = all.slice(0, 4), more = all.length - shown.length;
+        return (
+          <div className="flex items-center gap-2 flex-wrap px-1" role="group" aria-label="What holds your slots">
+            <span className="text-[12.5px] font-semibold text-ink-2">Using your slots</span>
+            {shown.map((x) => <Chip key={x.key} href={x.href} className="bg-surface max-w-[200px] min-w-0"><span className="truncate" title={x.name}>{x.name}</span></Chip>)}
+            {more > 0 && <Chip href="/projects" className="bg-surface">+{more} more</Chip>}
+            <Link href="/work?side=issued" className="text-[12.5px] font-semibold text-ink-2 hover:text-ink">Open jobs</Link>
+          </div>
+        );
+      })()}
     </section>
   );
 }

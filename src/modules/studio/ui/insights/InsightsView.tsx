@@ -56,6 +56,8 @@ export function InsightsView({ sections }: { sections: InsightSection[] }) {
 }
 
 const TONE: Record<Headline["tone"], string> = { good: "var(--color-verified)", money: "var(--color-brand)", time: "var(--color-held)", people: "var(--color-verified)", watch: "var(--color-open)" };
+/** each headline's glyph in its tone: the line says what it is about, never a coloured dot before it (house rule, 2026-12-01) */
+const GLYPH: Record<Headline["tone"], "check" | "money" | "bolt" | "people" | "eye"> = { good: "check", money: "money", time: "bolt", people: "people", watch: "eye" };
 
 /** The project's whole work, the same figures as its card in the picker, then what matters now in a line each. */
 export function InsightsTop({ figures, headlines }: { figures: { label: string; value: string; sub?: string }[]; headlines: Headline[] }) {
@@ -76,7 +78,7 @@ export function InsightsTop({ figures, headlines }: { figures: { label: string; 
           <ul className="grid gap-2">
             {headlines.map((h) => (
               <li key={h.text} className="flex items-start gap-2.5 text-[14px] leading-[1.5] text-ink">
-                <span aria-hidden className="mt-[7px] size-2 shrink-0 rounded-full" style={{ background: TONE[h.tone] }} />
+                <span aria-hidden className="mt-[3px] shrink-0 grid" style={{ color: TONE[h.tone] }}><Icon name={GLYPH[h.tone]} size={15} /></span>
                 {h.href ? <Link href={h.href} className="hover:underline underline-offset-2">{h.text}</Link> : <span>{h.text}</span>}
               </li>
             ))}

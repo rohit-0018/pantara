@@ -26,6 +26,12 @@
 .wm-tick path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: no-preference) { .wm-tick path { animation: work-done-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: var(--done-delay, 0ms); } }
 .wm-lane[data-on="true"] { box-shadow: 0 0 0 2px var(--wm-s); }
+/* a card's facts (Map.tsx, 2026-12-03: "bold bullet points animated"): each bold-led line slides in from the left after the one before,
+   travel only, so the first frame already reads */
+@keyframes wm-fact { from { translate: -8px 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .wm-facts > li { animation: wm-fact 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--d, 0ms) + var(--fi, 0) * 90ms); }
+}
 .wm-head { transition: background-color 0.2s ease; }
 .wm-head:hover { background-color: color-mix(in srgb, var(--wm-s) 14%, transparent); }
 .wm-arrow { transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1); }

@@ -1,0 +1,43 @@
+/* The plans (./Plans, the user 2026-12-03), and nothing else. Every size in the page's scale (--u). Flat colours; the only gradient is the
+   light that follows the pointer, as on the pricing page. Each pass wears its plan's scheme (globals --op-*, --house-*; Free the confirm green). */
+
+/* a pass, as the pricing page's price cards (premium plans-depth .price-card): a tint of its plan's colour with a band of it across the
+   top; under the pointer a light in that colour follows it and the edge takes the colour; it never moves */
+.lp-pass { --pc: var(--color-verified); --pk: #0d2417; position: relative; isolation: isolate; overflow: hidden; height: 100%; border-radius: calc(var(--u) * 30);
+  background: color-mix(in srgb, var(--pc) 6%, var(--color-surface)); color: var(--color-ink);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc) 34%, var(--color-line)), 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -40) rgb(22 12 39 / .35); }
+.lp-pass:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pc) 70%, var(--color-line)), 0 calc(var(--u) * 40) calc(var(--u) * 80) calc(var(--u) * -40) rgb(22 12 39 / .45); }
+.lp-pass::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--pc) 18%, transparent), transparent 62%); }
+.lp-pass:hover::before { opacity: 1; }
+.lp-pass::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; z-index: 1; background: var(--pc); pointer-events: none; }
+.lp-pass-in { position: relative; z-index: 1; display: flex; flex-direction: column; gap: calc(var(--u) * 26); height: 100%; padding: calc(var(--u) * 38) calc(var(--u) * 32) calc(var(--u) * 32); }
+.lp-pass-operator { --pc: var(--op-accent); --pk: var(--op-on); }
+.lp-pass-house { --pc: var(--house-accent); --pk: var(--house-on); background: #2b1d52; color: #f6f2ff;
+  box-shadow: inset 0 0 0 1px rgb(185 165 243 / 0.28), 0 calc(var(--u) * 40) calc(var(--u) * 80) calc(var(--u) * -36) rgb(43 29 82 / .9); }
+.lp-pass-house:hover { box-shadow: inset 0 0 0 2px rgb(185 165 243 / 0.7), 0 calc(var(--u) * 48) calc(var(--u) * 90) calc(var(--u) * -36) rgb(43 29 82 / .95); }
+.lp-pass-house::before { background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), rgb(185 165 243 / 0.22), transparent 62%); }
+.lp-pass-name { font-family: var(--font-display); font-weight: 800; font-size: max(22px, calc(var(--u) * 30)); letter-spacing: -0.03em; line-height: 1; }
+.lp-pass-chip { padding: calc(var(--u) * 5) calc(var(--u) * 12); border-radius: 999px; background: var(--pc); color: var(--pk); font-size: max(11.5px, calc(var(--u) * 13)); font-weight: 700; }
+.lp-pass-who { font-size: max(14px, calc(var(--u) * 16)); line-height: 1.4; opacity: 0.75; }
+.lp-pass-small { font-size: max(12.5px, calc(var(--u) * 14)); line-height: 1.4; opacity: 0.72; }
+/* the credits are the pass's big figure, as a price would be */
+.lp-pass-credits { font-family: var(--font-display); font-weight: 800; font-size: max(44px, calc(var(--u) * 76)); letter-spacing: -0.05em; line-height: 0.95; }
+/* the rolling figure: each digit a window one line tall over its strip of 0 to 9 */
+.lp-odo { display: inline-flex; line-height: 1; }
+.lp-odo-col { display: inline-block; height: 1em; overflow: hidden; }
+.lp-odo-strip { display: flex; flex-direction: column; will-change: transform; }
+.lp-odo-strip > span { display: block; height: 1em; line-height: 1; }
+.lp-pass-bar { display: block; height: calc(var(--u) * 10); border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
+.lp-pass-fill { display: block; height: 100%; border-radius: 999px; background: var(--pc); transform-origin: left; }
+.lp-pass-perk { display: flex; align-items: flex-start; gap: calc(var(--u) * 12); font-size: max(14px, calc(var(--u) * 16)); line-height: 1.4; font-weight: 500; }
+.lp-pass-tick { display: grid; place-items: center; flex: none; width: max(20px, calc(var(--u) * 24)); height: max(20px, calc(var(--u) * 24)); margin-top: calc(var(--u) * -1);
+  border-radius: 30%; background: var(--pc); color: var(--pk); }
+
+@media (max-width: 1023px) { .lp-pass-in { padding: 26px 22px 22px; gap: 20px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-odo-strip { transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  .lp-pass { transition: box-shadow 260ms var(--ease-out); }
+  .lp-pass::before { transition: opacity 260ms var(--ease-out); }
+}

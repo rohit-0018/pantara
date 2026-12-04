@@ -28,16 +28,16 @@ describe("Insights top", () => {
   it("leads with what matters now, from the same rows as the sections, with posting's fee said apart", () => {
     const h = headlines({ code: "P-1", interest: none, plans: [plan] });
     expect(h.map((x) => x.text)).toEqual([
-      "Pantara AI could make 2 of these jobs in minutes instead of waiting on the Market.",
-      "Posting the 3 jobs left costs £3,000 for the work, plus a £360 fee.",
-      "1 job like these is open on the Market right now.",
+      "Pantara AI can make 2 of these jobs now.",
+      "3 jobs left to post: £3,000, plus a £360 fee.",
+      "1 similar job open on the Market.",
     ]);
     expect(headlines({ code: "P-1", interest: none, plans: [] })).toEqual([]);
   });
 
   it("draws the card's figures and the headlines, or says there is nothing to report", () => {
     const html = renderToStaticMarkup(<InsightsTop figures={[{ label: "Jobs", value: "5", sub: "5 not posted yet" }, { label: "Planned", value: "£3k", sub: "for the work, before the fee" }]} headlines={headlines({ code: "P-1", interest: none, plans: [plan] })} />);
-    expect(html).toContain("What matters now"); expect(html).toContain("5 not posted yet"); expect(html).toContain("in minutes instead of waiting");
+    expect(html).toContain("What matters now"); expect(html).toContain("5 not posted yet"); expect(html).toContain("can make 2 of these jobs now");
     expect(renderToStaticMarkup(<InsightsTop figures={[]} headlines={[]} />)).toContain("Nothing to report yet");
   });
 });

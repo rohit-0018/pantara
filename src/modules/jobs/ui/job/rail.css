@@ -1,34 +1,21 @@
 @layer components {
   .vr-rail { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .vr-st { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding-top: 34px; min-width: 0; }
-  .vr-ico { position: relative; z-index: 1; display: block; width: 44px; height: 44px; border-radius: 12px; background: var(--color-surface); }
+  /* a station is the platform's rounded square with its icon (src/ui/icons), as the places and marks are: a reached station in its hue
+     with white ink, the one the money is on ringed in it, the ones ahead quiet on the sunk ground (the user, 2026-12-03) */
+  .vr-ico { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 30%;
+    background: var(--c); color: #fff; }
   .vr-ico svg { display: block; }
+  .vr-st[data-s="todo"] .vr-ico { background: var(--color-sunk); color: var(--color-ink-3); }
+  .vr-st[data-s="now"] .vr-ico { box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 6px color-mix(in srgb, var(--c) 45%, transparent); }
 
-  /* the dashes are the road not walked yet (a pattern, not a fill) */
-  .vr-seg { position: absolute; z-index: 0; top: 53px; left: -50%; width: 100%; height: 6px; border-radius: 3px;
-    background: repeating-linear-gradient(90deg, var(--color-ink-4) 0 4px, var(--color-line) 4px 8px); }
+  /* the road between them: one plain line, the stretch walked in the hue, the rest the hairline, as the job's state strip draws it */
+  .vr-seg { position: absolute; z-index: 0; top: 54px; left: -50%; width: 100%; height: 4px; border-radius: 2px; background: var(--color-line); }
   .vr-seg[data-on] { background: var(--c); }
   .vr-back { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; translate: -50% -50%; }
 
-  /* reached stations take their hue; the ones ahead are dashed outlines. A cut is the card's own ground, so it reads as a cut in both themes */
-  .vr-fill { fill: var(--c); }
-  .vr-cut { stroke: var(--color-surface); }
-  .vr-line { stroke: var(--c); }
-  .vr-st[data-s="todo"] .vr-fill { fill: none; stroke: var(--color-ink-3); stroke-width: 1.6; stroke-dasharray: 4 4; }
-  .vr-st[data-s="todo"] .vr-cut, .vr-st[data-s="todo"] .vr-line { stroke: var(--color-ink-3); stroke-dasharray: 4 4; }
-  /* the station the money is on: a ring in its hue, no glow under it (flat, 2026-11-23) */
-  .vr-st[data-s="now"] .vr-ico { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 28%, transparent); }
-
-  /* the vault door: a flat tint of its hue (the steel gradient in parts.tsx is no longer painted), bolts in the hue */
-  .vr-vault { border-radius: 50%; overflow: hidden; }
-  .vr-door { fill: color-mix(in srgb, var(--c) 16%, var(--color-surface)); stroke: var(--c); stroke-width: 2.2; }
-  .vr-bolt { fill: var(--c); }
-  .vr-st[data-s="todo"] .vr-door { fill: none; stroke: var(--color-ink-3); stroke-width: 1.6; stroke-dasharray: 4 4; }
-  .vr-st[data-s="todo"] .vr-bolt, .vr-st[data-s="todo"] .vr-dial { opacity: .4; }
-  /* frozen behind a dispute: the door turns ice, flat, with a hairline ring in the ice instead of a frost glow */
-  .vault-rail[data-hold="frozen"] .vr-door { fill: color-mix(in srgb, #7fb6dc 24%, var(--color-surface)); stroke: #7fb6dc; }
-  .vault-rail[data-hold="frozen"] .vr-bolt { fill: #7fb6dc; }
-  .vault-rail[data-hold="frozen"] .vr-st[data-i="2"] .vr-ico { box-shadow: 0 0 0 2px color-mix(in srgb, #7fb6dc 70%, transparent); }
+  /* frozen behind a dispute: the held station turns ice, flat */
+  .vault-rail[data-hold="frozen"] .vr-st[data-i="2"] .vr-ico { background: #7fb6dc; color: #0b2a3d; }
 
   /* the coin: flat gold with a darker rim, no shine and no glow */
   .vr-lane { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -37,12 +24,11 @@
 
   @keyframes vr-draw { from { transform: scaleX(0); } }
   @keyframes vr-travel { from { transform: translateX(calc(var(--k) * 100%)); } }
-  @keyframes vr-dial { from { transform: rotate(-90deg); } }
-  @keyframes vr-bolt { from { transform: translateY(-3px); } }
+  @keyframes vr-shut { 0% { transform: scale(1); } 40% { transform: scale(.86); } 100% { transform: scale(1); } }
   @media (prefers-reduced-motion: no-preference) {
     .vr-seg[data-on] { transform-origin: left center; animation: vr-draw 175ms linear calc((var(--i) - 1) * 175ms) backwards; }
     .vr-lane { animation: vr-travel 900ms cubic-bezier(.16, 1, .3, 1) var(--t) backwards; }
-    .vault-rail[data-hold="held"] .vr-dial { transform-box: fill-box; transform-origin: center; animation: vr-dial 700ms cubic-bezier(.34, 1.56, .64, 1) calc(var(--t) + 900ms) backwards; }
-    .vault-rail[data-hold="held"] .vr-bolt { animation: vr-bolt 420ms var(--ease-out) calc(var(--t) + 1350ms) backwards; }
+    /* the lock clicks shut once the coin has reached it */
+    .vault-rail[data-hold="held"] .vr-st[data-i="2"] .vr-ico { animation: vr-shut 420ms cubic-bezier(.34, 1.56, .64, 1) calc(var(--t) + 900ms) backwards; }
   }
 }

@@ -5,7 +5,8 @@ import { unreadCount } from "@/core/notify";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { Reveal } from "@/ui/motion";
-import { PRoom, Label, H, ValueBars, Dial, Empty } from "@/ui/proto";
+import { PRoom, Label, H, ValueBars, Empty } from "@/ui/proto";
+import { ScoreCard } from "@/ui/ScoreCard";
 import { workFigures, workList, pulse } from "@/modules/jobs/queries";
 import { marketFieldCounts } from "@/modules/jobs/market-queries";
 import { recordSummary, firstSteps as checksOf } from "@/modules/records/queries";
@@ -141,7 +142,7 @@ export default async function Home() {
             {workTotal === 0 ? <Empty title="No work yet">Jobs you post or take show here by where they stand.</Empty>
               : <Reveal className="self-center"><ChartView big chart={{ kind: "donut", segs, label: `Your work: ${segs.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}` }} /></Reveal>}
           </PRoom>
-          {/* the gauge sits inside its card, and the score says itself (user 2026-11-24: smaller, and no "jobs delivered for companies" line) */}
+          {/* the score as the one Trust Score card the platform wears everywhere (Kirill 2026-12-03: "keep this design everywhere") */}
           <PRoom className="grid gap-3 justify-items-center content-center text-center min-w-0 overflow-hidden" style={{ boxShadow: "inset 0 3px 0 var(--color-verified)" }}>
             <Label>Your standing</Label>
             {!record || record.confirmed === 0 ? (
@@ -149,7 +150,7 @@ export default async function Home() {
                 <div className="font-display font-[800] text-[20px] tracking-[-0.02em]">A record starts empty</div>
                 <p className="text-[13px]">Every line on it is written by a company that confirmed your work.</p>
               </div>
-            ) : <Dial value={record.score} max={100} size={96} hue="var(--color-verified-deep)" sub="out of 100" />}
+            ) : <ScoreCard value={record.score} max={100} sub="out of 100" />}
             <ButtonLink href={recordHref} tone="line" size="sm">Open your record</ButtonLink>
           </PRoom>
           {openByField}

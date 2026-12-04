@@ -1,4 +1,5 @@
 import { OG_IMAGES } from "@/core/og";
+import { Floaters } from "@/ui/Floaters";
 import type { Metadata } from "next";
 import { DEFAULT_FMT } from "@/core/when";
 import { notFound } from "next/navigation";
@@ -29,7 +30,8 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
   const tz = actor?.settings ?? DEFAULT_FMT;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
-    <div className="grid gap-10 pt-2">
+    <div className="relative isolate grid gap-10 pt-2">
+      <Floaters set="societies" />
       <RoomHero s={s} gate={canAct} />
       {actor?.companyId && !s.me && <DoorPanel s={s} gate={canAct} />}
       <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-8 items-start">

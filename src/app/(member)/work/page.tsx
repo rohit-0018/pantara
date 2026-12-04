@@ -70,7 +70,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
     <div className="grid gap-8 pt-2">
       <div className="arrive grid min-w-0"><Hero b={b} actor={actor} /></div>
       {/* where every job stands, by state, each lane a door to that state below (client call 2026-11-26, 31:19 to 31:59) */}
-      <div className="arrive grid min-w-0" style={{ "--delay": "40ms" } as React.CSSProperties}><WorkMap rows={all.rows} companyId={actor.companyId} side={b.side} sp={sp} now={b.now} more={all.more} /></div>
+      <div className="arrive grid min-w-0" style={{ "--delay": "40ms" } as React.CSSProperties}><WorkMap rows={all.rows} companyId={actor.companyId} side={b.side} sp={sp} now={b.now} more={all.more} tz={actor.settings} /></div>
       <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}><Chips b={b} sp={sp} fields={fields} /></div>
       {nothing ? (
         <EmptyState title={filtered ? "Nothing matches" : "Nothing here yet"} what={filtered ? "Loosen a filter." : "Accept a job from the market or post one, and it appears here at once."} next={filtered ? { label: "Clear filters", href: workHref({ side: sp.side }), scroll: false } : { label: "Open the market", href: "/market" }} />

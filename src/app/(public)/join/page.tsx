@@ -12,7 +12,7 @@ import { JoinWho } from "@/modules/accounts/ui/JoinWho";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { JoinFloaters, JoinSteps } from "@/modules/accounts/ui/JoinStage";
 import { readParams } from "@/core/params";
-import { inviteByToken, inviteProblem, ROLE_SAYS } from "@/modules/companies/invites";
+import { inviteByToken, inviteProblem } from "@/modules/companies/invites";
 import { inviteLinkWhy } from "@/modules/accounts/invite-link";
 import { offeredProviders, PROVIDER_LABEL } from "@/core/ports/login";
 import { openIdentity, readJoinVia } from "@/core/login-flow";
@@ -37,7 +37,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   const viaCard = via && (
     <div className="rounded-[14px] bg-sunk px-4 py-3 flex items-center gap-3 text-[13.5px]">
       <ProviderMark id={via.provider} />
-      <span>Joining with {PROVIDER_LABEL[via.provider]} as <b>{via.email}</b>{via.emailVerified ? "" : ". A six-digit code goes to it, because the provider has not confirmed it"}. No password needed.</span>
+      <span>Joining with {PROVIDER_LABEL[via.provider]} as <b>{via.email}</b>{via.emailVerified ? "" : ". A code goes to it"}.</span>
       <input type="hidden" name="via" value="1" /><input type="hidden" name="email" value={via.email ?? ""} />
     </div>
   );
@@ -51,21 +51,20 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
           : <p className="text-[13.5px] text-ink-2">The terms are not published yet. <Link href="/promises" className="underline">See what Pantara promises</Link>.</p>}
         {policy && <section className="grid gap-2"><h3 className="font-display font-[800] text-[17px]">Data policy · {policy.version}</h3><TermsMd body={policy.body_md} /></section>}
       </TermsConsent>
-      <p className="text-[12px] text-ink-3">The version you accept and the moment are recorded. <Link href="/promises" className="underline">Open them on their own page</Link>.</p>
     </>
   );
   // from a colleague's invitation: say who asked, to which company and as what, and ask for no company of their own (design/22 A9)
   const invite = sp.member ? await inviteByToken(sp.member) : null;
   const inviteWhy = sp.member ? inviteProblem(invite) : null;
   if (invite && !inviteWhy) return (
-    <EntryCard wide live stage={<JoinFloaters />} title={`Join ${invite.companyName}`} lead={`${invite.inviter} invited you to ${invite.companyName} on Pantara as ${invite.role}: ${ROLE_SAYS[invite.role] ?? invite.role}. Set a password; once the code sent to your email is in, you are on ${invite.companyName} and acting as it.`}
+    <EntryCard wide live stage={<JoinFloaters />} title={`Join ${invite.companyName}`} lead={`${invite.inviter} invited you as ${invite.role}.`}
       foot={<p>Already on Pantara? <Link href={`/enter?to=${encodeURIComponent(`/invite/${sp.member}`)}`} className="font-semibold text-ink underline">Sign in</Link> and accept it there.</p>}>
       <JoinSteps />
       <LoginNote note={viaLost ? { tone: "no", says: "That sign-up took too long. Start again with the button below." } : null} />
       <ProviderButtons providers={providers} query={{ member: sp.member, to: sp.to }} />
       <ActForm action={joinAction} submit={`Join ${invite.companyName}`} className={entryForm}>
-        {viaCard || <Field label="Email" hint="The address the invitation was sent to."><Input name="email" type="email" required autoComplete="email" defaultValue={invite.email} /></Field>}
-        <Field label="Your name" hint="Your colleagues and counterparties see who did what."><Input name="personName" required maxLength={120} autoComplete="name" defaultValue={via?.name ?? undefined} placeholder="e.g. Ada Okafor" /></Field>
+        {viaCard || <Field label="Email"><Input name="email" type="email" required autoComplete="email" defaultValue={invite.email} /></Field>}
+        <Field label="Your name"><Input name="personName" required maxLength={120} autoComplete="name" defaultValue={via?.name ?? undefined} placeholder="e.g. Ada Okafor" /></Field>
         {!via && <PasswordField label="Password" hint="At least 12 characters." name="password" required minLength={12} autoComplete="new-password" />}
         <input type="hidden" name="memberInviteToken" value={sp.member} />
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
@@ -76,8 +75,9 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   // an operator's invite link that is used up, withdrawn or unknown says so now, not after the whole form is sent (27 P-10)
   const linkWhy = sp.invite ? await inviteLinkWhy(sp.invite) : null;
   return (
-    // an onboarding, not a plain form (client 2026-11-30): pieces of Pantara float round the card, the steps of the way in over it
-    <EntryCard wide live stage={<JoinFloaters />} title="Join Pantara" lead="A few answers, every one of them used. You are signed in the moment you join; the code sent to your email unlocks posting and messaging. Taking work also needs an identity check, which a person reviews."
+    // an onboarding, not a plain form (client 2026-11-30): pieces of Pantara float round the card, the steps of the way in over it. No
+    // lead: the steps say what comes next (the user, 2026-12-03: "remove the text", "too much AI text")
+    <EntryCard wide live stage={<JoinFloaters />} title="Join Pantara"
       foot={<p>Already a member? <Link href={sp.to ? `/enter?to=${encodeURIComponent(sp.to)}` : "/enter"} className="font-semibold text-ink underline">Sign in</Link></p>}>
       <JoinSteps />
       {/* a link that cannot be used says so, and the form below is an ordinary join that does not carry it */}

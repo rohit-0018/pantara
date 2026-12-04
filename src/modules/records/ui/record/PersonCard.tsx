@@ -34,7 +34,7 @@ export function PersonCard({ p, showRole, href, handle }: { p: Person; showRole:
           {p.bio && <p className="text-[13.5px] text-ink-2 leading-[1.45] line-clamp-2 whitespace-pre-wrap">{p.bio}</p>}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Link href={href} className="pf-cta !h-10 !px-4 !text-[13.5px]">View profile</Link>
-            <button type="button" onClick={() => setLife(true)} aria-pressed={life} className="pf-turn !h-10"><Mark size={14} />Pantara Life</button>
+            <button type="button" onClick={() => setLife(true)} aria-pressed={life} className="pf-turn !h-10"><Mark size={14} />Social (Pantara Life)</button>
           </div>
         </div>
       </article>
@@ -42,7 +42,7 @@ export function PersonCard({ p, showRole, href, handle }: { p: Person; showRole:
         <div className="grid content-center justify-items-center gap-3 text-center p-5 min-h-full">
           <span aria-hidden className="pf-life-mark !size-[72px] !rounded-[22px]"><Mark size={44} /></span>
           <span className="rounded-full bg-surface px-3 py-1 text-[12px] font-bold text-[color:var(--house-ink)]">Coming soon</span>
-          <b className="font-display font-[800] text-[20px] tracking-[-0.03em]">Pantara Life</b>
+          <b className="font-display font-[800] text-[20px] tracking-[-0.03em]">Social profile <span className="text-ink-2">(Pantara Life)</span></b>
           <p className="text-[13px] text-ink-2 max-w-[34ch]">The person behind the work: interests, causes and goals.</p>
           <button type="button" onClick={() => setLife(false)} className="pf-turn !h-9">Back to work</button>
         </div>

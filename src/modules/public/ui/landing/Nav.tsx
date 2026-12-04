@@ -14,7 +14,7 @@ import { ThemeSwitch } from "@/ui/ThemeSwitch";
 import { EASE } from "./Bits";
 
 /** The page's sections, by the id each carries, in the order they come. */
-export const SECTIONS = [["how", "How it works"], ["studio", "Try the Studio"], ["sides", "Two sides"], ["ai", "Pantara AI"], ["trust", "Trust"], ["places", "Places"], ["questions", "Questions"]] as const;
+export const SECTIONS = [["how", "How it works"], ["studio", "Try the Studio"], ["sides", "Two sides"], ["ai", "Pantara AI"], ["verticals", "Verticals"], ["trust", "What you get"], ["places", "Places"], ["plans", "Plans"], ["questions", "FAQ"]] as const;
 /** Said when something the bar reads changed without a scroll: the opening's room has come up under it. */
 export const NAV_CHECK = "lp-nav-check";
 /** Said to hold the page still (true) or let it scroll again (false), for the menu. */

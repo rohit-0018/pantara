@@ -52,7 +52,6 @@ export function Shell({ actor, night = true, railHidden = false, pins = NO_PINS,
           <nav className="flex items-center gap-3 sm:gap-4 text-[13px] whitespace-nowrap">
             <Link href="/market" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Market</Link>
             <Link href="/directory" className="hidden sm:inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Companies</Link>
-            <Link href="/promises" className="hidden sm:inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">How it holds</Link>
             <Link href="/enter" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Sign in</Link>
             <ThemeSwitch night={night} />
             <Link href="/join" className="inline-flex items-center h-10 rounded-full bg-ink text-paper px-5 font-semibold">Join</Link>

@@ -15,7 +15,6 @@ export function Brick({ field, hue, title, price, ai = false, className = "" }: 
     <span className={`lp-brick relative grid gap-[calc(var(--u)*5)] rounded-[calc(var(--u)*16)] bg-surface pl-[calc(var(--u)*18)] pr-[calc(var(--u)*14)] py-[calc(var(--u)*12)] overflow-hidden ${className}`}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-[calc(var(--u)*5)]" style={{ background: hue }} />
       <span className="lp-xs flex items-center gap-[calc(var(--u)*7)] min-w-0">
-        <span aria-hidden className="size-[calc(var(--u)*10)] shrink-0 rounded-[calc(var(--u)*3)]" style={{ background: hue }} />
         <span className="font-semibold text-ink-2 truncate">{field}</span>
         <span className="ml-auto shrink-0 font-semibold text-ink tabular-nums">{price}</span>
       </span>
@@ -44,7 +43,7 @@ const FILL_SPAN = 0.3;
 export type FillKind = "fade" | "brighten" | "rise" | "blur" | "sweep" | "mask";
 
 /** One word of a filling heading: its own stretch of the heading's way through the window, a little after the word before it. */
-function Word({ p, at, kind, children }: { p: MotionValue<number>; at: number; kind: FillKind; children: string }) {
+function Word({ p, at, kind, mark, children }: { p: MotionValue<number>; at: number; kind: FillKind; mark?: string; children: string }) {
   const v = useTransform(p, [at, at + FILL_SPAN], [0, 1]);
   const opacity = useTransform(v, [0, 1], [FAINT, 1]);
   const color = useTransform(v, (x) => x < 0.5 ? `color-mix(in srgb, var(--fill-hot) ${(x * 200).toFixed(1)}%, var(--fill-dim))` : `color-mix(in srgb, var(--fill-on) ${((x - 0.5) * 200).toFixed(1)}%, var(--fill-hot))`);
@@ -52,8 +51,19 @@ function Word({ p, at, kind, children }: { p: MotionValue<number>; at: number; k
   const y = useTransform(v, [0, 1], ["18%", "0%"]);
   const rotateX = useTransform(v, [0, 1], [-50, 0]);
   const style: MotionStyle = kind === "brighten" ? { color } : kind === "blur" ? { opacity, filter } : kind === "rise" ? { opacity, y, rotateX, transformPerspective: 520, display: "inline-block", transformOrigin: "50% 100%" } : { opacity };
+  // a marked word wears its block of colour (as the hero's "anything"s do) and comes in by fading up, its own ink kept
+  if (mark) { const [word, rest] = splitMark(children); return <><m.span className={`lp-mark-word ${mark}`} style={{ opacity }}>{word}</m.span>{rest}</>; }
   return <m.span style={style}>{children}</m.span>;
 }
+
+/** A word and the punctuation after it, so a mark wears only the word. */
+const splitMark = (w: string): [string, string] => { const m = /^(.*?)([.,!?;:]*)$/.exec(w)!; return [m[1]!, m[2]!]; };
+/** Which words of a heading are marked: the nth time `word` is said it wears `cls[n]` (a word said more often than there are classes is left plain). */
+export type Marks = { word: string; cls: string[] };
+const markOf = (marks: Marks | undefined, w: string, seen: { n: number }) => {
+  if (!marks || splitMark(w)[0] !== marks.word) return undefined;
+  return marks.cls[seen.n++];
+};
 
 /** One line of a heading that fills by the line: ink running through it from the left, or the line rising out of its mask. */
 function Line({ p, from, to, kind, children }: { p: MotionValue<number>; from: number; to: number; kind: "sweep" | "mask"; children: string }) {
@@ -66,7 +76,7 @@ function Line({ p, from, to, kind, children }: { p: MotionValue<number>; from: n
 
 /** A heading that fills as the page scrolls through it (the user, 2026-12-01: "like we did in neowave.studio"), each line its own, in one
  *  of the ways above; the words are all in the markup for a reader and a crawler. Standing, at full ink, for reduced motion. */
-export function Fill({ lines, kind = "fade", as = "h2", id, className = "", style }: { lines: string[]; kind?: FillKind; as?: "h1" | "h2" | "h3"; id?: string; className?: string; style?: MotionStyle }) {
+export function Fill({ lines, kind = "fade", as = "h2", id, className = "", style, marks }: { lines: string[]; kind?: FillKind; as?: "h1" | "h2" | "h3"; id?: string; className?: string; style?: MotionStyle; /** words that wear a block of colour (word kinds only) */ marks?: Marks }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const still = !!useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 88%", "end 42%"] });
@@ -75,9 +85,14 @@ export function Fill({ lines, kind = "fade", as = "h2", id, className = "", styl
   const n = rows.reduce((a, ws) => a + ws.length, 0);
   const first = rows.map((_, r) => rows.slice(0, r).reduce((a, ws) => a + ws.length, 0)); // each line's first word, counted through the heading
   const Tag = TAGS[as];
+  const seen = { n: 0 }, stood = { n: 0 };
+  const standing = (l: string) => l.split(" ").map((w, k, ws) => {
+    const mk = markOf(marks, w, stood), [word, rest] = splitMark(w);
+    return <Fragment key={k}>{mk ? <><span className={`lp-mark-word ${mk}`}>{word}</span>{rest}</> : w}{k < ws.length - 1 ? " " : ""}</Fragment>;
+  });
   return (
     <Tag ref={ref} id={id} className={`lp-fill ${className}`} style={style}>
-      {still ? lines.map((l, r) => <span key={r} className="block">{l}</span>)
+      {still ? lines.map((l, r) => <span key={r} className="block">{marks ? standing(l) : l}</span>)
         : kind === "sweep" || kind === "mask" ? lines.map((l, r) => {
           const from = kind === "sweep" ? r / lines.length : r * 0.16;
           return <Line key={r} p={p} from={from} to={kind === "sweep" ? (r + 1) / lines.length : from + 0.55} kind={kind}>{l}</Line>;
@@ -85,7 +100,7 @@ export function Fill({ lines, kind = "fade", as = "h2", id, className = "", styl
         : rows.map((ws, r) => (
           <span key={r} className="block">
             {ws.map((w, k) => (
-              <Fragment key={k}><Word p={p} at={((first[r]! + k) / Math.max(1, n - 1)) * (1 - FILL_SPAN)} kind={kind}>{w}</Word>{k < ws.length - 1 ? " " : ""}</Fragment>
+              <Fragment key={k}><Word p={p} at={((first[r]! + k) / Math.max(1, n - 1)) * (1 - FILL_SPAN)} kind={kind} mark={markOf(marks, w, seen)}>{w}</Word>{k < ws.length - 1 ? " " : ""}</Fragment>
             ))}
           </span>
         ))}

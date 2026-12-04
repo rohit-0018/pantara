@@ -24,7 +24,7 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
   /** the name is the page's heading (1), or a heading under the page's own */ heading?: 1 | 2 }) {
   const [life, setLife] = useState(false);
   const style = { "--ph": `var(--color-${f.hue})`, "--ph-room": `var(--color-${f.hue}-room)`, "--ph-deep": `var(--color-${f.hue}-deep)` } as React.CSSProperties;
-  const turn = (to: boolean) => <button type="button" onClick={() => setLife(to)} aria-pressed={life} className="pf-turn">{to ? <><Mark size={16} />Pantara Life</> : "Back to work"}</button>;
+  const turn = (to: boolean) => <button type="button" onClick={() => setLife(to)} aria-pressed={life} className="pf-turn">{to ? <><Mark size={16} />Social profile (Pantara Life)</> : "Back to work"}</button>;
   const Name = heading === 1 ? "h1" : "h2";
   return (
     <section aria-label={`${f.name}'s profile`} className="pf-card grid [perspective:1600px] min-w-0" style={style}>
@@ -67,7 +67,7 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
           <span aria-hidden className="pf-life-mark"><Mark size={72} /></span>
           <div className="grid gap-2">
             <span className="justify-self-center rounded-full bg-surface px-3 py-1 text-[12.5px] font-bold text-[color:var(--house-ink)]">Coming soon</span>
-            <h2 className="font-display font-[800] text-[28px] md:text-[34px] tracking-[-0.035em] leading-tight">Pantara Life</h2>
+            <h2 className="font-display font-[800] text-[28px] md:text-[34px] tracking-[-0.035em] leading-tight">Social profile <span className="text-ink-2">(Pantara Life)</span></h2>
             <p className="text-[14.5px] text-ink-2 max-w-[44ch]">The person behind the work: what they love, the causes they back and where they are headed.</p>
           </div>
           <ul aria-hidden className="flex flex-wrap justify-center gap-2">{["Interests", "Causes", "Charities", "Goals"].map((x) => <li key={x} className="pf-ghost-chip">{x}</li>)}</ul>

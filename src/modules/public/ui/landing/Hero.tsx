@@ -6,8 +6,10 @@
 // the room the promise is said in: its lines rise, the way in under them. As the page scrolls on, the room draws in from the edges into a
 // card and leaves. Behind the words the room's ground lives: React Bits' Molten Metal in Pantara's colours (./MoltenMetal). The
 // opening always fits one window, whatever its width and height (landing.css .lp-film).
-// The zoom grows the mark's box rather than scaling a picture of it, so its edges stay sharp at any size. With reduced
-// motion (or no script) the room and the promise simply stand.
+// The zoom grows the mark's box rather than scaling a picture of it, so its edges stay sharp at any size. The box and its cells are not one
+// 3D scene: each turns in its own perspective and they paint in order, the cells over the box. Sharing a scene, the GPU sorted the landed
+// cells by depth against the box and drew the box over them, so they vanished once they landed (the user, 2026-12-03, twice; a 2px lift
+// did not hold on a real graphics card). With reduced motion (or no script) the room and the promise simply stand.
 import { useEffect, useRef, useState } from "react";
 import { animate, m, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionStyle } from "motion/react";
 import { Cta, EASE } from "./Bits";
@@ -24,7 +26,8 @@ const CELLS = [
 ];
 /** Half the gap between the cells, in parts of the box: the zoom goes on until this, grown, is past the window's nearer edge. */
 const HALF_GAP = 0.0275;
-const LINES = ["Ask anyone for anything.", "Do anything for anyone."];
+/** The promise, each "anything" marked in its own colour (the user, 2026-12-03: "highlight the anything in orange and green"). */
+const LINES: [string, string, string, string][] = [["Ask anyone for ", "anything", ".", "lp-mark-a"], ["Do ", "anything", " for anyone.", "lp-mark-b"]];
 
 /** The opening split, or a split between places, still covers the page: the film waits for it to part. */
 const covered = () => !!document.querySelector(".sr-full:not([data-open]), .split-move[data-phase='close'], .split-move[data-phase='shut']");
@@ -71,13 +74,12 @@ export function Hero() {
         {room && <MoltenMetal className="absolute inset-0" />}
         <m.div className="relative grid justify-items-center text-center gap-[calc(var(--u)*36)]" style={still ? undefined : { y: drift, opacity: fade }}>
           <h1 id="lp-h1" className="lp-display lp-d1 text-oink">
-            {LINES.map((l, i) => (
-              <span key={l} className="block overflow-hidden pb-[0.07em] -mb-[0.07em]">
-                <m.span className="block" initial={{ y: "110%" }} animate={room ? { y: "0%" } : undefined} transition={{ duration: 1.05, ease: EASE, delay: 0.05 + i * 0.11 }}>{l}</m.span>
+            {LINES.map(([a, word, b, mark], i) => (
+              <span key={a + b} className="block overflow-hidden pb-[0.12em] -mb-[0.07em]">
+                <m.span className="block" initial={{ y: "110%" }} animate={room ? { y: "0%" } : undefined} transition={{ duration: 1.05, ease: EASE, delay: 0.05 + i * 0.11 }}>{a}<span className={`lp-mark-word ${mark}`}>{word}</span>{b}</m.span>
               </span>
             ))}
           </h1>
-          <m.p className="lp-lead text-oink-2 max-w-[calc(var(--u)*640)]" {...rise(0.4)}>Say what you need in one sentence. Pantara AI turns it into priced jobs, makes some of them itself, and holds the money until both sides say the work is done.</m.p>
           <m.div className="flex flex-wrap justify-center gap-[calc(var(--u)*12)]" {...rise(0.55)}>
             <Cta href="/join" tone="brand">Get started</Cta>
             <Cta href="/market" tone="glass">Look around first</Cta>

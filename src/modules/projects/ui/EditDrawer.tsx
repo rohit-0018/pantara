@@ -3,13 +3,15 @@
 // the project's brief and its order. The native <dialog> carries the focus trap, Escape and the backdrop; the forms come from the server.
 import { useRef } from "react";
 
-export function EditDrawer({ title, label = "Edit details", children }: { title: string; /** "Details" for a reader who may not change them */ label?: string; children: React.ReactNode }) {
+export function EditDrawer({ title, label = "Edit details", compact = false, children }: { title: string; /** "Details" for a reader who may not change them */ label?: string;
+  /** a round pencil beside the project's chips, its name said on hover (the user, 2026-12-03: "only Insights and Analytics here") */ compact?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button type="button" onClick={() => ref.current?.showModal()} aria-haspopup="dialog"
-        className="btn-depth h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer hover:bg-sunk">
-        <svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg>{label}
+      <button type="button" onClick={() => ref.current?.showModal()} aria-haspopup="dialog" aria-label={compact ? label : undefined} title={compact ? label : undefined}
+        className={compact ? "group/ed grid place-items-center size-7 rounded-full border border-line bg-surface text-ink-2 cursor-pointer hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          : "btn-depth h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer hover:bg-sunk"}>
+        <svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={compact ? "transition-transform duration-200 group-hover/ed:-rotate-12 motion-reduce:transition-none" : undefined}><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg>{compact ? null : label}
       </button>
       <dialog ref={ref} aria-labelledby="ed-title" onClick={(e) => { if (e.target === ref.current) ref.current.close(); }}
         className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(500px,100vw)] max-w-none overflow-y-auto overscroll-contain bg-surface text-ink border-l border-line p-0

@@ -10,6 +10,7 @@ import { membersOf, openInvitesOf, companyById, fieldsOf, allFields, modelKeyOf 
 import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
 import { PRoom, H } from "@/ui/proto";
+import { ScoreCard } from "@/ui/ScoreCard";
 import { ActForm } from "@/ui/ActForm";
 import { InstantForm } from "@/ui/InstantForm";
 import { Switch, Choice } from "@/ui/Switch";
@@ -151,7 +152,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     ...(company && !solo ? [{ tab: "people", title: "People", hue: TILE_HUE.people!, faces: [...members].sort((a, b) => Number(b.person_id === actor.personId) - Number(a.person_id === actor.personId)).map((m) => ({ key: m.id, initials: initialsOf(m.name, m.email) })),
       facts: [{ what: `${members.length} ${members.length === 1 ? "person" : "people"}`, value: invites.length ? `${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : "No invitations open" }] }] : []),
     ...(company ? [{ tab: "record", title: own?.score ? "Record and Trust Score" : "Record", hue: TILE_HUE.record!,
-      big: own?.score ? <span className="flex items-baseline gap-1.5"><span className="font-[800] text-[44px] leading-[0.95] tracking-[-0.04em] tabular-nums">{own.score.value}</span><span className="text-[14px] font-semibold">out of 100</span></span> : undefined,
+      big: own?.score ? <ScoreCard value={own.score.value} size="sm" sub="out of 100" /> : undefined, // the platform's one score card (Kirill 2026-12-03)
       facts: [{ what: "Who sees the score", value: cap(audienceWords(company.score_audience)) }] }] : []),
   ];
 
@@ -187,7 +188,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </SettingsRoom>
         {company && (
           <SettingsRoom id="badges" title="Badges">
-            <BadgeEditor rows={badgeRows} canEdit={canEdit.ok} why={canEdit.ok ? undefined : canEdit.why} />
+            <BadgeEditor rows={badgeRows} canEdit={canEdit.ok} why={canEdit.ok ? undefined : canEdit.why} face={face} />
           </SettingsRoom>
         )}
       <SettingsRoom id="account" title="Profile">

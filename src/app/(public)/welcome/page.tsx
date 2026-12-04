@@ -26,13 +26,15 @@ import { TwoSides } from "@/modules/public/ui/landing/TwoSides";
 import { AiWork } from "@/modules/public/ui/landing/AiWork";
 import { Trust } from "@/modules/public/ui/landing/Trust";
 import { MoreThan } from "@/modules/public/ui/landing/MoreThan";
+import { Verticals } from "@/modules/public/ui/landing/Verticals";
+import { Plans } from "@/modules/public/ui/landing/Plans";
 import { Faq } from "@/modules/public/ui/landing/Faq";
 import { Finale } from "@/modules/public/ui/landing/Finale";
 import { Footer } from "@/modules/public/ui/landing/Footer";
 import { FAQ } from "@/modules/public/ui/landing/faq-data";
 import "@/modules/public/ui/landing/landing.css";
 
-const LINE = "Ask anyone for anything. Say what you need in one sentence: Pantara AI turns it into priced jobs, does some of them itself, and holds the money until both sides say the work is done.";
+const LINE = "Pantara is the infrastructure for connectivity. It brings hyper modular human capital and AI together, and it's designed to automate business.";
 export const metadata = {
   title: { absolute: "Pantara · Ask anyone for anything. Do anything for anyone." },
   description: LINE,
@@ -63,9 +65,11 @@ export default async function Welcome() {
           <Studio />
           <TwoSides />
           <AiWork />
+          <Verticals />
           <Marquee />
           <Trust />
           <MoreThan />
+          <Plans />
           <Faq />
         </div>
         <Finale><Footer /></Finale>

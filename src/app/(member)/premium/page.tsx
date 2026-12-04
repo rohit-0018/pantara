@@ -40,7 +40,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
       <Compare plans={all.map((p) => ({ code: p.code, name: p.name }))} groups={compareRows(all, extra)} mine={me.plan.code} />
       <YourPlan all={all} me={me} live={live} canCancel={canManage.ok} holders={holders} bank={live?.state === "pending" && live.rail === "manual" ? await platformText("bank_details") : null} tz={actor.settings} />
       <Pool u={use} plans={false} id="credits" chart />
-      <Faq items={questionsOf(all, use)} />
+      <Faq items={questionsOf(all, use, inv)} />
     </div>
   );
 }

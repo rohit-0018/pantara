@@ -9,11 +9,12 @@
 // "Only the differences" folds those away. The rows rise in as they come into view, each group's after its heading. Each plan's colour
 // leads the eye down its own column (client via the user, 2026-12-01: "highlight the differences between plans and their colours and the
 // animations"): pointing at a plan tints its whole column in that colour, and each cell that adds to the plan before it pops in its colour
-// as its row comes into view, one plan after another.
+// as its row comes into view, one plan after another. 2026-12-03 (Kirill, "remove the boxes, yellow and purple, in Operator and House"): what a
+// step up buys reads in full ink and pops in, on no box of its own; over each paid column what that plan is known for (perks PLAN_LEAD).
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { planHue } from "./plan-hue";
-import type { Cell, CompareGroup } from "./perks";
+import { PLAN_LEAD, type Cell, type CompareGroup } from "./perks";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -27,12 +28,12 @@ const pop = (still: boolean, at: number) => (still ? {} : { initial: { scale: 0.
 
 function Mark({ cell, code, at, still, up }: { cell: Cell; code: string; at: number; still: boolean; up: boolean }) {
   const h = planHue(code);
-  if (typeof cell === "string") return up ? <m.span className="compare-val compare-up tabular-nums font-semibold text-ink" style={{ "--up": h.solid } as React.CSSProperties} {...pop(still, at)}>{cell}</m.span>
+  if (typeof cell === "string") return up ? <m.span className="compare-val compare-up tabular-nums font-semibold text-ink" {...pop(still, at)}>{cell}</m.span>
     : <span className="compare-val tabular-nums font-semibold text-ink">{cell}</span>;
   // a quiet cross, never a stroke that reads as a dash (no dashes in what a member reads)
   if (!cell) return <><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" className="inline-block text-ink-3 opacity-70"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg><span className="sr-only">Not included</span></>;
   return (
-    <m.span className={`compare-val ${up ? "compare-up" : ""}`} style={up ? { "--up": h.solid } as React.CSSProperties : undefined} {...(up ? pop(still, at) : {})}>
+    <m.span className={`compare-val ${up ? "compare-up" : ""}`} {...(up ? pop(still, at) : {})}>
       <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" className="inline-block">
         <m.rect x="1" y="1" width="22" height="22" rx="7" fill={h.solid} style={{ transformOrigin: "12px 12px" }}
           initial={still ? false : { scale: 0.4 }} whileInView={{ scale: 1 }} viewport={{ once: true, margin: "-30px" }} transition={{ type: "spring", bounce: 0.5, duration: 0.55, delay: 0.05 + at * 0.12 }} />
@@ -80,8 +81,8 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
                   return (
                     <th key={p.code} scope="col" className={`compare-col ${cell(p.code)} py-5`} style={tint(p.code)} {...point(p.code)}>
                       <m.span className="inline-flex flex-col items-center gap-2" {...rise(i)}>
-                        <span aria-hidden className="w-3 h-3 rounded-[4px]" style={{ background: h.solid }} />
                         <span className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">{p.name}</span>
+                        {PLAN_LEAD[p.code] && <span className="text-[12px] font-semibold" style={{ color: h.deep }}>{PLAN_LEAD[p.code]!.text}</span>}
                         {p.code === mine && <span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">Your plan</span>}
                       </m.span>
                     </th>

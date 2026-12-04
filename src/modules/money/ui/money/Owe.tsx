@@ -23,7 +23,7 @@ import { Reveal } from "@/ui/motion";
 type Gate = { ok: true } | { ok: false; why: string };
 /** You owe, by step: what you still have to send (details or not), then what you said is sent and an operator has to see arrive. A
  *  reference alone is never "sent": it is only the details. */
-const FUND_GROUPS = [{ key: "send", title: "Needs your payment", sent: false }, { key: "sent", title: "You said it is sent · an operator confirms it arrived", sent: true }] as const;
+const FUND_GROUPS = [{ key: "send", title: "Needs your payment", sent: false }, { key: "sent", title: "Sent, being confirmed", sent: true }] as const;
 const LIST = "grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]";
 
 function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: MoneyBoard; tz: Fmt | string }) {
@@ -34,7 +34,7 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
       {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
       <div className="grid gap-0.5 min-w-0">
         <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
-        <span className="text-[12.5px] text-ink-2">To {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "nobody yet"} · pay it in now; it is held until you both tick the work done</span>
+        <span className="text-[12.5px] text-ink-2">To {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "nobody yet"} · held until you both tick it done</span>
         {/* each rail's own instruction; a card payment carries no reference to quote */}
         {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <b className="font-semibold text-ink whitespace-nowrap">{h.rail_ref}</b> on the bank transfer{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}
         {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <b className="font-semibold text-ink whitespace-nowrap">{h.rail_ref}</b> to the address under Show the payment details again{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}

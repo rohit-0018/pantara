@@ -10,6 +10,10 @@
      drifting; the card rises in and its heading, lead and each field after it; the first step's bar fills. Motion travels and never fades
      in from nothing (house rule), the card under the pointer never moves, and reduced motion stills it all. */
   .join-piece { rotate: var(--turn, 0deg); z-index: 0; }
+  /* the step in hand (the user, 2026-12-03: "animate the progress bar"): a flat light runs along its bar and the next bar leans in a
+     little; both stand out of sight for reduced motion */
+  .join-run { display: none; background: rgb(255 255 255 / 0.5); }
+  .join-next { transform: scaleX(0); transform-origin: left center; }
   @media (prefers-reduced-motion: no-preference) {
     .join-piece { animation: join-deal 1100ms var(--ease-out) backwards; animation-delay: calc(380ms + var(--i, 0) * 110ms); }
     .join-float { animation: join-drift var(--drift, 7s) ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
@@ -25,8 +29,12 @@
     .entry-live form > :nth-child(3) { animation-delay: 540ms; } .entry-live form > :nth-child(4) { animation-delay: 600ms; }
     .entry-live form > :nth-child(5) { animation-delay: 660ms; } .entry-live form > :nth-child(6) { animation-delay: 720ms; }
     .entry-live form > :nth-child(7) { animation-delay: 780ms; } .entry-live form > :nth-child(n+8) { animation-delay: 840ms; }
-    .join-fill { transform-origin: left center; animation: join-fill 900ms var(--ease-out) 500ms backwards; }
+    .join-fill { transform-origin: left center; animation: join-fill 1100ms var(--ease-out) 450ms backwards; }
+    .join-run { display: block; animation: join-run 2400ms var(--ease-out) 1600ms infinite backwards; }
+    .join-next { animation: join-next 2400ms ease-in-out 1600ms infinite; }
   }
+  @keyframes join-run { from { transform: translateX(-110%); } 70%, to { transform: translateX(320%); } }
+  @keyframes join-next { 0%, 30% { transform: scaleX(0); } 60% { transform: scaleX(0.16); } 100% { transform: scaleX(0); } }
   @keyframes join-deal { from { transform: translate(var(--from, 0px)) scale(0.6); } }
   @keyframes join-drift { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
   @keyframes join-dial { from { stroke-dasharray: 0 170; } }
@@ -45,6 +53,11 @@ main:has(.en-split) { max-width: none; padding-inline: 0; padding-bottom: 0; }
 .en-split form > div:last-child { justify-items: stretch; }
 .en-split form > div:last-child > button { width: 100%; }
 .en-pitch { display: none; }
+/* Sign in's ink room floats Join's pieces round the mark (JoinStage PitchFloaters, the user 2026-12-03); the mark and its name stay over them */
+.en-pitch > :not(.join-floaters) { position: relative; z-index: 1; }
+.join-floaters-pitch .join-float { scale: 0.9; }
+/* a narrower room keeps only the corners, so nothing reaches the mark */
+@media (max-width: 1279px) { .join-floaters-pitch .join-piece:nth-child(2), .join-floaters-pitch .join-piece:nth-child(5) { display: none; } }
 @media (min-width: 768px) { .en-side { padding: 28px 40px 28px; } }
 @media (min-width: 1024px) {
   .en-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }

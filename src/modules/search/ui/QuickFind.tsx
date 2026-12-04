@@ -2,7 +2,7 @@
 // Quick find: ⌘K or Ctrl+K from any page, or the rail's All, opens the navigation's places as a progression (./Stages: what you have from
 // the first day, what your first job, money and confirmed job open, what is coming, then your account), narrowed as you type. Enter on a
 // typed query searches it on /search; Escape or a click outside closes. Places only: the hits live on /search.
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { filterPlaces } from "./places";
 import { Stages } from "./Stages";
@@ -30,12 +30,20 @@ export function QuickFind({ locked = {}, pins = null }: { /** places a new compa
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null); // what had focus before it opened; it gets it back on close (25 X-2)
   const router = useRouter();
+  // the panel paints at once and its places fill in on the next frame, in a transition that yields: rendering every tile inside the key
+  // press held the open back (about 120 ms of script on a slow machine; the user, 2026-12-03: "fix the lag in animation")
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const f = requestAnimationFrame(() => startTransition(() => setFull(true)));
+    return () => cancelAnimationFrame(f);
+  }, [open]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o); setQ(""); }
-      else if (e.key === "Escape") setOpen(false);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o); setFull(false); setQ(""); }
+      else if (e.key === "Escape") { setOpen(false); setFull(false); }
     };
-    const show = () => { setOpen(true); setQ(""); };
+    const show = () => { setOpen(true); setFull(false); setQ(""); };
     window.addEventListener("keydown", k); window.addEventListener(OPEN_EVENT, show);
     return () => { window.removeEventListener("keydown", k); window.removeEventListener(OPEN_EVENT, show); };
   }, []);
@@ -46,16 +54,19 @@ export function QuickFind({ locked = {}, pins = null }: { /** places a new compa
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; const o = opener.current; opener.current = null; if (o?.isConnected) o.focus(); };
   }, [open]);
-  if (!open) return null;
-  const groups = filterPlaces(q);
-  const close = () => setOpen(false);
-  const toggle = (href: string) => {
+  // steady callbacks, so the tiles (memo) draw again only when their own props change
+  const close = useCallback(() => { setOpen(false); setFull(false); }, []);
+  const toggle = useCallback((href: string) => {
     if (!now) return;
     const next = togglePin(now, href);
     setMine(next);
     document.cookie = `${PINS_COOKIE}=${writePins(next)}; path=/; max-age=31536000; samesite=lax`;
-    router.refresh();
-  };
+    // the rail is drawn by the server from the cookie: its refresh waits until the pin's own animation (380 ms) has played, then runs in a
+    // transition, instead of landing in the middle of it
+    window.setTimeout(() => startTransition(() => router.refresh()), 420);
+  }, [now, router]);
+  if (!open) return null;
+  const groups = filterPlaces(q);
   return (
     <div className="qf-veil fixed inset-0 z-[90] grid place-items-start justify-items-center p-3 md:p-6 overflow-y-auto" onClick={close}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label="Quick find" className="qf-panel w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { trapTab(e, panel.current); arrows(e, panel.current, input.current); }}>
@@ -72,7 +83,7 @@ export function QuickFind({ locked = {}, pins = null }: { /** places a new compa
           <input ref={input} style={{ outline: "none" }} /* the pill carries the ring */ value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} aria-label="Find a place" placeholder="A place, a company, a job, a word" className="flex-1 min-w-0 bg-transparent outline-none text-[17px] text-ink placeholder:text-ink-3" />
           <span className="hidden sm:flex items-center gap-1.5 text-[11.5px] text-ink-3 pr-3"><kbd className="qf-key">↑↓</kbd> move{q.trim() ? <> <kbd className="qf-key">Enter</kbd> search</> : null} <kbd className="qf-key">Esc</kbd> close</span>
         </form>
-        {groups.length ? <PinsContext.Provider value={now ? { pins: now, toggle } : null}><Stages q={q} locked={locked} onOpen={close} /></PinsContext.Provider> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
+        {!full ? <div aria-hidden className="min-h-[60vh]" /> : groups.length ? <PinsContext.Provider value={now ? { pins: now, toggle } : null}><Stages q={q} locked={locked} onOpen={close} /></PinsContext.Provider> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
       </div>
     </div>
   );

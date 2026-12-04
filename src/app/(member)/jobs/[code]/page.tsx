@@ -223,7 +223,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
         {/* the door (2026-11-09): the job's own card as the Market draws it, beside the brief in full; who is on it and the price, the
             clock and the one move at the right. Drawn on the theme's own surfaces, so it reads at night and in the light theme */}
         <section id="job" aria-labelledby="job-title" className="grid gap-4 min-w-0">
-          <div className="jp-top flex gap-2.5 flex-wrap items-center">
+          {/* the road and the field over the card only for a public job (the user, 2026-12-03: "this may be private, so it should be shown
+              only if public"); a members, society or direct job keeps where it stands in the card's own panel beside the picture */}
+          {job.visibility === "public" && !job.direct && <div className="jp-top flex gap-2.5 flex-wrap items-center">
             {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={shownState} holdsFunds={moneyShown} noHold={false} className="" /> : <StateMark state={shownState} />}
             <Chip href={`/market?field=${job.field_id}`} hue={fieldHue}>{job.field_name}</Chip>
             {room && <Chip href={room.href}>{room.name}</Chip>}
@@ -233,7 +235,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             {job.field_id === "CP" && <CheckedMark size="md" />}{/* a raise's raiser is checked (Capital Tab) */}
             {job.state === "open" && hold?.state === "held" && <FundedMark size="md" />}
             {competing && <CompetitionMark size="md" />}
-          </div>
+          </div>}
         </section>
       </div>
 

@@ -12,12 +12,12 @@ import { PIPELINE_STAGES, STAGE_WORDS } from "@/modules/jobs/acts/pipeline";
 export default async function Pipeline() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/capital/pipeline");
-  if (!actor.companyId) return <NeedsCompany actor={actor} place="Capital" />;
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Capital markets" />;
   const [reads, pro] = await Promise.all([readsCapital(actor.personId, actor.companyId), investorPro(actor.companyId)]);
   const rows = reads && pro ? await pipelineOf(actor.companyId) : [];
   return (
     <div className="grid gap-6 pt-2">
-      <SetUp label="Capital" href="/capital" />
+      <SetUp label="Capital markets" href="/capital" />
       <header className="grid gap-2 pb-4 border-b border-line">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">Your pipeline</h1>
@@ -27,7 +27,7 @@ export default async function Pipeline() {
       </header>
       {!reads ? <p className="text-[14px] text-ink-2">Capital opens once your company passes the investor check and picks an investor plan. <Link href="/capital" className="underline font-semibold text-ink">See how</Link></p>
         : !pro ? <p className="text-[14px] text-ink-2">On Investor, your watch list is the raises you save on Capital. Notes, stages, reminders and the export come with <Link href="/premium#investor" className="underline font-semibold text-ink">Investor Pro</Link>.</p>
-        : rows.length === 0 ? <p className="text-[14px] text-ink-2">Nothing here yet. Open a raise on <Link href="/capital" className="underline font-semibold text-ink">Capital</Link> and add it to your pipeline.</p>
+        : rows.length === 0 ? <p className="text-[14px] text-ink-2">Nothing here yet. Open a raise on <Link href="/capital" className="underline font-semibold text-ink">Capital markets</Link> and add it to your pipeline.</p>
         : (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3 items-start">
             {PIPELINE_STAGES.map((stage) => {

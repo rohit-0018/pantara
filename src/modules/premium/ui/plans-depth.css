@@ -73,11 +73,10 @@
 /* the comparison: your plan's column, and the labels kept in view when the table scrolls sideways on a phone */
 .compare-mine { background: color-mix(in srgb, var(--color-sunk) 75%, transparent); }
 .compare-first { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
-/* what a step up buys (Compare.tsx, client 2026-11-30): the cell that adds to the plan before it sits on a tint of its plan's colour; a row
-   every plan shares reads quiet, its ticks lighter */
+/* what a step up buys (Compare.tsx, client 2026-11-30): the cell that adds to the plan before it pops in, in full ink, on no box (Kirill
+   2026-12-03: "remove the boxes, yellow and purple"); a row every plan shares reads quiet, its ticks lighter */
 .compare-val { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
-.compare-up { min-height: 30px; min-width: 30px; padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--up) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--up) 34%, transparent); }
-.compare-up:has(svg) { padding: 4px; }
+.compare-up { min-height: 30px; min-width: 30px; }
 .compare-row[data-same] .compare-val { color: var(--color-ink-3); }
 .compare-row[data-same] .compare-val svg { opacity: .5; }
 /* Only the differences: a small switch, its knob sliding across */
@@ -146,6 +145,15 @@ input:checked + .compare-switch::after { transform: translateX(16px); }
 
 /* The investors' own page (Stage.tsx, client via the user 2026-12-01): what each company plan includes is not theirs, so it folds away */
 main:has(.plan-top[data-for="investors"]) #ladder { display: none; }
+/* its cards keep their tint and mark but no gold edge or band (Kirill 2026-12-03: "remove these") */
+.plan-top[data-for="investors"] .price-light { box-shadow: inset 0 0 0 1px var(--color-line); }
+.plan-top[data-for="investors"] .price-light:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
+.plan-top[data-for="investors"] .price-light::after { display: none; }
+/* where an investor plan gives more: a line of its colour under the words */
+.inv-more { text-decoration: underline; text-decoration-color: var(--pc); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+/* what a paid company plan is known for, on its card (perks PLAN_LEAD) */
+.price-light .price-lead { background: color-mix(in srgb, var(--pc) 22%, var(--color-surface)); color: var(--color-ink); }
+.price-house .price-lead { background: rgb(185 165 243 / 0.18); color: var(--house-accent); }
 
 /* every plan compared: the column pointed at tinted in its plan's colour (Compare.tsx) */
 .compare-col[data-col] { background: color-mix(in srgb, var(--col) 11%, transparent); }
@@ -155,18 +163,25 @@ main:has(.plan-top[data-for="investors"]) #ladder { display: none; }
 .plan-step .plan-step-n { background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line); }
 .plan-step-now { background: var(--color-delivered-room); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-delivered) 55%, transparent); }
 .plan-step-now .plan-step-n { background: var(--color-delivered); color: #1b1420; box-shadow: none; }
-/* the plan's mark circled by small bricks on three tilted rings: each travels its ring (offset-path) from its own place */
-.orbit-brick { offset-distance: var(--at); offset-rotate: 0deg; offset-anchor: 50% 50%; box-shadow: 0 2px 5px -1px rgb(27 20 32 / 0.3); }
+/* the plan's mark circled by small bricks on three tilted rings (Orbit.tsx): rings and bricks are one SVG, each brick riding its ring */
+.orbit-brick { filter: drop-shadow(0 1.5px 1.5px rgb(27 20 32 / 0.28)); }
 .orbit-mark { box-shadow: 0 10px 22px -10px rgb(27 20 32 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.35); }
-@keyframes orbit-run { from { offset-distance: var(--at); } to { offset-distance: calc(var(--at) + 100%); } }
-/* a cap's bricks (Bricks.tsx) over a soft shadow on the floor; the +N for the ones not drawn */
-.brick-wrap { width: 124px; height: 112px; flex: none; }
-.brick-floor { fill: rgb(27 20 32 / 0.2); filter: blur(5px); }
-:is(.night, [data-night]) .brick-floor { fill: rgb(0 0 0 / 0.5); }
+/* a cap's bricks (Bricks.tsx, Kirill 2026-12-03: "same consistent assets as the landing page"): the front door's block, a rounded cube of
+   six flat faces shaded by side (landing.css .lp-block3), seen from above at an angle, over a soft shadow on the floor; +N for the rest */
+.brick-wrap { display: grid; place-items: center; width: 124px; height: 112px; flex: none; perspective: 560px; }
+.brick-scene { position: relative; width: 0; height: 0; transform-style: preserve-3d; transform: translateY(6px) rotateX(-32deg) rotateY(45deg); }
+.brick-cube { position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); transform-style: preserve-3d; }
+.brick-cube > i { position: absolute; inset: 0; border-radius: calc(var(--s) * 0.16); background: var(--c); }
+.brick-cube > i:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); }
+.brick-cube > i:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.brick-cube > i:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 82%, #000); }
+.brick-cube > i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 82%, #000); }
+.brick-cube > i:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 80%, #fff); }
+.brick-cube > i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 68%, #000); }
+.brick-ghost > i { background: transparent !important; border: 1.2px dashed var(--c); }
+.brick-floor { position: absolute; left: 50%; bottom: 10px; width: 84px; height: 16px; margin-left: -42px; border-radius: 50%; background: rgb(27 20 32 / 0.18); filter: blur(6px); }
+:is(.night, [data-night]) .brick-floor { background: rgb(0 0 0 / 0.5); }
 .brick-more { background: var(--color-surface); color: var(--color-ink-2); box-shadow: 0 0 0 1px var(--color-line), 0 4px 10px -6px rgb(27 20 32 / 0.4); }
-@media (prefers-reduced-motion: no-preference) {
-  .orbit-brick { animation: orbit-run var(--turn, 40s) linear infinite; }
-}
 
 /* Credits as Xeeno drew them (CreditsPanel.tsx): each charged kind's own colour, six slots validated as a categorical set on the card's
    ground in both themes (the dataviz validator: lightness band, chroma, colour-blind and normal-vision separation; on the light card three

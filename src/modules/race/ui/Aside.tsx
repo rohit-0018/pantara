@@ -1,6 +1,7 @@
 // Beside the field: where you stand on all four at once, your standing, the faces a record earns, and what no board reads (legacy race aside).
 import Link from "next/link";
-import { Label, Dial } from "@/ui/proto";
+import { Label } from "@/ui/proto";
+import { ScoreCard } from "@/ui/ScoreCard";
 import type { RaceBoard } from "../race-queries";
 import { type BoardMeta, ordinal, listOf, placeOn } from "./boards";
 import { FACE_TONE } from "@/ui/FaceName";
@@ -32,7 +33,7 @@ export function Aside({ r, boards }: { r: RaceBoard; boards: BoardMeta[] }) {
             ); })}
           </ul>}
           <div className="flex items-center gap-4">
-            <div className="shrink-0"><Dial value={me.score} max={100} size={84} hue="var(--color-d-tk)" /></div>
+            <div className="shrink-0"><ScoreCard value={me.score} max={100} size="sm" /></div>
             <p className="text-[12.5px]">Your standing, 0 to 100, read from the record. It breaks ties on every board.</p>
           </div>
         </div>

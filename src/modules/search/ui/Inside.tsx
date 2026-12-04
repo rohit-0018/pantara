@@ -2,7 +2,8 @@
 // A place with pages inside it (ui/nav-places INSIDE, Kirill's call 2026-11-26): one card, the place's own tile on top and, under a hairline,
 // a row that opens what is inside it, folded until pressed (user 2026-11-27: "an expand button here itself, when we click it show the sub
 // pages inside here"). Typing a page's name opens it. A page not open to the viewer yet is left out; a place with nothing inside is its tile
-// alone. Once opened, the pages stay drawn so the fold can close smoothly; folded, they are inert and the quick find's arrows pass them by.
+// alone. Opened, the pages drop down at once and their rows slide in (transform only); folded, they are hidden and the quick find's arrows
+// pass them by.
 import Link from "next/link";
 import { useContext, useId, useState } from "react";
 import { Icon, type IconName } from "@/ui/icons";
@@ -12,7 +13,14 @@ import { PinToggle, PinsContext } from "./PinToggle";
 
 /** Each inside page's icon; the pages that make something (a job, a society) wear a plus in the place's colour. Saved and Shortlist draw the
  *  bookmark and ticked list the Market's own column shows them with (jobs/ui/market/MarketNav). */
-const ICON: Record<string, IconName> = { "/directory": "building", "/projects": "folder", "/seo": "chart", "/inbox/requests": "people", "/record": "doc" };
+const ICON: Record<string, IconName> = {
+  "/directory": "building", "/projects": "folder", "/seo": "chart", "/inbox/requests": "people", "/record": "doc",
+  "/notifications": "bell", "/start": "checklist", "/work?side=held": "work", "/work?side=issued": "checklist",
+  "/wire?lens=foryou": "you", "/wire?lens=following": "people", "/wire?lens=trending": "flame",
+  "/studio/insights": "eye", "/studio/made": "bolt", "/studio/templates": "folder", "/inbox?view=outside": "shield",
+  "/money/owed": "money", "/money/owing": "money", "/money/held": "lock", "/money/settled": "check", "/money/pending": "money",
+  "/premium#plans": "crown", "/premium#investor": "chart", "/premium#credits": "bolt", "/capital/pipeline": "chart",
+};
 const svg = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const DRAWN: Record<string, React.ReactNode> = {
   "/market/saved": <svg {...svg}><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" /></svg>,
@@ -46,10 +54,10 @@ export function WithInside({ place, hue, q = "", onOpen, locked = {}, children }
         <div className="min-h-0 overflow-hidden">
           {(shown || drawn) && (
             <ul className="grid gap-0.5 px-2 pt-2 pb-2 border-t border-line" aria-label={`Inside ${place.name}`}>
-              {inner.map((x) => {
+              {inner.map((x, j) => {
                 const makes = MAKES.has(x.path);
                 return (
-                  <li key={x.path} className="relative">
+                  <li key={x.path} className="relative" style={{ "--j": j } as React.CSSProperties}>
                     <Link href={x.path} onClick={onOpen} data-place={shown ? "" : undefined} data-split
                       className={`place-sub group/sub flex items-center gap-2.5 min-h-10 px-2 ${pinning ? "md:pr-10" : ""} rounded-[12px] text-[13px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink`}>
                       <span aria-hidden className={`grid place-items-center size-7 shrink-0 rounded-[9px] ${makes ? "" : "bg-sunk text-ink-2"}`} style={makes ? { background: hue.room, color: hue.deep } : undefined}>

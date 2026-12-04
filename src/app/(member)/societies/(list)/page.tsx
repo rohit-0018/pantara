@@ -8,6 +8,7 @@ import { DoorKinds } from "@/modules/societies/ui/DoorKinds";
 import { Trail } from "@/modules/societies/ui/Trail";
 import { DEFAULT_FMT } from "@/core/when";
 import { EmptyState } from "@/ui/EmptyState";
+import { Floaters } from "@/ui/Floaters";
 import Link from "next/link";
 import { readParams } from "@/core/params";
 
@@ -30,7 +31,8 @@ export default async function Societies({ searchParams }: { searchParams: Promis
   const mine = d.rooms.filter((s) => s.member);
   const rest = d.rooms.filter((s) => !s.member);
   return (
-    <div className="grid gap-10 pt-2 min-w-0">
+    <div className="relative isolate grid gap-10 pt-2 min-w-0">
+      <Floaters set="societies" />
       <div className="arrive"><Doors d={d} canStart={canAct.ok} member={!!actor?.companyId} /></div>
       <Behind rooms={d.rooms} total={d.figures.inYourRooms} />
       {d.rooms.length === 0 ? <EmptyState title="No societies yet" what="Start the first: say what it is for and set its door." next={canAct.ok ? { label: "New society", href: "/societies/new" } : actor?.companyId ? undefined : { label: "Join Pantara", href: "/join" }} /> : (

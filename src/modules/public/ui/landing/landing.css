@@ -67,7 +67,6 @@ main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
 .lp-sm { font-size: max(12.5px, calc(var(--u) * 14.5)); line-height: 1.45; }
 .lp-xs { font-size: max(11px, calc(var(--u) * 12.5)); line-height: 1.35; }
 .lp-eyebrow { display: inline-flex; align-items: center; gap: 0.6em; font-size: max(12.5px, calc(var(--u) * 14.5)); font-weight: 600; color: var(--color-ink-3); }
-.lp-eyebrow::before { content: ""; width: 0.62em; height: 0.62em; border-radius: 0.18em; background: var(--color-brand); }
 .lp-eyebrow-oink { color: var(--color-oink-2); }
 /* a heading that fills as the page scrolls (./Bits Fill): its full ink, its faint start, and the persimmon a brightening word passes through */
 .lp-fill { --fill-on: var(--color-ink); --fill-hot: var(--color-brand); --fill-dim: color-mix(in srgb, var(--fill-on) 50%, transparent); } /* half ink: 3:1 as large text (./Bits FAINT) */
@@ -99,9 +98,13 @@ main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
 .lp-film { --u: min(max(0.8px, calc(100cqi / 1440)), calc((100svh - 96px) / 760)); perspective: calc(var(--u) * 1600); }
 @media (max-width: 1023px) { .lp-film { --u: min(calc(100cqi / 1024), calc((100svh - 96px) / 760)); } }
 @media (max-width: 767px) { .lp-film { --u: min(calc(100cqi / 390), calc((100svh - 96px) / 640)); } }
-.lp-film-mark { --logo: min(calc(var(--u) * 300), 36svh); position: absolute; left: 50%; top: 50%; width: calc(var(--logo) * var(--z, 1)); height: calc(var(--logo) * var(--z, 1)); translate: -50% -50%; transform-style: preserve-3d; }
+.lp-film-mark { --logo: min(calc(var(--u) * 300), 36svh); position: absolute; left: 50%; top: 50%; width: calc(var(--logo) * var(--z, 1)); height: calc(var(--logo) * var(--z, 1)); translate: -50% -50%; perspective: calc(var(--u) * 1600); }
 .lp-film-slab { position: absolute; inset: 0; border-radius: 31%; background: var(--color-brand-deep); }
 .lp-film-cell { position: absolute; width: 25.25%; height: 25.25%; border-radius: 30%; }
+/* the promise's two "anything"s, each on a block of its own colour (the user, 2026-12-03): persimmon, then the confirm green */
+.lp-mark-word { display: inline-block; padding: 0 0.14em; margin: 0 0.02em; border-radius: 0.14em; color: #1b1420; }
+.lp-mark-a { background: var(--color-brand); }
+.lp-mark-b { background: var(--color-verified); }
 .lp-glass { background: #4e465b; } /* the mark's empty cell (white at 24% on the ink) as a solid, so it shows while it flies over the page */
 .lp-room { background: var(--color-brand-deep); }
 @media (max-width: 767px) { .lp-film-mark { --logo: min(calc(var(--u) * 210), 32svh); } }
@@ -122,8 +125,6 @@ main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
 .lp-step-n { color: var(--color-ink-3); }
 .lp-step-on .lp-step-n { color: var(--color-brand); }
 .lp-step-on { background: var(--color-surface); }
-.lp-step-line { max-height: 0; opacity: 0; overflow: hidden; }
-.lp-step-on .lp-step-line { max-height: 8em; opacity: 1; }
 .lp-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.16em; border-radius: 1px; background: var(--color-brand); }
 
 /* try the Studio: the goals as a list, the Studio window as the product draws it, its composer drawn twice (the words and caret seen,
@@ -175,16 +176,10 @@ main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
 @keyframes lp-shackle { 0%, 30% { transform: translateY(calc(var(--u) * -16)); } 55%, 100% { transform: translateY(0); } }
 @keyframes lp-lock-bump { 0%, 52% { transform: none; } 60% { transform: scale(1.06, .95); } 70%, 100% { transform: none; } }
 
-/* what Pantara AI makes: a deck that fans out; under the pointer a card rises and turns level, its neighbours leaning away (./AiWork) */
-.lp-fan { position: relative; height: calc(var(--u) * 600); perspective: calc(var(--u) * 1800); }
-.lp-fan-card { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 300); height: calc(var(--u) * 400); margin: calc(var(--u) * -200) 0 0 calc(var(--u) * -150); transform-style: preserve-3d; }
-.lp-fan-face { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; border-radius: calc(var(--u) * 30); padding: calc(var(--u) * 28); background: var(--c); box-shadow: 0 0 0 1px rgb(22 12 39 / .06), 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -30) rgb(22 12 39 / .5); }
 /* a card's picture: a small screen of what Pantara AI makes */
 .lp-shot { height: 100%; overflow: hidden; border-radius: calc(var(--u) * 12); box-shadow: 0 0 0 1px rgb(22 12 39 / .08), 0 calc(var(--u) * 14) calc(var(--u) * 28) calc(var(--u) * -14) rgb(22 12 39 / .45); }
 .lp-shot-xs { font-size: max(7px, calc(var(--u) * 8)); line-height: 1.3; }
 .lp-shot-code { font-size: max(7px, calc(var(--u) * 8.5)); line-height: 1.45; letter-spacing: 0.01em; }
-.lp-fan-card[data-on] .lp-fan-face { box-shadow: 0 0 0 1px rgb(22 12 39 / .06), 0 calc(var(--u) * 44) calc(var(--u) * 80) calc(var(--u) * -30) rgb(22 12 39 / .55); }
-.lp-swipe .lp-fan-face { width: 280px; height: 420px; padding: 22px; border-radius: 26px; }
 
 /* trust: the hold as a lock, a coin dropping into it (./Trust Vault); shackle behind the coin, the coin behind the lock's face */
 .lp-vault-shackle { position: absolute; left: calc(var(--u) * 30); top: calc(var(--u) * 8); z-index: 1; width: calc(var(--u) * 110); height: calc(var(--u) * 118); border: calc(var(--u) * 20) solid var(--color-ink-3); border-bottom: 0; border-radius: calc(var(--u) * 55) calc(var(--u) * 55) 0 0; }
@@ -235,13 +230,10 @@ main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
   .lp-btn-arrow { transition: transform 320ms var(--ease-out); }
   .lp-caret { animation: lp-blink 1s steps(1) infinite; }
   @keyframes lp-blink { 50% { opacity: 0; } }
-  .lp-eyebrow::before { animation: lp-pulse 2.8s var(--ease-out) infinite; }
-  @keyframes lp-pulse { 0%, 100% { transform: none; } 40% { transform: scale(.55) rotate(90deg); } 70% { transform: scale(1.1) rotate(90deg); } }
   .lp-band-cell { animation: lp-spin 6s linear infinite; }
   @keyframes lp-spin { to { transform: rotate(360deg); } }
   .lp-step { transition: background-color 300ms ease, box-shadow 300ms ease; }
   .lp-step-n { transition: color 300ms ease; }
-  .lp-step-line { transition: max-height 450ms var(--ease-out), opacity 350ms ease; }
   .lp-goal, .lp-goal-go { transition: background-color 250ms ease, color 250ms ease, box-shadow 250ms ease; }
   .lp-chip { transition: background-color 300ms ease, box-shadow 300ms ease, color 300ms ease; }
     .lp-burger > span { transition: transform 380ms var(--ease-out); }
@@ -252,7 +244,6 @@ main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
   .lp-step-on, .lp-faq { transition: box-shadow 260ms var(--ease-out); }
   .lp-lock-shackle { animation: lp-shackle 2.6s var(--ease-out) infinite; }
   .lp-lock-body { animation: lp-lock-bump 2.6s var(--ease-out) infinite; }
-  .lp-fan-face { transition: box-shadow 400ms var(--ease-out); }
   .lp-typing > i { animation: lp-dot 1s ease-in-out infinite; }
   .lp-typing > i:nth-child(2) { animation-delay: .15s; } .lp-typing > i:nth-child(3) { animation-delay: .3s; }
   @keyframes lp-dot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-35%); opacity: 1; } }

@@ -12,6 +12,7 @@ import { noun } from "@/ui/words";
 import { DoorMark, Seat, doorSpec, doorWord } from "./door";
 import { RoomSign } from "./RoomCard";
 import { Faced } from "@/ui/FaceName";
+import { IdentitySquare } from "@/ui/IdentitySquare";
 import "./societies.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -28,9 +29,17 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
   ];
   return (
     <header className="grid gap-5">
+      {/* the room's cover (the user, 2026-12-03: "societies are dry"): its own colour, flat, the faces of the companies in it popping in
+          one after another, the sign standing over its foot */}
+      <div aria-hidden className="soc-cover" style={{ background: h.room }}>
+        <span className="soc-cover-faces">
+          {s.members.slice(0, 12).map((m, i) => <span key={m.company_id} className="soc-cover-face" style={{ "--i": i } as React.CSSProperties}><IdentitySquare handle={m.handle} size={40} /></span>)}
+          {s.members.length > 12 && <span className="soc-cover-more" style={{ color: h.deep }}>+{s.members.length - 12}</span>}
+        </span>
+      </div>
       <div className="grid gap-4 min-w-0">
-        <div className="flex items-start gap-4 min-w-0">
-          <RoomSign name={s.name} solid={h.solid} size={56} />
+        <div className="flex items-start gap-4 min-w-0 pl-4 md:pl-6">
+          <span className="soc-sign-ring relative z-[1] rounded-[16px] shrink-0 -mt-12"><RoomSign name={s.name} solid={h.solid} size={64} /></span>
           <div className="grid gap-2 min-w-0">
             <h1 className="font-display font-[800] text-[28px] md:text-[40px] leading-[0.98] tracking-[-0.035em]">{s.name}{s.demo && <DemoMark />}</h1>
             <span className="flex items-center gap-x-3 gap-y-1 flex-wrap text-[13px] text-ink-2">

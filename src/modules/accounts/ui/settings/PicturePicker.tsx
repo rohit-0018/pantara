@@ -7,36 +7,66 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setPictureAction } from "@/app/_actions/settings";
+import "./race-medal.css";
 
-type Face = "Iron" | "Verdigris" | "Gold";
+export type Face = "Iron" | "Verdigris" | "Gold";
 const HUES = ["pr", "ds", "in", "gr", "le", "cp", "it", "tk"] as const;
-const RACE: { face: Face; at: number; ink: string; ground: string }[] = [
-  { face: "Iron", at: 75, ink: "var(--color-iron-ink)", ground: "color-mix(in srgb, var(--color-iron) 26%, var(--color-surface))" },
-  { face: "Verdigris", at: 125, ink: "var(--color-verdigris-ink)", ground: "color-mix(in srgb, var(--color-verdigris) 26%, var(--color-surface))" },
-  { face: "Gold", at: 200, ink: "var(--color-gold-ink)", ground: "color-mix(in srgb, var(--color-gold) 30%, var(--color-surface))" },
+export const RACE: { face: Face; at: number; metal: string; lit: string; plate: string }[] = [
+  { face: "Iron", at: 75, metal: "#46536b", lit: "#9aa8c4", plate: "#e4e8f0" },
+  { face: "Verdigris", at: 125, metal: "#0e8f6f", lit: "#7fd8bd", plate: "#dcf5ec" },
+  { face: "Gold", at: 200, metal: "#b08514", lit: "#f0cf6a", plate: "#fbf1d2" },
 ];
-const RANK: Record<Face, number> = { Iron: 1, Verdigris: 2, Gold: 3 };
+export const RANK: Record<Face, number> = { Iron: 1, Verdigris: 2, Gold: 3 };
 
 const LOCK = <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg>;
 
-/** The House pictures: the initials on a field's colour with a drawn shape behind them, flat (no gradient), each its own. */
+/** The House pictures (the user, 2026-12-03: "use different ones, should be better"): six designs in Pantara's own shapes, the mark's
+ *  rounded cells, bands and blocks in the landing's colours, each its own, flat (no gradient); the initials stand on every one. */
+const INK = "#1b1420", WHITE = "#ffffff", GLASS = "#4e465b";
+const MOSAIC = ["var(--color-brand)", "var(--color-verified)", "var(--house-accent)", "var(--op-accent)", null, "var(--color-d-pr)", "var(--color-d-in)", "var(--color-brand-deep)", "var(--color-d-fe)"];
+const HOUSE: { ground: string; ink: string; art: React.ReactNode }[] = [
+  // the mark: the ink box with its four cells at the corners
+  { ground: "var(--color-brand-deep)", ink: WHITE, art: <g><rect x="10" y="10" width="20" height="20" rx="6" fill="var(--color-brand)" /><rect x="66" y="10" width="20" height="20" rx="6" fill={GLASS} /><rect x="10" y="66" width="20" height="20" rx="6" fill={GLASS} /><rect x="66" y="66" width="20" height="20" rx="6" fill="var(--color-verified)" /></g> },
+  // persimmon blocks stepping round a corner
+  { ground: "var(--color-brand)", ink: INK, art: <g><rect x="64" y="-18" width="48" height="48" rx="14" fill="var(--color-brand-deep)" /><rect x="68" y="68" width="34" height="34" rx="10" fill="#ffd7c9" /><rect x="-12" y="70" width="34" height="34" rx="10" fill="var(--color-brand-deep)" /></g> },
+  // lavender: a large disc and a gold cell
+  { ground: "var(--house-accent)", ink: "#241447", art: <g><circle cx="80" cy="84" r="38" fill="#9d86ea" /><rect x="10" y="10" width="22" height="22" rx="7" fill="var(--op-accent)" /></g> },
+  // gold bands
+  { ground: "var(--op-accent)", ink: INK, art: <g fill={INK} opacity="0.14"><rect x="-20" y="8" width="140" height="12" transform="rotate(-24 48 48)" /><rect x="-20" y="40" width="140" height="12" transform="rotate(-24 48 48)" /><rect x="-20" y="72" width="140" height="12" transform="rotate(-24 48 48)" /></g> },
+  // a mosaic of the landing's colours, the initials on a plate at its middle
+  { ground: "var(--color-surface)", ink: INK, art: <g>{MOSAIC.map((c, k) => <rect key={k} x={4 + (k % 3) * 30} y={4 + Math.floor(k / 3) * 30} width="28" height="28" rx="8" fill={c ?? "var(--color-surface)"} />)}</g> },
+  // the confirm green split by an ink corner
+  { ground: "var(--color-verified)", ink: WHITE, art: <g><path d="M0 0 H62 A34 34 0 0 1 28 34 V96 H0 Z" fill="var(--color-brand-deep)" /><rect x="62" y="62" width="22" height="22" rx="7" fill="#c9f2dd" /></g> },
+];
 function HouseArt({ i, initials }: { i: number; initials: string }) {
-  const h = HUES[(i * 3) % HUES.length]!;
-  const solid = `var(--color-d-${h})`, room = `var(--color-d-${h}-room)`, deep = `var(--color-d-${h}-deep)`;
-  const shape = [
-    <circle key="a" cx="56" cy="56" r="34" fill={solid} />,
-    <rect key="b" x="20" y="20" width="56" height="56" rx="10" transform="rotate(45 48 48)" fill={solid} />,
-    <path key="c" d="M0 96 L96 0 L96 96 Z" fill={solid} />,
-    <g key="d" fill={solid}><rect x="0" y="0" width="96" height="16" /><rect x="0" y="32" width="96" height="16" /><rect x="0" y="64" width="96" height="16" /></g>,
-    <path key="e" d="M8 96 A40 40 0 0 1 88 96 Z" fill={solid} />,
-    <g key="f" fill="none" stroke={solid} strokeWidth="8"><rect x="12" y="12" width="72" height="72" rx="14" /><rect x="30" y="30" width="36" height="36" rx="8" /></g>,
-  ][i % 6];
+  const d = HOUSE[i % HOUSE.length]!;
+  const plate = i % HOUSE.length === 4; // the mosaic carries its initials on a small plate
   return (
     <svg aria-hidden viewBox="0 0 96 96" className="size-full">
-      <rect width="96" height="96" fill={room} />
-      {shape}
-      <text x="48" y="58" textAnchor="middle" fontSize="28" fontWeight="800" fill={deep} style={{ fontFamily: "var(--font-sans)" }}>{initials}</text>
+      <rect width="96" height="96" fill={d.ground} />
+      {d.art}
+      {plate && <rect x="26" y="32" width="44" height="32" rx="9" fill="var(--color-surface)" />}
+      <text x="48" y={plate ? 54 : 58} textAnchor="middle" fontSize={plate ? 18 : 28} fontWeight="800" fill={d.ink} style={{ fontFamily: "var(--font-sans)", letterSpacing: "-0.02em" }}>{initials}</text>
     </svg>
+  );
+}
+
+/** A limited edition from the Race (the user, 2026-12-03: "use different ones" and "limited edition should be animated"): a medal in its
+ *  metal, a ring of the metal's light round a plate, the initials on it, and a band of light that crosses it (race-medal.css: on hover, and
+ *  now and then while it is earned; still under reduced motion). Flat: the light is one pale band, never a gradient. */
+export function RaceArt({ face, initials, earned = true }: { face: Face; initials: string; earned?: boolean }) {
+  const r = RACE.find((x) => x.face === face) ?? RACE[0]!;
+  return (
+    <span className="race-medal relative block size-full overflow-hidden" data-earned={earned || undefined}>
+      <svg aria-hidden viewBox="0 0 96 96" className="size-full">
+        <rect width="96" height="96" fill={r.metal} />
+        <rect x="12" y="12" width="72" height="72" rx="20" fill="none" stroke={r.lit} strokeWidth="4" />
+        <rect x="22" y="22" width="52" height="52" rx="14" fill={r.plate} />
+        {[[14, 14], [82, 14], [14, 82], [82, 82]].map(([x, y]) => <rect key={`${x}-${y}`} x={x! - 4} y={y! - 4} width="8" height="8" rx="2.5" fill={r.lit} />)}
+        <text x="48" y="56" textAnchor="middle" fontSize="22" fontWeight="800" fill={r.metal} style={{ fontFamily: "var(--font-sans)", letterSpacing: "-0.02em" }}>{initials}</text>
+      </svg>
+      <span aria-hidden className="race-shine" />
+    </span>
   );
 }
 
@@ -62,7 +92,7 @@ export function PictureArt({ picture, initials }: { picture: string | null; init
   const [group, v] = (picture ?? "").split(":");
   if (group === "default") { const h = HUES[Number(v) % HUES.length]!; return <span className="grid place-items-center size-full font-[800]" style={{ background: `var(--color-d-${h}-room)`, color: `var(--color-d-${h}-deep)` }}>{initials}</span>; }
   if (group === "house") return <HouseArt i={Number(v)} initials={initials} />;
-  if (group === "race") { const r = RACE.find((x) => x.face === v) ?? RACE[0]!; return <span className="relative grid place-items-center size-full font-[800]" style={{ background: r.ground, color: r.ink }}>{initials}<span aria-hidden className="absolute left-2 top-2 size-2.5 rounded-[3px]" style={{ background: r.ink }} /></span>; }
+  if (group === "race") return <RaceArt face={(RACE.find((x) => x.face === v) ?? RACE[0]!).face} initials={initials} />;
   return <span className="grid place-items-center size-full bg-brand text-[#1b1420] font-[800]">{initials}</span>;
 }
 
@@ -99,9 +129,8 @@ export function PicturePicker({ initials, house, face, picked: was = null }: { i
           const earned = !!face && RANK[face] >= RANK[r.face];
           return (
             <div key={r.face} className="grid gap-1 justify-items-center">
-              <button type="button" onClick={() => choose("race", `race:${r.face}`, earned ? null : `Earned at ${r.at} confirmed jobs on the Race`)} aria-pressed={picked === `race:${r.face}`} aria-label={`${r.face}${earned ? "" : `, earned at ${r.at} confirmed jobs`}`} className={`${tile}${ring(`race:${r.face}`)} text-[22px] font-[800] ${earned ? "" : "opacity-55"}`} style={{ background: r.ground, color: r.ink }}>
-                {initials}
-                <span aria-hidden className="absolute left-2 top-2 size-2.5 rounded-[3px]" style={{ background: r.ink }} />
+              <button type="button" onClick={() => choose("race", `race:${r.face}`, earned ? null : `Earned at ${r.at} confirmed jobs on the Race`)} aria-pressed={picked === `race:${r.face}`} aria-label={`${r.face}${earned ? "" : `, earned at ${r.at} confirmed jobs`}`} className={`${tile}${ring(`race:${r.face}`)} ${earned ? "" : "opacity-70"}`}>
+                <RaceArt face={r.face} initials={initials} earned={earned} />
                 {!earned && <span aria-hidden className="absolute right-1.5 bottom-1.5 grid place-items-center size-6 rounded-[8px] bg-surface text-ink-2">{LOCK}</span>}
               </button>
               <span className="text-[12px] text-ink-2">{earned ? r.face : `${r.at} jobs`}</span>

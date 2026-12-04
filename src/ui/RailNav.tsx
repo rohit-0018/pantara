@@ -81,7 +81,7 @@ export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places
               {/* only the icon fades: the words keep the muted ink, which still meets contrast (a faded label failed axe at 2.5:1) */}
               <span aria-hidden className="relative grid opacity-40"><Icon name={p.icon} /></span>
               <span aria-hidden className="absolute top-[3px] right-[9px] grid place-items-center w-[17px] h-[17px] rounded-full bg-paper border border-line text-ink-2"><Lock /></span>
-              <span aria-hidden className="text-[10px] font-semibold">{p.label}</span>
+              <span aria-hidden className="text-[10px] font-semibold text-center leading-[1.15]">{p.label}</span>
             </button>
           );
         }
@@ -94,7 +94,7 @@ export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places
             <span className="relative grid"><Icon name={p.icon} />
               {badge > 0 && <span className="absolute -top-1.5 left-[calc(100%-5px)] min-w-4 h-4 px-1 rounded-full text-[10px] font-bold grid place-items-center" style={active ? { background: "#1b1420", color: "var(--color-brand)" } : { background: "var(--color-brand)", color: "#1b1420" }} aria-hidden>{badge > 99 ? "99+" : badge}</span>}
             </span>
-            <span className="text-[10px] font-semibold">{p.label}</span>
+            <span className="text-[10px] font-semibold text-center leading-[1.15]">{p.label}</span>{/* a two-word name ("Capital markets") wraps under the icon, centred */}
             {badge > 0 && <span className="sr-only">, {badge} waiting</span>}
           </Link>
         );
