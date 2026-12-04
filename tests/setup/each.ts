@@ -18,6 +18,8 @@ process.env.SITE_SHOTS = "off";
 process.env.ENGINE_THINKING ??= "false";
 // the planning rules in every turn, as the tests that read the system prompt expect; the skill has its own test (planning-skill.test.ts)
 process.env.ENGINE_PLANNING_SKILL ??= "false";
+// no model list, as in CI: a test that needs one stubs it (pieces are weighed by the list, client 2026-12-02)
+process.env.ENGINE_MODEL_CHOICES = "";
 process.env.APP_KEY ??= "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXk=";
 
 const admin = process.env.TEST_DATABASE_URL ?? "postgres://pantara:pantara@localhost:5433/postgres";

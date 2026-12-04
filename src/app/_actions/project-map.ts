@@ -3,6 +3,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { editRows, postPlan, addBrick } from "@/modules/studio/acts/plan";
 import { quoteAiWork, runAiWorks } from "@/modules/studio/acts/ai-work";
+import { pieceChoice } from "./piece-choice";
 import { lookBrick } from "@/modules/projects/acts/look";
 import { look } from "@/modules/jobs/acts/look";
 
@@ -26,7 +27,7 @@ export async function addProjectBrickAction(a: { projectId: string; title: strin
   return addBrick({ projectId: String(a.projectId), title: String(a.title).slice(0, 160), fieldId: String(a.fieldId).slice(0, 8), ...(price ? { price: price.slice(0, 24) } : {}) });
 }
 
-export type RunQuote = { seq: number; quoteId: string; credits: number; delivers: string };
+export type RunQuote = { seq: number; quoteId: string; credits: number; delivers: string; model?: string };
 const AT_ONCE = 24; // studio.runAiWorks starts at most this many in one write (RunAiWorksInput, review 2026-11-17)
 const STOPS = new Set(["not-allowed", "no-model", "rate-limited"]);
 /** Step one of a run: the free check of each Pantara AI brick picked, each kept as the quote the member confirms; a brick it says no to is named, not
@@ -36,13 +37,14 @@ export async function quoteRunAction(a: { planId: string; seqs: number[]; redo?:
   const all = seqs(a.seqs), now = all.slice(0, AT_ONCE);
   const quotes: RunQuote[] = [], skipped: { seq: number; says: string }[] = [];
   let next = 0, stop: string | null = null;
+  const choice = await pieceChoice();
   const worker = async () => {
     while (!stop && next < now.length) {
       const seq = now[next++]!;
-      const o = await quoteAiWork({ planId: String(a.planId), seq, ...(a.redo ? { redo: true } : {}) });
+      const o = await quoteAiWork({ planId: String(a.planId), seq, ...(a.redo ? { redo: true } : {}), ...choice });
       if (!o.ok) { if (STOPS.has(o.code ?? "")) stop ??= o.says; skipped.push({ seq, says: o.says }); continue; }
-      const s = (o.shows ?? {}) as { quoteId?: string; credits?: number; delivers?: string; state?: string };
-      if (s.quoteId) quotes.push({ seq, quoteId: s.quoteId, credits: Number(s.credits ?? 0), delivers: s.delivers ?? "" }); // a brick already under way or made has no quote
+      const s = (o.shows ?? {}) as { quoteId?: string; credits?: number; delivers?: string; state?: string; model?: string };
+      if (s.quoteId) quotes.push({ seq, quoteId: s.quoteId, credits: Number(s.credits ?? 0), delivers: s.delivers ?? "", ...(s.model && { model: s.model }) }); // a brick already under way or made has no quote
     }
   };
   await Promise.all([worker(), worker(), worker()]);

@@ -18,7 +18,7 @@ export const TIERS: Record<string, Tier | Never> = {
   // accounts: the person, not the company. The profile and display settings may be changed; credentials never.
   "accounts.acceptTerms": { never: CONSENT }, "accounts.setConsent": { never: CONSENT },
   "accounts.addSocialLink": "commit", "accounts.removeSocialLink": "commit",
-  "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit",
+  "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit", "accounts.setBestQuality": "commit",
   "accounts.saveSocialCard": "draft", "accounts.postSocialCard": "commit",
   "accounts.requestExport": "commit",
   "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },

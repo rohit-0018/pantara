@@ -5,12 +5,13 @@ import type { Outcome } from "@/core/act";
 import { opFrom } from "@/core/op";
 import { quoteAiWork, runAiWork, editAiWork, sizeAiChange, changeAiWork, setAiVersions } from "@/modules/studio/acts/ai-work";
 import { viewer } from "@/core/session";
+import { pieceChoice } from "./piece-choice";
 import { workLive, aiWorkPrice, type WorkLive } from "@/modules/studio/ai-queries";
 
 const str = (d: FormData, k: string) => { const v = d.get(k); return typeof v === "string" ? v : undefined; };
 
 export async function quoteAiWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return quoteAiWork({ planId: d.get("planId"), seq: Number(d.get("seq")), redo: d.get("redo") === "1" });
+  return quoteAiWork({ planId: d.get("planId"), seq: Number(d.get("seq")), redo: d.get("redo") === "1", ...(await pieceChoice()) });
 }
 
 export async function runAiWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

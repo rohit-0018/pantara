@@ -221,6 +221,15 @@ describe("How many versions? (call 2026-11-26, 17:39 to 17:57)", () => {
   });
 });
 
+describe("the recommended model on a making card (client 2026-12-02)", () => {
+  // @spec client chat 2026-12-02 · it should give recommended model
+  it("keeps the Recommended line under what it makes, and drops the refund line", () => {
+    const html = renderToStaticMarkup(<ProposalCard id="00000000-0000-7000-8000-000000000002" act="studio.runAiWork" tier="commit" title="Pantara AI makes job 1 for 25 credits"
+      lines={["A one-page website.", "Recommended: Claude Opus 5.5. Builds the most polished, faithful pages. Made with it.", "Credits come back if it fails."]} initial={null} />);
+    expect(html).toContain("Recommended: Claude Opus 5.5"); expect(html).not.toContain("come back if it fails");
+  });
+});
+
 describe("the wait, in the middle and bold (call 2026-11-26, 17:24 to 17:32, 26:17)", () => {
   it("the cut keeps its one line, bold and centred under its map", () => {
     const html = renderToStaticMarkup(<CutMap live status="Breaking it into jobs" />);
@@ -246,7 +255,9 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const
 describe("no signal dots in the Studio (user 2026-11-27)", () => {
   it("no small round mark stands for a state in the Studio's files", () => {
     const dot = /\b(size-(1|1\.5|2|2\.5)|w-(1|1\.5|2|2\.5) h-(1|1\.5|2|2\.5)|h-(1|1\.5|2|2\.5) w-(1|1\.5|2|2\.5))\b[^"`]*\brounded-full\b|\brounded-full\b[^"`]*\b(size-(1|1\.5|2|2\.5)|w-(1|1\.5|2|2\.5) h-(1|1\.5|2|2\.5)|h-(1|1\.5|2|2\.5) w-(1|1\.5|2|2\.5))\b/;
-    const found = [...files(UI), path.resolve(__dirname, "../../../app/(member)/studio/(list)/page.tsx")].filter((f) => dot.test(readFileSync(f, "utf8")) || /rounded-full[^"`]*animate-pulse/.test(readFileSync(f, "utf8")));
+    // a switch's knob is the control itself, not a dot for a state (owner 2026-12-05: the round knob on Best quality)
+    const read = (f: string) => readFileSync(f, "utf8").replace(/"[^"`]*\bswitch-knob\b[^"`]*"|`[^`]*\bswitch-knob\b[^`]*`/g, "");
+    const found = [...files(UI), path.resolve(__dirname, "../../../app/(member)/studio/(list)/page.tsx")].filter((f) => dot.test(read(f)) || /rounded-full[^"`]*animate-pulse/.test(read(f)));
     expect(found.map((f) => path.relative(UI, f))).toEqual([]);
   });
 });

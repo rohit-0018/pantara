@@ -65,7 +65,8 @@ export const PlanIdInput = z.object({ planId: z.string().uuid() });
 /** The answers to a template's questions, by question id; an unknown one is ignored and a missing one takes the template as written. */
 export const TailorPlanInput = z.object({ planId: z.string().uuid(), answers: z.record(z.string().max(40), z.union([z.string().max(40), z.array(z.string().max(40)).max(12)])).default({}) });
 /** Ask Pantara AI for a plan row (client call 2026-11-07, P12): a free check and price first; redo asks again for a piece already made. */
-export const QuoteAiWorkInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), redo: z.boolean().optional(), /** a new logo: how many directions to draw, 1 to 5 (call 2026-11-26, 17:39) */ versions: z.number().int().min(1).max(5).optional() });
+export const QuoteAiWorkInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), redo: z.boolean().optional(), /** a new logo: how many directions to draw, 1 to 5 (call 2026-11-26, 17:39) */ versions: z.number().int().min(1).max(5).optional(),
+  /** the picked model and Best quality, set by the server only (client 2026-12-02) */ __model: z.string().max(200).optional(), __best: z.boolean().optional() });
 /** Confirm the free check's price: the run starts only here (user decision 2026-11-08). */
 export const RunAiWorkInput = z.object({ quoteId: z.string().uuid() });
 /** "How many copies should I make?" (call 2026-11-26, 17:39): a new logo's directions, picked on its card before it is made. */

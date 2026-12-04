@@ -1,7 +1,8 @@
 "use server";
 // The member's press on one of the agent's cards (design/29 §A proposal): Confirm runs the act as drawn; Not now closes the card.
 import { cookies } from "next/headers";
-import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { modelChoices, pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
+import { setBestQuality } from "@/modules/accounts/acts/preferences";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { quote } from "@/modules/assistant/queries";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
@@ -64,12 +65,13 @@ export async function openProjectAction(projectId: string, fresh = false): Promi
 export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }
 export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
 export async function deleteThreadAction(threadId: string): Promise<Outcome> { return deleteThread({ threadId }); }
+export async function bestQualityAction(on: boolean): Promise<Outcome> { return setBestQuality({ on }); }
 /** What the Dock needs to be the Studio on any page (design/34 cycle 3): the models to pick and the prices, as the Studio's own page reads them. */
-export async function dockStudioAction(): Promise<{ models?: { choices: ReturnType<typeof modelChoices>; picked: string }; cost: { turn: number; doc: number; cut: number } } | null> {
+export async function dockStudioAction(): Promise<{ models?: { choices: ReturnType<typeof modelChoices>; picked: string; best?: boolean }; cost: { turn: number; doc: number; cut: number } } | null> {
   const actor = await viewer();
   if (!actor?.companyId) return null;
   const [jar, q, ownPays] = await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]);
-  return { models: ownPays ? undefined : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "" }, cost: { turn: q.credits, doc: q.doc, cut: q.cut } };
+  return { models: ownPays ? undefined : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", best: bestSwitch(actor.settings.bestQuality) }, cost: { turn: q.credits, doc: q.doc, cut: q.cut } };
 }
 /** Another version of a message, from its ‹ › (design/31 G9, branching). */
 export async function switchBranchAction(threadId: string, branchId: string): Promise<Outcome> { return switchBranch({ threadId: String(threadId), branchId: String(branchId) }); }

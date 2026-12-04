@@ -1141,6 +1141,7 @@ export interface Payouts {
 }
 
 export interface Persons {
+  best_quality: Generated<boolean>;
   bio: string | null;
   browse_mode: Generated<string>;
   contact_rule: Generated<string>;
@@ -1661,6 +1662,7 @@ export interface StudioAiWorks {
   id: string;
   kind: string;
   meta: Json | null;
+  model: string | null;
   note: string | null;
   office: Json | null;
   person_id: string;

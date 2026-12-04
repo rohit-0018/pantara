@@ -1,6 +1,6 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
-import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { modelChoices, pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
 import { env } from "@/core/env";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { redirect } from "next/navigation";
@@ -89,7 +89,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
       goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2}
-      models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */ }}
+      models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */, best: bestSwitch(actor.settings.bestQuality) }}
       planProject={plan?.project_id ?? null}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}

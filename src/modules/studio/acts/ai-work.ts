@@ -7,7 +7,9 @@ import { may } from "@/core/authz";
 import { Refused } from "@/core/errors";
 import { uuidv7 } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
-import { engine, creditBalance, priceFor, metered, type SizeResult, type ScopeResult } from "@/core/ports/engine";
+import { engine, creditBalance, priceFor, metered, ownKeyPays, type SizeResult, type ScopeResult } from "@/core/ports/engine";
+import { pieceModel, timesOf } from "@/core/engine/models";
+import { weighed, pieceFormOf, pieceModelLine } from "@/core/engine/model-pick";
 import { sanitiseSvg } from "@/core/engine/svg";
 import { WorkMeta, sizeByRules, scopeByRules } from "@/core/engine/work";
 import type { Tx } from "@/core/db/client";
@@ -40,7 +42,7 @@ async function aiRowFor(tx: Tx, actor: Actor, planId: string, seq: number) {
 
 /** studio.quoteAiWork — free: the check before a first run says whether Pantara AI can make the row, exactly what it hands over and its
  *  price by size, kept as a quote the member confirms (user decision 2026-11-08). Nothing is spent here. */
-type QuoteShows = { workId?: string; quoteId?: string; state: string; credits: number; delivers?: string; size?: string; why?: string };
+type QuoteShows = { workId?: string; quoteId?: string; state: string; credits: number; delivers?: string; size?: string; why?: string; /** the model line (pieceModelLine) */ model?: string };
 export const quoteAiWork = defineAct({
   name: "studio.quoteAiWork",
   input: QuoteAiWorkInput,
@@ -62,11 +64,16 @@ export const quoteAiWork = defineAct({
     })();
     if (!scoped.can) throw new Refused(`${scoped.why || `Pantara AI cannot make row ${input.seq} well.`} Nothing was charged.`, "ai-cannot");
     const kind = RUN_KIND[scoped.size];
-    const credits = await priceFor(tx, actor.companyId!, kind);
+    const base = await priceFor(tx, actor.companyId!, kind);
+    // made with the picked model, or the recommended one under Best quality, and weighed by it (client 2026-12-02)
+    const pf = pieceFormOf(form, row.ai?.kind);
+    const pm = pieceModel({ form: pf, picked: input.__model, best: input.__best ?? true, own: await ownKeyPays(tx, actor.companyId!) });
+    const credits = weighed(base, pm?.made.times ?? 1);
+    const model = pm && pf ? pieceModelLine({ form: pf, made: pm.made.label, ...(pm.rec && { rec: pm.rec.label, why: pm.why!, gap: weighed(base, pm.rec.times) - weighed(base, pm.picked.times), picked: pm.picked.label }) }) : undefined;
     const id = uuidv7();
-    await tx.insertInto("studio_ai_works").values({ id, company_id: actor.companyId!, person_id: actor.personId, plan_id: p.id, seq: input.seq, kind: form, title: row.title, state: "quoted", credits, credit_kind: kind, size: scoped.size, note: scoped.delivers.slice(0, 200), versions: form === "visual" ? input.versions ?? null : null }).execute();
+    await tx.insertInto("studio_ai_works").values({ id, company_id: actor.companyId!, person_id: actor.personId, plan_id: p.id, seq: input.seq, kind: form, title: row.title, state: "quoted", credits, credit_kind: kind, model: pm?.made.id ?? null, size: scoped.size, note: scoped.delivers.slice(0, 200), versions: form === "visual" ? input.versions ?? null : null }).execute();
     await emit({ name: "studio.ai_work_quoted", subjectType: "studio_plan", subjectId: p.id, data: { quoteId: id, seq: input.seq, size: scoped.size, credits } });
-    return did<QuoteShows>(`Pantara AI can make: ${scoped.delivers} · ${credits} credit${credits === 1 ? "" : "s"}.`, { shows: { quoteId: id, state: "quoted", delivers: scoped.delivers, size: scoped.size, credits, why: scoped.why } });
+    return did<QuoteShows>(`Pantara AI can make: ${scoped.delivers} · ${credits} credit${credits === 1 ? "" : "s"}.`, { shows: { quoteId: id, state: "quoted", delivers: scoped.delivers, size: scoped.size, credits, why: scoped.why, ...(model && { model }) } });
   },
 });
 
@@ -91,11 +98,11 @@ async function startQuote(tx: Tx, actor: Actor, emit: Emit, quoteId: string) {
   // a quote given before the row's newest piece started is spent: confirming it later would charge for the row again without "make it again" (PR 28 review)
   if (last?.state === "done" && new Date(last.created_at).getTime() > new Date(q.created_at).getTime()) return did<RunShows>(`Row ${q.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
   if (Date.now() - new Date(q.created_at).getTime() > QUOTE_MS) throw new Refused("That price was given over an hour ago; ask Pantara AI again to see it now.", "stale");
-  if ((await priceFor(tx, q.company_id, q.credit_kind)) !== q.credits) throw new Refused("The price has changed since it was shown; ask Pantara AI again to see it now.", "stale");
+  if (weighed(await priceFor(tx, q.company_id, q.credit_kind), timesOf(q.model)) !== q.credits) throw new Refused("The price has changed since it was shown; ask Pantara AI again to see it now.", "stale");
   // now() is the write's start, so every piece runAiWorks starts together carries one stamp: tellProjectRun's run (review 2026-11-23)
   const { price } = await spend(tx, actor.companyId!, q.credit_kind, async () => {
     await tx.updateTable("studio_ai_works").set({ state: "running", version: 1, title: row.title, created_at: sql`now()` }).where("id", "=", q.id).execute();
-  });
+  }, timesOf(q.model));
   // started at once after commit (jobs.ts); the queue picks it up only if that run never finishes
   await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });
   await emit({ name: "studio.ai_work_started", subjectType: "studio_plan", subjectId: p.id, data: { workId: q.id, seq: q.seq, credits: price } });
@@ -133,9 +140,9 @@ export const runAiWorks = defineAct({
 });
 
 /** Checked and spent under the company's credit lock, in the same write as the work row: no read of the balance outside it (metered()'s lock). */
-async function spend(tx: Tx, companyId: string, kind: string, write: (credits: number) => Promise<void>): Promise<{ price: number; balance: number }> {
+async function spend(tx: Tx, companyId: string, kind: string, write: (credits: number) => Promise<void>, times = 1): Promise<{ price: number; balance: number }> {
   await sql`select pg_advisory_xact_lock(hashtext(${companyId}))`.execute(tx);
-  const price = await priceFor(tx, companyId, kind);
+  const price = weighed(await priceFor(tx, companyId, kind), times);
   const balance = await creditBalance(tx, companyId);
   if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan, and a bigger plan has more.`, "no-credits", { href: "/premium#credits" });
   await write(price);
@@ -194,7 +201,7 @@ export const editAiWork = defineAct({
     const note = [alt ? "another direction" : "", renamed ? `name to ${input.name}` : "", retagged ? "tagline" : "", Object.keys(map).length ? `${Object.keys(map).length} colour${Object.keys(map).length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
     const id = uuidv7();
     const { price: credits, balance } = await spend(tx, w.company_id, EDIT_KIND, async (credits) => {
-      await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title, body, svg: safe, meta: nextMeta ? JSON.stringify(nextMeta) : null, state: "done", credits, root_id: root, from_id: w.id, version: next, note: `Edited: ${note}`, finished_at: new Date() }).execute();
+      await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title, body, svg: safe, meta: nextMeta ? JSON.stringify(nextMeta) : null, state: "done", credits, root_id: root, from_id: w.id, version: next, model: w.model, note: `Edited: ${note}`, finished_at: new Date() }).execute();
     });
     await emit({ name: "studio.ai_work_edited", subjectType: "studio_plan", subjectId: w.plan_id, data: { workId: id, from: w.id, version: next } });
     return did(`Saved as version ${next}: ${note}${credits ? `; ${credits} credit${credits === 1 ? "" : "s"} used, ${balance - credits} left` : ""}.`, { href: workHref(w.plan_id, id), shows: { workId: id, version: next, credits } });
@@ -221,9 +228,9 @@ export const sizeAiChange = defineAct({
       ? await metered({ companyId: w.company_id, personId: actor.personId }, "ai_change.size", req, async (signal) => ({ outcome: "answered" as const, ...(await eng.sizeChange!({ ...req, signal })) }), 20_000)
         .then((m) => (m.result.outcome === "answered" ? (m.result as SizeResult) : sizeByRules(input.ask))).catch(() => sizeByRules(input.ask))
       : sizeByRules(input.ask);
-    const credits = await priceFor(tx, w.company_id, CHANGE_KIND[sized.size]);
+    const credits = weighed(await priceFor(tx, w.company_id, CHANGE_KIND[sized.size]), timesOf(w.model)); // a change is made with the piece's own model
     const id = uuidv7();
-    await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title: w.title, state: "quoted", credits, credit_kind: CHANGE_KIND[sized.size], root_id: root, from_id: w.id, version: 0, ask: input.ask, size: sized.size, note: sized.why.slice(0, 200) }).execute();
+    await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title: w.title, state: "quoted", credits, credit_kind: CHANGE_KIND[sized.size], model: w.model, root_id: root, from_id: w.id, version: 0, ask: input.ask, size: sized.size, note: sized.why.slice(0, 200) }).execute();
     if (files.docs.length) await keepWorkFiles(tx, id, { personId: actor.personId, companyId: w.company_id }, files.docs);
     await emit({ name: "studio.ai_change_sized", subjectType: "studio_plan", subjectId: w.plan_id, data: { quoteId: id, from: w.id, size: sized.size, credits } });
     return did(`${SIZE_SAYS[sized.size]} · ${credits} credit${credits === 1 ? "" : "s"}. ${sized.why}`, { shows: { quoteId: id, size: sized.size, credits, why: sized.why } });
@@ -245,10 +252,10 @@ export const changeAiWork = defineAct({
     if (Date.now() - new Date(q.created_at).getTime() > QUOTE_MS) throw new Refused("That price was given over an hour ago; ask for the change again to see it now.", "stale");
     const { w, root, next } = await madePiece(tx, actor, q.from_id); // the newest version now, not only the one the price was given on
     const kind = CHANGE_KIND[(q.size ?? "small") as keyof typeof CHANGE_KIND];
-    if ((await priceFor(tx, q.company_id, kind)) !== q.credits) throw new Refused("The price of this change has changed since it was shown; ask for it again to see it now.", "stale");
+    if (weighed(await priceFor(tx, q.company_id, kind), timesOf(q.model)) !== q.credits) throw new Refused("The price of this change has changed since it was shown; ask for it again to see it now.", "stale");
     const { price, balance } = await spend(tx, actor.companyId!, kind, async () => {
       await tx.updateTable("studio_ai_works").set({ state: "running", version: next, root_id: root, from_id: w.id, created_at: new Date(), note: `Changed: ${(q.ask ?? "").slice(0, 160)}` }).where("id", "=", q.id).execute();
-    });
+    }, timesOf(q.model));
     await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });
     await emit({ name: "studio.ai_work_started", subjectType: "studio_plan", subjectId: q.plan_id, data: { workId: q.id, seq: q.seq, credits: price, change: q.size } });
     return did(`Pantara AI is making version ${next}.${price ? ` ${price} credit${price === 1 ? "" : "s"} used; ${balance - price} left. They come back if it fails.` : ""}`, { href: workHref(q.plan_id, q.id), shows: { workId: q.id, state: "running", credits: price } });

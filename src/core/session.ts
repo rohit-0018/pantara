@@ -28,7 +28,7 @@ export type Actor = {
   companyState: string | null;
   companyStateReason: string | null;
   role: Role | null;
-  settings: { timezone: string; currency: string; dateFormat: string };
+  settings: { timezone: string; currency: string; dateFormat: string; /** Best quality for websites and designs; unset reads as on */ bestQuality?: boolean };
   termsAcceptedVersionId: string | null;
   /** The company this device was moved off when its person was removed from it or left it, until they say they have read it (27 P-2). */
   movedFrom?: string | null;
@@ -208,7 +208,7 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
     .select([
       "s.id as session_id", "s.company_id", "s.last_seen_at", "s.created_at as session_created",
       "p.id as person_id", "p.email", "p.name as person_name", "p.verified_at", "p.is_operator", "p.state as person_state",
-      "p.timezone", "p.currency", "p.date_format",
+      "p.timezone", "p.currency", "p.date_format", "p.best_quality",
       "c.handle as company_handle", "c.name as company_name", "c.kind as company_kind", "c.state as company_state", "c.state_reason as company_state_reason",
       "m.role", "mc.name as moved_from_name",
     ])
@@ -231,7 +231,7 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
     verified: row.verified_at !== null, operator: row.is_operator, sessionId: row.session_id,
     companyId: row.company_id, companyHandle: row.company_handle, companyName: row.company_name, companyKind: row.company_kind, companyState: row.company_state, companyStateReason: row.company_state_reason,
     role: (row.role as Role | null) ?? null,
-    settings: { timezone: row.timezone, currency: row.currency, dateFormat: row.date_format },
+    settings: { timezone: row.timezone, currency: row.currency, dateFormat: row.date_format, bestQuality: row.best_quality },
     termsAcceptedVersionId: terms?.terms_version_id ?? null,
     movedFrom: row.moved_from_name ?? null,
   };

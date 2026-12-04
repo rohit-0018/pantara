@@ -106,6 +106,16 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   Unset, or a single model, there is no picker. A company whose own model key has a default model (every saved key has one) has no
   picker: its calls run on that model (design/09). The 2026-11-23 preview of it (four fixed names, "a preview" in its menu) is gone now
   that the pick reaches the engine.
+  **Recommended model and Best quality** (client 2026-12-02: "it should give recommended model… for design bricks for high quality that
+  should be the default… quality gates inside the chat box just like model selector"): one map from a piece's form to its recommended
+  model, taken from the list only (`recommend` in `core/engine/model-pick.ts`): website and design (logo) Opus, else Fable, else Sonnet,
+  else none; code Sonnet, Opus, Fable, else the list's first; document and plan the list's first. A Pantara AI piece is made with the
+  picked model (it used the server's own before), and with **Best quality** on, a website or design with its recommended model whatever
+  the chat uses (`pieceModel` in `core/engine/models.ts`, chosen at the quote and kept on `studio_ai_works.model`, migration 0124; a
+  change to the piece uses the same model). Its price is weighed by that model as a turn is. The quote card (the chat's card, the plan
+  row's Ask Pantara AI, the project's run list) says "Recommended: <model>. <why> · N credits more/fewer than <picked>" and what makes
+  it. Best quality is a switch beside the picker, on by default, kept in the `pantara_quality` cookie; hidden, and no model chosen or
+  weighed, while the company's own key pays or with fewer than two models listed.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation
   can hold any number of plans.
 

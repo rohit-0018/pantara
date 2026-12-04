@@ -461,13 +461,13 @@ export function backAt(iso: string, tz: string | null | undefined, now = new Dat
   return day(d) === day(now) ? time : `${time} tomorrow`;
 }
 
-export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
+export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; best?: boolean; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
   // "what is this page?" from the Dock: its own guide answers at once, free and with no model, as the help always did (design/34 cycle 3)
   if (a.page && GENERIC_PAGE.test(a.message) && a.message.length <= 120) {
     const said = pageAnswer(a.message, a.page.path);
     if (said) { a.emit({ type: "text", delta: said }); return { outcome: "answered", text: said, parts: [{ type: "text", text: said }], sources: [], by: "guide" }; }
   }
-  const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
+  const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, ...(a.best !== undefined && { best: a.best }), memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   // a piece Pantara AI made is kept as a one-row plan in the conversation, but it is not a cut: with it counted, the conversation lost its
   // new-objective rules and was told never to plan again, so after "make me a website" it could do nothing else (Kirill, 2026-12-01)
   const pieces = a.project || a.job ? [] : await piecePlans(a.threadId, a.actor).catch(() => [] as string[]);
