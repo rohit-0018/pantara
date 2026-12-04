@@ -9,6 +9,7 @@ import { callTool, actOf, specs } from "../catalogue";
 import { fromPieces } from "@/modules/projects/acts/project";
 import { systemFor, runTurn, OPEN_LINE, NEXT_STEPS_LINE, ASKS_PROJECT } from "../loop";
 import { pieceGroups } from "../queries";
+import { aiWorkById, workLive } from "@/modules/studio/ai-queries";
 import { say } from "../acts/say";
 import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
@@ -138,6 +139,14 @@ describe("opening a project from the Studio", () => {
     await confirmProposal(c.proposal.id, actor, actOf);
     const [g] = await pieceGroups([logo, site], actor);
     expect(g).toMatchObject({ title: "Petal Post", code: expect.stringMatching(/^P-/), planIds: [logo, site] });
+    // a piece in a project opens there with the piece open, not on a page of its own (client 2026-12-04: "so many pages")
+    const made = uuidv7();
+    await db().insertInto("studio_ai_works").values({ id: made, company_id: co.id, person_id: actor.personId, plan_id: site, seq: 1, kind: "site", title: "Petal Post website", state: "done", credits: 25, body: "# Site" } as never).execute();
+    expect((await aiWorkById(made, co.id))?.href).toBe(`/projects/${g!.code}?open=${made}`);
+    expect((await workLive(made, co.id))?.project).toBe(g!.code);
+    const newer = uuidv7();
+    await db().insertInto("studio_ai_works").values({ id: newer, company_id: co.id, person_id: actor.personId, plan_id: site, seq: 1, kind: "site", title: "Petal Post website", state: "done", credits: 25, body: "# Site", root_id: made, version: 2, created_at: new Date(Date.now() + 60_000) } as never).execute();
+    expect((await aiWorkById(made, co.id))?.href).toBe(`/studio/${site}/ai/${made}`); // an older version keeps its own page: the project opens only the newest
     await db().updateTable("studio_plans").set({ project_id: g!.id }).where("id", "=", cut).execute();
     // another business's pieces and a cut plan keep their own tabs beside the project's one (owner 2026-12-03)
     const others = await Promise.all(["Wick & Wax logo", "Wick & Wax website", "Wick & Wax labels", "Fern menu", "Fern website", "Fern signs"].map((o) => plan(o, "piece")));

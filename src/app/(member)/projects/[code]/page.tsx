@@ -76,7 +76,7 @@ const brickLooks = (ws: Workspace[], looks: Record<string, CSSProperties>) => {
   return looks;
 };
 
-export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
+export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[]; open?: string | string[] }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/projects/${code}`);
@@ -129,7 +129,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
         <div className="grid gap-5 min-w-0 max-lg:order-2">
           <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
-          <AiResults ws={ws} canEdit={canEdit} />
+          <AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} />
           {venture && <VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} />}
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} sold={sold} />
         </div>

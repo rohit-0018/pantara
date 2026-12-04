@@ -161,7 +161,7 @@ async function projectBricks(companyId: string, projects: { id: string; code: st
       const w = ai ? works.find((x) => x.plan_id === pl!.id && x.seq === r.seq) : undefined;
       const j = r.postedJobId ? job.get(r.postedJobId) : undefined;
       return { seq: r.seq!, title: r.title!, ai, state: ai ? (w?.state === "done" ? "made" : w ? "making" : "build") : j ? j.state : "to post",
-        href: w?.state === "done" ? `/studio/${pl!.id}/ai/${w.id}` : j ? `/jobs/${j.code}` : `/projects/${p.code}` };
+        href: w?.state === "done" ? `/projects/${p.code}?open=${w.id}` : j ? `/jobs/${j.code}` : `/projects/${p.code}` };
     });
     out.set(p.id, [...list.filter((b) => b.ai), ...list.filter((b) => !b.ai)]);
   }

@@ -7,10 +7,11 @@ import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 import { useWorkLive } from "./useWorkLive";
 import { DirectionRows } from "./WorkDirections";
+import { PieceBar, PieceIcon, changeBtn } from "./PieceBar";
 import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 const noop = () => () => {};
-const pill = "btn-depth tap-44 inline-flex items-center gap-1.5 h-11 md:h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const pill = "tap-44 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; onClose: () => void; /** absent when it is already beside the chat */ onBeside?: () => void; onChange: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null);
@@ -39,15 +40,16 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
   const shut = () => ref.current?.close();
 
   return (
-    <dialog ref={ref} aria-label={w.title} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}
+    <dialog ref={ref} autoFocus aria-label={w.title} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}
       className="fixed inset-0 m-auto size-full max-w-none max-h-none p-0 bg-paper text-ink backdrop:bg-ink/70 open:grid grid-rows-[auto_minmax(0,1fr)] md:size-auto md:w-[min(1100px,94vw)] md:h-[min(860px,92dvh)] md:rounded-[22px] md:border md:border-line overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
-        <b className="mr-auto min-w-0 truncate text-[14px] font-semibold">{w.title}</b>
-        {w.form === "site" && canWhole && <button type="button" onClick={toggleWhole} aria-label={whole ? "Leave full screen" : "Full screen"} className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name={whole ? "shrink" : "expand"} size={16} /></button>}
-        <button type="button" onClick={shut} aria-label="Close" className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
-        {onBeside && <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>}
-        <button type="button" className={pill} onClick={() => { onChange(); shut(); }}>Change it</button>
-        <a href={w.download} download className={pill}>{w.file ? `Download .${w.file}` : "Download"}</a>
+      <div className="px-4 py-3 border-b border-line" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
+        <PieceBar title={w.title} form={w.form} project={w.project ? { code: w.project, href: w.href } : null} onClose={shut} inline>
+          {onBeside && <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>}
+          <span className="flex-1" />
+          {w.form === "site" && canWhole && <PieceIcon icon={whole ? "shrink" : "expand"} label={whole ? "Leave full screen" : "Full screen"} onClick={toggleWhole} />}
+          <PieceIcon icon="download" label={w.file ? `Download .${w.file}` : "Download"} href={w.download} download />
+          <button type="button" className={changeBtn} onClick={() => { onChange(); shut(); }}>Change it</button>
+        </PieceBar>
       </div>
       <div ref={stage} className="relative min-h-0 overflow-auto bg-paper">
         {whole && <button type="button" onClick={toggleWhole} aria-label="Leave full screen" className="absolute top-3 right-3 z-10 tap-44 grid place-items-center size-11 rounded-full shadow-[0_0_0_1px_rgba(255,255,255,.35),0_6px_18px_rgba(0,0,0,.35)] focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: "rgba(17,17,20,.82)", color: "#fff" }}><Icon name="shrink" size={16} /></button>}

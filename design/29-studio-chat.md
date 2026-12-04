@@ -654,8 +654,11 @@ Whatever Claude's web app makes in a chat, the Studio makes in the conversation;
   project, "Build it · up to N credits" checks and runs on one press when the price is within what it said, else asks with the real price
   (`studio/ui/AiWork.tsx RunAiWorkButton oneTap`, `runCeilingAction`); the project page's jobs carry it (`projects/ui/JobRows.tsx`).
 - **The piece opens beside the chat**, as Claude opens what it makes: a piece that has just started opens in the right column by itself
-  with its progress, then Preview or Code, Change it, Download and the full page (`agent/ui/WorkPanel.tsx`, `useWorkLive.tsx`); the chat
-  keeps a compact card with Open.
+  with its progress, then Preview or Code, Change it, Download and Full screen (`agent/ui/WorkPanel.tsx`, `useWorkLive.tsx`); the chat
+  keeps a compact card with Open. Beside the chat and full screen share one head (`PieceBar.tsx`): what it is in one line, its project,
+  "Not live yet" folding the draft note, icons for full screen and download, Change it the one button (client 2026-12-04: "top bar …
+  very boring"). A piece in a project has no page of its own: its link and the old `/studio/[id]/ai/[workId]` open the project with the
+  piece open (`?open=`, `AiResults`), so a business has one home (client 2026-12-04: "so many pages"); a piece in no project stays in the chat.
 - **Made pieces join the project.** Posting a plan from the conversation carries the pieces Pantara AI made there into the project it
   makes, as work done (`PostPlanInput.pieces`, `queries.ts piecePlans`).
 - **Pictures (2026-11-26).** A row titled as a picture (a hero, banner or cover image, a social or Instagram post, a lifestyle shot, a

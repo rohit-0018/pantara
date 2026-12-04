@@ -46,6 +46,7 @@ export const isPhoto = (r: Pick<AiRow, "title" | "ai">) => isPhotoTitle(r.title)
 export const isVisual = (r: Pick<AiRow, "title" | "ai">) => VISUAL.test(`${r.ai?.kind ?? ""} ${r.ai?.what ?? ""} ${r.title}`);
 
 export const workHref = (planId: string, workId: string) => `/studio/${planId}/ai/${workId}`;
+export const projectWorkHref = (code: string, workId: string) => `/projects/${code}?open=${workId}`;
 
 /** Who may spend credits on Pantara AI work: whoever may post work (job.post), said in this work's words. The act and the page both read it. */
 export function aiWorkAllowed(actor: Actor | null): { ok: true } | { ok: false; why: string } {
