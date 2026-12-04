@@ -1,4 +1,4 @@
-// connectors.connectGoogle / disconnectGoogle / sendMail: the person's own Google, never the company's (client chat 2026-12-02).
+// connectors.connectGoogle / disconnectGoogle / sendMail / saveToDrive: the person's own Google, never the company's (client chat 2026-12-02).
 import { z } from "zod";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
@@ -9,8 +9,11 @@ import { log } from "@/core/log";
 import { encrypt, openSecret } from "@/core/secret";
 import { seal, unseal } from "@/core/login-flow";
 import { googleAccess, markReconnect, RECONNECT_SAYS } from "@/core/google-access";
-import { googlePort, GoogleAuthLost, GOOGLE_SCOPES, type GoogleGrant } from "@/core/ports/google";
-import { MailDraft } from "../schema";
+import { googlePort, GoogleAuthLost, GOOGLE_SCOPES, type GoogleGrant, type DriveUpload } from "@/core/ports/google";
+import { renderOffice } from "@/core/engine/office";
+import { aiWorkById, pictureFile, siteLogo } from "@/modules/studio/ai-queries";
+import { downloadOf, officeOf } from "@/modules/studio/ai-download";
+import { MailDraft, DriveAs, DriveId } from "../schema";
 
 const GRANT_MS = 10 * 60_000;
 type Sealed = Omit<GoogleGrant, "expiresAt"> & { expiresAt: number };
@@ -19,6 +22,7 @@ export const sealGrant = (g: GoogleGrant) => seal("google-grant", { ...g, expire
 const openGrant = (blob: string) => unseal<"google-grant", Sealed>("google-grant", blob);
 const NEEDED = GOOGLE_SCOPES.filter((s) => s.includes("/gmail."));
 const OFF = "Google is not set up on Pantara yet.";
+const DRIVE_OFF = "Google refused access to Drive (error 403): reconnect Google and leave the Drive box ticked; if it still fails, Drive is not switched on for Pantara yet.";
 
 export const connectGoogle = defineAct({
   name: "connectors.connectGoogle",
@@ -67,7 +71,7 @@ export function rawMail(from: string, m: MailDraft): string {
 /** Only a member's press on the draft card reaches this; the agent's gmail_send draws the card and never calls it (tiers.ts: never). */
 export const sendMail = defineAct({
   name: "connectors.sendMail",
-  input: MailDraft.extend({ draftId: z.string().uuid() }),
+  input: MailDraft.extend({ draftId: z.string().uuid(), share: z.array(DriveId).max(5).default([]) }),
   requires: "session",
   rate: { gate: "connectors.send", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
@@ -80,13 +84,83 @@ export const sendMail = defineAct({
     if (spent) throw new Refused("This mail was sent already.", "sent");
     const a = await googleAccess(actor.personId);
     if (!a.ok) throw new Refused(a.why === "reconnect" ? RECONNECT_SAYS : a.why === "off" ? OFF : "Connect Google first, from the Studio or Settings.", a.why === "none" ? "not-connected" : a.why, { href: "/settings#connectors" });
-    await emit({ name: "mail.sent", subjectType: "person", subjectId: actor.personId, data: { to: input.to.length, draft: input.draftId } });
+    const owned = input.share.length ? await tx.selectFrom("events").select(sql<string>`data->>'file'`.as("file")).where("name", "=", "drive.saved").where("subject_id", "=", actor.personId).where(sql<boolean>`data->>'file' = any(${input.share})`).execute() : [];
+    if (owned.length < new Set(input.share).size) throw new Refused("Not sent: a file to share is not one Pantara saved to your Drive.", "not-yours");
+    await emit({ name: "mail.sent", subjectType: "person", subjectId: actor.personId, data: { to: input.to.length, draft: input.draftId, shared: input.share.length } });
     const since = new Date();
-    try { await port.send(a.token, rawMail(a.email, input)); }
+    try {
+      for (const file of new Set(input.share)) for (const to of input.to) {
+        // a link they cannot open is worse than no mail
+        await port.share(a.token, file, to).catch((e) => { if (e instanceof GoogleAuthLost) throw e; throw new Refused(`Not sent: Google Drive would not share the file with ${to}. Nothing was sent (anyone listed before them may already see the file); untick sharing or try again.`, "share-failed"); });
+      }
+      await port.send(a.token, rawMail(a.email, input));
+    }
     catch (e) {
       if (e instanceof GoogleAuthLost) throw new Refused(RECONNECT_SAYS, "reconnect", { href: "/settings#connectors", afterRollback: () => markReconnect(actor.personId, since) });
       throw e;
     }
-    return did(`Sent from ${a.email} to ${input.to.join(", ")}.`);
+    return did(`Sent from ${a.email} to ${input.to.join(", ")}.${input.share.length ? ` They can view the linked ${input.share.length === 1 ? "file" : "files"} in Google Drive.` : ""}`);
+  },
+});
+
+const GOOGLE_TYPE = { doc: "application/vnd.google-apps.document", sheet: "application/vnd.google-apps.spreadsheet", slides: "application/vnd.google-apps.presentation" } as const;
+const OFFICE_FOR = { doc: "docx", sheet: "xlsx", slides: "pptx" } as const;
+type Work = NonNullable<Awaited<ReturnType<typeof aiWorkById>>>;
+
+/** The form a piece goes to Drive in when none is asked: its own office file's Google twin, a picture, drawing or page as it is, else a Doc. */
+export const driveAsFor = (w: Pick<Work, "office" | "picture_id" | "svg" | "html">): DriveAs => {
+  const k = officeOf(w.office)?.kind;
+  return k === "xlsx" ? "sheet" : k === "pptx" ? "slides" : w.picture_id || w.svg || w.html ? "file" : "doc";
+};
+
+async function driveUpload(w: Work, as: DriveAs, companyId: string): Promise<DriveUpload | string> {
+  const name = `${w.title}`.slice(0, 200);
+  if (as === "file") {
+    const pic = w.picture_id ? await pictureFile(w.id, companyId) : null;
+    if (pic) return { name: pic.name, mime: pic.type, body: pic.body };
+    const f = downloadOf({ ...w, logo: w.html ? await siteLogo(w.plan_id, companyId) : null });
+    return f ? { name: f.name, mime: f.type, body: Buffer.from(f.body) } : "This piece has nothing to save yet.";
+  }
+  const office = officeOf(w.office);
+  if (office?.kind === OFFICE_FOR[as]) {
+    const made = await renderOffice(office.kind, office.spec);
+    if (made.ok) return { name, mime: made.mime, body: made.bytes, as: GOOGLE_TYPE[as] };
+  }
+  if (as !== "doc") return `This piece is not a ${as === "sheet" ? "spreadsheet" : "slide deck"}: save it as a Doc or a file.`;
+  // Drive turns Markdown into a Doc with its headings, lists and bold (Docs API not needed)
+  return w.body?.trim() ? { name, mime: "text/markdown", body: Buffer.from(`# ${w.title}\n\n${w.body.trim()}\n`), as: GOOGLE_TYPE.doc } : "This piece has no text to make a Doc of: save it as a file.";
+}
+
+/** A finished piece into the person's own Drive, in the Pantara folder; the Studio's drive_save runs it only on the member's own words this turn. */
+export const saveToDrive = defineAct({
+  name: "connectors.saveToDrive",
+  input: z.object({ workId: z.string().uuid(), as: DriveAs.optional() }),
+  requires: "company",
+  rate: { gate: "connectors.save", subject: (_, a) => a.personId },
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const port = googlePort();
+    if (!port) throw new Refused(OFF, "off");
+    const w = await aiWorkById(input.workId, actor.companyId!);
+    if (!w || w.state !== "done") throw new Refused("Only a finished piece Pantara AI made for your company can be saved to Drive.", "not-found");
+    const as = input.as ?? driveAsFor(w);
+    const f = await driveUpload(w, as, actor.companyId!);
+    if (typeof f === "string") throw new Refused(f, "form");
+    // two saves at once would each make a Pantara folder: they wait on the person's row
+    await tx.selectFrom("persons").select("id").where("id", "=", actor.personId).forUpdate().executeTakeFirst();
+    const a = await googleAccess(actor.personId);
+    if (!a.ok) throw new Refused(a.why === "reconnect" ? RECONNECT_SAYS : a.why === "off" ? OFF : "Connect Google first, from the Studio or Settings.", a.why === "none" ? "not-connected" : a.why, { href: "/settings#connectors" });
+    const since = new Date();
+    try {
+      const saved = await port.upload(a.token, await port.folder(a.token), f);
+      await emit({ name: "drive.saved", subjectType: "person", subjectId: actor.personId, data: { file: saved.id, link: saved.link, name: saved.name, work: w.id, as } });
+      const what = as === "doc" ? "a Google Doc" : as === "sheet" ? "a Google Sheet" : as === "slides" ? "Google Slides" : "a file";
+      return did(`Saved "${saved.name}" to your Google Drive as ${what}, in the Pantara folder.`, { href: saved.link, shows: { ...saved, as } });
+    } catch (e) {
+      if (e instanceof GoogleAuthLost) throw new Refused(RECONNECT_SAYS, "reconnect", { href: "/settings#connectors", afterRollback: () => markReconnect(actor.personId, since) });
+      const status = (e as { status?: number }).status;
+      if (status) throw new Refused(status === 403 ? DRIVE_OFF : `Google did not take it (error ${status}). Try again in a moment.`, "google");
+      throw e;
+    }
   },
 });

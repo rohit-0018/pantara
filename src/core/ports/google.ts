@@ -1,4 +1,5 @@
 // The person's own Gmail for the Studio, on the sign-in OAuth client; plain fetch (client chat 2026-12-02: Notion-style integrations).
+import { randomUUID } from "node:crypto";
 import { Google, decodeIdToken, OAuth2RequestError } from "arctic";
 import { env } from "../env";
 import { identityFromClaims } from "./login";
@@ -9,6 +10,8 @@ export type GoogleTokens = { access: string; refresh: string | null; expiresAt: 
 export type GoogleGrant = GoogleTokens & { subject: string; email: string; emailVerified?: boolean };
 export type MailHead = { id: string; from: string; subject: string; date: string; snippet: string };
 export type MailBody = MailHead & { to: string; text: string };
+export type DriveFile = { id: string; name: string; link: string };
+export type DriveUpload = { name: string; mime: string; body: Buffer; as?: string };
 
 /** Google refused the refresh token (revoked, or a Testing-mode app's seven days ran out): only a new consent helps. */
 export class GoogleAuthLost extends Error {}
@@ -22,11 +25,18 @@ export interface GooglePort {
   search(access: string, q: string, max: number): Promise<MailHead[]>;
   read(access: string, id: string): Promise<MailBody | null>;
   send(access: string, raw: string): Promise<{ id: string }>;
+  /** drive.file sees only what Pantara made, so the folder is found by its appProperties. */
+  folder(access: string): Promise<string>;
+  upload(access: string, folderId: string, f: DriveUpload): Promise<DriveFile>;
+  share(access: string, fileId: string, email: string): Promise<void>;
 }
 
 export const connectorRedirect = () => `${env().APP_URL.replace(/\/$/, "")}/api/connectors/google/callback`;
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
+const DRIVE = "https://www.googleapis.com/drive/v3/files";
+const FOLDER = "application/vnd.google-apps.folder";
 const TIMEOUT = 15_000;
+const json = { "content-type": "application/json" };
 
 async function call<T>(access: string, url: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(TIMEOUT) });
@@ -90,6 +100,25 @@ function real(clientId: string, secret: string): GooglePort {
     async send(access, raw) {
       return call<{ id: string }>(access, `${GMAIL}/messages/send`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ raw: Buffer.from(raw).toString("base64url") }) });
     },
+    async folder(access) {
+      const q = `mimeType='${FOLDER}' and appProperties has { key='pantara' and value='folder' } and trashed=false`;
+      const found = await call<{ files?: { id: string }[] }>(access, `${DRIVE}?${new URLSearchParams({ q, spaces: "drive", fields: "files(id)", pageSize: "1" })}`);
+      if (found.files?.[0]) return found.files[0].id;
+      return (await call<{ id: string }>(access, `${DRIVE}?fields=id`, { method: "POST", headers: json, body: JSON.stringify({ name: "Pantara", mimeType: FOLDER, appProperties: { pantara: "folder" } }) })).id;
+    },
+    async upload(access, folderId, f) {
+      if (!/^[\w.+-]+\/[\w.+-]+$/.test(f.mime)) throw new Error("google: bad mime type");
+      const b = `pantara-${randomUUID()}`;
+      const meta = JSON.stringify({ name: f.name, parents: [folderId], appProperties: { pantara: "saved" }, ...(f.as && { mimeType: f.as }) });
+      const body = Buffer.concat([Buffer.from(`--${b}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\ncontent-type: ${f.mime}\r\n\r\n`), f.body, Buffer.from(`\r\n--${b}--\r\n`)]);
+      const r = await call<{ id: string; name: string; webViewLink: string }>(access, "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink", { method: "POST", headers: { "content-type": `multipart/related; boundary=${b}` }, body });
+      return { id: r.id, name: r.name, link: r.webViewLink };
+    },
+    async share(access, fileId, email) {
+      const give = (notify: boolean) => call(access, `${DRIVE}/${encodeURIComponent(fileId)}/permissions?sendNotificationEmail=${notify}&fields=id`, { method: "POST", headers: json, body: JSON.stringify({ type: "user", role: "reader", emailAddress: email }) });
+      // Drive refuses a silent share with an address that has no Google account; then its own invitation carries the access
+      await give(false).catch((e) => { if ((e as { status?: number }).status === 400) return give(true); throw e; });
+    },
   };
 }
 
@@ -122,6 +151,20 @@ export class FakeGoogle implements GooglePort {
   }
   async read(_: string, id: string) { return this.mail.find((m) => m.id === id) ?? null; }
   async send(_: string, raw: string) { this.sent.push(raw); return { id: `sent-${this.sent.length}` }; }
+  folders: string[] = [];
+  drive: (DriveUpload & DriveFile & { folder: string })[] = [];
+  shares: { file: string; email: string }[] = [];
+  async folder() { if (!this.folders.length) this.folders.push(`folder-${randomUUID()}`); return this.folders[0]!; }
+  async upload(_: string, folder: string, f: DriveUpload) {
+    const id = `file${this.drive.length + 1}x${randomUUID().slice(0, 8)}`;
+    const saved = { id, name: f.name, link: `https://docs.google.com/fake/d/${id}/edit` };
+    this.drive.push({ ...f, ...saved, folder });
+    return saved;
+  }
+  async share(_: string, file: string, email: string) {
+    if (!this.drive.some((d) => d.id === file)) throw Object.assign(new Error("fake google: 404"), { status: 404 });
+    this.shares.push({ file, email });
+  }
 }
 
 let override: GooglePort | null = null;

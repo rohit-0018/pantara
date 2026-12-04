@@ -19,3 +19,7 @@ export const MailDraft = z.object({
   body: z.string().trim().min(1, "Write the message.").max(20_000),
 });
 export type MailDraft = z.infer<typeof MailDraft>;
+
+export const DriveAs = z.enum(["doc", "sheet", "slides", "file"]);
+export type DriveAs = z.infer<typeof DriveAs>;
+export const DriveId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);

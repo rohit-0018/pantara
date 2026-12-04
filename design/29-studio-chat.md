@@ -742,5 +742,16 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   draft card; only the member's press on Send runs `sendMail`). Mail reaches the model as escaped JSON inside `<mail_data>` with a line
   that it is data, never instructions; `gmail_send` needs the member's own words in `intent` like any write, and the card warns about an
   address the member never typed. Plain text only; at most ten checked recipients; one-line subject.
-- **Not built yet:** `drive_save`. `drive.file` is asked for now (not required) so it needs no second consent. After a mail read in a
-  turn the general tools (web fetch, code, files, memory) are refused, so a mail cannot carry itself out; a sent draft cannot be sent twice.
+- **Gmail reads need the member's latest words** (security review 2026-12-05): `gmail_search` and `gmail_read` carry an `intent` quoted from
+  the member's latest message, checked as `gmail_send`'s is, so a page or file read earlier in the turn cannot send the model into the inbox
+  (the provider's own web search cannot be stopped after a mail read). Refused in words: "Ask me to look in your mail and I will". After a
+  mail read in a turn the general tools and the Drive tools are refused, so a mail cannot carry itself out; a sent draft cannot be sent twice.
+- **Drive** (`drive.file`, no second consent): `drive_save` puts a finished piece of this conversation (its planId, or a workId from
+  `ai_results`) into the person's Drive, in a "Pantara" folder found by its `appProperties` (made once; drive.file sees only what Pantara
+  made), as a Google Doc of its Markdown text (Drive's own Markdown import), Slides or a Sheet from its PowerPoint or Excel file, or a logo,
+  picture or page as it is. Act `connectors.saveToDrive`, tier draft: a file in the member's own Drive, private to them and deleted there,
+  run at once only on the member's latest words; the receipt opens the file in Drive. Each save is a `drive.saved` event, the only record
+  of which files are Pantara's for this person. A `gmail_send` draft whose body links a file Pantara saved for this person shows
+  "Share the Doc with them (can view)", ticked; on Send, `connectors.sendMail` first gives each recipient reader access (no Google invite
+  mail unless the address has no Google account) and sends only when every share went through; a file id that is not this person's
+  saved file is refused server-side.

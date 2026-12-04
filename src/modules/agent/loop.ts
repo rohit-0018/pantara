@@ -535,7 +535,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           const fits = a.actor.companyId ? await fittingTemplates(a.message.slice(0, 400), a.actor.companyId).catch(() => []) : [];
           if (fits.length) return `Not done yet: written-up templates fit this objective: ${JSON.stringify({ templates: fits })}. When one fits, call offer_template with its label and the objective and stop, asking nothing else. If this is the piece-or-plan question about one piece, or none of them fits, call ${name} again.`;
         }
-        if (GENERAL.has(name) && trace.tools.some((t) => t === "gmail_search" || t === "gmail_read")) return "Not done: this turn read the member's mail, so nothing reaches the web, code or files now. The member can ask for it in a new message."; // a mail cannot carry itself out (client chat 2026-12-02)
+        if ((GENERAL.has(name) || name.startsWith("drive_")) && trace.tools.some((t) => t === "gmail_search" || t === "gmail_read")) return "Not done: this turn read the member's mail, so nothing reaches the web, code or files now. The member can ask for it in a new message."; // a mail cannot carry itself out (client chat 2026-12-02)
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
           if (!g.ok) trace.failed.push(name);
@@ -547,7 +547,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           return g.text;
         }
         if (CONNECTOR_TOOLS.has(name)) { // the person's own Gmail (client chat 2026-12-02): a draft is a card the member sends, never a send
-          const g = await runConnector(name, input, a.actor, ctx.memberSaid);
+          const g = await runConnector(name, input, a.actor, ctx.memberSaid, a.threadId);
           if (!g.ok) trace.failed.push(name);
           if (g.part) { wrote = true; push(g.part, []); } else if (g.line) push({ type: "tool", name, line: g.line, rows: g.rows ?? 0, sources: [] }, []);
           return g.text;

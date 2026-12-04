@@ -6,4 +6,6 @@ const SAYS: Record<string, { tone: "ok" | "no"; says: string }> = {
   expired: { tone: "no", says: "That took too long. Press Connect Google again." },
   failed: { tone: "no", says: "Google did not connect. Try again in a moment." },
 };
+/** A reply that said the draft waits for Send is followed by its outcome once the card is sent, its own words kept. */
+export const afterSend = (text: string, sent: boolean) => (sent && /\b(not|isn'?t) (yet )?sent\b|\bpress(es)? send\b/i.test(text) ? `${text}\n\n**Sent.**` : text);
 export const googleSays = (w: string | undefined) => (w ? SAYS[w] ?? null : null);

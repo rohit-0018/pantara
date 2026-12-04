@@ -7,4 +7,4 @@ import { opFrom } from "@/core/op";
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
 export async function disconnectGoogleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectGoogle({}); }
-export async function sendMailAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return sendMail({ to: str(d, "to"), subject: str(d, "subject"), body: str(d, "body"), draftId: str(d, "draftId") }); }
+export async function sendMailAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return sendMail({ to: str(d, "to"), subject: str(d, "subject"), body: str(d, "body"), draftId: str(d, "draftId"), share: d.getAll("share").filter((x) => typeof x === "string") }); }
