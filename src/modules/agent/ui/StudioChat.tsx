@@ -437,11 +437,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={col && !p.column?.projectId ? "Ask anything, or type / for what I can do" : empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
-          <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
-          <div className="flex items-center gap-2 shrink-0">
-          {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} />}
+          <div className="min-w-0 flex items-center gap-1.5">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
+          <div className="flex items-center gap-2 shrink-0 ml-auto">{/* client 2026-12-01: in a narrow column the controls wrap, never squeeze the model pill */}
+          {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy && text.trim().length >= 2 && <button type="submit" aria-label="Send, it goes when this reply ends" title="Queue it: it goes when this reply ends" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="arrow" size={17} /></button>}
