@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { viewer } from "@/core/session";
 import { followOf } from "@/modules/records/record-queries";
 import { mutualsWith } from "@/modules/network/queries";
+import { onWireFor } from "@/modules/feed/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export async function GET(req: Request) {
   if (!UUID.test(c)) return NextResponse.json({ ok: false }, { status: 400 });
   const actor = await viewer();
   const mine = actor?.companyId ?? null;
+  // only a company whose name the reader could have seen on the Wire: a suspended, restricted or closed one (or an id that names nothing)
+  // answers 404 here as its record and its posts do, so a raw id does not read its followers or whom it worked with
+  if (!(await onWireFor(c, actor))) return NextResponse.json({ ok: false }, { status: 404 });
   const [follow, mutual] = await Promise.all([
     followOf(c, mine),
     mine && mine !== c ? mutualsWith(mine, c) : Promise.resolve(null),

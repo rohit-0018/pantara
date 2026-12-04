@@ -65,6 +65,12 @@ export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Da
   return decorate(rows, viewer);
 }
 
+/** Whether this company's name could reach the viewer on the Wire (the readable rule): what the Wire card's /api/peek asks before it says
+ *  anything about the company, so a suspended, restricted or closed one reads as nothing, as its posts do. */
+export async function onWireFor(companyId: string, viewer: Actor | null): Promise<boolean> {
+  return !!(await db().selectFrom("companies as c").select("c.id").where("c.id", "=", companyId).where(readable(viewer, "c")).executeTakeFirst());
+}
+
 /** One company's own posts that start a thread, newest first, read as the Wire reads them (the same rows, the same readable rule), for the
  *  Posts tab of its record (the owner 2026-12-04: "show overview, work and their posts, like X"). */
 export async function postsBy(companyId: string, viewer: Actor | null, limit = 30) {
