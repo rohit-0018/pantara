@@ -15,4 +15,11 @@ describe("standard pieces", () => {
     expect(html).toContain('aria-label="We have Legal and compliance already"');
     expect(renderToStaticMarkup(<StandardPieces projectId="p-1" titles={STANDARD_PIECES.map((p) => p.title)} />)).toBe("");
   });
+
+  it("leaves out what the business checks already show", () => {
+    // @spec client chat 2026-12-04 · business checks on a project
+    const html = renderToStaticMarkup(<StandardPieces projectId="p-1" titles={[]} omit={["website", "brand", "legal", "security"]} />);
+    expect(html).toContain('aria-label="Add Company set-up"'); expect(html).toContain('aria-label="Add Accounts and payments"');
+    expect(html).not.toContain('aria-label="Add Legal and compliance"'); expect(html).not.toContain('aria-label="Add Website"');
+  });
 });

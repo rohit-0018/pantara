@@ -60,3 +60,15 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
     how many are not posted yet, and the planned worth.
   - `/studio/insights?project=P-…` refused the company's own project code; the code is accepted beside the id.
   - Tested in `studio/__tests__/picker-whole-work.test.tsx`.
+- **Business checks, 2026-12-05** (client chat 2026-12-01 "in house bank solutions… one of the checks on the studio project", 2026-12-04
+  "the checks of business like website, cybersecurity product etc are not there yet").
+  - A "Business checks" section under Pantara AI results on the project page, the project's own company only (other readers get none:
+    the checks read its bank account and its pieces). Read in `projects/checks-queries.ts`, derived from stored rows, nothing new stored.
+  - Six checks, each Done, In progress or Open: Website (a done `site` piece, or a delivered job / brick whose title says website),
+    Logo and brand (a done logo piece, or a brand job), Business bank account (a bank payout destination on Money, verified = done),
+    Identity check (the company's entity check; a sole trader's person check), Cybersecurity (field SC or its words), Legal (field LE or
+    terms / privacy). A running piece, a posted or held job, or a brick still on the map is In progress.
+  - An open check offers "Make it with Pantara AI" (fills the chat beside the map) and "Post a brick" (adds the brick to the map through
+    `studio.addBrick`); bank and identity link to Money and Settings. Tested in `projects/__tests__/business-checks.test.ts`.
+  - A security or legal piece Pantara AI drafted is In progress, not Done (a review by people makes it done); the "Every business
+    needs these" strip leaves out what the checks show (website, brand, legal, security) and keeps company set-up and payments.
