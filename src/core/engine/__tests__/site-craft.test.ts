@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { workSystem, brief } from "../work";
 import { sanitiseHtml, PREVIEW_CSP } from "../html";
-import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress, withGround, groundFor } from "../site-craft";
+import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress, withGround, groundFor, withEdge } from "../site-craft";
 import { draftOf } from "@/modules/studio/ai-queries";
 
 const base = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false };
@@ -35,7 +35,7 @@ describe("the craft prompt", () => {
   });
 
   it("is sized, has no gradients clause in the parts before it, and keeps the brand's colours first", () => {
-    expect(SITE_CRAFT.length).toBeLessThanOrEqual(14_200); // +200 for the landing's pieces (client 2026-12-04)
+    expect(SITE_CRAFT.length).toBeLessThanOrEqual(14_300); // +300: the landing's pieces and the example contact rule (client 2026-12-04, 2026-12-05)
     expect(SITE_CRAFT).toContain("ONE main scroll moment mid-page");
     expect(SITE_CRAFT).not.toContain("the rest are optional");
     expect(SITE_CRAFT).toMatch(/- k-parallax, k-reveal: add to a k-shot/);
@@ -113,6 +113,12 @@ describe("the kit", () => {
     const page = `<div class="k-page" id="top"><a class="k-btn" href="#x">Go</a><a class="k-btn k-ghost" href="#y">More</a></div>`;
     expect(withPress(page, "Spoke & Chain")).toBe(withPress(page, "Spoke & Chain"));
     expect(withPress(withPress(page, "Old Name"), "Spoke & Chain")).toBe(withPress(page, "Spoke & Chain")); // re-picked at serve, never two presses (client 2026-12-04)
+    // section edges by brand, one at most, never straight (client 2026-12-05)
+    const edges = new Set(["Spoke & Chain", "Ember & Oak", "Crumb & Co", "Velo Motors", "Mia Café", "Ferrow Coffee", "Northwind", "Kodagu Dusk", "Petal Post", "Lumen Loft", "Hearth & Crumb", "Wick & Wax"].map((b) => /k-edge-([a-z]+)/.exec(withEdge(page, b))![1]));
+    expect(edges.size).toBeGreaterThanOrEqual(4);
+    expect(withEdge(withEdge(page, "Old"), "Lumen Loft").match(/k-edge-/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    for (const e of ["arch", "dip", "tilt", "wave"]) expect(SITE_KIT).toContain(`.k-edge-${e} .k-room,.k-edge-${e} .k-plane,.k-edge-${e} .k-foot{-webkit-mask-image:`);
+    expect(SITE_CRAFT).toContain("no contact in the brief: examples (hello@brand.example");
     const brands = ["Spoke & Chain", "Ember & Oak", "Crumb & Co", "Velo Motors", "Mia Café", "Ferrow Coffee", "Northwind", "Kodagu Dusk", "Petal Post", "Thistle & Steep", "Hearth & Crumb", "Wick & Wax", "Clay & Tide", "Saffron Lane", "Harbour Bikes", "Lumen Dental", "Oakridge Pantry", "Bramble Tea", "Cobalt Gym", "Fernhill Florist", "Nordlys Sauna", "Quill & Ink", "Marigold Bakes", "Riverstone"];
     const got = brands.map((b) => { const h = withPress(page, b); return { press: /k-press-([a-z]+)/.exec(h)?.[1] ?? "roll", ghost: /k-ghost-([a-z]+)/.exec(h)?.[1] }; });
     expect(new Set(got.map((g) => g.press)).size).toBeGreaterThanOrEqual(8);

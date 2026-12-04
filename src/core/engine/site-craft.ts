@@ -293,6 +293,12 @@ export const SITE_KIT = [
   `.k-faq summary::after{transition:transform 300ms ${E}}`,
   `@supports (selector(::details-content)){.k-faq::details-content{block-size:0;overflow:clip;transition:block-size 380ms ${E},content-visibility 380ms allow-discrete}.k-faq[open]::details-content{block-size:auto}}`,
   `}`,
+  // a band's top edge curved, dipped, tilted or waved by brand, a mask so the room's opening clip still runs (client 2026-12-05)
+  `.k-page{--k-edge-h:max(28px,${u(64)})}.k-edge-arch .k-room,.k-edge-arch .k-plane,.k-edge-arch .k-foot,.k-edge-dip .k-room,.k-edge-dip .k-plane,.k-edge-dip .k-foot,.k-edge-tilt .k-room,.k-edge-tilt .k-plane,.k-edge-tilt .k-foot,.k-edge-wave .k-room,.k-edge-wave .k-plane,.k-edge-wave .k-foot{border-top:var(--k-edge-h) solid transparent!important;background-clip:border-box!important;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}.k-edge-arch .k-foot,.k-edge-dip .k-foot,.k-edge-tilt .k-foot,.k-edge-wave .k-foot{box-shadow:none!important}`,
+  `.k-edge-arch .k-room,.k-edge-arch .k-plane,.k-edge-arch .k-foot{-webkit-mask-image:radial-gradient(75% var(--k-edge-h) at 50% var(--k-edge-h),#000 99%,transparent 100%),linear-gradient(#000 0 0);mask-image:radial-gradient(75% var(--k-edge-h) at 50% var(--k-edge-h),#000 99%,transparent 100%),linear-gradient(#000 0 0);-webkit-mask-size:100% calc(var(--k-edge-h)*2),100% 100%;mask-size:100% calc(var(--k-edge-h)*2),100% 100%;-webkit-mask-position:0 0,0 calc(var(--k-edge-h) - 1px);mask-position:0 0,0 calc(var(--k-edge-h) - 1px)}`,
+  `.k-edge-dip .k-room,.k-edge-dip .k-plane,.k-edge-dip .k-foot{-webkit-mask-image:radial-gradient(75% var(--k-edge-h) at 50% 0,transparent 99%,#000 100%),linear-gradient(#000 0 0);mask-image:radial-gradient(75% var(--k-edge-h) at 50% 0,transparent 99%,#000 100%),linear-gradient(#000 0 0);-webkit-mask-size:100% var(--k-edge-h),100% 100%;mask-size:100% var(--k-edge-h),100% 100%;-webkit-mask-position:0 0,0 calc(var(--k-edge-h) - 1px);mask-position:0 0,0 calc(var(--k-edge-h) - 1px)}`,
+  `.k-edge-tilt .k-room,.k-edge-tilt .k-plane,.k-edge-tilt .k-foot{-webkit-mask-image:conic-gradient(#000 0 0),linear-gradient(to bottom right,transparent 49.6%,#000 50.4%);mask-image:conic-gradient(#000 0 0),linear-gradient(to bottom right,transparent 49.6%,#000 50.4%);-webkit-mask-size:100% 100%,100% var(--k-edge-h);mask-size:100% 100%,100% var(--k-edge-h);-webkit-mask-position:0 calc(var(--k-edge-h) - 1px),0 0;mask-position:0 calc(var(--k-edge-h) - 1px),0 0}`,
+  `.k-edge-wave .k-room,.k-edge-wave .k-plane,.k-edge-wave .k-foot{-webkit-mask-image:radial-gradient(circle at 50% 0,transparent 70%,#000 71%),linear-gradient(#000 0 0);mask-image:radial-gradient(circle at 50% 0,transparent 70%,#000 71%),linear-gradient(#000 0 0);-webkit-mask-size:calc(var(--k-edge-h)*1.6) var(--k-edge-h),100% 100%;mask-size:calc(var(--k-edge-h)*1.6) var(--k-edge-h),100% 100%;-webkit-mask-repeat:repeat-x,no-repeat;mask-repeat:repeat-x,no-repeat;-webkit-mask-position:0 0,0 calc(var(--k-edge-h) - 1px);mask-position:0 0,0 calc(var(--k-edge-h) - 1px)}`,
   // the landing's pieces for sites (client 2026-12-04)
   `.k-mark{display:inline-block;padding:0 .14em;margin:0 .02em;border-radius:.14em;background:var(--k-accent);color:var(--k-on-accent,var(--k-ink))}`,
   `.k-meter{display:block;height:max(6px,${u(10)});border-radius:var(--k-radius);background:color-mix(in srgb,currentColor 12%,transparent);overflow:clip;view-timeline:--k-meter block}.k-meter>i{display:block;height:100%;border-radius:inherit;background:var(--k-accent);transform-origin:left;transform:scaleX(var(--k-v,1))}`,
@@ -378,6 +384,13 @@ export function withPress(html: string, brand: string): string {
   return html.replace(/(<div\b[^>]*\bclass=")([^"]*\bk-page\b[^"]*)"/i, `$1$2${pick ? ` ${pick}` : ""} k-ghost-${ghost}"`);
 }
 
+const EDGES = ["k-edge-arch", "k-edge-dip", "k-edge-tilt", "k-edge-wave"];
+/** The brand's section edge, picked at serve like its press, never straight (client 2026-12-05). */
+export function withEdge(html: string, brand: string): string {
+  const pick = EDGES[hash(brand, 41, 5) % EDGES.length]!;
+  return html.replace(/(<div\b[^>]*\bclass=")([^"]*\bk-page\b[^"]*)"/i, (_, a: string, c: string) => `${a}${c.replace(/\s*\bk-edge-[a-z]+\b/g, "")}${pick ? ` ${pick}` : ""}"`);
+}
+
 /** Pure: a page already made safe, with a fresh kit as the first rule set of its style (the page's own CSS overrides it); the faces its CSS names join it. */
 export function withKit(html: string | null, o: { still?: boolean } = {}): string | null {
   if (!html) return html;
@@ -434,7 +447,7 @@ The kit: ready-made classes. Their motion is theirs, never restyle it; shape, we
 Layout: build the sections the brief's Page plan names, in its order, each in its layout's classes; anything else sits on k-grid, twelve columns (four on a phone), a child taking columns with style="--k-col:1/6". Hours and address: <dl class="k-dl"><dt>Mon to Fri</dt><dd>7:00 to 17:00</dd>…</dl>.
 The rest of the page is yours, in the brand's roles and scale. Do not use <svg> or images beyond the logo and the photograph slots; where no photograph fits, a flat colour panel.
 Banned: decoration unrelated to the business; gradient blobs or washes; glass on everything; identical card grids with one grey shadow; all-caps tracked eyebrows; outlined or hollow type; "A · B · C" strings; an arrow appended to a label; emoji as icons; one accented word in a headline; numbering that is not a sequence; "Trusted by" walls; a centred logo, headline and two buttons as the first screen unless the brand is playful.
-Honest content: no testimonials, reviews, ratings, client logos, awards, user counts or press unless the brief gives them; a detail you had to assume goes in the markdown lines above the page, never on it (no "estimate", "placeholder", "confirm"); the only things in braces are the logo placeholder, the photograph slots and any {{kept:N}} token you were given (keep it in place).
+Honest content: no testimonials, reviews, ratings, client logos, awards, user counts or press unless the brief gives them; a detail you had to assume goes in the markdown lines above the page, never on it (no "estimate", "placeholder", "confirm"); no contact in the brief: examples (hello@brand.example, UK 01632 960xxx; the town alone, never a street), never "coming soon"; the only things in braces are the logo placeholder, the photograph slots and any {{kept:N}} token you were given (keep it in place).
 Floors: motion on transform, opacity and clip-path only, at most three animations that never stop, no animated blur; text contrast 4.5:1 (3:1 for large type); a visible :focus-visible state; targets 44px; nothing scrolls sideways at 360px wide; html{scroll-padding-top} for the sticky bar; the page under 150 KB.
 Lessons learned:
 ${SITE_LESSONS}

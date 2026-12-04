@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITE_SANDBOX } from "./sandbox";
-import { withKit, withPress } from "./site-craft";
+import { withKit, withPress, withEdge } from "./site-craft";
 import { svgDataUrl } from "./svg";
 import { bestInk, mix, oneInk, reads, roomFix, tokenOf, type Rgb } from "./logo-contrast";
 
@@ -104,7 +104,7 @@ export function servedSite(html: string, logo: SiteLogo | null, o: { still?: boo
   const mark = own ? barMarks(html, own, room) : null;
   html = html.replace(/(<\/a>)\s*(?:[·•|/–—]|&middot;|&bull;|&#183;)\s*(?=<a\b)/g, "$1 "); // "A · B" between links: the kit stacks or spaces them, a lone dot was left on a line (client 2026-12-05)
   const brand = logo?.name ?? /<title>([^<]{1,80})<\/title>/i.exec(html)?.[1]?.split(/[|·–—-]/)[0]?.trim() ?? "";
-  const page = withKit(withLogo(withPress(logo ? unbaked(html) : html, brand), logo ? heroLogo(html, logo.logo, room) : null, mark && logo?.name ? { ...mark, name: logo.name } : null), o)!;
+  const page = withKit(withLogo(withEdge(withPress(logo ? unbaked(html) : html, brand), brand), logo ? heroLogo(html, logo.logo, room) : null, mark && logo?.name ? { ...mark, name: logo.name } : null), o)!;
   const fixed = fix ? page.replace(/<\/style>(?![\s\S]*<\/style>)/, `${fix.css}</style>`) : page;
   return o.still ? fixed : withRuntime(fixed);
 }

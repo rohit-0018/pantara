@@ -346,3 +346,6 @@ button hover, and a bar whose link underline draws in, keeps the section on scre
 them in one line (its budget 14,000 → 14,200 characters). A made piece in a project opens in the project; its own page redirects there.
 The recipes and their sources are kept in a local skill (pantara-landing-kit), not in the repo.
 Client 2026-12-04: React Bits' StarBorder, GlareHover, Magnet, ClickSpark, SpecularButton and BorderGlow are ported into the runtime as six more presses (a brand's ghosts take a second, different one), and its SplitText opens every page on the room; their MIT + Commons Clause notice ships in the runtime.
+2026-12-05: each brand's coloured bands and footer take a curved, dipped, tilted or waved top edge (a mask, picked at serve, never straight);
+separators written between links are dropped at serve; a brief with no contact gets example details (`.example` email, fictional phone, the
+town alone), never "coming soon" (client 2026-12-05).
