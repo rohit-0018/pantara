@@ -482,6 +482,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   const ruled = NEW_WORK.test(a.message) ? [] : planIds; // a second objective is planned with the new-goal rules (client chat 2026-12-02, Kirill)
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const trace = { tools: [] as string[], failed: [] as string[] }; // design/41
+  const called: string[] = []; // every tool this turn, uncapped, for the private-data gate (the trace stops at 80)
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
   const answered = !a.template && ASKED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "");
   const push = (p: Part, s: Source[]) => { if (p.type === "proposal" && by === "model" && ((p.act === "studio.decompose" && answered) || (OPENS.has(p.act) && ASKS_PROJECT(a.message)))) p = { ...p, auto: true }; if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
@@ -532,6 +533,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
       takeBlocks: () => blocks.splice(0),
       call: async (name, input) => {
         if (trace.tools.length < 80) trace.tools.push(name);
+        if (!called.includes(name)) called.push(name);
         if (name === "web_fetch" && Date.now() - t0 > RESEARCH_MS && missing().length) return `Not done: ${STILL_ASKED(missing())} Read pages after they start.`;
         if (rules && name === PLANNING_SPEC.name) { rulesRead = true; return `<rules>\n${rules}\n</rules>\nFollow these for this turn's questions and cut.`; }
         if (rules && !rulesRead && (name === "ask_member" || name === "studio_decompose")) return `Not done yet: call ${PLANNING_SPEC.name} first and follow it, then call ${name} again.`;
@@ -541,7 +543,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           const fits = a.actor.companyId ? await fittingTemplates(a.message.slice(0, 400), a.actor.companyId).catch(() => []) : [];
           if (fits.length) return `Not done yet: written-up templates fit this objective: ${JSON.stringify({ templates: fits })}. When one fits, call offer_template with its label and the objective and stop, asking nothing else. If this is the piece-or-plan question about one piece, or none of them fits, call ${name} again.`;
         }
-        if (privateGate(name, trace.tools, GENERAL)) return "Not done: this turn read the member's mail or a Doc, so nothing reaches the web, code or files now. The member can ask for it in a new message.";
+        if (privateGate(name, called, GENERAL)) return "Not done: this turn read the member's mail or a Doc, so nothing reaches the web, code or files now. The member can ask for it in a new message.";
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
           if (!g.ok) trace.failed.push(name);
