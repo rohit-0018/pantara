@@ -15,7 +15,6 @@ import { synergiesOf } from "@/modules/records/ui/person/synergy";
 import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_WORK } from "@/modules/records/ui/person/sample";
 import { personLook } from "@/modules/records/ui/person/look";
 import { Gallery } from "@/modules/records/ui/record/Gallery";
-import { Floaters } from "@/ui/Floaters";
 
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... clean and animated with info displayed in consumable manners ...
 // past track record like LinkedIn ... images and bio and trust score ... a work card and a social card; social card is Pantara Life, put it
@@ -73,7 +72,6 @@ export default async function PersonProfile({ params }: P) {
   }));
   return (
     <div className="relative isolate grid gap-6 pt-2 max-w-[1180px] w-full mx-auto min-w-0">
-      <Floaters set="record" />
       <Link href={`${companyHref}#people`} className="justify-self-start inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 hover:text-ink">← {c.name}</Link>
       <ProfileCard f={{
         name, initials: initialsFor(p.name, c.handle), picture: p.picture ?? look.picture, hue: look.hue, headline: p.headline, where: { role, company: { name: c.name, href: companyHref } },

@@ -34,8 +34,8 @@ describe("the pair page is readable by both parties and by nobody else, unless t
     const a = await company("Open A"); const b = await company("Open B"); const out = await company("Open outsider");
     await openTo({ otherCompanyId: b.co.id, audience: "members" }, { actor: a.actor });
     await openTo({ otherCompanyId: a.co.id, audience: "members" }, { actor: b.actor });
-    expect(renderToStaticMarkup(await open(b.co.handle, a.co.handle, out.actor))).toContain("Concentration:");
-    expect(renderToStaticMarkup(await open(b.co.handle, "", a.actor))).toContain("Once opened, the audience you both chose sees the whole page, its concentration figures included.");
+    expect(renderToStaticMarkup(await open(b.co.handle, a.co.handle, out.actor))).toContain(">Concentration<"); // a figure in the strip since 2026-12-04
+    expect(renderToStaticMarkup(await open(b.co.handle, "", a.actor))).toContain('aria-label="Who may open this page"');
   });
 
   it("opened to members, an outsider's concentration counts only the jobs it may see, never a private direct job between the two (W3 close-out pair08)", async () => {
@@ -53,7 +53,7 @@ describe("the pair page is readable by both parties and by nobody else, unless t
     expect((await pair(a.co.id, b.co.handle, out.actor))!.concentration).toEqual({ mine: 0.5, theirs: 1 });
     expect((await pair(a.co.id, b.co.handle, a.actor))!.concentration.mine).toBeCloseTo(0.999, 3);
     const html = renderToStaticMarkup(await open(b.co.handle, a.co.handle, out.actor));
-    expect(html).toContain("Concentration: 50% of");
+    expect(html).toContain("50% · 100%"); // each side's share, as the strip's figure
     expect(html).not.toMatch(/77,777|7,777,700/);
   });
 });

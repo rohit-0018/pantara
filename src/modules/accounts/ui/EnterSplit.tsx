@@ -2,7 +2,12 @@
 // Pantara UI"): on the left the way in alone on the paper, Pantara's name and the way back to the site above it, a switch between signing
 // in and joining, the heading, the form and the other doors, the house's own pages at the foot; on the right, on a wide screen, the ink
 // room holding the mark in three dimensions, turning to face the pointer (./MarkFollow; the user, 2026-12-01: "just post some Pantara
-// logo"), with Pantara AI's name under it ("also some branding, Pantara AI"), and Join's pieces of Pantara floating round it (2026-12-03). The frame's own bar gives way to it on this page (entry.css). The form and its words are the page's own, passed in.
+// logo"), with Pantara AI's name under it ("also some branding, Pantara AI"), and pieces of Pantara floating round it (2026-12-03). The
+// frame's own bar gives way to it on this page (entry.css). The form and its words are the page's own, passed in.
+// 2026-12-04 (the client via the owner: "it's still light blue and not a clean 3D model, it's meant to be black", "think of something
+// creative on the right hand side", "the floating pieces are the same for sign in and account creation"): the mark in its own black ink,
+// its four squares landing on it as the room opens; then what has waited for you since you were last here is dealt out round it, under
+// the line that says so.
 import Link from "next/link";
 import { Mark } from "@/ui/Mark";
 import { Icon } from "@/ui/icons";
@@ -48,8 +53,9 @@ export function EnterSplit({ night, title, lead, joinHref, children, foot }: {
       <div aria-hidden className="en-pitch">
         <PitchFloaters />
         <div className="grid justify-items-center text-center">
-          <MarkFollow />
+          <MarkFollow tone="ink" assemble />
           <b className="en-brand -mt-4 font-display font-[800] text-[clamp(40px,3.6vw,56px)] tracking-[-0.045em] leading-none text-oink">Pantara <span className="text-brand">AI</span></b>
+          <span className="en-away mt-4 text-[14px] font-semibold text-oink-2">While you were away</span>
         </div>
       </div>
     </div>

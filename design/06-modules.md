@@ -856,6 +856,14 @@ listed, active company other than your own can be followed. The followed company
 (`company.followed`). Its posts show in the Wire's Following lens (`followedBy`). Its record page shows Follow, or Following with its tick,
 and the follower count (`records/record-queries.followOf`, `records/ui/record/FollowButton`).
 
+PR #51 2026-12-04: `followOf` also returns `following` (the `company:%` topics it follows) and `posts` (its live thread-starting posts);
+the record head shows posts, followers and following, and its Posts tab reads `feed/queries.postsBy(companyId, viewer)` through `base`
+and `readable`. A Wire name's card (`feed/ui/wire/AuthorPeek`, posts and replies alike; `ReplyPeek` carries `company_id`, the score
+through `redactForViewer`, and `delivered`) asks `GET /api/peek?c=<uuid>` once it opens: the follower count and the companies both
+worked with (`network/queries.mutualsWith`, listed ones named, two at most). It answers only for a company `feed/queries.onWireFor` says the
+reader could see on the Wire (404 for a suspended, restricted or closed one, or an unknown id; 400 for a non-id), so a raw id reads nothing
+the Wire would not have shown (`feed/__tests__/peek-route.test.ts`).
+
 ### feed · For you, ranked as X ranks (client call 2026-11-26, 34:39; built 2026-11-28)
 A member's Wire opens a first tab, **For you** (`/wire?lens=foryou`; a stranger reads Everything). It is modelled on X's open-sourced
 home-timeline recommender (`feed/for-you.ts`):

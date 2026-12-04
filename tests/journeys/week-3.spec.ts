@@ -45,10 +45,9 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   const b = await context(browser); const g = await context(browser);
   const pb = await b.newPage(); const pg = await g.newPage();
   await signIn(pb, holder.email, holder.password);
-  await pb.goto(`/record/${holder.handle}`);
-  await expect(pb.getByText("Audit the vault").first()).toBeVisible(); // on the overview, in the wall
-  await pb.getByRole("navigation", { name: "Record sections" }).getByRole("link", { name: /^Work/ }).click(); // Work jumps to the wall on the overview
-  await expect(pb.getByText(/counter-signed by/)).toBeVisible();
+  await pb.goto(`/record/${holder.handle}#wall`); // the wall is the middle column's second tab (2026-12-04); its address opens it
+  await expect(pb.getByText("Audit the vault").first()).toBeVisible();
+  await expect(pb.locator("#work").getByText(/^(Confirmed by|Counter-signed by)/).first()).toBeVisible(); // who counter-signed it, on its card
   await pb.goto("/settings#record");
   await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties"); // saved as it changes
   await expect(pb.locator('form:has(input[name="field"][value="location"]) [aria-live]')).toContainText("Location: shown to companies you have worked with"); // field names in words (design/22 B17)
@@ -99,7 +98,7 @@ test("directory: find, shortlist, compare, and the shared page between the two",
   await expect(page.getByRole("link", { name: holder.company })).toBeVisible();
   await page.goto(`/with/${holder.handle}`);
   await expect(page.getByText("Audit the vault")).toBeVisible();
-  await expect(page.getByText(/Confirmed volume: £800/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "The two in figures" }).getByText("£800")).toBeVisible(); // confirmed volume, a figure in the strip
 });
 
 test("messages: the contact rule holds a message and releases it when the recipient opens up", async ({ browser }) => {

@@ -10,20 +10,24 @@ import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { drawnSections, type Section } from "@/modules/records/schema";
 import { recordExtras, posterScores, availabilityShown, followOf } from "@/modules/records/record-queries";
-import { Hero, isVerified } from "@/modules/records/ui/record/Hero";
+import { Hero, RecordScore, isVerified } from "@/modules/records/ui/record/Hero";
 import { Tiles, OwnerDoors, Mutuals, Sides } from "@/modules/records/ui/record/Strips";
 import { FollowButton } from "@/modules/records/ui/record/FollowButton";
 import type { Peeks } from "@/modules/records/ui/record/peeks";
 import { mutualsWith } from "@/modules/network/queries";
-import { RecordTabs, RecordPanel, type RecordTab } from "@/modules/records/ui/record/RecordTabs";
+import { ScoreModal } from "@/modules/records/ui/record/ScoreModal";
+import { RecordTabs, RecordPanel } from "@/modules/records/ui/record/RecordTabs";
+import { EmptyState } from "@/ui/EmptyState";
 import { ScoreExplained } from "@/modules/records/ui/record/Score";
 import { Viewers } from "@/modules/records/ui/record/Viewers";
 import { Wall } from "@/modules/records/ui/record/Wall";
 import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers } from "@/modules/records/ui/record/Sections";
 import { RaceBadge } from "@/modules/records/ui/record/RaceBadge";
 import { Gallery } from "@/modules/records/ui/record/Gallery";
-import { Floaters } from "@/ui/Floaters";
 import { BadgePills } from "@/modules/feed/ui/wire/Badges";
+import { WirePost } from "@/modules/feed/ui/wire/WirePost";
+import { postsBy, followsOf } from "@/modules/feed/queries";
+import { wireExtras } from "@/modules/feed/wire-queries";
 import { Label, Chip, PRoom, H } from "@/ui/proto";
 import { ButtonLink, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -54,7 +58,11 @@ type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
 /** The head's actions as one row (2026-11-28: "why does all of it look bad"): Follow, Write to them, then the vouch and the report each
  *  behind its own button, their forms in a panel that floats under it rather than a form laid open across the head (2026-11-26: a form with
  *  boxes on someone else's record read as editing their profile). */
-const MENU = "list-none cursor-pointer [&::-webkit-details-marker]:hidden inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[14px] font-semibold text-ink outline outline-1 -outline-offset-1 outline-line transition-colors hover:bg-[color:var(--tint-brand)] group-open:bg-[color:var(--tint-brand)]";
+/** The head's one secondary look, the same as a line button (ui/prim ButtonLink tone="line"): Write to them, Vouch and Shared page all wear
+ *  it; Follow is the one filled button and Report a small word (the client 2026-12-04: "the buttons and display variants could do with more
+ *  cleanup"). */
+const SECOND = "btn-depth inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[14px] font-semibold whitespace-nowrap text-ink outline outline-1 -outline-offset-1 outline-line transition-colors hover:bg-[color:var(--tint-brand)]";
+const MENU = `${SECOND} list-none cursor-pointer [&::-webkit-details-marker]:hidden group-open:bg-[color:var(--tint-brand)]`;
 const PANEL = "absolute z-30 left-0 top-full mt-2 w-[min(340px,calc(100vw-2.5rem))] rounded-[14px] bg-surface border border-line p-3.5 grid gap-3 text-[13.5px] leading-[1.45]";
 /** The vouch's field and year side by side, Offer a vouch under them the panel's width. */
 const VOUCH = "[&_form]:grid [&_form]:grid-cols-[minmax(0,1fr)_104px] [&_form]:gap-2 [&_form]:items-end [&_form>div:last-child]:col-span-2 [&_form>div:last-child]:mt-1 [&_form_button]:w-full [&_select]:!py-2 [&_select]:text-[13px]";
@@ -111,6 +119,10 @@ export default async function Record({ params, searchParams }: { params: Promise
   const peek: Peeks = { scores: Object.fromEntries(scores), jobs, of: c.name };
   // eslint-disable-next-line react-hooks/purity -- a credential's validity at the moment the page was drawn
   const now = Date.now();
+  // the company's own posts for the Posts tab, read as the Wire reads them, by whoever is looking (a preview reads as a stranger)
+  const reader = previewAs ? null : actor;
+  const [posts, readerFollows] = await Promise.all([postsBy(c.id, reader), reader?.companyId ? followsOf(reader.companyId) : Promise.resolve([] as string[])]);
+  const postExtras = await wireExtras(posts, reader);
   const validCreds = creds ? creds.filter((k) => !k.revoked_at && (!k.expires_at || new Date(k.expires_at).getTime() > now)).length : null;
   const more = (k: keyof Sp) => { const q = new URLSearchParams(); if (sp.as) q.set("as", sp.as); for (const o of ["wall", "voices", "accepted"] as const) if (sp[o]) q.set(o, sp[o]!); q.set(k, "all"); return `/record/${c.handle}?${q}`; };
   // the badges it wears, as the Wire names them (client call 2026-11-26: "their badges. Accredited investor, they've won a race badge"):
@@ -123,7 +135,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const vouchLabel = between?.state === "confirmed" ? (between.mine ? "You vouch for them" : "They vouch for you") : between?.mine ? "Vouch offered" : between ? "Vouch back" : "Vouch";
   const acts = other ? (
     <MenuRow className="flex gap-2 flex-wrap items-center text-ink">
-      <FollowButton name={c.name} companyId={c.id} on={follow.on} followers={follow.followers} gate={actGate} />
+      <FollowButton name={c.name} companyId={c.id} on={follow.on} followers={follow.followers} gate={actGate} count={false} />
       <ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink>
       <details data-menu className="group relative">
         <summary className={MENU}>{vouchLabel}{CHEV}</summary>
@@ -137,10 +149,11 @@ export default async function Record({ params, searchParams }: { params: Promise
           </>)}
         </div>
       </details>
-      <PairLink handle={c.handle} label="Shared page" className="px-2 text-[13.5px] font-semibold underline underline-offset-4 decoration-line hover:decoration-ink" />
-      {/* reporting is rare: a small quiet word until it is wanted (client call 2026-11-26: "Report should be somewhere small"); its form floats under it */}
-      <details data-menu className="group relative text-[13px]">
-        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden w-fit px-1 text-[12.5px] text-ink-3 underline underline-offset-4 decoration-line hover:text-ink">Report</summary>
+      <PairLink handle={c.handle} label="Shared page" className={SECOND} />
+      {/* Report in the same button as the doors beside it (the owner 2026-12-04: "same button style for report as well"), last in the row;
+          its form floats under it */}
+      <details data-menu className="group relative">
+        <summary className={MENU}>Report</summary>
         <div className={PANEL}>
           <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="grid gap-2 [&>div]:mt-1"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
         </div>
@@ -160,34 +173,24 @@ export default async function Record({ params, searchParams }: { params: Promise
   const part: Record<Section, ReactNode> = {
     about: <About r={r} />,
     deliveries: <>
-      <div id="work" className="grid gap-10 scroll-mt-16">
-        {self && <Projects x={x} />}
-        <div id="wall" className="scroll-mt-16"><Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} scores={scores} own={own} peek={peek} /></div>
+      <div id="work" className="grid scroll-mt-28">
+        <div id="wall" className="scroll-mt-28"><Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} scores={scores} own={own} peek={peek} /></div>
+        {self && <div className="px-4 py-5 border-b border-line"><Projects x={x} /></div>}
       </div>
-      {x.voices.length > 0 && <div id="voices" className="scroll-mt-16"><Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} peek={peek} /></div>}
-      {x.accepted.length > 0 && <div id="accepted" className="scroll-mt-16"><AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} peek={peek} /></div>}
+      {x.voices.length > 0 && <div id="voices" className="rec-wall-more px-4 py-5 border-b border-line scroll-mt-28"><Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} peek={peek} /></div>}
+      {x.accepted.length > 0 && <div id="accepted" className="rec-wall-more px-4 py-5 border-b border-line scroll-mt-28"><AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} peek={peek} /></div>}
     </>,
     documents: attached && <div id={docsAt === "documents" ? "documents" : undefined} className="scroll-mt-16"><Attached r={r} tz={tz} own={own} /></div>,
     vouches: vouched && <div id={docsAt === "vouches" ? "documents" : undefined} className="scroll-mt-16"><Vouches r={r} given={given} gate={editOnce} own={own} peek={peek} /></div>,
     people: null, // a tab of its own
   };
-  // the overview is the prototype's one long record; Work and Documents jump into it, and only the score's workings and the people keep
-  // panels of their own. A tab with nothing behind it for a visitor is left out; the company keeps it, to fill it
-  const placed: [Section | undefined, RecordTab][] = [
-    ["deliveries", { id: "work", label: "Work", count: r.deliveriesTotal, sections: ["wall", "voices", "accepted"], into: "overview" }],
-    ...(attached || vouched ? [[docsAt, { id: "documents", label: "Documents and vouches", count: docs, sections: ["attached", "licences"], into: "overview" }] as [Section | undefined, RecordTab]] : []),
-    ...(show("people") && (self || r.profiles.length > 0) ? [["people", { id: "people", label: "People", count: r.profiles.length }] as [Section | undefined, RecordTab]] : []),
-  ];
-  const rank = (k: Section | undefined) => { const i = k ? drawn.indexOf(k) : -1; return i < 0 ? drawn.length : i; };
-  // the tab strip follows the stored section order, as the overview does; the score is no section, so it comes last (QA W3-4, Q28)
-  const tabs: RecordTab[] = [
-    { id: "overview", label: "Overview", sections: ["about", "credential"] },
-    ...placed.sort(([a], [b]) => rank(a) - rank(b)).map(([, t]) => t),
-    ...(r.score ? [{ id: "score", label: "Trust Score", sections: ["score", "raise-h"] }] : []),
-  ];
+  const worked = r.fields.filter((f) => f.kind !== "wanted"), wanted = r.fields.filter((f) => f.kind === "wanted");
   return (
-    <div className="relative isolate grid gap-8 pt-2 min-w-0">
-      <Floaters set="record" />
+    // three columns under the head, as X and the Wire lay out (the owner 2026-12-04): the overview on the left, the posts and the wall in the
+    // middle under two tabs ("put a tab, one for posts and one for wall"), score, documents and the rest on the right; the score's workings
+    // open in a modal
+    <div className="rec-x relative isolate pt-2 min-w-0">
+      <div className="rec-x-head grid gap-8 min-w-0">
       {seenAs && <p role="note" className="rounded-[16px] bg-brand-soft text-brand-ink px-4 py-3 text-[13px] leading-[1.45]">{seenAs}</p>}
       {mine && (self || previewAs) && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
@@ -200,21 +203,69 @@ export default async function Record({ params, searchParams }: { params: Promise
       )}
       <Sides r={r} />
       {/* the record keeps its own head for every company, a one-person one too: its state, checks, licences, summary and Trust Score are
-          said there (PR #48 review 2026-12-03); the person's card is on the People tab and their profile page */}
-      <Hero r={r} tz={tz} acts={acts} available={available} plan={plan} badges={badges} own={own} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
-      <RecordTabs tabs={tabs} bar={!!actor}>
-        <RecordPanel tab="overview">
-          <Tiles r={r} x={x} peek={peek} />
-          {own && <OwnerDoors x={x} />}
-          {mutuals && <Mutuals m={mutuals} name={c.name} peek={peek} />}
-          {/* pictures, as a social page has them (2026-12-03); samples until a company can add its own */}
-          <Gallery />
-          {drawn.map((k) => part[k] ? <Reveal key={k} className="grid gap-10 min-w-0">{part[k]}</Reveal> : null)}
-        </RecordPanel>
-        {/* computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record looks · 5, 11) */}
-        {r.score && <RecordPanel tab="score"><ScoreExplained r={r} tz={tz} own={own} live={live} /></RecordPanel>}
-        {tabs.some((t) => t.id === "people") && <RecordPanel tab="people"><People r={r} /></RecordPanel>}
-      </RecordTabs>
+          said there (PR #48 review 2026-12-03); the person's card is in People and on their profile page */}
+      <Hero r={r} tz={tz} acts={acts} available={available} plan={plan} badges={badges} own={own} stats={{ posts: follow.posts, followers: follow.followers, following: follow.following }} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
+      </div>
+      {/* left: the overview: the figures, the owner's doors, pictures, about and the people */}
+      <div className="rec-x-left grid gap-8 content-start min-w-0">
+        <Tiles r={r} x={x} peek={peek} />
+        {own && <OwnerDoors x={x} />}
+        {/* pictures, as a social page has them (2026-12-03); samples until a company can add its own */}
+        <Gallery />
+        {show("about") && <Reveal className="grid gap-10 min-w-0">{part.about}</Reveal>}
+        {show("people") && (self || r.profiles.length > 0) && <div id="people" className="scroll-mt-16"><People r={r} /></div>}
+      </div>
+      {/* the middle: their posts, drawn as the Wire's own column draws them, and the wall a tab away; a #wall, #work or #credential address
+          opens the wall */}
+      <section aria-label="Posts and wall" className="rec-x-main min-w-0 max-sm:-mx-4 sm:border-x border-line pb-10">
+        <RecordTabs bar={!!actor} className="px-4 py-2.5 border-b border-line" tabs={[{ id: "posts", label: "Posts", count: follow.posts }, ...(show("deliveries") ? [{ id: "wall", label: "Wall", count: r.deliveriesTotal, sections: ["work", "voices", "accepted", "credential"] }] : [])]}>
+          <RecordPanel tab="posts">
+            <div aria-label="Posts" role="region" className="min-w-0">
+              {posts.length === 0 ? <div className="p-4"><EmptyState title="No posts yet" what={`What ${c.name} says on the Wire shows here.`} /></div> : posts.map((p, i) => (
+                <div key={p.id} className="arrive" style={{ "--delay": `${80 + Math.min(i, 10) * 45}ms` } as React.CSSProperties}>
+                  <WirePost quiet p={p} actor={reader} job={p.job_id ? postExtras.jobs.get(p.job_id) : undefined} replies={postExtras.replies.get(p.id)} served={now} follows={readerFollows} />
+                </div>
+              ))}
+            </div>
+          </RecordPanel>
+          {show("deliveries") && <RecordPanel tab="wall"><div className="grid min-w-0">{part.deliveries}</div></RecordPanel>}
+        </RecordTabs>
+      </section>
+      {/* right: the score, the documents and vouches, the companies you both worked with, what they do, and when they are free */}
+      <div className="rec-x-side">
+        <RecordScore r={r} />
+        {(attached || vouched) && (
+          <section className="rec-side-card" aria-label="Documents and vouches" data-docs={docs}>
+            <h2 className="rec-side-h">Documents and vouches <span className="text-ink-3 font-semibold tabular-nums">{docs}</span></h2>
+            {drawn.filter((k) => (k === "documents" && attached) || (k === "vouches" && vouched)).map((k, i) => <div key={k} className={`grid min-w-0 ${i > 0 ? "pt-4 border-t border-line" : ""}`}>{part[k]}</div>)}
+          </section>
+        )}
+        {mutuals && <Mutuals m={mutuals} name={c.name} peek={peek} />}
+        {worked.length + wanted.length > 0 && (
+          <section className="rec-side-card" aria-labelledby="rec-side-fields">
+            <h2 id="rec-side-fields" className="rec-side-h">What they do</h2>
+            {worked.length > 0 && <div className="flex gap-1.5 flex-wrap">{worked.map((f) => <Chip key={f.id} hue={{ solid: f.hue_deep, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}</div>}
+            {wanted.length > 0 && <><span className="text-[12.5px] font-semibold text-ink-2">Looking for</span><div className="flex gap-1.5 flex-wrap">{wanted.map((f) => <Chip key={f.id} tone="quiet">{f.name}</Chip>)}</div></>}
+          </section>
+        )}
+        {/* the societies it is in, moved here from beside the wall (2026-12-04) */}
+        {x.rooms.length > 0 && (
+          <section className="rec-side-card" aria-labelledby="rec-side-rooms">
+            <h2 id="rec-side-rooms" className="rec-side-h">Rooms</h2>
+            <div className="flex gap-1.5 flex-wrap">{x.rooms.map((s) => <Chip key={s.slug} href={`/societies/${s.slug}`} hue={{ solid: "var(--color-d-gr)", room: "var(--color-d-gr-room)", deep: "var(--color-d-gr-deep)" }}>{s.name}</Chip>)}</div>
+          </section>
+        )}
+        {available?.note && (
+          <section className="rec-side-card" aria-labelledby="rec-side-free">
+            <h2 id="rec-side-free" className="rec-side-h">Available for work</h2>
+            <p className="text-[14px] leading-[1.5] text-ink-2">{available.note}</p>
+          </section>
+        )}
+      </div>
+      {/* the score's workings in a modal that "How this score is made" opens (the owner 2026-12-04: "just a modal opens and shows data").
+          Computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record
+          looks · 5, 11) */}
+      {r.score && <ScoreModal title="Trust Score"><ScoreExplained r={r} tz={tz} own={own} live={live} /></ScoreModal>}
     </div>
   );
 }

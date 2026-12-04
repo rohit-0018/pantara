@@ -111,9 +111,10 @@ const REPLY_FORM = fieldForm(1);
 const QUOTE_FORM = fieldForm(2);
 const FIELD_BOX = `${inputClass} block min-h-[42px] max-h-40 py-2.5 leading-5 resize-none [field-sizing:content]`;
 
-export function WirePost({ p, actor, job, replies = [], served, full = false, quiet = false, reply = false, headline = false }: {
+export function WirePost({ p, actor, job, replies = [], served, full = false, quiet = false, reply = false, headline = false, follows }: {
   p: FeedPost; actor: Actor | null; job?: WireJob; replies?: ReplyPeek[]; served: number; full?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** drawn as a reply under its post */ reply?: boolean;
   /** the post's own page: its words are the page's heading */ headline?: boolean;
+  /** what the reader's company follows (topic_follows values), for Follow on the author's card; left out, the card offers no Follow */ follows?: string[];
 }) {
   const can = allowed(actor, "company.act", null);
   const gate = can.ok || !quiet ? can : { ok: false as const, why: "" };
@@ -122,7 +123,6 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
   const member = !!actor?.companyId;
   const mine = member && actor!.companyId === p.company_id;
   const tz = actor?.settings ?? DEFAULT_FMT;
-  const fieldHue = p.field_name && p.hue_room && p.hue_deep ? { room: p.hue_room, deep: p.hue_deep } : null;
   const thread = `/wire/${p.parent_id ?? p.id}`;
   const more = p.reply_count - replies.length;
   const openJob = !!p.job_id && !mine && p.job_state === "open";
@@ -137,7 +137,9 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 
   const name = (
     // the name, its badges right after it, then the handle: resting on the name draws a line under it and opens its peek
-    <AuthorPeek a={{ name: p.company_name, handle: p.company_handle, face: p.company_face, badges: p.badges, score: p.company_score, delivered: p.delivered, demo: p.demo, person: p.person_name }}>
+    <AuthorPeek a={{ companyId: p.company_id, name: p.company_name, handle: p.company_handle, face: p.company_face, badges: p.badges, score: p.company_score, delivered: p.delivered, demo: p.demo, person: p.person_name,
+      field: p.field_name ? { name: p.field_name, room: p.hue_room, deep: p.hue_deep } : null }}
+      doors={follows && actor?.companyId && actor.companyId !== p.company_id ? { companyId: p.company_id, followed: follows.includes(`company:${p.company_id}`), gate: can } : null}>
       <Link className="wire-namelink block truncate min-w-0 font-bold text-ink" href={`/record/${p.company_handle}`}><Faced face={p.company_face}><span className="wire-name">{p.company_name}</span></Faced></Link>
     </AuthorPeek>
   );
@@ -145,7 +147,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
   // no score and no delivered count beside the name any more (user 2026-11-27: "score and delivered aren't necessary, remove them"; the
   // name's peek still shows the record): only who wrote it and whether it was edited, when there is either
   const byline = [p.person_name, p.edited_at ? "edited" : null].filter(Boolean).join(" · ");
-  const avatar = <Link href={`/record/${p.company_handle}`} aria-label={p.company_name} className="rounded-[10px] transition-[filter] hover:brightness-95"><Monogram name={p.company_name} hue={fieldHue} size={40} /></Link>;
+  const avatar = <Link href={`/record/${p.company_handle}`} aria-label={p.company_name} className="rounded-[10px] transition-[filter] hover:brightness-95"><Monogram name={p.company_name} size={40} /></Link>;
 
   // More, at the far end of the header as X's "…": a menu of rows (user 2026-11-27: "the three dot menu is bad"), Edit and Delete on your
   // own post, Report on somebody else's; each opens its form in the menu's place. Delete's form is the asking step (25 T-9).
@@ -198,10 +200,9 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
           </span>
         </Link>
       )}
-      {(p.topic || (fieldHue && p.field_id)) && (
+      {p.topic && (
         <div className="mt-2 flex items-center gap-2 flex-wrap text-[15px] leading-5">
-          {p.topic && <Link href={`/wire?topic=${p.topic}`} className="text-brand-ink hover:underline">#{p.topic}</Link>}
-          {fieldHue && p.field_id && <Chip href={`/wire?field=${p.field_id}`} hue={{ solid: fieldHue.deep, ...fieldHue }} className="min-h-6 px-2.5 text-[12px]">{p.field_name}</Chip>}
+          <Link href={`/wire?topic=${p.topic}`} className="text-brand-ink hover:underline">#{p.topic}</Link>
         </div>
       )}
     </>
@@ -289,10 +290,10 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
     </article>
   );
 
-  // a post that names a field (and carries no job, whose face already wears its colour) wears that field's rule and a breath of its colour
-  const hued = !reply && !p.job_code && !!fieldHue;
-  const rowClass = `wire-row grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 px-4 pt-2.5 border-b border-line ${reply ? "" : "is-nav"} ${hued ? "wire-hued" : ""}`;
-  const rowStyle = hued ? ({ "--wh-deep": fieldHue!.deep } as React.CSSProperties) : undefined;
+  // every row plain, a field-tagged post too (the owner 2026-12-04: "remove the coloured tag"): no field rule, tint or coloured chip; the
+  // field still files the post for the Wire's By field reading
+  const rowClass = `wire-row grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 px-4 pt-2.5 border-b border-line ${reply ? "" : "is-nav"}`;
+  const rowStyle = undefined;
   const inner = (
     <>
       {context && <><span aria-hidden className="flex justify-end items-center text-ink-2">{context.icon}</span><p className="pb-1 text-[13px] leading-4 font-semibold text-ink-2">{context.say}</p></>}
@@ -323,7 +324,10 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             {(i < replies.length - 1 || more > 0) && <span aria-hidden className="w-0.5 flex-1 min-h-2 mt-1 rounded-full bg-line" />}
           </div>
           <div className="min-w-0 pb-2.5">
-            <div className="flex items-center gap-1 min-w-0 text-[15px] leading-5 whitespace-nowrap"><Link href={`/record/${r.company_handle}`} className="font-bold truncate hover:underline"><Faced face={r.company_face}>{r.company_name}</Faced></Link><BadgeMarks b={r.badges} /><span className="min-w-0 shrink-[3] truncate text-ink-3">@{r.company_handle}</span><span aria-hidden className="text-ink-3">·</span><span className="shrink-0 text-ink-3">{ago(served, r.created_at, tz)}</span></div>
+            <div className="flex items-center gap-1 min-w-0 text-[15px] leading-5 whitespace-nowrap"><AuthorPeek a={{ companyId: r.company_id, name: r.company_name, handle: r.company_handle, face: r.company_face, badges: r.badges, score: r.company_score, delivered: r.delivered, demo: false, field: null }}
+              doors={follows && actor?.companyId && actor.companyId !== r.company_id ? { companyId: r.company_id, followed: follows.includes(`company:${r.company_id}`), gate: can } : null}>
+              <Link href={`/record/${r.company_handle}`} className="wire-namelink block font-bold truncate min-w-0"><Faced face={r.company_face}><span className="wire-name">{r.company_name}</span></Faced></Link>
+            </AuthorPeek><BadgeMarks b={r.badges} /><span className="min-w-0 shrink-[3] truncate text-ink-3">@{r.company_handle}</span><span aria-hidden className="text-ink-3">·</span><span className="shrink-0 text-ink-3">{ago(served, r.created_at, tz)}</span></div>
             <p className={PARA}><Rich text={r.body} /></p>
           </div>
         </Fragment>

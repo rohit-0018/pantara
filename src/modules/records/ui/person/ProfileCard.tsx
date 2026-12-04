@@ -11,7 +11,6 @@ import { useState } from "react";
 import { CountUp } from "@/ui/CountUp";
 import { Mark } from "@/ui/Mark";
 import { PictureArt } from "@/modules/accounts/ui/settings/PicturePicker";
-import { BRICKS } from "./look";
 import "./person.css";
 
 export type ProfileFace = {
@@ -30,7 +29,8 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
     <section aria-label={`${f.name}'s profile`} className="pf-card grid [perspective:1600px] min-w-0" style={style}>
       {/* the work side */}
       <article className="pf-face" data-turned={life || undefined} inert={life} aria-hidden={life}>
-        <div aria-hidden className="pf-band">{BRICKS.map(([x, y], i) => <span key={i} className="pf-brick" style={{ "--i": i, "--x": `${x}%`, "--y": `${y}%` } as React.CSSProperties} />)}</div>
+        {/* the band carries Pantara's mark once, on the right, as a record's cover does (the client 2026-12-04: the scattered squares read as random) */}
+        <div aria-hidden className="pf-band"><span className="cover-mark"><i /><i /><i /><i /></span></div>
         <div className="px-5 md:px-8 pb-6 grid gap-6">
           <div className="grid gap-5 md:grid-cols-[auto_minmax(0,1fr)] md:items-end">
             <span className="pf-avatar size-[104px] md:size-[120px] rounded-[30px] overflow-hidden text-[34px] -mt-[56px] md:-mt-[64px]"><PictureArt picture={f.picture} initials={f.initials} /></span>
@@ -51,7 +51,7 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
             {[["Confirmed jobs", f.jobs], ["Mutuals", f.mutuals], ["On Pantara since", f.since]].map(([label, v]) => (
               <div key={label as string} className="grid gap-1 px-4 py-3.5 min-w-0">
                 <dt className="text-[12px] font-semibold text-ink-3 order-2">{label}</dt>
-                <dd className="order-1 font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.035em] leading-none tabular-nums">{v === null ? "None" : label === "On Pantara since" ? v : <CountUp to={v as number} />}</dd>
+                <dd className="order-1 font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.035em] leading-none tabular-nums">{v === null ? 0 : label === "On Pantara since" ? v : <CountUp to={v as number} />}</dd>
               </div>
             ))}
           </dl>

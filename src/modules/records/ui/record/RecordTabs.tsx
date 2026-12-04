@@ -17,7 +17,7 @@ const tabFor = (tabs: RecordTab[], hash: string) => {
 };
 const scrollTo = (id: string) => window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 0);
 
-export function RecordTabs({ tabs, bar = false, children }: { tabs: RecordTab[]; /** a member's sticky top bar (56px) is over the page: the tabs stick under it, not behind it */ bar?: boolean; children: React.ReactNode }) {
+export function RecordTabs({ tabs, bar = false, className = "-mx-1 px-1 py-2", children }: { tabs: RecordTab[]; /** a member's sticky top bar (56px) is over the page: the tabs stick under it, not behind it */ bar?: boolean; /** the strip's own room: the record's middle column draws it as the Wire's head, a hairline under it */ className?: string; children: React.ReactNode }) {
   const [active, setActive] = useState(tabs[0]!.id);
   const list = useRef(tabs);
   useEffect(() => { list.current = tabs; }, [tabs]);
@@ -43,7 +43,7 @@ export function RecordTabs({ tabs, bar = false, children }: { tabs: RecordTab[];
   };
   return (
     <div className="grid gap-6 min-w-0">
-      <nav id="record-tabs" aria-label="Record sections" className={`sticky ${bar ? "top-[56px]" : "top-0"} z-10 -mx-1 px-1 py-2 bg-paper/95 backdrop-blur scroll-mt-2 min-w-0`}>
+      <nav id="record-tabs" aria-label="Record sections" className={`sticky ${bar ? "top-[56px]" : "top-0"} z-10 ${className} bg-paper/95 backdrop-blur scroll-mt-2 min-w-0`}>
         <ul className="flex gap-1.5 overflow-x-auto pb-0.5">
           {tabs.map((t) => {
             const on = !t.into && t.id === active;

@@ -94,6 +94,19 @@ main:has(.en-split) { max-width: none; padding-inline: 0; padding-bottom: 0; }
 .mf-slice[data-tone="e"][data-top] { background: color-mix(in srgb, #fff 24%, #35245e); }
 .mf-floor { position: absolute; left: 20%; right: 20%; bottom: 10px; height: 26px; border-radius: 50%; background: rgb(0 0 0 / .55); filter: blur(18px); }
 @media (min-width: 1536px) { .mf-stage { scale: 1.15; } }
+/* Sign in's mark in its own ink (MarkFollow tone="ink", the client via the owner 2026-12-04: "it's meant to be black"; the owner the same
+   day: "use #160c27"): the body the logo's own ink #160c27, as the bar's mark, its slabs darker the deeper they sit, the top face ringed so it reads on the ink room; the empty squares the mark's own grey */
+.mf-stage[data-tone="ink"] .mf-slab { background: color-mix(in srgb, #160c27 calc(100% - var(--k, 0) * 70%), #05030a); }
+.mf-stage[data-tone="ink"] .mf-slab[data-top] { background: #160c27; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .2); }
+.mf-stage[data-tone="ink"] .mf-slice[data-tone="a"] { background: color-mix(in srgb, var(--color-brand) 55%, #050208); }
+.mf-stage[data-tone="ink"] .mf-slice[data-tone="d"] { background: color-mix(in srgb, var(--color-verified) 52%, #050208); }
+.mf-stage[data-tone="ink"] .mf-slice[data-tone="a"][data-top] { background: var(--color-brand); }
+.mf-stage[data-tone="ink"] .mf-slice[data-tone="d"][data-top] { background: var(--color-verified); }
+.mf-stage[data-tone="ink"] .mf-slice[data-tone="e"] { background: #2a2433; }
+.mf-stage[data-tone="ink"] .mf-slice[data-tone="e"][data-top] { background: #4b4457; }
+.mf-stage[data-tone="ink"] .mf-floor { background: rgb(0 0 0 / .7); }
+/* what has waited for you, said under the name */
+.en-away { letter-spacing: 0.01em; }
 
 /* The motion (the user, 2026-12-01: "animations on both the enter and post a job pages"). It travels and never fades in from nothing
    (the house rule, as Join's): the switch, the heading, the lead and each part of the form rise in one after another; the ink room slides
@@ -111,7 +124,12 @@ main:has(.en-split) { max-width: none; padding-inline: 0; padding-bottom: 0; }
   .mf-stage { animation: entry-up 900ms var(--ease-out) 240ms backwards; }
   .en-brand { animation: entry-up 800ms var(--ease-out) 420ms backwards; }
   .mf-float { animation: mf-bob 6s ease-in-out 1.2s infinite; }
+  /* the squares land on the mark one after another as the room opens, then what waited for you is dealt out from it */
+  .mf-stage[data-assemble] .mf-cell { animation: mf-land 900ms cubic-bezier(0.2, 0.9, 0.25, 1.12) backwards; animation-delay: calc(560ms + var(--ci, 0) * 150ms); }
+  .join-floaters-pitch .join-piece { animation-delay: calc(1500ms + var(--i, 0) * 170ms); }
+  .en-away { animation: entry-up 700ms var(--ease-out) 1300ms backwards; }
 }
 @keyframes en-room { from { transform: translateX(48px); } }
 @keyframes mf-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes mf-land { from { transform: translate(calc(var(--ax, 0) * 90%), calc(var(--ay, 0) * 90%)) translateZ(180px) rotate(calc(var(--ax, 0) * 28deg)); } }
 @media (prefers-reduced-motion: reduce) { .en-tabs > a { transition: none; } }

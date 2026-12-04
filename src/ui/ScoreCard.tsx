@@ -7,9 +7,11 @@ import { clsx } from "clsx";
 
 const SIZES = { sm: { ring: 56, stroke: 6, figure: 19, pad: "px-3.5 py-3", w: 112 }, md: { ring: 76, stroke: 8, figure: 26, pad: "px-5 py-4", w: 148 }, lg: { ring: 112, stroke: 10, figure: 38, pad: "px-6 py-5", w: 196 } } as const;
 
-export function ScoreCard({ value, max = 100, label = "Trust Score", sub, size = "md", hue = "var(--color-verified)", className }: {
+export function ScoreCard({ value, max = 100, label = "Trust Score", sub, size = "md", hue = "var(--color-verified)", bare = false, className }: {
   value: number; max?: number; /** the score's name, under the ring */ label?: React.ReactNode; /** a quiet line under the name */ sub?: React.ReactNode;
-  size?: keyof typeof SIZES; /** the ring's colour */ hue?: string; className?: string;
+  size?: keyof typeof SIZES; /** the ring's colour */ hue?: string;
+  /** drawn without its own card, for a panel that is already the card (a record's score: client 2026-12-04, "a box within a box, it can just be one box") */ bare?: boolean;
+  className?: string;
 }) {
   const s = SIZES[size];
   const r = (s.ring - s.stroke) / 2, c = 2 * Math.PI * r;
@@ -25,7 +27,7 @@ export function ScoreCard({ value, max = 100, label = "Trust Score", sub, size =
   }, []);
   return (
     <div ref={ref} role="img" aria-label={`${typeof label === "string" ? label : "Score"}: ${value} out of ${max}`}
-      className={clsx("grid justify-items-center gap-1.5 rounded-[18px] bg-surface text-center shadow-[0_0_0_1px_var(--color-line),var(--lift-2)]", s.pad, className)} style={{ width: s.w }}>
+      className={clsx("grid justify-items-center gap-1.5 text-center", !bare && "rounded-[18px] bg-surface shadow-[0_0_0_1px_var(--color-line),var(--lift-2)]", !bare && s.pad, className)} style={bare ? undefined : { width: s.w }}>
       <span className="relative grid place-items-center" style={{ width: s.ring, height: s.ring }}>
         <svg aria-hidden width={s.ring} height={s.ring} viewBox={`0 0 ${s.ring} ${s.ring}`} className="absolute inset-0 -rotate-90">
           <circle cx={s.ring / 2} cy={s.ring / 2} r={r} fill="none" stroke="var(--color-sunk)" strokeWidth={s.stroke} />

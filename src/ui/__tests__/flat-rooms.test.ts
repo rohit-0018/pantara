@@ -12,7 +12,7 @@ const CSS = [
   "src/modules/jobs/ui/job/rail.css", "src/modules/jobs/ui/post/post.css", "src/modules/messages/ui/inbox/thread-depth.css",
   "src/modules/money/ui/money/money-depth.css", "src/modules/money/ui/money/vault-line.css", "src/modules/projects/ui/map.css",
   "src/modules/projects/ui/project.css", "src/modules/race/ui/depth.css", "src/modules/race/ui/stage.css",
-  "src/modules/records/ui/record/depth.css", "src/modules/records/ui/record/plaque.css", "src/modules/societies/ui/hall.css",
+  "src/modules/records/ui/record/depth.css", "src/modules/societies/ui/hall.css",
   "src/modules/studio/ui/plan-page.css",
 ];
 const TSX = [
@@ -79,16 +79,9 @@ describe("flat rooms (restyle 2026-11-23, lane b)", () => {
     }
   });
 
-  it("every ink on a plaque is fixed and clears 4.5:1 on brass and on pewter, so the plaques read at night", () => {
-    const all = rules(read("src/modules/records/ui/record/plaque.css"));
-    const brass = all.find((r) => r.sel === ".rec-plaque")!.body, pewter = all.find((r) => r.sel === '.rec-plaque[data-metal="pewter"]')!.body;
-    for (const ink of ["--color-ink", "--color-ink-2", "--color-ink-3", "--color-verified-deep", "--color-gold-ink", "--color-iron-ink", "--color-verdigris-ink"]) {
-      const c = prop(brass, ink);
-      expect(c, ink).toBeDefined();
-      for (const metal of [prop(brass, "--m2")!, prop(pewter, "--m2")!]) expect(ratio(c!, metal), `${ink} on ${metal}`).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(brass).toMatch(/background:\s*var\(--m2\)/);
-    expect(all.some((r) => r.sel === "[data-night] .rec-plaque .state-mark")).toBe(true);
+  it("the wall's plaques and their stylesheet are gone: the wall is plain rows in the record's middle column (the owner 2026-12-04)", () => {
+    expect(existsSync(path.resolve(__dirname, "../../../src/modules/records/ui/record/plaque.css"))).toBe(false);
+    expect(read("src/modules/records/ui/record/Wall.tsx")).not.toContain("rec-plaque");
   });
 
   it("the sticky columns clear the member's sticky top bar instead of sliding under it", () => {
@@ -102,6 +95,7 @@ describe("flat rooms (restyle 2026-11-23, lane b)", () => {
     expect(read("src/modules/projects/ui/StickySide.tsx")).toContain("const TOP = 88;");
     const tabs = read("src/modules/records/ui/record/RecordTabs.tsx");
     expect(tabs).toContain('bar ? "top-[56px]" : "top-0"');
-    expect(read("src/app/(public)/record/[handle]/page.tsx")).toContain("<RecordTabs tabs={tabs} bar={!!actor}>");
+    // the record has no tab bar since 2026-12-04 (three columns); its sticky right panel clears the bar
+    expect(read("src/modules/records/ui/person/person.css")).toContain(".rec-x-side { grid-area: side; position: sticky; top: 72px;");
   });
 });

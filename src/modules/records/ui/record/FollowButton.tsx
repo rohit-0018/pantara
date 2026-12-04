@@ -13,7 +13,8 @@ import "./peek.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function FollowButton({ name, companyId, on, followers, gate }: { name: string; companyId: string; /** as the server read it */ on: boolean; followers: number; gate: Gate }) {
+export function FollowButton({ name, companyId, on, followers, gate, count: said = true }: { name: string; companyId: string; /** as the server read it */ on: boolean; followers: number; gate: Gate;
+  /** false: the count is said by the record's stats row, not beside the button (2026-12-04) */ count?: boolean }) {
   const as = useFormCompany();
   const router = useRouter();
   const [want, setWant] = useState<boolean | null>(null);
@@ -41,7 +42,7 @@ export function FollowButton({ name, companyId, on, followers, gate }: { name: s
           : <svg aria-hidden className="rec-follow-plus" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
         {shown ? "Following" : "Follow"}
       </button>
-      <span className="text-[12.5px] text-ink-3 tabular-nums">{count} follower{count === 1 ? "" : "s"}</span>
+      {said && <span className="text-[12.5px] text-ink-3 tabular-nums">{count} follower{count === 1 ? "" : "s"}</span>}
       {err && <span role="alert" className="rec-soon text-[12.5px] font-semibold text-disputed-deep">{err}</span>}
     </span>
   );

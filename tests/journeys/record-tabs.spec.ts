@@ -1,12 +1,12 @@
-// A record as one long overview under a row of tabs (the prototype's record; client call 2026-10-19, items 6–7): Work and Documents jump
-// into the overview, the score's workings and the people keep tabs, and the links that name a section open the tab that holds it.
+// A record in three columns under its head (the owner 2026-12-04): the overview on the left, the middle holds the posts and the wall under
+// two tabs ("put a tab, one for posts and one for wall"), the score's workings open in a modal from "How this score is made".
 import { test, expect } from "@playwright/test";
 import { setUp } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 const handle = `tabs-${stamp}`;
 
-test("a stranger lands on the overview with the wall in it; the score link opens its tab, Work jumps to the wall", async ({ page, browser }) => {
+test("a stranger lands on the record on its posts, the wall a tab away; the score link opens its workings", async ({ page, browser }) => {
   await page.goto("/join");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Subject").fill(`g-tabs-${stamp}`);
@@ -22,22 +22,20 @@ test("a stranger lands on the overview with the wall in it; the score link opens
   const s = await (await browser.newContext()).newPage();
   await s.goto(`/record/${handle}`);
   const tabs = s.getByRole("navigation", { name: "Record sections" });
-  await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-  await expect(s.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeHidden(); // not on the first screen
-  await expect(tabs.getByRole("link", { name: /People/ })).toHaveCount(0); // nothing there for a visitor: no tab
-  await expect(s.getByRole("heading", { name: "The wall" })).toBeVisible(); // the wall is on the overview, empty state and all
-  await expect(s.getByText("Nothing confirmed yet")).toBeVisible();
+  await expect(tabs).toBeVisible(); // Posts and Wall over the middle column
+  await expect(s.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeHidden(); // in a closed modal until asked for
+  await expect(s.getByRole("region", { name: "Posts", exact: true })).toBeVisible(); // the middle opens on their posts
+  await expect(s.getByText("No posts yet")).toBeVisible();
+  await expect(s.getByText("Nothing confirmed yet")).toBeHidden();
+  await tabs.getByRole("link", { name: /Wall/ }).click();
+  await expect(s).toHaveURL(/#wall$/);
+  await expect(s.getByText("Nothing confirmed yet")).toBeVisible(); // the wall, empty state and all
+  await expect(s.getByText("No posts yet")).toBeHidden();
 
   await s.getByRole("link", { name: /How this score is made/ }).click();
-  await expect(tabs.getByRole("link", { name: "Trust Score" })).toHaveAttribute("aria-current", "page");
-  await expect(s.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeVisible();
-
-  await tabs.getByRole("link", { name: /^Work/ }).click();
+  await expect(s).toHaveURL(/#score$/);
+  await expect(s.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeVisible(); // the modal is open
+  await s.getByRole("button", { name: "Close" }).click();
   await expect(s.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeHidden();
-  await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page"); // a jump link, never a panel
-  await expect(s).toHaveURL(/#work$/);
-  await expect(s.getByRole("heading", { name: "The wall" })).toBeInViewport();
-  await tabs.getByRole("link", { name: "Overview" }).click();
-  await expect(s).toHaveURL(new RegExp(`/record/${handle}$`));
   await s.context().close();
 });

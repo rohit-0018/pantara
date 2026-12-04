@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { JoinFloaters, JoinSteps } from "../ui/JoinStage";
+import { JoinFloaters, JoinSteps, PitchFloaters } from "../ui/JoinStage";
 import { EntryCard } from "../ui/EntryCard";
 
 const css = readFileSync(path.resolve(__dirname, "../ui/entry.css"), "utf8");
@@ -14,7 +14,12 @@ describe("Join as an onboarding (client 2026-11-30)", () => {
     const html = renderToStaticMarkup(<JoinFloaters />);
     expect(html).toMatch(/^<div aria-hidden="true" class="join-floaters hidden xl:block/);
     expect(html.match(/class="join-piece /g)).toHaveLength(6);
-    for (const w of ["Audit the bridge contracts", "Both ticked", "Trust Score", "Pantara AI cut it into 5 jobs", "Paid"]) expect(html).toContain(w);
+    // what joining gives you (the client via the owner, 2026-12-04: Sign in floats its own, what waited for you)
+    for (const w of ["Your first job, priced", "Held until you both tick", "50 Pantara AI credits", "Trust Score", "Join a society", "Your record starts"]) expect(html).toContain(w);
+    const back = renderToStaticMarkup(<PitchFloaters />);
+    expect(back.match(/class="join-piece /g)).toHaveLength(6);
+    for (const w of ["2 new offers", "landed", "Halide Audits", "Your job was ticked done"]) expect(back).toContain(w);
+    expect(back).not.toContain("Your first job, priced");
   });
   it("says the three steps of the way in, the first lit", () => {
     const html = renderToStaticMarkup(<JoinSteps />);

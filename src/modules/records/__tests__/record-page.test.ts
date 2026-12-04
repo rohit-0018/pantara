@@ -9,14 +9,13 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found
 
 import Record from "@/app/(public)/record/[handle]/page";
 import { About, Attached, Vouches } from "../ui/record/Sections";
-import { RecordTabs, type RecordTab } from "../ui/record/RecordTabs";
 import { setSections, setVisibility } from "../acts/looks";
 import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
 import { offer, ignore } from "@/modules/vouches/acts/vouch";
 import { db } from "@/core/db/client";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
-type El = { type: unknown; props: { id?: string; tabs?: RecordTab[]; children?: ReactNode } };
+type El = { type: unknown; props: { id?: string; "data-docs"?: number; "aria-label"?: string; children?: ReactNode } };
 const walk = (n: ReactNode, out: El[] = []): El[] => {
   if (Array.isArray(n)) n.forEach((c) => walk(c, out));
   else if (isValidElement(n)) { out.push(n as El); walk((n.props as El["props"]).children, out); }
@@ -33,12 +32,13 @@ async function page(handle: string, actor: Actor | null) {
   const els = walk(await Record({ params: Promise.resolve({ handle }), searchParams: Promise.resolve({}) }));
   return {
     order: els.map((e) => MARK.get(e.type) ?? (e.props.id === "work" ? "deliveries" : null)).filter(Boolean),
-    tabs: els.find((e) => e.type === RecordTabs)!.props.tabs!.map((t) => [t.id, t.count]),
+    // three columns since 2026-12-04: the right panel's "Documents and vouches" says how many it holds, counting only what is drawn
+    docs: els.find((e) => e.props["aria-label"] === "Documents and vouches")?.props["data-docs"] ?? null,
   };
 }
 
 describe("the record page draws what the company set (QA W3-4)", () => {
-  it("sections come in the stored order; a switched-off one is gone for a visitor, tab and count too, and kept for the company", async () => {
+  it("sections come in the stored order within their column; a switched-off one is gone for a visitor, panel and count too, and kept for the company", async () => {
     // @spec §How a record looks · 1, U1
     const p = await makePerson(); const co = await makeCompany(p.id, { name: "Ordered record" });
     const owner = await actorFor(p.id, co.id, "owner");
@@ -46,16 +46,16 @@ describe("the record page draws what the company set (QA W3-4)", () => {
     await db().insertInto("licences").values({ id: crypto.randomUUID(), company_id: co.id, kind: "sra", number: "654321" }).execute();
     await setSections({ sections: [{ section: "deliveries", shown: true }, { section: "vouches", shown: true }, { section: "about", shown: true }, { section: "documents", shown: false }, { section: "people", shown: true }] }, { actor: owner });
     const visitor = await page(co.handle, null);
-    expect(visitor.order).toEqual(["deliveries", "about"]);
-    expect(visitor.tabs.map(([id]) => id)).not.toContain("documents"); // its licence is on a switched-off section, so no tab leads to it
+    expect(visitor.order).toEqual(["about", "deliveries"]); // the overview's column, then the middle's Wall tab (2026-12-04)
+    expect(visitor.docs).toBeNull(); // its licence is on a switched-off section, so no panel holds it
     await vouch(co.id, (await makeCompany((await makePerson()).id)).id); // one it gave: its vouches part is drawn for that alone
     const self = await page(co.handle, owner);
-    expect(self.order).toEqual(["deliveries", "vouches", "about", "documents"]);
-    expect(self.tabs).toContainEqual(["documents", 2]);
-    expect((await page(co.handle, null)).tabs).toContainEqual(["documents", 1]);
+    expect(self.order).toEqual(["about", "deliveries", "vouches", "documents"]); // the left column (about), the middle's Wall tab, then the right (vouches, documents) in the stored order
+    expect(self.docs).toBe(2);
+    expect((await page(co.handle, null)).docs).toBe(1);
   });
 
-  it("documents on and vouches off: the tab shows and counts only the documents", async () => {
+  it("documents on and vouches off: the panel shows and counts only the documents", async () => {
     // @spec §How a record looks · 1, U1
     const p = await makePerson(); const co = await makeCompany(p.id, { name: "Documents only" });
     const owner = await actorFor(p.id, co.id, "owner");
@@ -65,15 +65,15 @@ describe("the record page draws what the company set (QA W3-4)", () => {
     await setSections({ sections: [{ section: "about", shown: true }, { section: "deliveries", shown: true }, { section: "documents", shown: true }, { section: "vouches", shown: false }, { section: "people", shown: true }] }, { actor: owner });
     const visitor = await page(co.handle, null);
     expect(visitor.order).toEqual(["about", "deliveries", "documents"]);
-    expect(visitor.tabs).toContainEqual(["documents", 1]);
+    expect(visitor.docs).toBe(1);
   });
 
-  it("the tab strip follows the stored section order too (Q28)", async () => {
+  it("the right panel follows the stored section order too (Q28)", async () => {
     // @spec §How a record looks · 1, U1
     const p = await makePerson(); const co = await makeCompany(p.id, { name: "Tabs in order" });
     const owner = await actorFor(p.id, co.id, "owner");
     await setSections({ sections: [{ section: "people", shown: true }, { section: "documents", shown: true }, { section: "about", shown: true }, { section: "deliveries", shown: true }, { section: "vouches", shown: true }] }, { actor: owner });
-    expect((await page(co.handle, owner)).tabs.map(([id]) => id).filter((id) => id !== "score")).toEqual(["overview", "people", "documents", "work"]);
+    expect((await page(co.handle, owner)).order.filter((k) => k === "documents" || k === "vouches")).toEqual(["documents", "vouches"]);
   });
 });
 

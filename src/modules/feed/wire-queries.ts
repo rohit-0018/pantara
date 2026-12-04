@@ -16,6 +16,8 @@ import { TREND, readable } from "./queries";
 
 export type WireJob = { id: string; field_id: string; field_name: string; hue_solid: string; hue_room: string; hue_deep: string; deadline: Date | null; posted_at: Date | null; accepted_at: Date | null; offers: number; views: number };
 export type ReplyPeek = { id: string; parent_id: string; body: string; created_at: Date; company_name: string; company_handle: string; company_face: string | null;
+  /** what the name's card shows, as a post's does (the owner 2026-12-04: a reply's name opens the card too): the score as the reader may see it */
+  company_id: string; company_score: number | null; delivered: number;
   /** the public badges beside the name, as a post shows them (user 2026-11-27: "why the comments don't have the premium logo"); no identity tick */ badges: { verified: boolean; plan: { code: string; name: string } | null; raiser: boolean; investor: "silver" | "gold" | null } };
 
 /** The job each post carries, drawn as a card, and the first two replies under each post with how many more there are.
@@ -28,7 +30,8 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
     jobIds.length ? db().selectFrom("requests").select(["subject_id", sql<number>`count(*)`.as("n")]).where("kind", "=", "offer").where("subject_type", "=", "job").where("subject_id", "in", jobIds).groupBy("subject_id").execute() : [],
     jobIds.length ? db().selectFrom("job_views").select(["job_id", sql<number>`coalesce(sum(count), 0)`.as("n")]).where("job_id", "in", jobIds).groupBy("job_id").execute() : [],
     ids.length ? db().selectFrom("posts as r").innerJoin("companies as c", "c.id", "r.company_id")
-      .select(["r.id", "r.parent_id", "r.body", "r.created_at", "c.name as company_name", "c.handle as company_handle", faceSql("c.id").as("company_face"), sql<number>`row_number() over (partition by r.parent_id order by r.created_at)`.as("k"),
+      .select(["r.id", "r.parent_id", "r.body", "r.created_at", "c.name as company_name", "c.handle as company_handle", faceSql("c.id").as("company_face"),
+        "c.id as company_id", "c.score as company_score", sql<number>`(select count(*) from jobs where jobs.holder_company_id = c.id and ${deliverySql()})`.as("delivered"), sql<number>`row_number() over (partition by r.parent_id order by r.created_at)`.as("k"),
         sql<string | null>`case when c.plan in ('house', 'operator') then c.plan end`.as("company_plan"), sql<string | null>`(select pl.name from plans pl where pl.code = c.plan)`.as("company_plan_name"),
         accreditedRaiserSql(sql.ref("c.id")).as("company_raiser"), investorBadgeSql(sql.ref("c.id")).as("company_investor")])
       .where("r.parent_id", "in", ids).where("r.deleted_at", "is", null).where(readable(viewer, "c")).orderBy("r.created_at").execute() : [],
@@ -36,11 +39,14 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
   const o = new Map(offers.map((x) => [x.subject_id, Number(x.n)]));
   const v = new Map(views.map((x) => [x.job_id, Number(x.n)]));
   const byJob = new Map(jobs.map((j) => [j.id, { ...j, offers: o.get(j.id) ?? 0, views: v.get(j.id) ?? 0 }]));
+  // a reply's poster's score follows its audience, the same rule as a post's (SPEC §How a record looks · 5)
+  const shown = replies.length ? new Map((await redactForViewer(db(), viewer, [...new Map(replies.map((r) => [r.company_id, { id: r.company_id, score: r.company_score }])).values()])).map((c) => [c.id, c.score])) : new Map<string, number | null>();
   const byParent = new Map<string, ReplyPeek[]>();
   for (const r of replies) {
     if (!r.parent_id || Number(r.k) > 2) continue;
     const list = byParent.get(r.parent_id) ?? [];
     list.push({ id: r.id, parent_id: r.parent_id, body: r.body, created_at: r.created_at, company_name: r.company_name, company_handle: r.company_handle, company_face: r.company_face,
+      company_id: r.company_id, company_score: shown.get(r.company_id) ?? null, delivered: Number(r.delivered ?? 0),
       badges: { verified: false, plan: r.company_plan && r.company_plan_name ? { code: r.company_plan, name: r.company_plan_name } : null, raiser: !!r.company_raiser, investor: r.company_investor ?? null } });
     byParent.set(r.parent_id, list);
   }

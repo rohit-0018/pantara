@@ -14,6 +14,9 @@ import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
 import { NamePeek } from "./NamePeek";
 import { peekOf, type Peeks } from "./peeks";
+import { initialsFor } from "./initials";
+import { licenceWord } from "./Hero";
+import { Icon } from "@/ui/icons";
 
 type Gate = () => { ok: true } | { ok: false; why: string };
 const card = "rounded-[20px] bg-surface p-5 md:p-6";
@@ -63,29 +66,39 @@ export function Projects({ x }: { x: RecordExtras }) {
 /** Who may open what is attached, from the record's own field rule (Settings → Record); the file route applies the same rule. */
 const mayOpen = (a: string | undefined) => a === "members" ? "Pantara members" : a === "counterparties" ? "companies it has worked with" : a === "nobody" ? "only the company" : "anyone";
 
+/** A small square that leads a row in the right column: a document's kind, or a company's letters. */
+const TILE = "size-9 shrink-0 rounded-[10px] grid place-items-center text-[10.5px] font-bold";
+
+/** The licences and documents, as quiet rows in the record's right column (the owner 2026-12-04: "clean up documents and vouches"): a
+ *  square for the kind, what it is, who confirmed it and when, and who may open it. */
 export function Attached({ r, tz, own }: { r: RecordView; tz: Fmt | string; /** the viewer acts as this company: the "change" doors are theirs */ own?: boolean }) {
   const self = own ?? r.viewerKind === "self";
   const who = (f: "documents" | "licences") => (
-    <span className="text-[12px] text-ink-3">Who may open this: <b className="font-semibold text-ink-2">{mayOpen(r.map[f])}</b>{self && <> · <Link className="underline" href="/settings#record">change</Link></>}</span>
+    <span className="text-[12px] text-ink-3">Open to {mayOpen(r.map[f])}{self && <> · <Link className="underline underline-offset-2 hover:text-ink" href="/settings#record">change</Link></>}</span>
   );
   return (
-    <section id="licences" className="grid gap-3 scroll-mt-20">{/* a confirmed licence's notice lands here (gap P4-8) */}
-      <H>Attached</H>
-      {!r.documents.length && !r.licences.length ? <div className={card}><Label>Documents and licences</Label><p className="text-[13px] text-ink-2 mt-2">None shown.</p></div> : (
-        <ul className="grid gap-2">
+    <section id="licences" className="grid gap-2.5 scroll-mt-20">{/* a confirmed licence's notice lands here (gap P4-8) */}
+      <Label className="text-[12.5px]">Licences and documents</Label>
+      {!r.documents.length && !r.licences.length ? <p className="text-[13px] text-ink-2">None shown.</p> : (
+        <ul className="grid gap-3">
           {r.licences.map((l) => (
-            <li key={l.id} className={`rounded-[20px] bg-surface px-5 md:px-6 py-4 flex items-center justify-between gap-3 flex-wrap`}>
-              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="whitespace-nowrap tabular-nums">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}{l.confirmed_by_demo && !r.company.demo && <> · <DemoMark /> a demonstration company&apos;s confirmation, not counted in the score</>}</> : "declared, not yet confirmed by anyone outside the company"}</span>{who("licences")}</div>
-              <Pill hue={l.confirmed_at ? { room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" } : undefined}>licence</Pill>
+            <li key={l.id} className="flex items-start gap-3 min-w-0">
+              <span aria-hidden className={`${TILE} ${l.confirmed_at ? "bg-verified-room text-verified-deep" : "bg-sunk text-ink-2"}`}><Icon name="doc" size={17} /></span>
+              <div className="grid gap-0.5 min-w-0">
+                <span className="font-semibold text-[14px] leading-snug text-ink">{licenceWord(l.kind)} <span className="whitespace-nowrap tabular-nums">{l.number}</span></span>
+                <span className="text-[12.5px] leading-[1.4] text-ink-2">{l.confirmed_at ? <>Confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"}, {fmtDate(l.confirmed_at, tz)}{l.confirmed_by_demo && !r.company.demo && <> · <DemoMark /> a demonstration company&apos;s confirmation, not counted in the score</>}</> : "Declared, not yet confirmed by anyone outside the company"}</span>
+                {who("licences")}
+              </div>
             </li>
           ))}
           {r.documents.map((d) => (
-            <li key={d.id} className={`rounded-[20px] bg-surface px-5 md:px-6 py-4 flex items-center justify-between gap-3 flex-wrap`}>
-              <div className="flex items-start gap-3 min-w-0">
-                <span aria-hidden className="w-8 h-10 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink-2 shrink-0">{d.mime === "application/pdf" ? "PDF" : "IMG"}</span>
-                <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px] truncate">{d.title}</span><span className="text-[12.5px] text-ink-2">{d.kind}{d.issued_by && <> · {d.issued_by}</>}{d.valid_until && <> · valid until {fmtDate(d.valid_until, tz)}</>}</span>{who("documents")}</div>
+            <li key={d.id} className="flex items-start gap-3 min-w-0">
+              <span aria-hidden className={`${TILE} bg-sunk text-ink-2`}>{d.mime === "application/pdf" ? "PDF" : "IMG"}</span>
+              <div className="grid gap-0.5 min-w-0 flex-1">
+                <a className="font-semibold text-[14px] leading-snug text-ink hover:underline underline-offset-2 [overflow-wrap:anywhere]" href={`/f/${d.file_id}`}>{d.title}</a>
+                <span className="text-[12.5px] leading-[1.4] text-ink-2">{d.kind}{d.issued_by && <> · {d.issued_by}</>}{d.valid_until && <> · valid until {fmtDate(d.valid_until, tz)}</>}</span>
+                {who("documents")}
               </div>
-              <a className="text-[13px] font-semibold hover:underline" href={`/f/${d.file_id}`}>Open →</a>
             </li>
           ))}
         </ul>
@@ -95,25 +108,45 @@ export function Attached({ r, tz, own }: { r: RecordView; tz: Fmt | string; /** 
 }
 
 type Given = Awaited<ReturnType<typeof import("@/modules/vouches/queries").vouchesBy>>;
+/** One vouch as a row: the company's letters, its name (its card on a resting pointer), the field and the year, and Withdraw for the owner. */
+function VouchRow({ name, handle, face, field, year, note, peek, children }: { name: string; handle: string; face?: string | null; field: string; year: number; note?: React.ReactNode; peek?: Peeks; children?: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 min-w-0">
+      <span aria-hidden className={`${TILE} bg-sunk text-ink`}>{initialsFor(name, handle)}</span>
+      <div className="grid gap-0.5 min-w-0 flex-1">
+        <NamePeek name={name} handle={handle} face={face} className="font-semibold text-[14px] text-ink truncate" {...peekOf(peek, handle)} />
+        <span className="flex items-center gap-1.5 flex-wrap text-[12.5px] text-ink-2">{field} · {year}{note}</span>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+/** The vouches, as rows in the right column: who vouched for this company, and, once confirmed, whom it vouched for. */
 export function Vouches({ r, given = [], gate, own, peek }: { r: RecordView; given?: Given; gate?: Gate; /** the viewer acts as this company: Withdraw is theirs */ own?: boolean; peek?: Peeks }) {
   const self = own ?? r.viewerKind === "self";
   // the open offers it made are its own business: shown to its people, whichever company they act as now
   const shown = given.filter((g) => g.state === "confirmed" || r.viewerKind === "self");
   return (
-    <section className="grid gap-3">
-      <H sub="Two companies saying they worked together. Vouches do not move the public score.">Vouches</H>
-      <div className={shown.length > 0 ? "grid md:grid-cols-2 gap-3" : "grid gap-3"}>{/* one card fills the row like its siblings (26 V-26) */}
-        <div className={card}>
-          <Label>Vouched for by</Label>{/* a vouch is both sides saying they worked together: who offered it, and that this company confirmed it (26 C-18) */}
-          {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><NamePeek name={v.from_name} handle={v.from_handle} face={v.from_face} className="font-semibold" {...peekOf(peek, v.from_handle)} /> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm={`Withdraw this vouch? It comes off both records. ${v.from_name} can offer you a new one after 30 days; you can offer them one at once.`}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
-        </div>
-        {shown.length > 0 && (
-          <div className={card}>
-            <Label>Vouches for</Label>
-            <ul className="mt-2 grid gap-1.5 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><NamePeek name={g.to_name} handle={g.to_handle} face={g.to_face} className="font-semibold" {...peekOf(peek, g.to_handle)} /> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm={`Withdraw this vouch? It comes off both records. You can offer ${g.to_name} a new one after 30 days; they can offer you one at once.`}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul>
-          </div>
-        )}
-      </div>
+    <section className="grid gap-2.5">
+      {/* a vouch is both sides saying they worked together: who offered it, and that this company confirmed it (26 C-18) */}
+      <Label className="text-[12.5px]">Vouched for by</Label>
+      {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2">None confirmed.</p> : (
+        <ul className="grid gap-3">{r.vouches.map((v) => (
+          <VouchRow key={v.id} name={v.from_name} handle={v.from_handle} face={v.from_face} field={v.field_name} year={v.year} peek={peek}>
+            {/* the confirming side may take it back too (gap P1-6) */}
+            {self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw this vouch? It comes off both records. ${v.from_name} can offer you a new one after 30 days; you can offer them one at once.`}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}
+          </VouchRow>
+        ))}</ul>
+      )}
+      {shown.length > 0 && (<>
+        <Label className="text-[12.5px] pt-1">Vouches for</Label>
+        <ul className="grid gap-3">{shown.map((g) => (
+          <VouchRow key={g.id} name={g.to_name} handle={g.to_handle} face={g.to_face} field={g.field_name} year={g.year} peek={peek} note={g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}>
+            {self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw this vouch? It comes off both records. You can offer ${g.to_name} a new one after 30 days; they can offer you one at once.`}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}
+          </VouchRow>
+        ))}</ul>
+      </>)}
     </section>
   );
 }

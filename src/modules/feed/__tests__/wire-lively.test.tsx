@@ -33,10 +33,11 @@ describe("a Wire row wears what it carries (client call 2026-11-26, 35:22: diffe
     expect(html).not.toContain("wire-hued"); // the face already wears the colour: the row does not wear it twice
   });
 
-  it("a post that names a field wears the field's rule and colour; a plain post is a plain row", () => {
-    const hued = renderToStaticMarkup(<WirePost quiet p={post({ field_id: "SC", field_name: "Security & Audit", hue_room: "#fde4ea", hue_deep: "#8c1a34" })} actor={null} served={NOW} />);
-    expect(hued).toContain("wire-hued");
-    expect(hued).toContain("--wh-deep:#8c1a34");
+  it("a post that names a field is a plain row like any other: no field rule, tint or coloured chip (the owner 2026-12-04)", () => {
+    const tagged = renderToStaticMarkup(<WirePost quiet p={post({ field_id: "SC", field_name: "Security & Audit", hue_room: "#fde4ea", hue_deep: "#8c1a34" })} actor={null} served={NOW} />);
+    expect(tagged).not.toContain("wire-hued");
+    expect(tagged).not.toContain("#8c1a34");
+    expect(tagged).not.toContain("Security &amp; Audit");
     const plain = renderToStaticMarkup(<WirePost quiet p={post()} actor={null} served={NOW} />);
     expect(plain).not.toContain("wire-hued");
     expect(plain).not.toContain("wire-jobface");

@@ -47,12 +47,14 @@ export function JoinWho({ name }: { name?: string } = {}) {
       <Field label="Your name">
         <Input name="personName" required maxLength={120} autoComplete="name" defaultValue={name} placeholder="e.g. Ada Okafor" onInput={(e) => onName(e.currentTarget.value, e.currentTarget.form)} />
       </Field>
-      <Field label="Username" hint={`@${handle || "your-tag"}`}>
+      {/* the username and what is said about it share one row of the form, so nothing is left as a gap while nothing is said */}
+      <div>
+      <Field label="Username" hint={handle ? `@${handle}` : undefined}>
         {/* the hyphen is escaped: browsers compile pattern with the v flag, where a bare "-" at the end of a class is an error */}
         <Input ref={box} name="handle" required pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder="e.g. ada-okafor" onInput={(e) => setHandle(e.currentTarget.value.trim().toLowerCase())}
           aria-describedby="handle-said" aria-invalid={said && !said.ok ? true : undefined} />
       </Field>
-      <div id="handle-said" aria-live="polite" className="-mt-2 min-h-[1.25rem] text-[12.5px]">
+      <div id="handle-said" aria-live="polite" className="mt-1.5 empty:mt-0 text-[12.5px]">
         {busy ? <span className="text-ink-2">Checking…</span> : said?.ok ? <span className="font-semibold" style={{ color: "var(--color-verified-deep)" }}>✓ {said.says}</span> : said ? (
           <span className="grid gap-1.5">
             <span className="font-semibold" style={{ color: "var(--color-disputed-deep)" }}>{said.says}</span>
@@ -64,6 +66,7 @@ export function JoinWho({ name }: { name?: string } = {}) {
             )}
           </span>
         ) : null}
+      </div>
       </div>
     </>
   );
