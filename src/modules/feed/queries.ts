@@ -65,6 +65,13 @@ export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Da
   return decorate(rows, viewer);
 }
 
+/** One company's own posts that start a thread, newest first, read as the Wire reads them (the same rows, the same readable rule), for the
+ *  Posts tab of its record (the owner 2026-12-04: "show overview, work and their posts, like X"). */
+export async function postsBy(companyId: string, viewer: Actor | null, limit = 30) {
+  const rows = await base(viewer).where("p.company_id", "=", companyId).where("p.parent_id", "is", null).where("p.deleted_at", "is", null).orderBy("p.created_at", "desc").limit(limit).execute();
+  return decorate(rows, viewer);
+}
+
 export async function postWithReplies(id: string, viewer: Actor | null) {
   const root = await base(viewer).where("p.id", "=", id).executeTakeFirst();
   if (!root) return null;

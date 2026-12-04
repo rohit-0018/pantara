@@ -75,7 +75,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
             arrives later drops in on its own (Arrive) */}
         {rows.length === 0 ? <div className="p-4"><EmptyState title={empty.title} what={empty.what} /></div> : rows.map((p, i) => (
           <div key={p.id} className="arrive" style={{ "--delay": `${80 + Math.min(i, 10) * 45}ms` } as React.CSSProperties}>
-            <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
+            <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} follows={follows} /></Arrive>
           </div>
         ))}
         {rows.length > 0 && total !== null && <p className="px-4 pt-5 text-center text-[13px] text-ink-2">{lens.kind === "trending" ? `The ${rows.length} most liked and replied to this week.` : `The newest ${rows.length} of ${total}.`}</p>}
