@@ -24,11 +24,12 @@ export const DriveAs = z.enum(["doc", "sheet", "slides", "file"]);
 export type DriveAs = z.infer<typeof DriveAs>;
 export const DriveId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
-/** The side panel's Doc editor (Tiptap's JSON), only what a Google Doc keeps here: paragraphs, headings 1 to 3, lists, bold, italic, links. */
+/** The side panel's Doc editor (Tiptap's JSON), only what a Google Doc keeps here: paragraphs, headings 1 to 6, title, subtitle, lists, bold, italic, links. */
 export type EdMark = { type: "bold" } | { type: "italic" } | { type: "link"; attrs: { href: string } };
 export type EdText = { type: "text"; text: string; marks?: EdMark[] };
 export type EdPara = { type: "paragraph"; content?: EdText[] };
-export type EdHead = { type: "heading"; attrs: { level: 1 | 2 | 3 }; content?: EdText[] };
+/** `named` keeps a Title or Subtitle as Google has it; it goes when the member picks another style. */
+export type EdHead = { type: "heading"; attrs: { level: 1 | 2 | 3 | 4 | 5 | 6; named?: "TITLE" | "SUBTITLE" | null }; content?: EdText[] };
 export type EdList = { type: "bulletList" | "orderedList"; content: EdItem[] };
 export type EdItem = { type: "listItem"; content: EdBlock[] };
 /** A table or picture kept as it is in Google; only its place (`id`, in reading order) comes back. */
@@ -45,7 +46,7 @@ const EdText: z.ZodType<EdText> = z.object({ type: z.literal("text"), text: z.st
 const runs = z.array(EdText).max(2000).optional();
 const EdBlock: z.ZodType<EdBlock> = z.lazy(() => z.union([
   z.object({ type: z.literal("paragraph"), content: runs }),
-  z.object({ type: z.literal("heading"), attrs: z.object({ level: z.union([z.literal(1), z.literal(2), z.literal(3)]) }), content: runs }),
+  z.object({ type: z.literal("heading"), attrs: z.object({ level: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]), named: z.enum(["TITLE", "SUBTITLE"]).nullish() }), content: runs }),
   z.object({ type: z.literal("locked"), attrs: z.object({ id: z.number().int().min(0).max(999) }) }),
   z.object({ type: z.enum(["bulletList", "orderedList"]), content: z.array(z.object({ type: z.literal("listItem"), content: z.array(EdBlock).min(1).max(50) })).min(1).max(2000) }),
 ]));

@@ -1,7 +1,7 @@
 "use client";
 // The side panel's editor for a Doc Pantara saved, loaded only when Edit is pressed (owner 2026-12-05: edit the Doc in the side panel).
 import { useEffect, useState } from "react";
-import { EditorContent, Node, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { EditorContent, Extension, Node, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { Plugin } from "@tiptap/pm/state";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
@@ -42,6 +42,10 @@ const Locked = Node.create({
   addProseMirrorPlugins: () => [new Plugin({ filterTransaction: (tr, state) => !tr.docChanged || lockedIds(tr.doc) === lockedIds(state.doc) })],
 });
 
+// a Title or Subtitle keeps Google's own style when written back (owner 2026-12-05)
+const Named = Extension.create({ name: "named", addGlobalAttributes: () => [{ types: ["heading"], attributes: { named: { default: null, rendered: false } } }] });
+const STYLES = [["0", "Normal text"], ["title", "Title"], ["subtitle", "Subtitle"], ["1", "Heading 1"], ["2", "Heading 2"], ["3", "Heading 3"], ["4", "Heading 4"], ["5", "Heading 5"], ["6", "Heading 6"]] as const;
+
 function Tool({ label, keys, active, disabled, onPress, children }: { label: string; keys?: string; active?: boolean; disabled?: boolean; onPress: () => void; children: React.ReactNode }) {
   // mousedown would take the selection out of the text before the command reads it
   return <button type="button" className={tool} aria-label={label} title={keys ? `${label} (${keys})` : label} aria-pressed={active} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={onPress}>{children}</button>;
@@ -50,14 +54,20 @@ function Tool({ label, keys, active, disabled, onPress, children }: { label: str
 function Bar({ editor }: { editor: Editor }) {
   const s = useEditorState({ editor, selector: ({ editor: e }) => ({
     bold: e.isActive("bold"), italic: e.isActive("italic"), bullet: e.isActive("bulletList"), ordered: e.isActive("orderedList"),
-    level: ([1, 2, 3] as const).find((l) => e.isActive("heading", { level: l })) ?? 0, undo: e.can().undo(), redo: e.can().redo(),
+    style: e.isActive("heading", { named: "TITLE" }) ? "title" : e.isActive("heading", { named: "SUBTITLE" }) ? "subtitle" : String(([1, 2, 3, 4, 5, 6] as const).find((l) => e.isActive("heading", { level: l })) ?? 0),
+    undo: e.can().undo(), redo: e.can().redo(),
   }) });
   const run = () => editor.chain().focus();
   return (
     <div role="toolbar" aria-label="Text style" className="flex flex-wrap items-center gap-0.5">
-      <Select aria-label="Paragraph style" value={String(s.level)} className="!h-11 md:!h-9 !w-auto !py-0 text-[12.5px]"
-        onChange={(e) => { const l = Number(e.target.value) as 0 | 1 | 2 | 3; if (l) run().setHeading({ level: l }).run(); else run().setParagraph().run(); }}>
-        <option value="0">Normal text</option><option value="1">Heading 1</option><option value="2">Heading 2</option><option value="3">Heading 3</option>
+      <Select aria-label="Paragraph style" value={s.style} className="!h-11 md:!h-9 !w-auto !py-0 text-[12.5px]"
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === "title" || v === "subtitle") run().setHeading({ level: v === "title" ? 1 : 2 }).updateAttributes("heading", { named: v.toUpperCase() }).run();
+          else if (v === "0") run().setParagraph().run();
+          else run().setHeading({ level: Number(v) as 1 | 2 | 3 | 4 | 5 | 6 }).run();
+        }}>
+        {STYLES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
       </Select>
       <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
       <Tool label="Bold" keys={key("B")} active={s.bold} onPress={() => run().toggleBold().run()}><b className="text-[15px] font-bold">B</b></Tool>
@@ -79,7 +89,7 @@ export default function DocEditor({ file, name, revision, pieces, onSaved, onCan
   const [state, setState] = useState<{ saving: true } | { says: string } | null>(null);
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, code: false, codeBlock: false, blockquote: false, horizontalRule: false, strike: false, underline: false, hardBreak: false, link: { openOnClick: false, autolink: false, linkOnPaste: false } }), Locked],
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, trailingNode: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, strike: false, underline: false, hardBreak: false, link: { openOnClick: false, autolink: false, linkOnPaste: false } }), Named, Locked],
     content: toEditor(pieces),
     editorProps: { attributes: { class: "doc-editor-text", role: "textbox", "aria-multiline": "true", "aria-label": `Text of ${name}` } },
     onUpdate: () => setDirty(true),

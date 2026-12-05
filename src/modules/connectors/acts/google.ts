@@ -232,6 +232,8 @@ export const writeDoc = defineAct({
       if (r === "changed") throw new Refused("Someone changed this Doc in Google meanwhile. Reload it and edit again.", "changed");
       if (r === "layout") throw new Refused(LAYOUT, "layout");
       if (r === "near") throw new Refused("Text cannot sit right beside a table or picture there: put it in the paragraph above or below.", "near");
+      if (r === "unsure") throw new Refused("We couldn't confirm the save. Reload the Doc to check it before editing again.", "unsure");
+      if (r === "unchanged") return did(`Nothing changed in the Google Doc "${doc.name}".`, { href: doc.link });
       await emit({ name: "doc.written", subjectType: "person", subjectId: actor.personId, data: { file: input.file, paragraphs: parts.flat().length, regions: parts.length } });
       return did(`Saved your changes to the Google Doc "${doc.name}".`, { href: doc.link });
     } catch (e) {

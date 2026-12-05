@@ -17,7 +17,6 @@ import "./drive.css";
 // Tiptap loads only when Edit is pressed, so the panel's own bundle stays as it was (owner 2026-12-05)
 const DocEditor = dynamic(() => import("./DocEditor"), { ssr: false, loading: () => <WaitStage line="Opening the editor" className="min-h-[240px] p-8" /> });
 export const LEAVE = "Leave without saving? Your changes to this Doc will be lost.";
-const UNSUPPORTED = "This Doc has footnotes, suggestions or floating pictures the editor here can't keep. Edit it in Google Docs.";
 export const editBtn = "inline-flex items-center gap-1.5 h-11 md:h-9 px-4 rounded-full border border-line text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink transition-[background-color,scale] active:scale-[.97] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const pencil = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>;
 
@@ -38,7 +37,7 @@ function Run({ r }: { r: DocRun }) {
   if (r.bold) n = <strong className="font-semibold">{n}</strong>;
   return r.link ? <a href={r.link} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-2">{n}</a> : <>{n}</>;
 }
-const HEAD = { title: "text-[22px] font-bold leading-tight", h1: "text-[19px] font-semibold leading-snug mt-2", h2: "text-[16px] font-semibold mt-1.5", h3: "text-[14.5px] font-semibold" } as const;
+const HEAD = { title: "text-[22px] font-bold leading-tight", subtitle: "text-[15px] text-ink-2", h1: "text-[19px] font-semibold leading-snug mt-2", h2: "text-[16px] font-semibold mt-1.5", h3: "text-[14.5px] font-semibold", h4: "text-[14px] font-semibold", h5: "text-[14px] font-semibold", h6: "text-[14px] font-semibold text-ink-2" } as const;
 
 /** A Doc's blocks in the app's own type: headings, paragraphs, lists, bold, italic, links; `changed` marks blocks by index. */
 export function DocView({ blocks, changed = [] }: { blocks: DocBlock[]; changed?: number[] }) {
@@ -139,7 +138,7 @@ export function DrivePanel({ item, onClose }: { item: GItem; onClose: () => void
         {reads && !v && <WaitStage line={`Reading ${item.name} from your Drive`} className="min-h-[240px] p-8" />}
         {v && !v.ok && <p role="alert" className="p-4 text-[13.5px] text-disputed-deep">{v.says}</p>}
         {ed && !editing && <p role="alert" className="m-4 mb-0 rounded-[12px] bg-sunk p-3 text-[13px] text-ink-2">
-          {ed.ok ? UNSUPPORTED : ed.says} {ed.ok && item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">Open in Google Docs</a>}
+          {ed.ok ? `This Doc uses ${ed.unsupported} the editor here can't keep. Edit it in Google Docs.` : ed.says} {ed.ok && item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">Open in Google Docs</a>}
         </p>}
         {editing && <DocEditor file={item.key} name={item.name} revision={editing.revision} pieces={editing.pieces} onDirty={onDirty}
           onCancel={() => setEdit(null)} onSaved={() => { setEdit(null); setSaved(item.key); setNth((n) => n + 1); }} />}
