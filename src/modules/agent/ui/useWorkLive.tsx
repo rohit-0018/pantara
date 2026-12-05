@@ -54,12 +54,12 @@ export function Progress({ w, now }: { w: WorkLive; now: number }) {
   const share = shareOf(w.startedAt, w.typical, now);
   const left = Math.max(0, Math.round(usual - took));
   return (
-    <>
-      <div role="progressbar" aria-label="How far it is, from past runs" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="h-1.5 rounded-full bg-sunk overflow-hidden">
+    <div className="flex items-center gap-3">
+      <div role="progressbar" aria-label="How far it is, from past runs" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="flex-1 h-1 rounded-full bg-sunk overflow-hidden">
         <span className="block h-full w-full origin-left rounded-full bg-brand transition-transform duration-1000 ease-linear motion-reduce:transition-none" style={{ transform: `scaleX(${share})` }} />
       </div>
       {/* the time left and nothing more (client call 2026-11-26, 17:15: "too much text, look at Claude"); where it came from is in the bar's label */}
-      <p className="text-[12px] text-ink-2" title={w.typical ? "From past runs" : undefined}>{left > 0 ? `About ${left < 60 ? `${left}s` : `${Math.round(left / 60)} min`} left` : took > usual * 3 ? "Taking longer than usual, still running" : "Nearly there"}</p>
-    </>
+      <p className="shrink-0 text-[12px] text-ink-2 tabular-nums" title={w.typical ? "From past runs" : undefined}>{left > 0 ? `About ${left < 60 ? `${left}s` : `${Math.round(left / 60)} min`} left` : took > usual * 3 ? "Taking longer than usual, still running" : "Nearly there"}</p>
+    </div>
   );
 }

@@ -50,7 +50,10 @@ export function GoogleChip({ c, to = "/studio" }: { c: ChipState; to?: string })
             <span className="grid place-items-center size-9 shrink-0 rounded-full bg-surface border border-line"><ProviderMark id="google" /></span>
             <span className="grid min-w-0"><b className="truncate text-[13.5px] font-semibold text-ink" title={c.email}>{c.email}</b><span className="text-[12px] font-semibold text-d-gr-deep">Gmail connected</span></span>
           </div>
-          <p className="mt-2.5 text-[12.5px] leading-snug text-ink-2">Pantara AI reads your mail only when you ask, and sends nothing until you press Send.</p>
+          <ul className="mt-2.5 grid gap-1 text-[12.5px] text-ink-2">
+            <li className="flex items-center gap-2"><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-d-gr" />Reads mail only when you ask</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-d-gr" />Sends only when you press Send</li>
+          </ul>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Link href="/settings#connectors" className="h-9 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink grid place-items-center hover:bg-sunk focus-visible:outline-2 focus-visible:outline-brand">Settings</Link>
             <button type="button" disabled={pending} onClick={off} className="h-9 inline-flex items-center justify-center rounded-full border border-line text-[12.5px] font-semibold text-disputed-deep hover:bg-sunk disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-brand">{pending ? "Disconnecting…" : "Disconnect"}</button>

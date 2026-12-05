@@ -30,10 +30,13 @@ export function WorkPart({ workId }: { workId: string }) {
   if (!w) return <p className="text-[12.5px] text-ink-3 inline-flex items-center gap-2"><Mark size={14} className="mark-think" />Looking at Pantara AI&apos;s piece…</p>;
 
   if (w.state === "running") return (
-    <section aria-label={`Pantara AI is making ${w.title}`} className="rounded-[18px] border border-line bg-surface p-4 grid gap-2.5 max-w-[560px]">
-      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />Making {w.title}</div>
+    <section aria-label={`Pantara AI is making ${w.title}`} className="work-making rounded-[14px] border border-line bg-surface px-3.5 py-2.5 grid gap-2 max-w-[560px]">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <Mark size={16} className="mark-think shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">Making {w.title}</span>
+        <button type="button" className={btn} onClick={() => openWork(workId)}>Open</button>
+      </div>
       <Progress w={w} now={now} />
-      <button type="button" className={`${btn} justify-self-start`} onClick={() => openWork(workId)}>Open beside the chat</button>
     </section>
   );
 

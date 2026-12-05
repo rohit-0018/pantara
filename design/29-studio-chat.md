@@ -777,3 +777,9 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **Shape:** `SHAPE_LINE` in `agent/loop.ts`, in every system prompt whatever the style: the first line is the answer, its key words in
   **bold**; then three to five pointers, each opening with its bold words (numbered only when order matters); one caveat in *italics*;
   a simple question gets the one line alone; about 120 words unless the member asks for more.
+- **Look:** a reply keeps its surface with a hairline, so whose words are whose shows at a glance, styled inside by `agent/ui/answer.css`:
+  body a step quieter than ink so **bold** reads in ink on a soft brand highlight; bullets are brand dots, numbered steps sit in
+  brand-soft circles; the first line is larger and needs no highlight. Only the Studio's answers use it: `Prose` elsewhere is unchanged.
+- **Cards kept small:** Pantara AI's pieces to make are one "Ready to make" card, a line each (a short name from what it makes, that line
+  under it, its credits, Make and Skip) and Make all centred with the total; the "price comes next" receipts under it go. A piece being
+  made is one row (name, Open) over a thin bar with the time left. Replies in a row carry the Studio's mark once.

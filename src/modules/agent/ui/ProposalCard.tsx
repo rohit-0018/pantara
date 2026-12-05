@@ -27,6 +27,9 @@ const AI_WORK = new Set(["studio.runAiWork", "studio.changeAiWork"]);
 const aiLines = (lines: string[]) => [...lines.filter((l) => !/come back if it fails\.$/.test(l)).slice(0, 1), ...lines.filter((l) => l.startsWith("Recommended: ")).slice(0, 1)]; // the recommended model stays (client 2026-12-02)
 /** "Pantara AI makes job 12 for 10 credits" said short: "Job 12 · 10 credits". */
 export const rowOf = (title: string) => { const m = /job (\d+) for (\d+) credits?/i.exec(title); return m ? `Job ${m[1]} · ${m[2]} credit${m[2] === "1" ? "" : "s"}` : null; };
+/** "A colour SVG logo for Crumb & Co with…" said as its kind: "Colour SVG logo". */
+export const pieceName = (line: string) => { const k = line.replace(/^(an?|the)\s+/i, "").split(/\s+(?:for|of|with|covering|that)\s+|[,.;:(]/i)[0]!.trim().slice(0, 48); return k ? k[0]!.toUpperCase() + k.slice(1) : line; };
+const creditsIn = (title: string) => { const m = /for (\d+) credits?/i.exec(title); return m ? `${m[1]} credit${m[1] === "1" ? "" : "s"}` : ""; };
 const aiSays = (state: string, says: string) => state === "done" ? "Started. It lands here when it is made." : says;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", replaced: "Replaced by the newer card", running: "Running…" };
 
@@ -115,14 +118,15 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
   if (compact) return (
     <section id={`card-${id}`} tabIndex={-1} aria-label={`Proposed: ${title}`} data-card={s.state} className="grid gap-1 py-2.5 first:pt-1 last:pb-1">
       <div className="flex items-center gap-3">
-        {/* what it makes first, then which job and its credits (live e2e 2026-11-28: "Pantara AI makes job 12 for 10 credits" hid what) */}
+        {/* its name, then what it makes in one line (owner 2026-12-05: three full sentences made the card too big) */}
         <div className="min-w-0 flex-1 grid">
-          <b className="text-[13.5px] font-semibold leading-snug line-clamp-2">{aiLines(lines)[0] ?? title}</b>
-          <span className="text-[12px] text-ink-3 tabular-nums">{rowOf(title) ?? title}</span>
+          <b className="text-[13.5px] font-semibold leading-snug truncate">{pieceName(aiLines(lines)[0] ?? title)}</b>
+          <span className="text-[12px] text-ink-3 truncate" title={aiLines(lines)[0]}>{aiLines(lines)[0] ?? title}</span>
         </div>
         {open ? (
           <span className="flex shrink-0 items-center gap-1">
-            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-8 px-3.5 rounded-full bg-brand text-[#1b1420] text-[12.5px] font-semibold disabled:opacity-60">{pending ? "Starting…" : s.says ? "Try again" : "Make"}</button>
+            <span className="mr-1 text-[12px] text-ink-3 tabular-nums">{creditsIn(title)}</span>
+            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-8 px-3.5 inline-flex items-center rounded-full bg-brand text-[#1b1420] text-[12.5px] font-semibold disabled:opacity-60">{pending ? "Starting…" : s.says ? "Try again" : "Make"}</button>
             <button type="button" disabled={pending} onClick={() => decide(false)} className="h-8 px-2.5 rounded-full text-[12.5px] font-semibold text-ink-3 hover:bg-sunk hover:text-ink disabled:opacity-60">Skip</button>
           </span>
         ) : <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{s.state === "done" ? "Started" : SAID[s.state] ?? s.state}</span>}
