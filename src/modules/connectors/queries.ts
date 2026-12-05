@@ -29,6 +29,15 @@ export async function driveSavedOf(personId: string): Promise<DriveSaved[]> {
   return rows.map((r) => r.data as { file: string; name: string; link: string; as: string }).map((d) => ({ id: d.file, name: d.name, link: d.link, as: d.as }));
 }
 
+/** The newest Google Doc this person saved from any of these pieces' versions, for the piece editor to keep in step (owner 2026-12-05). */
+export async function docCopyOf(personId: string, workIds: string[]): Promise<{ file: string; name: string; link: string } | null> {
+  if (!workIds.length) return null;
+  const r = await db().selectFrom("events").select("data").where("name", "=", "drive.saved").where("subject_id", "=", personId).where(sql<boolean>`data->>'as' = 'doc'`)
+    .where(sql<boolean>`data->>'work' = any(${workIds})`).orderBy("at", "desc").limit(1).executeTakeFirst();
+  const d = r?.data as { file: string; name: string; link: string } | undefined;
+  return d ? { file: d.file, name: d.name, link: d.link } : null;
+}
+
 export type DriveHere = DriveSaved & { work: string; plan: string };
 /** What this person saved to Drive from these plans' pieces, one entry per file, newest first. */
 export async function driveHere(personId: string, planIds: string[]): Promise<DriveHere[]> {

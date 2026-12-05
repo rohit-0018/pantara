@@ -814,3 +814,24 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **Asked to show one:** `show_piece` (free read, `catalogue.ts`) takes a workId of this conversation's (or the project's) results and
   adds a `work` part with `open`; the chat opens it beside the conversation. `SHOW_LINE` tells the model to use it and never to say it
   cannot open the side panel.
+
+## Download and edit a made piece (owner 2026-12-05)
+
+- **One Download:** the piece's head (beside the chat and full screen) has one Download (`agent/ui/DownloadMenu.tsx`). It lists only what
+  the download route serves: the piece's own form first (Word, PowerPoint or Excel for a text piece made as a file; Web page .html;
+  Picture .svg; a picture), then "Text (.md)" when it has text. One format downloads straight away; several open a small menu (arrows,
+  Home, End, Enter, Esc returns focus, closes on a press outside or in the site's frame, 44px rows on phones).
+- **Edit a document:** a written piece (form "text"; not logos, pictures, websites or code, which keep Change it) has Edit beside Change
+  it. The side panel's Tiptap editor (`DocEditor`, shared with the Google Doc editor) opens on the piece's markdown
+  (`studio/piece-text.ts`): headings, paragraphs, bold, italic, http/mailto links and nested lists are editable; tables, code, quotes,
+  rules and pictures stay as locked blocks, put back from the server's copy by place. Save is `studio.editPiece`: the next version of
+  the piece, no credits, the old one kept under the version arrows; its Word or PowerPoint file is remade from the edited text (a
+  workbook carries over). Event `piece.edited`; tier never (only the member's own Save).
+- **Dirty, and leaving:** dirty is the editor's document against itself as opened, so opening and closing never asks; Save is off while
+  clean. Cancel or Close with changes asks in the editor's head ("Discard your changes?", Keep editing focused, Esc keeps); no browser
+  dialog except the page's own unload prompt.
+- **Its Google Doc copy:** when the member saved the piece to Drive as a Google Doc, the editor offers "Also update the Google Doc in
+  your Drive" (on by default). Save makes the Pantara version first, then writes the Doc through `connectors.writeDoc` with the
+  revision read when the editor opened (`app/_actions/piece-edit.ts` composes the two; neither module imports the other). A Doc that
+  refuses (changed meanwhile, formatting the editor cannot keep, Google not connected) leaves the version standing and says which part
+  failed, with a link to the Doc.

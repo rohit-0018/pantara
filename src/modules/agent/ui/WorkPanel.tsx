@@ -1,6 +1,8 @@
 "use client";
 // A piece Pantara AI makes, open beside the chat as Claude opens what it makes: preview or code, change, download (client call 2026-11-24, 01:40:28).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import type { JSONContent } from "@tiptap/react";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { Mark } from "@/ui/Mark";
 import { Icon } from "@/ui/icons";
@@ -13,11 +15,23 @@ import { WaitStage } from "./WaitStage";
 import { WorkExpand } from "./WorkExpand";
 import { draftNote } from "@/core/engine/draft-note";
 import { SITE_SANDBOX } from "@/core/engine/sandbox";
+import { mdToEditor } from "@/modules/studio/piece-text";
+import { editPieceAction, pieceDocCopyAction, type PieceDocCopy, type DriveSaid } from "@/app/_actions/piece-edit";
+import { DownloadMenu } from "./DownloadMenu";
+import { editBtn, pencil } from "./DrivePanel";
+
+const DocEditor = dynamic(() => import("./DocEditor"), { ssr: false, loading: () => <WaitStage line="Opening the editor" className="min-h-[240px] p-8" /> });
 
 const tab = (on: boolean) => `h-8 px-3 rounded-full text-[12px] font-semibold ${on ? "bg-ink text-paper" : "text-ink-2 hover:bg-sunk"}`;
 
-export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => void }) {
+export function WorkPanel({ workId, onClose: close }: { workId: string; onClose: () => void }) {
   const [pick, setPick] = useState<{ of: string; id: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; content: JSONContent } | null>(null);
+  const [saved, setSaved] = useState<{ id: string; says: string; drive?: DriveSaid } | null>(null);
+  const [copy, setCopy] = useState<{ of: string; c: PieceDocCopy | null; sync: boolean } | null>(null);
+  const dirty = useRef(false);
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const onClose = () => { if (dirty.current) setLeaving(() => close); else close(); };
   const [expanded, setExpanded] = useState(false);
   const shown = pick?.of === workId ? pick.id : workId;
   const { w, gone, now } = useWorkLive(shown, true);
@@ -36,6 +50,12 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
   const at = vs.findIndex((v) => v.id === w?.id);
   const step = (d: number) => { const v = vs[at + d]; if (v) setPick({ of: workId, id: v.id }); };
   const change = () => w && window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${w.title}": ` }));
+  const edit = w?.state === "done" && w.form === "text" && w.excerpt ? () => {
+    const id = w.id;
+    setSaved(null); setCopy(null); setEditing({ id, content: mdToEditor(w.excerpt!) as JSONContent });
+    void pieceDocCopyAction(id).catch(() => null).then((c) => setCopy({ of: id, c, sync: true }));
+  } : undefined;
+  const open = editing?.id === w?.id ? editing : null;
   return (
     <section aria-label={w ? `Open: ${w.title}` : "The piece"} className="grid grid-rows-[auto_1fr] gap-3 min-h-0 h-full">
       <PieceBar title={w?.title ?? "Pantara AI's piece"} form={w?.form ?? "text"} running={w?.state === "running"} onClose={onClose}
@@ -46,14 +66,14 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
             <button type="button" role="tab" aria-selected={view === "preview"} className={tab(view === "preview")} onClick={() => setView("preview")}>Preview</button>
             <button type="button" role="tab" aria-selected={view === "code"} className={tab(view === "code")} onClick={() => setView("code")}>Code</button>
           </div>}
-          {vs.length > 1 && at >= 0 && <div className="inline-flex items-center" aria-label="Versions">
+          {vs.length > 1 && at >= 0 && !open && <div className="inline-flex items-center" aria-label="Versions">
             <button type="button" onClick={() => step(-1)} disabled={at === 0} aria-label="Earlier version" className={`${pieceIcon} disabled:opacity-35 disabled:hover:bg-transparent`}><Icon name="chevron" size={14} className="rotate-180" /></button>
             <button type="button" onClick={() => step(1)} disabled={at === vs.length - 1} aria-label="Later version" className={`${pieceIcon} disabled:opacity-35 disabled:hover:bg-transparent`}><Icon name="chevron" size={14} /></button>
           </div>}
           <span className="flex-1" />
           <PieceIcon icon="expand" label="Full screen" onClick={() => setExpanded(true)} />
-          <PieceIcon icon="download" label={w.file ? `Download .${w.file}` : "Download"} href={w.download} download />
-          {w.file && <PieceIcon icon="doc" label="Download as text" href={`${w.download}?as=md`} download />}
+          <DownloadMenu w={w} />
+          {edit && !open && <button type="button" className={editBtn} onClick={edit}>{pencil}Edit</button>}
           <button type="button" className={changeBtn} onClick={change}>Change it</button>
         </>}
       </PieceBar>
@@ -79,10 +99,30 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
         {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length === 0 && <img src={svgUrl(w.svg)} alt={w.title} className="block w-full h-auto bg-white p-4" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w?.state === "done" && w.form === "picture" && w.preview && <img src={w.preview} alt={w.title} className="block w-full h-auto" />}
-        {w?.state === "done" && w.form === "text" && w.excerpt && <div className="p-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.excerpt} /></div>}
+        {w && open && <DocEditor name={w.title} content={open.content} save={(json) => editPieceAction(w.id, json, copy?.of === w.id && copy.sync && copy.c?.revision ? copy.c.revision : null)}
+          aside={copy?.of === w.id && copy.c && <DocCopy c={copy.c} sync={copy.sync} onSync={(sync) => setCopy({ ...copy, sync })} />} onDirty={(d) => { dirty.current = d; }} leaving={leaving} onKeep={() => setLeaving(null)}
+          onCancel={(note) => { setEditing(null); if (note) setSaved({ id: w.id, says: note }); }}
+          onSaved={(r) => { const next = (r.shows as { workId?: string } | undefined)?.workId; setEditing(null); if (next) { setSaved({ id: next, says: `${r.says} The version before it is under the arrows.`, drive: (r.shows as { drive?: DriveSaid }).drive }); setPick({ of: workId, id: next }); } }} />}
+        {w && !open && saved?.id === w.id && <div role="status" className="mx-5 mt-4 grid gap-1 rounded-[12px] bg-sunk px-3 py-2 text-[13px] text-ink-2">
+          <p>{saved.says}</p>
+          {saved.drive && <p className={saved.drive.ok ? "" : "font-semibold text-disputed-deep"}>{saved.drive.says} <a href={saved.drive.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">Open the Google Doc</a></p>}
+        </div>}
+        {w?.state === "done" && w.form === "text" && w.excerpt && !open && <div className="p-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.excerpt} /></div>}
       </div>
       {/* one live site at a time: the panel's frame steps aside while the modal shows it (owner 2026-12-03) */}
-      {expanded && w && <WorkExpand w={w} onClose={() => setExpanded(false)} onChange={change} />}
+      {expanded && w && <WorkExpand w={w} onClose={() => setExpanded(false)} onChange={change} onEdit={open ? undefined : edit} />}
     </section>
+  );
+}
+
+/** The piece's Google Doc copy beside Save: kept in step by default, or why it cannot be. */
+function DocCopy({ c, sync, onSync }: { c: PieceDocCopy; sync: boolean; onSync: (s: boolean) => void }) {
+  const open = <a href={c.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">{c.name}</a>;
+  if (c.revision === null) return <p className="text-[12.5px] text-ink-3">{c.says} {open}</p>;
+  return (
+    <label className="flex min-h-11 md:min-h-0 items-center gap-2 text-[12.5px] text-ink-2 cursor-pointer">
+      <input type="checkbox" checked={sync} onChange={(e) => onSync(e.target.checked)} className="size-4 accent-[var(--color-brand)]" />
+      <span>Also update the Google Doc in your Drive: {open}</span>
+    </label>
   );
 }

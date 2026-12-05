@@ -25,6 +25,8 @@ export const LIMITS = {
   "studio.code": [300, "1d"],
   // the code workspace's commands, per company (design/31 G11): building an app is a few hundred commands on a long day
   "studio.workspace": [600, "1d"],
+  // a member's own saves of a document piece's text, per company (owner 2026-12-05)
+  "studio.editPiece": [120, "1h"],
   // page and click beacons (design/41): a busy hour of clicking about is a few hundred; past that a loop or a script
   "activity.beacon": [600, "1h"],
   "reset.email": [3, "1h"],

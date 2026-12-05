@@ -51,7 +51,7 @@ export async function workLive(id: string, companyId: string, full = false): Pro
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
   return { id: w.id, title: w.title, state: w.state, form, href: w.href, project: w.projectCode ?? null, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
-    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" && w.svg ? roomForWords(w.svg) : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).map(roomForWords).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
+    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 200_000 : 1200) : null, svg: w.state === "done" && w.svg ? roomForWords(w.svg) : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).map(roomForWords).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
     startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
     draft: full && w.state === "running" ? draftOf(w.body, form) : null, file: officeOf(w.office)?.kind ?? null };
 }

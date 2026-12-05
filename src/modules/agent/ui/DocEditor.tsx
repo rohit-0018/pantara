@@ -1,16 +1,16 @@
 "use client";
 // The side panel's editor for a Doc Pantara saved, loaded only when Edit is pressed (owner 2026-12-05: edit the Doc in the side panel).
-import { useEffect, useState } from "react";
-import { EditorContent, Extension, Node, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { useEffect, useRef, useState } from "react";
+import { EditorContent, Extension, Node, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import { Plugin } from "@tiptap/pm/state";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
-import { writeDocAction } from "@/app/_actions/connectors";
-import type { DocPiece } from "@/core/ports/google";
-import { toEditor, type EdLockedView } from "@/modules/connectors/doc-json";
+import type { Outcome } from "@/core/act";
+import type { EdLockedView } from "@/modules/connectors/doc-json";
 import { Select } from "@/ui/Select";
 import { changeBtn } from "./PieceBar";
-import { LEAVE, editBtn } from "./DrivePanel";
+import { editBtn } from "./DrivePanel";
+import "./drive.css";
 
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const tool = `grid place-items-center size-11 md:size-8 rounded-[10px] text-ink-2 hover:bg-sunk hover:text-ink aria-pressed:bg-brand-soft aria-pressed:text-ink disabled:opacity-40 disabled:hover:bg-transparent transition-colors ${ring}`;
@@ -30,14 +30,14 @@ const lockedIds = (doc: PmNode) => { const ids: number[] = []; doc.descendants((
 // a table or picture stays as Google has it: drawn read-only in place, and no edit may remove, copy or move it (owner 2026-12-05)
 const Locked = Node.create({
   name: "locked", group: "block", atom: true, selectable: false, draggable: false,
-  addAttributes: () => ({ id: { default: 0, rendered: false }, kind: { default: "table", rendered: false }, rows: { default: null, rendered: false }, text: { default: "", rendered: false } }),
+  addAttributes: () => ({ id: { default: 0, rendered: false }, kind: { default: "table", rendered: false }, rows: { default: null, rendered: false }, text: { default: "", rendered: false }, note: { default: "", rendered: false } }),
   parseHTML: () => [],
   renderHTML: ({ node }) => {
-    const a = node.attrs as EdLockedView["attrs"];
+    const a = node.attrs as Omit<EdLockedView["attrs"], "kind"> & { kind: EdLockedView["attrs"]["kind"] | "other"; note: string };
     const body = a.kind === "table" && a.rows?.length
       ? ["div", { class: "doc-locked-scroll" }, ["table", {}, ["tbody", {}, ...a.rows.map((r) => ["tr", {}, ...r.map((c) => ["td", {}, c])])]]]
       : ["p", {}, a.text || (a.kind === "picture" ? "Picture" : "Table of contents")];
-    return ["figure", { class: "doc-locked", contenteditable: "false", "aria-label": a.kind === "table" ? "Table, kept as it is" : "Kept as it is" }, body, ["figcaption", {}, NOTE[a.kind]]];
+    return ["figure", { class: "doc-locked", contenteditable: "false", "aria-label": a.kind === "table" ? "Table, kept as it is" : "Kept as it is" }, body, ["figcaption", {}, a.note || (a.kind === "other" ? "" : NOTE[a.kind])]];
   },
   addProseMirrorPlugins: () => [new Plugin({ filterTransaction: (tr, state) => !tr.docChanged || lockedIds(tr.doc) === lockedIds(state.doc) })],
 });
@@ -82,17 +82,39 @@ function Bar({ editor }: { editor: Editor }) {
   );
 }
 
-export default function DocEditor({ file, name, revision, pieces, onSaved, onCancel, onDirty }: {
-  file: string; name: string; revision: string; pieces: DocPiece[]; onSaved: () => void; onCancel: () => void; onDirty: (d: boolean) => void;
+export const EXTENSIONS = [StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, trailingNode: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, strike: false, underline: false, hardBreak: false, link: { openOnClick: false, autolink: false, linkOnPaste: false } }), Named, Locked];
+
+/** Asks in the editor's head before edits are thrown away; Keep editing has the focus, Esc keeps them. */
+function Discard({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => keep.current?.focus(), []);
+  return (
+    <div role="alertdialog" aria-modal="false" aria-labelledby="doc-discard" onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onKeep(); } }}
+      className="flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-surface px-3 py-2">
+      <p id="doc-discard" className="flex-1 min-w-0 text-[13px] font-semibold text-ink">Discard your changes?</p>
+      <button ref={keep} type="button" className={changeBtn} onClick={onKeep}>Keep editing</button>
+      <button type="button" className={editBtn} onClick={onDiscard}>Discard</button>
+    </div>
+  );
+}
+
+/** `save` gets the editor's JSON: a Google Doc's write, or a piece's next version. `leaving`: the panel asks to close while it is dirty. */
+export default function DocEditor({ name, content, save: write, onSaved, onCancel, onDirty, leaving, onKeep, aside }: {
+  name: string; content: JSONContent; save: (json: string) => Promise<Outcome>; onSaved: (r: Outcome & { ok: true }) => void; /** `note`: said quietly in the read view */ onCancel: (note?: string) => void; onDirty: (d: boolean) => void;
+  leaving?: (() => void) | null; onKeep?: () => void; /** a line beside Save: the piece's Google Doc copy */ aside?: React.ReactNode;
 }) {
   const [dirty, setDirty] = useState(false);
+  const [ask, setAsk] = useState(false);
   const [state, setState] = useState<{ saving: true } | { says: string } | null>(null);
+  const base = useRef<string | null>(null);
+  // dirty is the editor's own document against itself as first loaded, so opening and closing never asks (owner 2026-12-05)
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, trailingNode: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, strike: false, underline: false, hardBreak: false, link: { openOnClick: false, autolink: false, linkOnPaste: false } }), Named, Locked],
-    content: toEditor(pieces),
+    extensions: EXTENSIONS,
+    content,
     editorProps: { attributes: { class: "doc-editor-text", role: "textbox", "aria-multiline": "true", "aria-label": `Text of ${name}` } },
-    onUpdate: () => setDirty(true),
+    onCreate: ({ editor: e }) => { base.current = JSON.stringify(e.getJSON()); },
+    onUpdate: ({ editor: e }) => setDirty(base.current !== null && JSON.stringify(e.getJSON()) !== base.current),
   });
   useEffect(() => {
     onDirty(dirty);
@@ -105,10 +127,13 @@ export default function DocEditor({ file, name, revision, pieces, onSaved, onCan
   const save = async () => {
     if (!editor || saving) return;
     setState({ saving: true });
-    const r = await writeDocAction(file, revision, JSON.stringify(editor.getJSON())).catch(() => ({ ok: false as const, says: "Google did not answer. Your edits are still here: try again in a moment." }));
-    if (r.ok) { onDirty(false); onSaved(); } else setState({ says: r.says });
+    const r = await write(JSON.stringify(editor.getJSON())).catch(() => ({ ok: false as const, code: "", says: "It did not save. Your edits are still here: try again in a moment." }));
+    if (r.ok) { onDirty(false); onSaved(r); } else if (r.code === "unchanged") { onDirty(false); onCancel(r.says); } else setState({ says: r.says });
   };
-  const cancel = () => { if (!dirty || window.confirm(LEAVE)) { onDirty(false); onCancel(); } };
+  const cancel = () => { if (dirty) setAsk(true); else { onDirty(false); onCancel(); } };
+  const asking = ask || !!leaving;
+  const keep = () => { setAsk(false); onKeep?.(); editor?.commands.focus(); };
+  const discard = () => { setAsk(false); onDirty(false); if (leaving) leaving(); else onCancel(); };
   return (
     <div className="doc-editor grid grid-rows-[auto_1fr] min-h-full">
       <div className="sticky top-0 z-10 grid gap-2 border-b border-line bg-paper/95 px-3 py-2 backdrop-blur-sm">
@@ -116,8 +141,10 @@ export default function DocEditor({ file, name, revision, pieces, onSaved, onCan
         <div className="flex flex-wrap items-center gap-2">
           <p aria-live="polite" className="flex-1 min-w-0 text-[12.5px] text-ink-3">{saving ? "Saving…" : dirty ? "Unsaved changes" : "No changes yet"}</p>
           <button type="button" className={editBtn} onClick={cancel} disabled={saving}>Cancel</button>
-          <button type="button" className={changeBtn} onClick={save} disabled={saving || !editor}>{saving ? "Saving…" : "Save"}</button>
+          <button type="button" className={`${changeBtn} disabled:bg-sunk disabled:text-ink-3 disabled:shadow-none disabled:hover:bg-sunk disabled:active:scale-100 disabled:cursor-not-allowed`} onClick={save} disabled={saving || !editor || !dirty}>{saving ? "Saving…" : "Save"}</button>
         </div>
+        {aside}
+        {asking && <Discard onKeep={keep} onDiscard={discard} />}
         {state && "says" in state && <p role="alert" className="text-[13px] text-disputed-deep">{state.says}</p>}
       </div>
       {editor ? <EditorContent editor={editor} className="p-5 md:p-6 text-[14px] leading-[1.65] text-ink break-words" /> : <div className="min-h-[240px]" />}
