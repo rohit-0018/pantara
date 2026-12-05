@@ -771,6 +771,19 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   viewer, `connectors.read` rate gate; the text goes to the browser, never the model. A mail draft is a tab while it is a draft: the panel
   and the chat's card are one draft (`connectors/ui/mailDraft`), so typing in one shows in the other and Send in either says Sent in both;
   a sent mail's tab is gone on the next load.
+- **Edit it yourself** (owner 2026-12-05: edit the Doc in the side panel): a Doc Pantara saved has an Edit button (pencil) in the panel's
+  head. It reads the Doc again with its revision (`docForEditAction` → `connectors/queries docForEdit`, the same saved-file and rate rules)
+  and opens an editor in place of the read view: paragraph style (Normal text, Heading 1 to 3; a Title opens as Heading 1), Bold, Italic,
+  bulleted and numbered lists, Undo and Redo, with ⌘/Ctrl+B, I, Z; then Save or Cancel. A table, a picture or a table of contents is a
+  locked block in place (a table drawn as a read-only grid, "Edit tables in Google Docs"): no edit can remove, copy or move it. A Doc with
+  footnotes, suggestions, floating pictures or later section breaks does not open ("…the editor here can't keep. Edit it in Google Docs.").
+  Save is act `connectors.writeDoc` (tier commit, `connectors.save` gate, event `doc.written`): the editor's JSON (sent as text) checked by
+  zod (`EdDoc`, only those nodes and marks, sizes capped), then one Docs `batchUpdate` with `writeControl.requiredRevisionId` that rewrites
+  only the text between locked blocks, last region first, ranges taken from a fresh read; a locked block's range is never touched, and a
+  different set or order of locked blocks is refused. A Doc changed in Google since the read is refused ("Someone changed this Doc in
+  Google meanwhile. Reload it and edit again.") and the edits stay in the editor. Saved returns to the read view, the changed paragraphs
+  marked. Cancel or closing the panel with unsaved changes asks once. The editor (Tiptap) loads only on Edit (ADR-031). Other text styles
+  (fonts, colours, underline) in the rewritten text are not kept on a save.
 
 ## How an answer reads (owner 2026-12-05)
 

@@ -365,3 +365,10 @@ edge on touch; the one runtime addition), k-flip (a checkbox card turned by hove
 hue's shades for light sites; the runtime then draws no WebGL ground) and k-orbit (a cycle of 4 to 8 points on a slow ring, a list on a
 phone); the phone menu already opened from a circle. Each has a still in SITE_KIT_STILL and moves only with no reduced-motion preference.
 The craft prompt's budget rises to 16,000 characters and the runtime's cap to 73 KB. No new dependency.
+
+## ADR-031 · The side panel's Doc editor is Tiptap, loaded on Edit (2026-12-05)
+Owner 2026-12-05: a member edits a Doc Pantara saved without asking the AI. `@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/pm` (MIT,
+ProseMirror underneath): toolbar commands, active states, undo history and the B/I/Z keys come built in, and its JSON maps one to one onto
+Docs paragraphs, headings, lists and bold/italic runs. Smaller choices (contentEditable with execCommand, deprecated and uneven across
+browsers; Lexical, no smaller once lists and history are added) cost more code for the same thing. It is a `next/dynamic` chunk of
+`agent/ui/DocEditor`, fetched only when Edit is pressed, so the Studio's bundle does not grow.

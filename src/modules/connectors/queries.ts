@@ -4,7 +4,7 @@ import type { Actor } from "@/core/session";
 import { sql } from "kysely";
 import { within } from "@/core/rate";
 import { googleAccess, markReconnect } from "@/core/google-access";
-import { GOOGLE_SCOPES, googlePort, GoogleAuthLost, type DocBlock } from "@/core/ports/google";
+import { GOOGLE_SCOPES, googlePort, GoogleAuthLost, type DocBlock, type DocForEdit } from "@/core/ports/google";
 import { DriveId } from "./schema";
 
 const DRIVE_SCOPE = GOOGLE_SCOPES.find((s) => s.endsWith("/drive.file"))!;
@@ -62,6 +62,29 @@ export async function driveView(viewer: Actor | null, fileId: unknown): Promise<
     return rows ? { ok: true, kind: "sheet", rows } : { ok: false, says: "That Sheet is no longer in your Drive." };
   } catch (e) {
     if (e instanceof GoogleAuthLost) { await markReconnect(viewer.personId, since); return { ok: false, says: "Reconnect Google to see it here." }; }
+    return { ok: false, says: "Google did not answer. Try again in a moment." };
+  }
+}
+
+export type DocEditView = ({ ok: true } & DocForEdit) | { ok: false; says: string };
+/** A Doc Pantara saved for this viewer, read for the side panel's editor with its revision, so a save cannot overwrite a change made since (owner 2026-12-05). */
+export async function docForEdit(viewer: Actor | null, fileId: unknown): Promise<DocEditView> {
+  const id = DriveId.safeParse(fileId);
+  if (!viewer?.personId || !id.success) return { ok: false, says: "That Doc cannot be edited here." };
+  const saved = await db().selectFrom("events").select("id").where("name", "=", "drive.saved").where("subject_id", "=", viewer.personId).where(sql<boolean>`data->>'file' = ${id.data}`).where(sql<boolean>`data->>'as' = 'doc'`).limit(1).executeTakeFirst();
+  if (!saved) return { ok: false, says: "Only a Google Doc Pantara saved to your Drive can be edited here." };
+  const port = googlePort();
+  if (!port) return { ok: false, says: "Google is not set up on Pantara yet." };
+  const gate = await within("connectors.read", viewer.personId);
+  if (!gate.ok) return { ok: false, says: gate.says };
+  const a = await googleAccess(viewer.personId);
+  if (!a.ok) return { ok: false, says: a.why === "reconnect" ? "Reconnect Google to edit it here." : "Connect Google to edit it here." };
+  const since = new Date();
+  try {
+    const d = await port.docForEdit(a.token, id.data);
+    return d ? { ok: true, ...d } : { ok: false, says: "That Doc is no longer in your Drive." };
+  } catch (e) {
+    if (e instanceof GoogleAuthLost) { await markReconnect(viewer.personId, since); return { ok: false, says: "Reconnect Google to edit it here." }; }
     return { ok: false, says: "Google did not answer. Try again in a moment." };
   }
 }

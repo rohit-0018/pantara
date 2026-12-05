@@ -1,10 +1,11 @@
 "use client";
 // What Pantara AI did in the member's Google, open beside the chat: a Doc or Sheet drawn by Pantara from Google's own API (no Google frame:
 // Safari and third-party cookie blocking break those), a saved file's piece, or a mail draft in step with its card (owner 2026-12-05).
-import { useEffect, useState } from "react";
-import { driveViewAction } from "@/app/_actions/connectors";
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { driveViewAction, docForEditAction } from "@/app/_actions/connectors";
 import type { DocBlock, DocRun } from "@/core/ports/google";
-import type { DriveView } from "@/modules/connectors/queries";
+import type { DriveView, DocEditView } from "@/modules/connectors/queries";
 import { PieceBar, changeBtn } from "./PieceBar";
 import { WaitStage } from "./WaitStage";
 import { useWorkLive } from "./useWorkLive";
@@ -12,6 +13,19 @@ import { svgUrl } from "@/modules/studio/svg-edit";
 import { MailCard } from "@/modules/connectors/ui/MailCard";
 import { changedBlocks, type GItem } from "@/modules/connectors/ui/driveItems";
 import "./drive.css";
+
+// Tiptap loads only when Edit is pressed, so the panel's own bundle stays as it was (owner 2026-12-05)
+const DocEditor = dynamic(() => import("./DocEditor"), { ssr: false, loading: () => <WaitStage line="Opening the editor" className="min-h-[240px] p-8" /> });
+export const LEAVE = "Leave without saving? Your changes to this Doc will be lost.";
+const UNSUPPORTED = "This Doc has footnotes, suggestions or floating pictures the editor here can't keep. Edit it in Google Docs.";
+export const editBtn = "inline-flex items-center gap-1.5 h-11 md:h-9 px-4 rounded-full border border-line text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink transition-[background-color,scale] active:scale-[.97] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const pencil = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>;
+
+/** Edit, only once the panel has drawn a Doc Pantara saved for this member. */
+export function DocEditButton({ v, opening, onEdit }: { v: DriveView | null; opening?: boolean; onEdit: () => void }) {
+  if (!v?.ok || v.kind !== "doc") return null;
+  return <button type="button" className={editBtn} onClick={onEdit} disabled={opening}>{pencil}{opening ? "Opening…" : "Edit"}</button>;
+}
 
 const OPEN_IN = { doc: "Open in Google Docs", sheet: "Open in Google Sheets", slides: "Open in Google Slides", file: "Open in Drive" } as const;
 const plain = (b: DocBlock) => b.runs.map((r) => r.text).join("");
@@ -77,7 +91,12 @@ function SavedPiece({ work, name }: { work: string; name: string }) {
 
 export function DrivePanel({ item, onClose }: { item: GItem; onClose: () => void }) {
   const [view, setView] = useState<{ touch: string; v: DriveView; changed: number[] } | null>(null);
-  const touch = `${item.key}|${item.touch ?? ""}`;
+  const [edit, setEdit] = useState<{ key: string; r: DocEditView | null } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [nth, setNth] = useState(0);
+  const dirty = useRef(false);
+  const onDirty = useCallback((d: boolean) => { dirty.current = d; }, []);
+  const touch = `${item.key}|${item.touch ?? ""}|${nth}`;
   const reads = item.kind === "doc" || item.kind === "sheet" || (item.kind !== "mail" && !item.work);
   useEffect(() => {
     if (!reads) return;
@@ -96,13 +115,22 @@ export function DrivePanel({ item, onClose }: { item: GItem; onClose: () => void
     return () => { live = false; };
   }, [touch, reads, item.key]);
   const v = view?.touch === touch ? view.v : null;
+  const ed = edit?.key === item.key ? edit.r : undefined;
+  const editing = ed?.ok && !ed.unsupported ? ed : null;
+  const startEdit = async () => {
+    setSaved(null); setEdit({ key: item.key, r: null });
+    const r = await docForEditAction(item.key).catch((): DocEditView => ({ ok: false, says: "Google did not answer. Try again in a moment." }));
+    setEdit({ key: item.key, r });
+  };
+  const close = () => { if (!dirty.current || window.confirm(LEAVE)) { dirty.current = false; onClose(); } };
   const form = item.kind === "file" ? "drive" : item.kind;
   const work = item.work ?? (v?.ok && v.kind === "file" ? v.work : null);
   return (
     <section aria-label={`Open: ${item.name}`} className="grid grid-rows-[auto_1fr] gap-3 min-h-0 h-full">
-      <PieceBar title={item.kind === "mail" ? item.mail!.subject || item.name : item.name} form={form} onClose={onClose}>
+      <PieceBar title={item.kind === "mail" ? item.mail!.subject || item.name : item.name} form={form} onClose={close}>
         {item.kind === "mail" ? <span className="text-[12px] text-ink-3 break-all">From {item.mail!.from}</span> : <>
-          <span className="flex-1" />
+          <span aria-live="polite" className="flex-1 text-[12.5px] font-semibold text-ink-2">{saved === item.key ? "Saved" : ""}</span>
+          {!editing && <DocEditButton v={v} opening={edit?.key === item.key && !edit.r} onEdit={startEdit} />}
           {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className={changeBtn}>{OPEN_IN[item.kind]}</a>}
         </>}
       </PieceBar>
@@ -110,7 +138,12 @@ export function DrivePanel({ item, onClose }: { item: GItem; onClose: () => void
         {item.kind === "mail" && <div className="p-4"><MailCard m={item.mail!} bare /></div>}
         {reads && !v && <WaitStage line={`Reading ${item.name} from your Drive`} className="min-h-[240px] p-8" />}
         {v && !v.ok && <p role="alert" className="p-4 text-[13.5px] text-disputed-deep">{v.says}</p>}
-        {v?.ok && v.kind === "doc" && <DocView blocks={v.blocks} changed={view!.changed} />}
+        {ed && !editing && <p role="alert" className="m-4 mb-0 rounded-[12px] bg-sunk p-3 text-[13px] text-ink-2">
+          {ed.ok ? UNSUPPORTED : ed.says} {ed.ok && item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">Open in Google Docs</a>}
+        </p>}
+        {editing && <DocEditor file={item.key} name={item.name} revision={editing.revision} pieces={editing.pieces} onDirty={onDirty}
+          onCancel={() => setEdit(null)} onSaved={() => { setEdit(null); setSaved(item.key); setNth((n) => n + 1); }} />}
+        {!editing && v?.ok && v.kind === "doc" && <DocView blocks={v.blocks} changed={view!.changed} />}
         {v?.ok && v.kind === "sheet" && <SheetTable rows={v.rows} name={item.name} />}
         {item.kind !== "mail" && item.kind !== "doc" && item.kind !== "sheet" && work && <SavedPiece work={work} name={item.name} />}
       </div>
