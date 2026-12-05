@@ -98,7 +98,7 @@ export type ProposalState = { state: string; says: string | null; href: string |
 export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 
 /** The drafts of these mail cards this person has sent (connectors.sendMail's event). */
-async function mailSent(drafts: string[], personId: string): Promise<Set<string>> {
+export async function mailSent(drafts: string[], personId: string): Promise<Set<string>> {
   if (!drafts.length) return new Set();
   const rows = await db().selectFrom("events").select(sql<string>`data->>'draft'`.as("draft")).where("name", "=", "mail.sent").where("subject_id", "=", personId).where(sql<boolean>`data->>'draft' = any(${drafts})`).execute();
   return new Set(rows.map((r) => r.draft));

@@ -14,8 +14,15 @@ export type DriveFile = { id: string; name: string; link: string };
 export type DriveUpload = { name: string; mime: string; body: Buffer; as?: string };
 export type DocRun = { text: string; bold?: true; italic?: true; link?: string };
 /** A paragraph as the Studio's panel draws it: its style, its list place, its runs. */
-export type DocBlock = { style: "title" | "h1" | "h2" | "h3" | "p"; list?: { ordered: boolean; level: number }; runs: DocRun[] };
+export type DocBlock = { style: "title" | "subtitle" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p"; list?: { ordered: boolean; level: number }; runs: DocRun[] };
 export type DocText = { text: string; revision: string; headings: { text: string; start: number; end: number }[]; blocks: DocBlock[] };
+/** The Doc as the side panel's editor holds it; `unsupported` when it has something the editor cannot keep (a table, a picture, a footnote). */
+export type DocLocked = { locked: "table"; rows: string[][] } | { locked: "picture" | "contents"; text: string };
+export type DocPiece = DocBlock | DocLocked;
+/** `unsupported` names what the editor cannot keep ("underline", "footnotes"…), so the panel can say it. */
+export type DocForEdit = { revision: string; pieces: DocPiece[]; unsupported: string | null };
+/** The text between the locked blocks, region by region, as the editor sends it back. */
+export type DocWrite = { revision: string; parts: DocBlock[][] };
 export type DocEdit = { replace: { find: string; with: string } } | { append: string } | { heading: { start: number; end: number; to: string; revision: string } };
 
 /** Google refused the refresh token (revoked, or a Testing-mode app's seven days ran out): only a new consent helps. */
@@ -39,6 +46,9 @@ export interface GooglePort {
   sheetRead(access: string, sheetId: string): Promise<string[][] | null>;
   /** How many places changed. */
   docEdit(access: string, docId: string, e: DocEdit): Promise<number>;
+  docForEdit(access: string, docId: string): Promise<DocForEdit | null>;
+  /** The text between locked blocks replaced, only while the Doc is at `revision`; "layout", "near", "unchanged" (nothing sent), "unsure" (no answer). */
+  docWrite(access: string, docId: string, w: DocWrite): Promise<"written" | "changed" | "gone" | "layout" | "near" | "unchanged" | "unsure">;
 }
 
 export const connectorRedirect = () => `${env().APP_URL.replace(/\/$/, "")}/api/connectors/google/callback`;
@@ -47,31 +57,182 @@ const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const FOLDER = "application/vnd.google-apps.folder";
 const DOCS = "https://docs.googleapis.com/v1/documents";
 const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
-type TextStyle = { bold?: boolean; italic?: boolean; link?: { url?: string } };
-export type DocsBody = { revisionId?: string; lists?: Record<string, { listProperties?: { nestingLevels?: { glyphType?: string }[] } }>; body?: { content?: { endIndex?: number; paragraph?: { paragraphStyle?: { namedStyleType?: string }; bullet?: { listId?: string; nestingLevel?: number }; elements?: { startIndex?: number; endIndex?: number; textRun?: { content?: string; textStyle?: TextStyle } }[] } }[] } };
+type TextStyle = { bold?: boolean; italic?: boolean; link?: { url?: string; bookmarkId?: string; headingId?: string }; [k: string]: unknown };
+type ParaStyle = { namedStyleType?: string; [k: string]: unknown };
+type Para = { positionedObjectIds?: string[]; paragraphStyle?: ParaStyle; bullet?: { listId?: string; nestingLevel?: number }; elements?: { startIndex?: number; endIndex?: number; textRun?: { content?: string; textStyle?: TextStyle } }[] };
+type Table = { tableRows?: { tableCells?: { content?: { paragraph?: Para }[] }[] }[] };
+export type DocsBody = {
+  revisionId?: string; inlineObjects?: object; positionedObjects?: object; footnotes?: object;
+  namedStyles?: { styles?: { namedStyleType?: string; textStyle?: Record<string, unknown>; paragraphStyle?: Record<string, unknown> }[] };
+  lists?: Record<string, { listProperties?: { nestingLevels?: { glyphType?: string; glyphSymbol?: string }[] } }>;
+  body?: { content?: { startIndex?: number; endIndex?: number; sectionBreak?: object; table?: Table; tableOfContents?: object; paragraph?: Para }[] };
+};
 
-const STYLE: Record<string, DocBlock["style"]> = { TITLE: "title", HEADING_1: "h1", HEADING_2: "h2", HEADING_3: "h3", HEADING_4: "h3", HEADING_5: "h3", HEADING_6: "h3" };
+const STYLE: Record<string, DocBlock["style"]> = { TITLE: "title", SUBTITLE: "subtitle", HEADING_1: "h1", HEADING_2: "h2", HEADING_3: "h3", HEADING_4: "h4", HEADING_5: "h5", HEADING_6: "h6" };
+const NAMED: Record<DocBlock["style"], string> = { title: "TITLE", subtitle: "SUBTITLE", h1: "HEADING_1", h2: "HEADING_2", h3: "HEADING_3", h4: "HEADING_4", h5: "HEADING_5", h6: "HEADING_6", p: "NORMAL_TEXT" };
 const safeLink = (u: string | undefined) => (u && /^(https?:|mailto:)/i.test(u) ? u : undefined);
+function blockOf(p: Para, d: DocsBody): DocBlock {
+  const runs = (p.elements ?? []).flatMap((e) => {
+    const t = (e.textRun?.content ?? "").replace(/\n$/, "");
+    if (!t) return [];
+    const st = e.textRun?.textStyle ?? {}; const link = safeLink(st.link?.url);
+    return [{ text: t, ...(st.bold && { bold: true as const }), ...(st.italic && { italic: true as const }), ...(link && { link }) }];
+  });
+  const b = p.bullet;
+  const glyph = b?.listId ? d.lists?.[b.listId]?.listProperties?.nestingLevels?.[b.nestingLevel ?? 0]?.glyphType : undefined;
+  return { style: STYLE[p.paragraphStyle?.namedStyleType ?? ""] ?? "p", ...(b && { list: { ordered: !!glyph && glyph !== "GLYPH_TYPE_UNSPECIFIED", level: b.nestingLevel ?? 0 } }), runs };
+}
 /** The Docs API's body as blocks; a numbered list is one whose level has a glyph type (bullets carry a symbol instead). */
 export function docBlocks(d: DocsBody): DocBlock[] {
-  const out: DocBlock[] = [];
-  for (const c of d.body?.content ?? []) {
+  return (d.body?.content ?? []).flatMap((c) => (c.paragraph ? [blockOf(c.paragraph, d)] : []));
+}
+
+const RUN_KEYS = new Set(["startIndex", "endIndex", "textRun"]);
+const suggests = (o: object) => Object.entries(o).some(([k, v]) => k.startsWith("suggested") && v && (typeof v !== "object" || Object.keys(v).length > 0));
+const plainText = (p: Para | undefined) => (p?.elements ?? []).map((e) => e.textRun?.content ?? "").join("").trim();
+// a value the Doc spells out but its named style already gives (an empty colour, NONE, false) changes nothing
+const unset = (v: unknown) => v === undefined || v === null || v === false || v === "NONE" || (typeof v === "object" && !Object.keys(v as object).length);
+const same = (a: unknown, b: unknown) => (unset(a) && unset(b)) || JSON.stringify(a) === JSON.stringify(b);
+const RUN_SAYS: Record<string, string> = { underline: "underline", strikethrough: "strikethrough", foregroundColor: "text colours", backgroundColor: "highlights", fontSize: "fonts or sizes", weightedFontFamily: "fonts or sizes", baselineOffset: "superscript or subscript", smallCaps: "small caps" };
+const PARA_KEYS: Record<string, string> = { alignment: "alignment or indents", indentStart: "alignment or indents", indentEnd: "alignment or indents", indentFirstLine: "alignment or indents", direction: "right-to-left text", spaceAbove: "paragraph spacing", spaceBelow: "paragraph spacing", lineSpacing: "line spacing" };
+const LINK_LOOK = ["underline", "foregroundColor"] as const;
+
+/** Where the text between locked blocks lies: `n` paragraphs from `start` to `end` (its last newline, kept on a save, is at end - 1). */
+export type DocRegion = { start: number; end: number; n: number };
+/** `linkLook`: how this Doc draws a link (underline, colour), given again to every link a save writes. */
+export type DocLayout = { pieces: DocPiece[]; regions: DocRegion[]; linkLook: Record<string, unknown> };
+/** The body as the editor holds it, or a string naming what it cannot keep, so no save drops it silently. */
+export function docLayout(d: DocsBody): DocLayout | string {
+  if (d.footnotes && Object.keys(d.footnotes).length) return "footnotes";
+  if (d.positionedObjects && Object.keys(d.positionedObjects).length) return "floating pictures";
+  const styles = new Map((d.namedStyles?.styles ?? []).map((x) => [x.namedStyleType ?? "", x]));
+  const normal = styles.get("NORMAL_TEXT");
+  const pieces: DocPiece[] = []; const regions: DocRegion[] = [];
+  let linkLook: Record<string, unknown> | null = null;
+  let cur: DocRegion = { start: 1, end: 1, n: 0 };
+  for (const [i, c] of (d.body?.content ?? []).entries()) {
+    if (c.sectionBreak) { if (i > 0) return "more than one section"; cur = { start: c.endIndex ?? 1, end: c.endIndex ?? 1, n: 0 }; continue; }
+    if (c.startIndex === undefined || c.endIndex === undefined) return "an element without a place";
     const p = c.paragraph;
-    if (!p) continue;
-    const runs = (p.elements ?? []).flatMap((e) => {
-      const t = (e.textRun?.content ?? "").replace(/\n$/, "");
-      if (!t) return [];
-      const st = e.textRun?.textStyle ?? {}; const link = safeLink(st.link?.url);
-      return [{ text: t, ...(st.bold && { bold: true as const }), ...(st.italic && { italic: true as const }), ...(link && { link }) }];
-    });
-    const b = p.bullet;
-    const glyph = b?.listId ? d.lists?.[b.listId]?.listProperties?.nestingLevels?.[b.nestingLevel ?? 0]?.glyphType : undefined;
-    out.push({ style: STYLE[p.paragraphStyle?.namedStyleType ?? ""] ?? "p", ...(b && { list: { ordered: !!glyph && glyph !== "GLYPH_TYPE_UNSPECIFIED", level: b.nestingLevel ?? 0 } }), runs });
+    let locked: DocLocked;
+    if (p) {
+      if (p.positionedObjectIds?.length) return "floating pictures";
+      if (suggests(p) || (p.elements ?? []).some((e) => suggests(e.textRun ?? {}))) return "suggested edits";
+      if ((p.elements ?? []).some((e) => "footnoteReference" in e)) return "footnotes";
+      if ((p.elements ?? []).every((e) => Object.keys(e).every((k) => RUN_KEYS.has(k)))) {
+        if (p.bullet && STYLE[p.paragraphStyle?.namedStyleType ?? ""]) return "headings inside lists";
+        const named = p.paragraphStyle?.namedStyleType ?? "NORMAL_TEXT";
+        const textBase = { ...normal?.textStyle, ...styles.get(named)?.textStyle };
+        const paraBase = { ...normal?.paragraphStyle, ...styles.get(named)?.paragraphStyle };
+        for (const [k, v] of Object.entries(p.paragraphStyle ?? {})) {
+          if (!PARA_KEYS[k] || (p.bullet && /^indent(Start|FirstLine)$/.test(k))) continue;
+          if (!same(v, paraBase[k])) return PARA_KEYS[k]!;
+        }
+        if (p.bullet) {
+          const lvl = d.lists?.[p.bullet.listId ?? ""]?.listProperties?.nestingLevels?.[p.bullet.nestingLevel ?? 0];
+          if (!lvl?.glyphSymbol && (!lvl?.glyphType || lvl.glyphType === "GLYPH_TYPE_UNSPECIFIED")) return "checklists";
+        }
+        for (const e of p.elements ?? []) {
+          const st = e.textRun?.textStyle ?? {};
+          if (/[\u0000-\u001f\u007f]/.test((e.textRun?.content ?? "").replace(/\n$/, ""))) return "line breaks or tabs inside a paragraph";
+          if (st.link && !safeLink(st.link.url)) return "links to places in the Doc";
+          if ((st.bold === false && textBase.bold) || (st.italic === false && textBase.italic)) return "bold or italic switched off in a heading";
+          const look: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(st)) {
+            if (k === "bold" || k === "italic" || k === "link") continue;
+            if (st.link && (LINK_LOOK as readonly string[]).includes(k)) { look[k] = v; continue; }
+            if (!same(v, textBase[k])) return RUN_SAYS[k] ?? "text styles";
+          }
+          if (st.link) { if (linkLook && JSON.stringify(linkLook) !== JSON.stringify(look)) return "links in different styles"; linkLook = look; }
+        }
+        pieces.push(blockOf(p, d)); cur.end = c.endIndex; cur.n++; continue;
+      }
+      locked = { locked: "picture", text: plainText(p) };
+    } else if (c.table) locked = { locked: "table", rows: (c.table.tableRows ?? []).map((r) => (r.tableCells ?? []).map((cell) => (cell.content ?? []).map((x) => plainText(x.paragraph)).filter(Boolean).join(" "))) };
+    else if (c.tableOfContents) locked = { locked: "contents", text: "" };
+    else return "an element the editor does not know";
+    pieces.push(locked); regions.push(cur); cur = { start: c.endIndex, end: c.endIndex, n: 0 };
   }
-  return out;
+  regions.push(cur);
+  return { pieces, regions, linkLook: linkLook ?? {} };
+}
+
+/** Blocks as the editor gives them back: runs with the same marks merged, empty runs gone, a list level never skipping one. */
+export function normBlocks(bs: DocBlock[]): string {
+  let prev = -1;
+  return JSON.stringify(bs.map((b) => {
+    const runs: DocRun[] = [];
+    for (const r of b.runs) {
+      if (!r.text) continue;
+      const last = runs.at(-1);
+      if (last && !!last.bold === !!r.bold && !!last.italic === !!r.italic && last.link === r.link) runs[runs.length - 1] = { ...last, text: last.text + r.text };
+      else runs.push({ text: r.text, ...(r.bold && { bold: true as const }), ...(r.italic && { italic: true as const }), ...(r.link && { link: r.link }) });
+    }
+    const level = b.list ? Math.min(b.list.level, prev + 1) : -1;
+    prev = level;
+    return { style: b.style, list: b.list ? { ordered: b.list.ordered, level } : null, runs };
+  }));
+}
+
+/** One region's text replaced, keeping its last newline (the one before a table cannot go): the text, styles by range, then bullets from the end, as their leading tabs (the nesting) go. */
+function regionRequests(r: DocRegion, blocks: DocBlock[], linkLook: Record<string, unknown>): object[] {
+  const bs = blocks.length ? blocks : [{ style: "p" as const, runs: [] }];
+  const lines = bs.map((b) => "\t".repeat(b.list?.level ?? 0) + b.runs.map((x) => x.text).join(""));
+  const text = lines.join("\n");
+  const end = r.start + text.length + 1;
+  const req: object[] = [];
+  if (r.end - 1 > r.start) req.push({ deleteContentRange: { range: { startIndex: r.start, endIndex: r.end - 1 } } });
+  if (text) req.push({ insertText: { location: { index: r.start }, text } }, { updateTextStyle: { range: { startIndex: r.start, endIndex: end - 1 }, textStyle: {}, fields: "bold,italic,link,underline,foregroundColor" } });
+  req.push({ deleteParagraphBullets: { range: { startIndex: r.start, endIndex: end } } });
+  const starts: number[] = []; let at = r.start;
+  for (const l of lines) { starts.push(at); at += l.length + 1; }
+  for (let i = 0; i < bs.length;) {
+    let j = i; while (j + 1 < bs.length && bs[j + 1]!.style === bs[i]!.style) j++;
+    // the named style alone: removing bullets leaves an indent behind, and a merged paragraph keeps its neighbour's look
+    req.push({ updateParagraphStyle: { range: { startIndex: starts[i]!, endIndex: starts[j]! + lines[j]!.length + 1 }, paragraphStyle: { namedStyleType: NAMED[bs[i]!.style] }, fields: "namedStyleType,alignment,indentStart,indentEnd,indentFirstLine,spaceAbove,spaceBelow,lineSpacing" } });
+    i = j + 1;
+  }
+  bs.forEach((b, i) => {
+    let x = starts[i]! + (b.list?.level ?? 0);
+    for (const run of b.runs) {
+      const style = { ...(run.bold && { bold: true }), ...(run.italic && { italic: true }), ...(run.link && { link: { url: run.link }, ...linkLook }) };
+      const fields = Object.keys(style);
+      if (fields.length) req.push({ updateTextStyle: { range: { startIndex: x, endIndex: x + run.text.length }, textStyle: style, fields: fields.join(",") } });
+      x += run.text.length;
+    }
+  });
+  const groups: { from: number; to: number; ordered: boolean }[] = [];
+  bs.forEach((b, i) => {
+    const g = groups.at(-1);
+    if (b.list && g && g.to === i - 1 && g.ordered === b.list.ordered) g.to = i;
+    else if (b.list) groups.push({ from: i, to: i, ordered: b.list.ordered });
+  });
+  for (const g of groups.reverse()) req.push({ createParagraphBullets: { range: { startIndex: starts[g.from]!, endIndex: starts[g.to]! + lines[g.to]!.length + 1 }, bulletPreset: g.ordered ? "NUMBERED_DECIMAL_ALPHA_ROMAN" : "BULLET_DISC_CIRCLE_SQUARE" } });
+  return req;
+}
+/** One batchUpdate for the changed regions, last first; [] when nothing changed, "near" when text lands between two tables. */
+export function docWriteRequests(l: DocLayout, parts: DocBlock[][]): object[] | "near" {
+  if (parts.some((p, i) => l.regions[i]!.n === 0 && p.length)) return "near";
+  const was: DocBlock[][] = [[]];
+  for (const x of l.pieces) if ("locked" in x) was.push([]); else was.at(-1)!.push(x);
+  const one = (bs: DocBlock[]) => normBlocks(bs.length ? bs : [{ style: "p", runs: [] }]);
+  return l.regions.flatMap((r, i) => (r.n && one(parts[i]!) !== one(was[i] ?? []) ? [regionRequests(r, parts[i]!, l.linkLook)] : [])).reverse().flat();
 }
 const TIMEOUT = 15_000;
 const json = { "content-type": "application/json" };
+
+/** A Docs batchUpdate: "unsure" when it went out and no answer (or a 5xx) came back, as it may have been applied. */
+export async function sendBatch(access: string, url: string, body: object): Promise<"written" | "changed" | "unsure"> {
+  let res: Response;
+  try { res = await fetch(url, { method: "POST", headers: { ...json, authorization: `Bearer ${access}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT) }); }
+  catch { return "unsure"; }
+  if (res.status === 401) throw new GoogleAuthLost("google: access token refused");
+  if (res.ok) return "written";
+  if (res.status >= 500) return "unsure";
+  // Google answers a stale requiredRevisionId with a 400 that names the revision
+  if (res.status === 400 && /revision/i.test(await res.text().catch(() => ""))) return "changed";
+  throw Object.assign(new Error(`google: ${res.status} on ${new URL(url).pathname}`), { status: res.status });
+}
 
 async function call<T>(access: string, url: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(TIMEOUT) });
@@ -82,7 +243,7 @@ async function call<T>(access: string, url: string, init: RequestInit = {}): Pro
 
 type Header = { name: string; value: string };
 type Payload = { mimeType?: string; headers?: Header[]; body?: { data?: string }; parts?: Payload[] };
-type GmailMessage = { id: string; snippet?: string; payload?: Payload };
+type GmailMessage = { id: string; snippet?: string; internalDate?: string; payload?: Payload };
 const header = (p: Payload | undefined, n: string) => p?.headers?.find((h) => h.name.toLowerCase() === n)?.value ?? "";
 const b64 = (s: string) => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
 const stripHtml = (h: string) => h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -97,7 +258,7 @@ export function textOf(p: Payload | undefined): string {
   const html = all.find((x) => x.mimeType === "text/html" && x.body?.data);
   return html ? stripHtml(b64(html.body!.data!)) : "";
 }
-const head = (m: GmailMessage): MailHead => ({ id: m.id, from: header(m.payload, "from"), subject: header(m.payload, "subject"), date: header(m.payload, "date"), snippet: m.snippet ?? "" });
+const head = (m: GmailMessage): MailHead => ({ id: m.id, from: header(m.payload, "from"), subject: header(m.payload, "subject"), date: m.internalDate ? new Date(Number(m.internalDate)).toISOString() : header(m.payload, "date"), snippet: m.snippet ?? "" });
 
 function real(clientId: string, secret: string): GooglePort {
   const g = new Google(clientId, secret, connectorRedirect());
@@ -179,6 +340,24 @@ function real(clientId: string, secret: string): GooglePort {
       const r = await call<{ replies?: { replaceAllText?: { occurrencesChanged?: number } }[] }>(access, `${DOCS}/${encodeURIComponent(docId)}:batchUpdate`, { method: "POST", headers: json, body: JSON.stringify({ requests, writeControl }) });
       return "replace" in e ? r.replies?.[0]?.replaceAllText?.occurrencesChanged ?? 0 : 1;
     },
+    async docForEdit(access, docId) {
+      const d = await call<DocsBody>(access, `${DOCS}/${encodeURIComponent(docId)}`).catch((e) => { if ((e as { status?: number }).status === 404) return null; throw e; });
+      if (!d) return null;
+      const l = docLayout(d);
+      return typeof l === "string" ? { revision: d.revisionId ?? "", pieces: [], unsupported: l } : { revision: d.revisionId ?? "", pieces: l.pieces, unsupported: null };
+    },
+    async docWrite(access, docId, w) {
+      const url = `${DOCS}/${encodeURIComponent(docId)}`;
+      const d = await call<DocsBody>(access, url).catch((e) => { if ((e as { status?: number }).status === 404) return null; throw e; });
+      if (!d) return "gone";
+      if (!w.revision || d.revisionId !== w.revision) return "changed";
+      const l = docLayout(d);
+      if (typeof l === "string" || l.regions.length !== w.parts.length) return "layout";
+      const requests = docWriteRequests(l, w.parts);
+      if (requests === "near") return "near";
+      if (!requests.length) return "unchanged";
+      return sendBatch(access, `${url}:batchUpdate`, { requests, writeControl: { requiredRevisionId: w.revision } });
+    },
   };
 }
 
@@ -230,7 +409,45 @@ export class FakeGoogle implements GooglePort {
     let at = 1; const headings: DocText["headings"] = [];
     for (const p of ps) { if (p.heading && p.text.trim()) headings.push({ text: p.text.trim(), start: at, end: at + p.text.length + 1 }); at += p.text.length + 1; }
     const blocks = ps.map((p): DocBlock => p.heading ? { style: "h1", runs: [{ text: p.text }] } : /^[-*] /.test(p.text) ? { style: "p", list: { ordered: false, level: 0 }, runs: [{ text: p.text.slice(2) }] } : { style: "p", runs: p.text ? [{ text: p.text }] : [] });
-    return { text: ps.map((p) => `${p.text}\n`).join(""), revision: "r1", headings, blocks };
+    return { text: ps.map((p) => `${p.text}\n`).join(""), revision: this.rev(id), headings, blocks: this.rich.get(id) ?? blocks };
+  }
+  /** Bumped by each change, as Google's revisionId is. */
+  revs = new Map<string, number>();
+  rev = (id: string) => `r${this.revs.get(id) ?? 1}`;
+  /** What docWrite last put in a Doc and the requests it would have sent; `bodies` holds Docs drawn as the Docs API returns them (tables and all), `unsupported` Docs with footnotes. */
+  rich = new Map<string, DocBlock[]>();
+  writes: { id: string; requests: object[] }[] = [];
+  bodies = new Map<string, DocsBody>();
+  unsupported = new Set<string>();
+  /** The next write goes out and no answer comes back. */
+  unsure = false;
+  private layout(id: string): DocLayout | string | null {
+    const body = this.bodies.get(id);
+    if (body) return docLayout(body);
+    const ps = this.docs.get(id);
+    if (!ps) return null;
+    if (this.unsupported.has(id)) return "footnotes";
+    return { pieces: this.rich.get(id) ?? ps.map((p): DocBlock => (p.heading ? { style: "h1", runs: [{ text: p.text }] } : { style: "p", runs: p.text ? [{ text: p.text }] : [] })), regions: [{ start: 1, end: ps.reduce((n, p) => n + p.text.length + 1, 1), n: ps.length }], linkLook: {} };
+  }
+  async docForEdit(_: string, id: string) {
+    const l = this.layout(id);
+    if (!l) return null;
+    return typeof l === "string" ? { revision: this.rev(id), pieces: [], unsupported: l } : { revision: this.rev(id), pieces: l.pieces, unsupported: null };
+  }
+  async docWrite(_: string, id: string, w: DocWrite) {
+    const l = this.layout(id);
+    if (!l) return "gone" as const;
+    if (w.revision !== this.rev(id)) return "changed" as const;
+    if (typeof l === "string" || l.regions.length !== w.parts.length) return "layout" as const;
+    const requests = docWriteRequests(l, w.parts);
+    if (requests === "near") return "near" as const;
+    if (!requests.length) return "unchanged" as const;
+    if (this.unsure) return "unsure" as const;
+    this.writes.push({ id, requests });
+    const ps = this.docs.get(id);
+    if (ps && !this.bodies.has(id)) { ps.splice(0, ps.length, ...w.parts.flat().map((b) => ({ text: b.runs.map((r) => r.text).join(""), heading: b.style !== "p" }))); this.rich.set(id, w.parts.flat()); }
+    this.revs.set(id, (this.revs.get(id) ?? 1) + 1);
+    return "written" as const;
   }
   /** Sheets saved from a spreadsheet piece; tests set their values. */
   sheets = new Map<string, string[][]>();
@@ -238,6 +455,7 @@ export class FakeGoogle implements GooglePort {
   async docEdit(_: string, id: string, e: DocEdit) {
     const ps = this.docs.get(id);
     if (!ps) throw Object.assign(new Error("fake google: 404"), { status: 404 });
+    this.revs.set(id, (this.revs.get(id) ?? 1) + 1); this.rich.delete(id);
     if ("append" in e) { ps.push(...e.append.split("\n").map((t) => ({ text: t, heading: false }))); return 1; }
     if ("heading" in e) {
       let at = 1;

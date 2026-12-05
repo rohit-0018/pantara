@@ -10,7 +10,7 @@ import { setByAction } from "@/app/_actions/studio";
 const WORK_SAYS = { running: "Pantara AI is making it…", done: "Ready: open the deliverable", failed: "It did not finish; open to see why" } as const;
 
 /** `planId` set: the member may switch; without it the row only says who does it. `quote`: L4's "Ask Pantara AI" button, passed in once it lands. */
-export function AiSwitch({ ai, seq, planId, quote, compact, bare }: { ai: NonNullable<PlanCard["ai"]>; seq: number; planId?: string; quote?: React.ReactNode; /** the project map's node: one on/off switch (client call 2026-11-13) */ compact?: boolean; /** a tile of the brick's details: the switch and its times, no box and no heading (the tile says "Who does it", 2026-11-25) */ bare?: boolean }) {
+export function AiSwitch({ ai, seq, planId, quote, compact, bare, beside }: { ai: NonNullable<PlanCard["ai"]>; seq: number; planId?: string; quote?: React.ReactNode; /** the project map's node: one on/off switch (client call 2026-11-13) */ compact?: boolean; /** a tile of the brick's details: the switch and its times, no box and no heading (the tile says "Who does it", 2026-11-25) */ bare?: boolean; /** in the Studio, where the brick's piece card opens the piece beside the chat (owner 2026-12-05) */ beside?: boolean }) {
   const router = useRouter();
   const [by, setBy] = useState(ai.by);
   const [says, setSays] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function AiSwitch({ ai, seq, planId, quote, compact, bare }: { ai: NonNul
       className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-[background-color,color] motion-reduce:transition-none ${by === k ? "btn-depth btn-dark bg-ink text-paper" : "text-ink-2 hover:text-ink"} disabled:cursor-default`}>{label}</button>
   );
   const box = "rounded-[12px] border border-[color-mix(in_srgb,var(--color-brand)_35%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-brand-soft)_45%,var(--color-surface))] px-3 py-2.5 grid gap-2";
-  const work = ai.work && <Link href={ai.work.href} className={`justify-self-start text-[12.5px] font-semibold underline underline-offset-2 ${ai.work.state === "failed" ? "text-disputed-deep" : "text-ink"}`}>{ai.work.state === "running" && <Mark size={14} className="mark-think inline-block align-[-2px] mr-1.5" />}{WORK_SAYS[ai.work.state]}</Link>;
+  const work = ai.work && !beside && <Link href={ai.work.href} className={`justify-self-start text-[12.5px] font-semibold underline underline-offset-2 ${ai.work.state === "failed" ? "text-disputed-deep" : "text-ink"}`}>{ai.work.state === "running" && <Mark size={14} className="mark-think inline-block align-[-2px] mr-1.5" />}{WORK_SAYS[ai.work.state]}</Link>;
   if (bare && ai.mode !== "preview") return (
     <div className="grid gap-2 justify-items-start">
       <span role="group" aria-label={`Who does job ${seq}`} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">

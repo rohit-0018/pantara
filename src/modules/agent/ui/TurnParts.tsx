@@ -7,7 +7,7 @@ import Link from "next/link";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { Icon } from "@/ui/icons";
-import { MarkThinking } from "@/ui/Mark";
+import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { ProposalCard, SAID_YES, type CardState } from "./ProposalCard";
@@ -26,6 +26,7 @@ import { START, doneOf, dropWalk, goTo, keepWalk, nextOpen, onwardFrom, pickIn, 
 import { MailCard } from "@/modules/connectors/ui/MailCard";
 import { useSentHere } from "@/modules/connectors/ui/mailDraft";
 import { afterSend } from "@/modules/connectors/words";
+import "./answer.css";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
 
@@ -93,8 +94,8 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         if (x.type === "tool" && !x.jobs?.length && !x.plan?.length) return i === firstTrail ? <ToolTrail key={i} parts={trail} /> : null;
         // two or more of Pantara AI's jobs to make: one card with a line each and Make all (owner 2026-11-28)
         if (x.type === "proposal" && x.act === "studio.runAiWork" && batch.length > 1) return x.id === batch[0]!.id ? <AiBatch key={x.id} cards={batch} proposals={proposals} live={latest} /> : null;
-        // a reply's words in a bubble of their own, the member's mirrored (user 2026-11-25): the surface with a hairline, its corner by the Studio's mark
-        if (x.type === "text") return x.text.trim() ? <div key={i} className="justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3 text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={afterSend(x.text, mailSent)} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
+        // a reply's words on the surface with a hairline, so whose words are whose shows at a glance (owner 2026-12-05)
+        if (x.type === "text") return x.text.trim() ? <div key={i} className="answer justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3"><Steps text={afterSend(x.text, mailSent)} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
         if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} act={x.act} tier={x.tier} versions={x.versions} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} auto={latest && !!x.auto} cost={cutCost} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
@@ -112,6 +113,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
         if (modelOnly(x)) return null; // a refusal meant for the model, never shown (see modelOnly)
+        if (x.type === "did" && x.act === "studio_makePiece" && batch.length > 1 && /price in credits comes next/.test(x.says)) return null; // the batch card shows the price
         if (x.type === "did") { const n = t.parts[i + 1]; return <Receipt key={i} x={x} board={n?.type === "board" && n.compact ? n.board : null} undo={x.undo ? <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} /> : null} />; }
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
@@ -493,17 +495,14 @@ function AiBatch({ cards, proposals, live }: { cards: Extract<Part, { type: "pro
   const waiting = cards.filter((c) => (proposals[c.id]?.state ?? "pending") === "pending");
   const credits = waiting.reduce((n, c) => n + creditsOf(c.title), 0);
   return (
-    <section aria-label={`Pantara AI can make ${cards.length} jobs`} className="grid gap-1 rounded-[18px] border border-line bg-surface px-3.5 pt-3 pb-3 max-w-[560px]">
-      <header className="flex items-baseline justify-between gap-3">
-        <b className="text-[14px] font-semibold">Pantara AI can make {cards.length} of these jobs</b>
-        {credits > 0 && <span className="shrink-0 text-[12px] text-ink-3 tabular-nums">{credits} credits</span>}
-      </header>
+    <section aria-label={`Pantara AI can make ${cards.length} pieces`} className="grid gap-1 rounded-[18px] border border-line bg-surface px-3.5 pt-3 pb-3 max-w-[560px]">
+      <header className="flex items-center gap-2 text-[13px] font-semibold text-ink"><Mark size={16} />Ready to make</header>
       <div className="grid divide-y divide-line">
         {cards.map((c) => <ProposalCard key={c.id} compact id={c.id} act={c.act} tier={c.tier} title={c.title} lines={c.lines} initial={proposals[c.id] ?? null} />)}
       </div>
       {live && !all && waiting.length > 1 && (
         <button type="button" onClick={() => { setAll(true); for (const c of waiting) window.dispatchEvent(new CustomEvent(SAID_YES, { detail: c.id })); }}
-          className="btn-depth mt-1.5 h-10 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-semibold">Make all {waiting.length}{credits > 0 ? ` · ${credits} credits` : ""}</button>
+          className="btn-depth mt-1.5 h-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-semibold">Make all {waiting.length}{credits > 0 && <span className="font-medium opacity-80">· {credits} credits</span>}</button>
       )}
     </section>
   );

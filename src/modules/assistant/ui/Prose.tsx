@@ -91,7 +91,7 @@ const TONE_WORD: Record<Tone, string> = { note: "Note", tip: "Tip", warning: "Im
 
 function ListBlock({ b }: { b: List }) {
   const items = b.items.map((t, j) => <li key={j}><Inline text={t} />{b.nest?.[j] && <div className="mt-1.5"><ListBlock b={b.nest[j]!} /></div>}</li>);
-  return b.kind === "ul" ? <ul className="list-disc pl-5 grid gap-1.5 marker:text-ink-3">{items}</ul> : <ol start={b.start} className="list-decimal pl-5 grid gap-1.5 marker:text-ink-3">{items}</ol>;
+  return b.kind === "ul" ? <ul className="list-disc pl-5 grid gap-1.5 marker:text-ink-3">{items}</ul> : <ol start={b.start} style={b.start ? { counterReset: `step ${b.start - 1}` } : undefined} className="list-decimal pl-5 grid gap-1.5 marker:text-ink-3">{items}</ol>;
 }
 
 /** A code block with its language and a copy button (user 2026-11-26: replies as Claude's). */

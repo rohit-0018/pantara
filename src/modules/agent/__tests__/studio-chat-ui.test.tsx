@@ -273,14 +273,16 @@ describe("a clear answer in the project's column (owner 2026-11-28)", () => {
   const turn = (parts: Part[]) => renderToStaticMarkup(<Turn t={{ id: "t", role: "assistant", body: "", parts }} threadId="th" latest proposals={{}} onChip={() => {}} busy={false} />);
   it("two or more of Pantara AI's jobs are one card: a line each with Make and Skip, Make all with the credits, no versions asked", () => {
     const html = turn([ai(2), ai(3), { type: "text", text: "Both are ready to make." }]);
-    expect(html).toContain("Pantara AI can make 2 of these jobs");
-    expect(html).toContain("Make all 2 · 20 credits");
+    expect(html).toContain("Ready to make");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Make all 2· 20 credits");
     expect(html.match(/>Make<\/button>/g)).toHaveLength(2);
     expect(html.match(/>Skip<\/button>/g)).toHaveLength(2);
     expect(html).not.toContain("How many versions?");
     expect(html).not.toContain("One credit back"); // the fine print stays off the line
-    expect(html).toContain("A written report number 2."); // what it makes leads the line
-    expect(html).toContain("Job 2 · 10 credits");
+    expect(html).toContain(">Written report number 2<"); // its short name leads the line (owner 2026-12-05)
+    expect(html).toContain("A written report number 2."); // what it makes, on one line under it
+    expect(html).toContain(">10 credits<");
+    expect(html).not.toContain("Job 2");
     expect(turn([{ ...ai(2), versions: LOGO } as Part])).toContain("How many versions?"); // one job alone keeps its own card
   });
   it("what the Studio looked at is one quiet line, the first thing and how many more", () => {

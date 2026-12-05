@@ -13,7 +13,8 @@ import { googlePort, GoogleAuthLost, GOOGLE_SCOPES, type GoogleGrant, type Drive
 import { renderOffice } from "@/core/engine/office";
 import { aiWorkById, pictureFile, siteLogo } from "@/modules/studio/ai-queries";
 import { downloadOf, officeOf } from "@/modules/studio/ai-download";
-import { MailDraft, DriveAs, DriveId } from "../schema";
+import { MailDraft, DriveAs, DriveId, EdDoc } from "../schema";
+import { fromEditor } from "../doc-json";
 
 const GRANT_MS = 10 * 60_000;
 type Sealed = Omit<GoogleGrant, "expiresAt"> & { expiresAt: number };
@@ -200,6 +201,44 @@ export const editDoc = defineAct({
       if (e instanceof GoogleAuthLost) throw new Refused(RECONNECT_SAYS, "reconnect", { href: "/settings#connectors", afterRollback: () => markReconnect(actor.personId, since) });
       const status = (e as { status?: number }).status;
       if (status === 400 && input.change === "heading") throw new Refused("The Doc changed while it was being edited. Ask again.", "changed");
+      if (status) throw new Refused(status === 403 ? DRIVE_OFF : `Google did not take it (error ${status}). Try again in a moment.`, "google");
+      throw e;
+    }
+  },
+});
+
+/** The member's own edit of a Doc Pantara saved for them, from the side panel's editor: the whole body in one guarded batchUpdate (owner 2026-12-05). */
+export const writeDoc = defineAct({
+  name: "connectors.writeDoc",
+  input: z.object({ file: DriveId, revision: z.string().min(1).max(200), doc: EdDoc }),
+  requires: "session",
+  rate: { gate: "connectors.save", subject: (_, a) => a.personId },
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const port = googlePort();
+    if (!port) throw new Refused(OFF, "off");
+    const saved = await tx.selectFrom("events").select("data").where("name", "=", "drive.saved").where("subject_id", "=", actor.personId).where(sql<boolean>`data->>'file' = ${input.file}`).where(sql<boolean>`data->>'as' = 'doc'`).executeTakeFirst();
+    if (!saved) throw new Refused("Only a Google Doc Pantara saved to your Drive can be changed here.", "not-yours");
+    const doc = saved.data as { name: string; link: string };
+    const a = await googleAccess(actor.personId);
+    if (!a.ok) throw new Refused(a.why === "reconnect" ? RECONNECT_SAYS : a.why === "off" ? OFF : "Connect Google first, from the Studio or Settings.", a.why === "none" ? "not-connected" : a.why, { href: "/settings#connectors" });
+    const { parts, locked } = fromEditor(input.doc);
+    const LAYOUT = "The tables or pictures in this Doc are not the ones you opened. Reload it and edit again; change tables and pictures in Google Docs.";
+    if (locked.some((id, i) => id !== i)) throw new Refused(LAYOUT, "layout");
+    const since = new Date();
+    try {
+      const r = await port.docWrite(a.token, input.file, { revision: input.revision, parts });
+      if (r === "gone") throw new Refused("That Doc is no longer in your Drive.", "gone");
+      if (r === "changed") throw new Refused("Someone changed this Doc in Google meanwhile. Reload it and edit again.", "changed");
+      if (r === "layout") throw new Refused(LAYOUT, "layout");
+      if (r === "near") throw new Refused("Text cannot sit right beside a table or picture there: put it in the paragraph above or below.", "near");
+      if (r === "unsure") throw new Refused("We couldn't confirm the save. Reload the Doc to check it before editing again.", "unsure");
+      if (r === "unchanged") return did(`Nothing changed in the Google Doc "${doc.name}".`, { href: doc.link });
+      await emit({ name: "doc.written", subjectType: "person", subjectId: actor.personId, data: { file: input.file, paragraphs: parts.flat().length, regions: parts.length } });
+      return did(`Saved your changes to the Google Doc "${doc.name}".`, { href: doc.link });
+    } catch (e) {
+      if (e instanceof GoogleAuthLost) throw new Refused(RECONNECT_SAYS, "reconnect", { href: "/settings#connectors", afterRollback: () => markReconnect(actor.personId, since) });
+      const status = (e as { status?: number }).status;
       if (status) throw new Refused(status === 403 ? DRIVE_OFF : `Google did not take it (error ${status}). Try again in a moment.`, "google");
       throw e;
     }

@@ -2,10 +2,15 @@
 import { describe, it, expect } from "vitest";
 import { googleAccess } from "@/core/google-access";
 import { uuidv7 } from "@/core/ids";
-import { sendMail, rawMail } from "../acts/google";
-import { runConnector, CONNECTOR_TOOLS } from "../tools";
+import { db } from "@/core/db/client";
+import { sendMail, rawMail, connectGoogle, sealGrant } from "../acts/google";
+import { runConnector, CONNECTOR_TOOLS, mailTime } from "../tools";
+import { say } from "@/modules/agent/acts/say";
+import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { MailDraft } from "../schema";
-import { withFakeGoogle, google, connected, stranger } from "./google-fixture";
+import { withFakeGoogle, google, connected, stranger, grant } from "./google-fixture";
+
+const shown = (o: unknown) => (o as { shows: unknown }).shows;
 
 withFakeGoogle();
 
@@ -69,5 +74,28 @@ describe("gmail_send: a draft card, sent only on the member's press", () => {
     const { TIERS, isNever } = await import("@/modules/agent/tiers");
     expect(isNever(TIERS["connectors.sendMail"])).toBe(true);
     expect([...CONNECTOR_TOOLS]).not.toContain("connectors_sendMail");
+  });
+});
+
+describe("the Studio knows what the member sent and when mail came (owner 2026-12-05)", () => {
+  it("reads a draft the member sent from its card back to the model as sent", async () => {
+    // @spec owner 2026-12-05: the Studio knows a sent draft, mail times in the member's zone
+    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
+    await connectGoogle({ grant: sealGrant(grant()) }, { actor });
+    const said = ["write to orders@example.com to say the cards ship on friday"];
+    const d = await runConnector("gmail_send", { to: ["orders@example.com"], subject: "Cards", body: "Friday.", intent: said[0] }, actor, said);
+    const t = uuidv7(); const draftId = (d.part as { id: string }).id;
+    await db().insertInto("assistant_threads").values({ id: t, company_id: co.id, person_id: p.id, title: "t", screen: "/studio", surface: "studio" }).execute();
+    await db().insertInto("assistant_turns").values({ id: uuidv7(), thread_id: t, role: "assistant", body: "Drafted. Press Send.", parts: JSON.stringify([d.part]) }).execute();
+    const history = async () => (shown(await say({ threadId: t, message: "anything new?" }, { actor })) as { history: { body: string }[] }).history;
+    expect((await history()).at(-1)?.body).not.toContain("pressed Send");
+    expect((await sendMail({ to: "orders@example.com", subject: "Cards", body: "Friday.", draftId }, { actor })).ok).toBe(true);
+    expect((await history()).find((h) => h.body.startsWith("Drafted."))?.body).toContain("The member pressed Send on this draft");
+  });
+
+  it("gives every mail's time in the member's own zone, not its sender's", () => {
+    // @spec owner 2026-12-05: the Studio knows a sent draft, mail times in the member's zone
+    expect(mailTime("2026-12-05T07:35:00.000Z", "Asia/Kolkata")).toMatch(/Sat, 5 Dec 2026, 13:05/);
+    expect(mailTime("not a date", "Asia/Kolkata")).toBe("not a date");
   });
 });

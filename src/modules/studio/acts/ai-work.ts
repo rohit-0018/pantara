@@ -152,7 +152,7 @@ async function spend(tx: Tx, companyId: string, kind: string, write: (credits: n
 
 /** The newest made version of the piece `workId` belongs to, locked with its first version's row, so two new versions cannot take the same
  *  number. Edits and changes build on the newest, whichever version the page shows: a change from an older one lost a free rename (QA 2026-11-08). */
-async function madePiece(tx: Tx, actor: Actor, workId: string) {
+export async function madePiece(tx: Tx, actor: Actor, workId: string) {
   const seen = await tx.selectFrom("studio_ai_works").select(["id", "root_id", "company_id", "state"]).where("id", "=", workId).executeTakeFirst();
   if (!seen || seen.company_id !== actor.companyId) throw new Refused("No such piece of work.", "not-found");
   const can = aiWorkAllowed(actor);

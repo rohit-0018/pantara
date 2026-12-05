@@ -2,3 +2,23 @@
 .doc-changed { background: var(--color-brand-soft); box-shadow: inset 3px 0 0 var(--color-brand); border-radius: 6px; padding-inline: .625rem; margin-inline: -.625rem; }
 @media (prefers-reduced-motion: no-preference) { .doc-changed { animation: doc-glow 2.4s ease-out .15s both; } }
 @keyframes doc-glow { from { outline: 6px solid var(--color-brand-soft); } to { outline: 6px solid transparent; } }
+/* the side panel's Doc editor: the read view's type, lists drawn again after Tailwind's reset (owner 2026-12-05) */
+.doc-editor-text { display: grid; gap: .75rem; outline: none; min-height: 50dvh; }
+.doc-editor-text h1 { font-size: 19px; font-weight: 600; line-height: 1.3; margin-top: .5rem; }
+.doc-editor-text h2 { font-size: 16px; font-weight: 600; margin-top: .375rem; }
+.doc-editor-text h1[data-named="title"] { font-size: 26px; line-height: 1.2; }
+.doc-editor-text h2[data-named="subtitle"] { font-weight: 400; color: var(--color-ink-3); }
+.doc-editor-text h3 { font-size: 14.5px; font-weight: 600; }
+.doc-editor-text ul { list-style: disc; padding-left: 1.25rem; display: grid; gap: .25rem; }
+.doc-editor-text ol { list-style: decimal; padding-left: 1.25rem; display: grid; gap: .25rem; }
+.doc-editor-text strong { font-weight: 600; }
+.doc-editor-text a { text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+.doc-editor:focus-within .doc-editor-text { caret-color: var(--color-brand); }
+.doc-locked { margin: .25rem 0; border: 1px dashed var(--color-line); border-radius: 12px; background: var(--color-sunk); padding: .5rem; user-select: none; cursor: default; }
+.doc-locked-scroll { overflow-x: auto; }
+.doc-locked table { border-collapse: collapse; font-size: 12.5px; min-width: 100%; }
+.doc-locked td { border: 1px solid var(--color-line); padding: .25rem .5rem; color: var(--color-ink-2); vertical-align: top; }
+.doc-locked tr:first-child td { font-weight: 600; color: var(--color-ink); }
+.doc-locked p { white-space: pre-wrap; font-size: 12.5px; color: var(--color-ink-2); }
+.doc-locked figcaption { margin-top: .375rem; font-size: 11.5px; color: var(--color-ink-3); }
+.doc-editor-text h4, .doc-editor-text h5, .doc-editor-text h6 { font-size: 14px; font-weight: 600; }

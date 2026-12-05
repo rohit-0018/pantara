@@ -7,13 +7,14 @@ import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 import { useWorkLive } from "./useWorkLive";
 import { DirectionRows } from "./WorkDirections";
-import { PieceBar, PieceIcon, changeBtn } from "./PieceBar";
+import { PieceBar, PieceIcon, changeBtn, editBtn, pencil } from "./PieceBar";
+import { DownloadMenu } from "./DownloadMenu";
 import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 const noop = () => () => {};
 const pill = "tap-44 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; onClose: () => void; /** absent when it is already beside the chat */ onBeside?: () => void; onChange: () => void }) {
+export function WorkExpand({ w, onClose, onBeside, onChange, onEdit }: { w: WorkLive; onClose: () => void; /** absent when it is already beside the chat */ onBeside?: () => void; onChange: () => void; /** a document piece, edited beside the chat */ onEdit?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null);
   const [whole, setWhole] = useState(false);
   const canWhole = useSyncExternalStore(noop, () => !!document.fullscreenEnabled, () => false); // an iPhone has no element full screen: the sheet already fills it
@@ -47,7 +48,8 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
           {onBeside && <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>}
           <span className="flex-1" />
           {w.form === "site" && canWhole && <PieceIcon icon={whole ? "shrink" : "expand"} label={whole ? "Leave full screen" : "Full screen"} onClick={toggleWhole} />}
-          <PieceIcon icon="download" label={w.file ? `Download .${w.file}` : "Download"} href={w.download} download />
+          <DownloadMenu w={w} />
+          {onEdit && <button type="button" className={editBtn} onClick={() => { onEdit(); shut(); }}>{pencil}Edit</button>}
           <button type="button" className={changeBtn} onClick={() => { onChange(); shut(); }}>Change it</button>
         </PieceBar>
       </div>

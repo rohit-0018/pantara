@@ -1,6 +1,6 @@
 // A website bar's logo against the bar it sits on (owner 2026-12-03: "a dark green logo on a brown header, nothing will be visible").
 import { describe, it, expect } from "vitest";
-import { parseColour, contrast, reads, oneInk, tokenOf, bestInk, roomFix } from "../logo-contrast";
+import { parseColour, contrast, reads, tokenOf, bestInk, roomFix, inner } from "../logo-contrast";
 import { servedSite } from "../site-runtime";
 import { barMarks, heroLogo } from "../site-runtime";
 import { svgDataUrl } from "../svg";
@@ -26,7 +26,6 @@ describe("a logo in a website's bar", () => {
   it("a dark green logo on a brown bar turns one ink; a small quiet accent alone keeps the brand's colours", () => {
     const brown = parseColour("#6b4a2f")!;
     expect(reads(LOGO("#1f4d2b", "#1f4d2b", "#1f4d2b"), brown)).toBe(false);
-    expect(oneInk(LOGO("#1f4d2b", "#e8a04a", "#1f4d2b"), [1, 1, 1])).not.toMatch(/#1f4d2b|#e8a04a/);
     const light = parseColour("oklch(98.5% .007 20)")!;
     expect(reads(LOGO("#1f4d2b", "#f4c7c3", "#1f4d2b"), light)).toBe(true);
     expect(reads(LOGO("#1f4d2b", "#1f4d2b", "#f4c7c3"), light)).toBe(false); // the name itself too pale
@@ -44,6 +43,18 @@ describe("a logo in a website's bar", () => {
     expect(text(brownBars.light!)).toContain('fill="#1a1a1a"');
     expect(bestInk(parseColour("#14201c")!, parseColour("#fbf7f2")!, parseColour("#1a1a1a")!)).toEqual(parseColour("#fbf7f2"));
     expect(barMarks("<p>no tokens</p>", { src: url(green), named: true })).toEqual({ src: url(green), named: true });
+  });
+
+  it("a mark whose cut-out has run into its own colour is rebuilt from the version that keeps them apart (owner 2026-12-05: the C on the dome vanished)", () => {
+    // @spec owner 2026-12-05: logo contrast on the website's bar
+    const dome = (body: string, c: string, word: string) => `<svg viewBox="0 0 426 124"><g><path d="M4 50 V40 C4 24 16 12 32 12 C48 12 60 24 60 40 V50 Q60 56 54 56 H10 Q4 56 4 50 Z" fill="${body}"/><path d="M43 27 L38 42 L30 30 Z" fill="${c}"/></g><text id="name" x="108" y="70" fill="${word}">Crumb</text></svg>`;
+    const washed = dome("#f5f3ef", "#f6ead7", "#f5f3ef"), light = dome("#1b0b02", "#fdf9f6", "#1b0b02");
+    expect(inner(washed)).toBeLessThan(1.5); expect(inner(light)).toBeGreaterThan(10);
+    const page = `<style>:root{--k-ground:#fdf9f6;--k-room:#1b0b02;--k-ink:#1b0b02}</style>`;
+    const got = text(barMarks(page, { src: url(washed), named: true, light: url(light) }).src);
+    expect(inner(got)).toBeGreaterThan(3); // the C shows again
+    expect(reads(got, parseColour("#1b0b02")!)).toBe(true); // and the mark reads on the dark bar
+    expect(text(barMarks(page, { src: url(light), named: true, light: url(light) }).light!)).toBe(light); // a version that already reads is left alone
   });
 
   it("the opening's logo reads on its dark room and on the accent glow behind it, else one ink (owner 2026-12-03)", () => {

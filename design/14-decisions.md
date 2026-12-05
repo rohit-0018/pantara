@@ -349,3 +349,26 @@ Client 2026-12-04: React Bits' StarBorder, GlareHover, Magnet, ClickSpark, Specu
 2026-12-05: each brand's coloured bands and footer take a curved, dipped, tilted or waved top edge (a mask, picked at serve, never straight);
 separators written between links are dropped at serve; a brief with no contact gets example details (`.example` email, fictional phone, the
 town alone), never "coming soon" (client 2026-12-05).
+
+## ADR-030 · Twenty-one style layers matched to a business, and five more kit pieces (2026-12-05)
+Owner 2026-12-05: the sites must look unique to each business. From the owner's style and motion references (2026-12-05), written in our
+own words and code, `design-refs.ts` gains eleven layers: Folio (editorial, type-led: law, consultancies, publishers), Slab (neo-brutal with
+curved corners: creative studios, streetwear, events), Plump (clay: kids, pets, parties), Bento (software, apps), Raster (Swiss: architects,
+design studios), Carnival (maximal in one hue: festivals, street food, events), Noir (dark cinematic: hotels, bars, film, music), Hearth
+(crafted: heritage, makers, craft drinks), Ledger (data-dense: finance, analytics, B2B), Hush (soft raised surfaces that keep a visible
+3:1 edge on every control: wellness, spas, calm home brands) and Prism (two or three frosted panels over a photograph or the moving ground,
+a solid fallback under reduced transparency: tech, events, nightlife, music). The index lists serious kinds first, so a law, finance or
+health brief never reaches Carnival, Plump, Slab, Prism or Hush; a brief no kind fits picks among the calm layers only (never Carnival, Plump, Slab, Prism or Hush); the company name seeds the
+pick, so two cafés differ and a remake keeps its layer. Left out: plain neumorphism (contrast fails WCAG), plain glass and visionOS spatial.
+The kit gains k-rail (3 to 6 real steps sliding sideways on vertical scroll, a swipe row otherwise), k-spot (pointer-lit card edges; a still
+edge on touch; the one runtime addition), k-flip (a checkbox card turned by hover, focus or tap, backface hidden), k-mesh (a CSS drift of the
+hue's shades for light sites; the runtime then draws no WebGL ground) and k-orbit (a cycle of 4 to 8 points on a slow ring, a list on a
+phone); the phone menu already opened from a circle. Each has a still in SITE_KIT_STILL and moves only with no reduced-motion preference.
+The craft prompt's budget rises to 16,000 characters and the runtime's cap to 73 KB. No new dependency.
+
+## ADR-031 · The side panel's Doc editor is Tiptap, loaded on Edit (2026-12-05)
+Owner 2026-12-05: a member edits a Doc Pantara saved without asking the AI. `@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/pm` (MIT,
+ProseMirror underneath): toolbar commands, active states, undo history and the B/I/Z keys come built in, and its JSON maps one to one onto
+Docs paragraphs, headings, lists and bold/italic runs. Smaller choices (contentEditable with execCommand, deprecated and uneven across
+browsers; Lexical, no smaller once lists and history are added) cost more code for the same thing. It is a `next/dynamic` chunk of
+`agent/ui/DocEditor`, fetched only when Edit is pressed, so the Studio's bundle does not grow.

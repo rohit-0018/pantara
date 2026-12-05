@@ -32,7 +32,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
   // the Studio drafts a mail (gmail_send) and the member's own press on its card sends it (client chat 2026-12-02)
   "connectors.connectGoogle": { never: AUTH }, "connectors.disconnectGoogle": { never: AUTH }, "connectors.sendMail": { never: "A mail is sent only by the member's press on its draft card." },
-  "connectors.saveToDrive": "draft", "connectors.editDoc": "draft", // the member's own Drive, run only on their latest words (client chat 2026-12-02)
+  "connectors.saveToDrive": "draft", "connectors.editDoc": "draft", "connectors.writeDoc": { never: "A Doc is written only by the member's own Save in the side panel's editor." }, // the member's own Drive, run only on their latest words (client chat 2026-12-02)
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },
   "accounts.signInWithProvider": { never: AUTH }, "accounts.signInWithRecovery": { never: AUTH },
   "accounts.verifyEmail": { never: AUTH }, "accounts.resendCode": { never: AUTH },
@@ -126,6 +126,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "studio.postPlan": "commit", "studio.decideGate": "commit", // a test result opens or keeps closed the rows after it
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
   "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit", "studio.setAiVersions": "commit", "studio.shareWork": "commit", "studio.unshareWork": "commit",
+  "studio.editPiece": { never: "A piece's text is edited only by the member's own Save in the side panel's editor." },
   "studio.setBy": "draft", "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 

@@ -50,6 +50,8 @@ import { PanelTabs, type PlanTab, type PanelTab } from "./PlanTabs";
 import { googleItems, type GKind } from "@/modules/connectors/ui/driveItems";
 import type { DriveHere } from "@/modules/connectors/queries";
 import { OPEN_WORK, type OpenWork } from "./useWorkLive";
+import { MadeHere, piecesOf, usePieces, type MadeExtra } from "./MadeHere";
+import { openWork } from "./WorkPart";
 import type { Bookmark } from "../bookmarks";
 import { OPEN_BOARD } from "./CanvasJobs";
 import { ResizeGrip } from "./projectParts";
@@ -191,7 +193,32 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const [side, setSide] = useState(false);
   const [piece, setPiece] = useState<string | null>(null); // the piece open beside the chat
   const [gOpen, setGOpen] = useState<string | null>(null); // a Google item open beside the chat
-  useEffect(() => { if (p.canvasProjectId) setPiece(null); }, [p.canvasProjectId]); // pieces put into one project show that project, not the last piece (final pass 2026-12-03)
+  const [newest, setNewest] = useState(false);
+  // unsaved edits in the panel's editor: a swap asks in the panel first, and nothing opens over them by itself (review 2026-12-05)
+  const unsaved = useRef(false);
+  const [swap, setSwap] = useState<(() => void) | null>(null);
+  const onEditing = useCallback((d: boolean) => { unsaved.current = d; if (!d) setSwap(null); }, []);
+  const at = useRef<string | null>(null);
+  useEffect(() => { at.current = gOpen ? `g:${gOpen}` : piece; }, [gOpen, piece]);
+  const leave = useCallback((to: string | null, go: () => void) => {
+    if (to === at.current) return;
+    if (unsaved.current) setSwap(() => () => { unsaved.current = false; setSwap(null); go(); }); else go();
+  }, []);
+  // a link to another page asks in the panel too while the editor has unsaved edits (review 2026-12-05)
+  useEffect(() => {
+    const ask = (e: MouseEvent) => {
+      if (!unsaved.current || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download") || a.origin !== window.location.origin || a.getAttribute("href")!.startsWith("#") || a.closest(".ProseMirror")) return;
+      e.preventDefault(); e.stopPropagation();
+      const to = a.pathname + a.search + a.hash;
+      setSwap(() => () => { unsaved.current = false; setSwap(null); setPiece(null); setGOpen(null); router.push(to); });
+      setRight(true); setSheet(true);
+    };
+    document.addEventListener("click", ask, true);
+    return () => document.removeEventListener("click", ask, true);
+  }, [router]);
+  useEffect(() => { if (p.canvasProjectId && !unsaved.current) setPiece(null); }, [p.canvasProjectId]); // pieces put into one project show that project, not the last piece (final pass 2026-12-03)
   const sec = useSections(p.sections);
   const pins = usePins(p.pins);
   const [sheet, setSheet] = useState(false);
@@ -230,10 +257,15 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   useEffect(() => {
     const say = (e: Event) => { filled.current = true; setText((e as CustomEvent<string>).detail); setSheet(false); requestAnimationFrame(() => box.current?.focus()); };
     const reveal = () => { setSheet(true); setRight(true); };
-    const show = (e: Event) => { const d = (e as CustomEvent<OpenWork>).detail; setPiece(d.workId); setGOpen(null); setRight(true); if (!d.auto) setSheet(true); };
+    const show = (e: Event) => {
+      const d = (e as CustomEvent<OpenWork>).detail;
+      if (d.auto && unsaved.current) return;
+      leave(d.workId, () => { setPiece(d.workId); setNewest(!!d.newest); setGOpen(null); });
+      setRight(true); if (!d.auto) setSheet(true);
+    };
     window.addEventListener(STUDIO_SAY, say); window.addEventListener(OPEN_BOARD, reveal); window.addEventListener(OPEN_WORK, show);
     return () => { window.removeEventListener(STUDIO_SAY, say); window.removeEventListener(OPEN_BOARD, reveal); window.removeEventListener(OPEN_WORK, show); };
-  }, []);
+  }, [leave]);
   useEffect(() => { if (box.current) fitBox(box.current); }, [text, turns.length]); // its placeholder changes once the first turn is in
 
   // the typeahead: a lookup a pause, the latest answer wins
@@ -509,9 +541,9 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     if (!l?.touch || touched.current === l.touch) return;
     const fresh = touched.current !== null || l.touch.startsWith(`${lastTurn}:`); // on load, only what the newest answer did
     touched.current = l.touch;
-    if (fresh && !l.mail?.sent) { setGOpen(l.key); setPiece(null); setRight(true); }
+    if (fresh && !l.mail?.sent && !unsaved.current) { setGOpen(l.key); setPiece(null); setRight(true); }
   }, [g.last, lastTurn]);
-  const openG = (key: string) => { setGOpen(key); setPiece(null); setSheet(true); };
+  const openG = (key: string) => { leave(`g:${key}`, () => { setGOpen(key); setPiece(null); }); setSheet(true); };
   const tabs: PanelTab[] = [];
   const merged = new Set<string>();
   for (const t of p.tabs ?? []) {
@@ -519,11 +551,28 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     const d = t.plans ? undefined : gItems.find((x) => x.plan === t.id && x.kind !== "mail");
     if (d) { merged.add(d.key); tabs.push({ key: d.key, label: `${t.label} (${G_WORD[d.kind]})`, icon: G_ICON[d.kind], current: gOpen === d.key, onPick: () => openG(d.key) }); continue; }
     tabs.push({ key: t.id, label: t.label, icon: t.plans ? "folder" : "bolt", badge: t.plans ? `Project · ${t.plans.length}` : undefined, href: threadId ? `/studio?c=${threadId}&plan=${t.id}` : `/studio?project=${homeId}&plan=${t.id}`,
-      current: !gOpen && !piece && !!p.canvasPlanId && (t.id === p.canvasPlanId || !!t.plans?.includes(p.canvasPlanId)), onPick: () => { setGOpen(null); setPiece(null); } });
+      current: !gOpen && !piece && !!p.canvasPlanId && (t.id === p.canvasPlanId || !!t.plans?.includes(p.canvasPlanId)), onPick: () => leave(null, () => { setGOpen(null); setPiece(null); }) });
   }
   for (const x of gItems) if (!merged.has(x.key)) tabs.push({ key: x.key, label: x.kind === "mail" ? x.name : `${x.name} (${G_WORD[x.kind]})`, icon: G_ICON[x.kind], current: gOpen === x.key, onPick: () => openG(x.key) });
+  // every piece made here, one press away, and a piece the member asked the Studio to show opens beside the chat (owner 2026-12-05)
+  const pieceIds = useMemo(() => piecesOf(turns), [turns]);
+  const { made, all: versions } = usePieces(pieceIds);
+  if (piece) tabs.push({ key: `w:${piece}`, label: versions.find((w) => w.id === piece)?.title ?? "Made piece", icon: "bolt", current: !gOpen });
+  const madeExtra: MadeExtra[] = gItems.map((x) => ({ key: x.key, name: x.name, kind: x.kind === "mail" ? "Draft mail" : `Google ${G_WORD[x.kind]}`, icon: G_ICON[x.kind], onPick: () => openG(x.key) }));
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    const t = turns.at(-1);
+    const x = t?.role === "assistant" ? t.parts.find((q) => q.type === "work" && q.open) : undefined;
+    // counted, not the turn's id: a live turn is given a new id once it is stored (review 2026-12-05)
+    const at = x?.type === "work" ? `${turns.filter((u) => u.role === "assistant" && u.parts.some((q) => q.type === "work" && q.open)).length}:${x.workId}` : "";
+    // only an answer given since the page opened: a reload does not open it again (review 2026-12-05)
+    if (shown.current === null) { shown.current = at; return; }
+    if (x?.type !== "work" || shown.current === at) return;
+    shown.current = at; openWork(x.workId);
+  }, [turns]);
   const strip = <PanelTabs tabs={tabs} />;
-  const opened = gShown ? <DrivePanel key={gShown.key} item={gShown} onClose={() => setGOpen(null)} /> : piece ? <WorkPanel key={piece} workId={piece} onClose={() => setPiece(null)} /> : null;
+  const opened = gShown ? <DrivePanel key={gShown.key} item={gShown} onClose={() => setGOpen(null)} onDirty={onEditing} swap={swap} onStay={() => setSwap(null)} />
+    : piece ? <WorkPanel key={piece} workId={piece} newest={newest} onClose={() => setPiece(null)} onDirty={onEditing} swap={swap} onStay={() => setSwap(null)} /> : null;
   const [cw, setCw] = useState(440);
   const [lw, setLw] = useState(300);
   useEffect(() => { try { const k = JSON.parse(localStorage.getItem("studio.layout") ?? "{}"); if (typeof k.left === "boolean") setLeft(k.left); if (typeof k.right === "boolean") setRight(k.right); if (typeof k.lw === "number") setLw(Math.min(420, Math.max(240, k.lw))); if (typeof k.cw === "number") setCw(Math.min(900, Math.max(320, k.cw))); } catch { /* a private window */ } }, []);
@@ -572,6 +621,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
           {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>}
+        {!col && !empty && (made.length > 0 || madeExtra.length > 0) && <div className={`px-4 pt-2 ${hasSide && right ? "lg:hidden" : ""}`}><MadeHere ws={made} extra={madeExtra} /></div>}
         {p.scope && !empty && !col && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
         {p.jobScope && !empty && !col && <JobBanner job={p.jobScope} />}
         {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
@@ -630,13 +680,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           ) : (
             <ol className={col ? "grid gap-4 px-1 py-3 w-full" : "grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto"} aria-live="polite">
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
-              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips" && !modelOnly(x))).map((t) => t.role === "member"
+              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips" && !modelOnly(x))).map((t, i, shown) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   <span className="flex items-center gap-3">
                     {t.versions && threadId && <Versions v={t.versions} disabled={busy || !p.gate.ok} onGo={(id) => void switchBranchAction(threadId, id).then((o) => { if (o.ok) router.refresh(); else setTemplateErr(o.says); })} />}
                     {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { editing.current = t.id; fillBox(t.body); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
                   </span></li>
-                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
+                : <li key={t.id} className={`grid gap-3 min-w-0 ${shown[i - 1]?.role === "assistant" ? "-mt-3" : ""}`}>{shown[i - 1]?.role !== "assistant" && (!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
                   {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
@@ -662,6 +712,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           {right ? (
             <>
               <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={foldPlan} aria-label={p.canvas ? "Fold the plan away" : "Fold the bookmarks away"} title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
+              <MadeHere ws={made} extra={madeExtra} className="hidden lg:block mb-2.5" />
               {strip}
               {opened ?? <div className="grid gap-5"><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</div>}
             </>

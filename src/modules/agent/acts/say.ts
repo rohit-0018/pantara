@@ -15,6 +15,7 @@ import type { Tx } from "@/core/db/client";
 /** The last forty turns the model reads back, oldest first. */
 export { HISTORY } from "../context";
 import { HISTORY } from "../context";
+import { mailSent } from "../queries";
 
 /** Whether the message is only answers to the questions the Studio asked last ("question\nanswer" blocks, agent/ask.ts answerMessage). */
 async function answersOnly(tx: Tx, threadId: string, message: string): Promise<boolean> {
@@ -22,6 +23,17 @@ async function answersOnly(tx: Tx, threadId: string, message: string): Promise<b
   const asked = new Set((Array.isArray(last?.parts) ? last.parts as { type?: string; questions?: { q?: string }[] }[] : []).flatMap((p) => (p?.type === "ask" ? p.questions ?? [] : []).map((x) => String(x.q ?? ""))));
   const blocks = message.split(ANSWER_GAP).map((b) => b.split("\n")[0]!.trim()).filter(Boolean);
   return asked.size > 0 && blocks.length > 0 && blocks.every((q) => asked.has(q));
+}
+
+/** A draft the member sent from its card says so in the read-back, or the model denies a mail the member sent (owner 2026-12-05). */
+async function withSent(turns: { role: string; body: string; parts: unknown }[], personId: string) {
+  const mails = (t: { parts: unknown }) => (Array.isArray(t.parts) ? t.parts as { type?: string; id?: string }[] : []).filter((p) => p?.type === "mail" && p.id);
+  const drafts = turns.flatMap((t) => mails(t).map((p) => p.id!));
+  const sent = await mailSent(drafts, personId);
+  return turns.map((t) => {
+    const done = mails(t).filter((p) => sent.has(p.id!));
+    return { role: t.role, body: done.length ? `${t.body}\n(The member pressed Send on this draft: it was sent from their Gmail.)` : t.body };
+  });
 }
 
 export const say = defineAct({
@@ -46,7 +58,8 @@ export const say = defineAct({
       const last = typeof input.redo === "string" ? { id: input.redo } : await tx.selectFrom("assistant_turns").select(["id"]).where("thread_id", "=", threadId).where("role", "=", "member").orderBy("created_at", "desc").orderBy("id", "desc").limit(1).executeTakeFirst();
       if (last && !(await setAsideFrom(tx, threadId, last.id)) && typeof input.redo === "string") throw new Refused("That message is not in this conversation any more.", "not-found");
     }
-    const history = (await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").orderBy("id", "desc").limit(HISTORY).execute()).reverse();
+    const read = (await tx.selectFrom("assistant_turns").select(["role", "body", "parts"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").orderBy("id", "desc").limit(HISTORY).execute()).reverse();
+    const history = await withSent(read, actor.personId);
     // turns older than the read-back are not dropped: what the member said and what was done stay as a digest (agent/context.ts, client call 2026-11-24)
     const older = history.length < HISTORY ? [] : (await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").orderBy("id", "desc").offset(HISTORY).limit(400).execute()).reverse();
     const earlier = earlierDigest(older);

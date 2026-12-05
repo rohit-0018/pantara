@@ -1,13 +1,20 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { disconnectGoogle, sendMail } from "@/modules/connectors/acts/google";
+import { disconnectGoogle, sendMail, writeDoc } from "@/modules/connectors/acts/google";
 import { opFrom } from "@/core/op";
 import { viewer } from "@/core/session";
-import { driveView, type DriveView } from "@/modules/connectors/queries";
+import { driveView, docForEdit, type DriveView, type DocEditView } from "@/modules/connectors/queries";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
 export async function disconnectGoogleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectGoogle({}); }
 export async function sendMailAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return sendMail({ to: str(d, "to"), subject: str(d, "subject"), body: str(d, "body"), draftId: str(d, "draftId"), share: d.getAll("share").filter((x) => typeof x === "string") }); }
 export async function driveViewAction(fileId: string): Promise<DriveView> { return driveView(await viewer(), fileId); }
+export async function docForEditAction(fileId: string): Promise<DocEditView> { return docForEdit(await viewer(), fileId); }
+// the editor's document arrives as JSON text: ProseMirror's attrs objects are not plain, and React would pass them as references (owner 2026-12-05)
+export async function writeDocAction(file: string, revision: string, json: string): Promise<Outcome> {
+  let doc: unknown = null;
+  try { doc = typeof json === "string" && json.length <= 1_000_000 ? JSON.parse(json) : null; } catch { /* the act refuses a missing document */ }
+  return writeDoc({ file, revision, doc });
+}
