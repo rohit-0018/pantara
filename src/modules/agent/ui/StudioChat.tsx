@@ -50,6 +50,8 @@ import { PanelTabs, type PlanTab, type PanelTab } from "./PlanTabs";
 import { googleItems, type GKind } from "@/modules/connectors/ui/driveItems";
 import type { DriveHere } from "@/modules/connectors/queries";
 import { OPEN_WORK, type OpenWork } from "./useWorkLive";
+import { MadeHere, piecesOf, usePieces, type MadeExtra } from "./MadeHere";
+import { openWork } from "./WorkPart";
 import type { Bookmark } from "../bookmarks";
 import { OPEN_BOARD } from "./CanvasJobs";
 import { ResizeGrip } from "./projectParts";
@@ -522,6 +524,20 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       current: !gOpen && !piece && !!p.canvasPlanId && (t.id === p.canvasPlanId || !!t.plans?.includes(p.canvasPlanId)), onPick: () => { setGOpen(null); setPiece(null); } });
   }
   for (const x of gItems) if (!merged.has(x.key)) tabs.push({ key: x.key, label: x.kind === "mail" ? x.name : `${x.name} (${G_WORD[x.kind]})`, icon: G_ICON[x.kind], current: gOpen === x.key, onPick: () => openG(x.key) });
+  // every piece made here, one press away, and a piece the member asked the Studio to show opens beside the chat (owner 2026-12-05)
+  const pieceIds = useMemo(() => piecesOf(turns), [turns]);
+  const made = usePieces(pieceIds);
+  if (piece) tabs.push({ key: `w:${piece}`, label: made.find((w) => w.id === piece)?.title ?? "Made piece", icon: "bolt", current: !gOpen });
+  const madeExtra: MadeExtra[] = gItems.map((x) => ({ key: x.key, name: x.name, kind: x.kind === "mail" ? "Draft mail" : `Google ${G_WORD[x.kind]}`, icon: G_ICON[x.kind], onPick: () => openG(x.key) }));
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    const t = turns.at(-1);
+    const x = t?.role === "assistant" ? t.parts.find((q) => q.type === "work" && q.open) : undefined;
+    if (!t || x?.type !== "work") return;
+    const at = `${t.id}:${x.workId}`;
+    if (shown.current === at) return;
+    shown.current = at; openWork(x.workId);
+  }, [turns]);
   const strip = <PanelTabs tabs={tabs} />;
   const opened = gShown ? <DrivePanel key={gShown.key} item={gShown} onClose={() => setGOpen(null)} /> : piece ? <WorkPanel key={piece} workId={piece} onClose={() => setPiece(null)} /> : null;
   const [cw, setCw] = useState(440);
@@ -572,6 +588,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
           {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>}
+        {!col && !empty && (made.length > 0 || madeExtra.length > 0) && <div className={`px-4 pt-2 ${hasSide && right ? "lg:hidden" : ""}`}><MadeHere ws={made} extra={madeExtra} /></div>}
         {p.scope && !empty && !col && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
         {p.jobScope && !empty && !col && <JobBanner job={p.jobScope} />}
         {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
@@ -662,6 +679,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           {right ? (
             <>
               <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={foldPlan} aria-label={p.canvas ? "Fold the plan away" : "Fold the bookmarks away"} title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
+              <MadeHere ws={made} extra={madeExtra} className="hidden lg:block mb-2.5" />
               {strip}
               {opened ?? <div className="grid gap-5"><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</div>}
             </>

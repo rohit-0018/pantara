@@ -161,7 +161,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "The reads my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs draw their own chart in the conversation: when the member asks to see, chart, graph, compare or break down their money, score, deliveries, suppliers or market prices, call the one that fits and say in one or two sentences what the picture means. Never draw a chart in text (no ASCII bars, no SVG, no image links).",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
-    BRIEF_LINE, style === "operator" ? OPERATOR_LINE : PLAIN_LINE, SHAPE_LINE, INPUTS_FIRST, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
+    BRIEF_LINE, style === "operator" ? OPERATOR_LINE : PLAIN_LINE, SHAPE_LINE, INPUTS_FIRST, SHOW_LINE, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
     // a one-line opinion or broad question gets the view, not a report (client call 2026-11-26, 17:22: "Way too much text. Look at Claude";
     // live Studio test, 2026-11-30: 1,484 characters for "what do you think about the crypto market?")
@@ -276,6 +276,7 @@ export const BRIEF_LINE = "Lead with the answer, then give as much as the ask ne
 export const INPUTS_FIRST = "Before you quote or start a Pantara AI piece that depends on facts only the member has (their website's address, what they sell, their countries or customers, their brand, their numbers) and that this conversation, the project's brief and its documents do not give, ask for exactly those with ask_member (never as a list in your words): one question each, with likely answers to pick and the usual one recommended, then stop; quote the piece once they answer or skip (a skip is made from what is usual, and said so in the piece). Never offer the card and the questions in the same turn.";
 
 /** "How many copies should I make?" (call 2026-11-26, 17:39): a new logo is drawn as as many directions as the member wants. */
+export const SHOW_LINE = "When the member asks to see, open, show or view a piece Pantara AI made here, call ai_results for its workId, then show_piece: it opens the piece in the panel beside the conversation. Never say you cannot open the side panel or the sidebar.";
 export const VERSIONS_LINE = "Before you quote a new logo or brand mark, ask in the same ask_member round as any other question how many directions to draw: 1, 3 (recommended) or 5, at the same price. Pass the pick as `versions` to studio_quoteAiWork. Skip the question when the member already said how many.";
 
 /** The inbox conversation the member asks from, as data the Studio may quote (client call 2026-11-26, 33:02: "you could basically ask
@@ -573,6 +574,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
         else if (rs.length) push({ type: "replies", items: rs, ...(typeof input.question === "string" && input.question.trim() && { q: input.question.trim().slice(0, 200) }) }, []);
         else if (c.kind === "read" && c.result.board) push({ type: "board", ...c.result.board }, c.result.sources);
         else if (c.kind === "read" && c.result.template) push({ type: "template", ...c.result.template }, []);
+        else if (c.kind === "read" && name === "show_piece" && c.result.sources[0]) { made.push(c.result.sources[0].label); push({ type: "work", workId: c.result.sources[0].id, open: true }, []); } // a piece shown is not one still to make (owner 2026-12-05)
         else if (c.kind === "read" && c.result.chart) push({ type: "chart", chart: c.result.chart }, c.result.sources);
         else if (c.kind === "read" && name !== "ask_member" && name !== "suggest_replies") push({ type: "tool", name, line: (LINE[name] ?? (() => `read ${name.replace(/_/g, " ")}`))(c.result.rows), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
         else if (r.part) {

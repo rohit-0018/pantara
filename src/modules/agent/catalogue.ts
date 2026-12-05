@@ -204,6 +204,18 @@ const RESULTS_READ: ReadTool = {
   },
 };
 
+/** One piece made here, opened beside the conversation for the member (owner 2026-12-05: "I can't open a sidebar from here"). */
+const SHOW_READ: ReadTool = {
+  name: "show_piece", description: "Open one piece Pantara AI made here (a logo, a website, a document) in the panel beside the conversation, for the member to see it. Free. workId from ai_results. Call it whenever the member asks to see, open, show or view a piece.",
+  input_schema: { type: "object", properties: { workId: { type: "string" } }, required: ["workId"] },
+  async run(i, actor) {
+    const ids = Array.isArray(i.__planIds) ? (i.__planIds as string[]) : [];
+    const hit = (await resultsOf(ids, actor.companyId!)).find((r) => r.workId === String(i.workId ?? ""));
+    if (!hit) return { rows: 0, thin: true, sources: [], text: "Not opened: no piece made here has that workId. Call ai_results and pass one of its workIds." };
+    return { rows: 1, thin: false, sources: [{ table: "studio_ai_works", id: hit.workId, label: hit.title.slice(0, 60), href: hit.href }], text: `Opened beside the conversation: "${hit.title}". Say so in one short line.` };
+  },
+};
+
 const TEMPLATE_READ: ReadTool = {
   name: "find_template", description: "The written-up templates that fit a new objective (each label, title, how many jobs and its own questions): a template already carries the research and is cut the same every time. Free. `about` is the member's objective in their words.",
   input_schema: { type: "object", properties: { about: { type: "string", maxLength: 400 } }, required: ["about"] },
@@ -398,11 +410,11 @@ const AI_VIS_READ: ReadTool = {
     return { rows: lines.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure with its count of answers; these are model APIs with web search, not the consumer apps.` };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
-const BOTH = new Set(["ai_results", "studio_sizeAiChange"]);
+const BOTH = new Set(["ai_results", "show_piece", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */
 /** The goal alone, as the plan's and the project's title and objective: the model pasted the questions and the member's "I don't know"
  *  answers into it ("…Do you have a unit to use yet? I don't know, assume what is usual…", live Studio test, 2026-11-30). */
@@ -522,7 +534,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
-  const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
+  const scopePlans = name === "ai_results" || name === "show_piece" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
   const pieces = name === "studio_postPlan" ? await piecePlans(ctx.threadId, ctx.actor) : [];
   if (name === "projects_fromPieces") { const loose = await piecePlans(ctx.threadId, ctx.actor); const asked = Array.isArray(given.planIds) ? (given.planIds as unknown[]).map(String).filter((id) => loose.includes(id)) : []; given.planIds = asked.length ? asked : loose; } // only this conversation's own loose pieces
   const input = { ...Object.fromEntries(Object.entries(given).filter(([k]) => k !== "pieces")), ...(pieces.length && { pieces }), ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }), ...(name === "studio_quoteAiWork" && { ...(ctx.model && { __model: ctx.model }), ...(ctx.best !== undefined && { __best: ctx.best }) }) };

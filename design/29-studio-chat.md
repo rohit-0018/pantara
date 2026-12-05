@@ -783,3 +783,17 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **Cards kept small:** Pantara AI's pieces to make are one "Ready to make" card, a line each (a short name from what it makes, that line
   under it, its credits, Make and Skip) and Make all centred with the total; the "price comes next" receipts under it go. A piece being
   made is one row (name, Open) over a thin bar with the time left. Replies in a row carry the Studio's mark once.
+
+## Pieces reachable beside the chat (owner 2026-12-05)
+
+- **Made here:** a menu button, "Made here · N" with up to three tiny stills, at the top of the side panel (in the chat column when the
+  panel is folded, and on phones). It lists every piece this conversation made or is making (the turns' `work` parts, one row per piece,
+  its newest version) and what it saved in the member's Google: still, name, kind, state. A choice opens it beside the chat (`openWork`),
+  as its own tab in the strip; on a phone the sheet opens. Enter, Space or an arrow opens it, arrows, Home and End move, Esc closes and
+  returns focus, Tab leaves it (`agent/ui/MadeHere.tsx`).
+- **Piece cards:** under a brick Pantara AI made, its still (the logo, the site's first screen, a document's first lines) with **View
+  here** (beside the chat) and **Full page**; a piece being made says "Being made" with its bar; a failed one "See why". The old "Ready:
+  open the deliverable" link stays only off the Studio (the project pages).
+- **Asked to show one:** `show_piece` (free read, `catalogue.ts`) takes a workId of this conversation's (or the project's) results and
+  adds a `work` part with `open`; the chat opens it beside the conversation. `SHOW_LINE` tells the model to use it and never to say it
+  cannot open the side panel.

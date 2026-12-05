@@ -47,7 +47,7 @@ const CAPITAL_KIND = { equity: "Equity for cash", raise: "Raise / loan" } as con
 // title, what it pays, and one quiet line of where it sits (field, when it starts, how long), with at most one tag; opened, it holds the
 // editing, laid out in order: what it is, its details as tiles, what done means, then the rest. The move grip and the pencils stand back
 // until the brick is hovered or focused (always there on a touch screen). It deals onto the canvas in turn and opens with a smooth unfold.
-export function BrickShell({ id, hue, seq, grip, capital, children }: { id?: string; hue?: FieldHue; /** set with `grip`: the row a drag lands on */ seq?: number; /** the move grip, when the member may reorder */ grip?: React.ReactNode; capital?: PlanCard["capital"]; children: React.ReactNode }) {
+export function BrickShell({ id, hue, seq, grip, capital, foot, children }: { id?: string; hue?: FieldHue; /** set with `grip`: the row a drag lands on */ seq?: number; /** the move grip, when the member may reorder */ grip?: React.ReactNode; capital?: PlanCard["capital"]; /** under the brick, open or closed: the piece Pantara AI made for it */ foot?: React.ReactNode; children: React.ReactNode }) {
   const h = capital ? CAPITAL_HUE : hueOf(hue);
   return (
     <li id={id} data-seq={seq} data-capital={capital ? (capital.locked ? "locked" : "open") : undefined} className={`brick group/brick ${grip ? "pl-7 " : ""}${capital ? "brick-capital " : ""}relative scroll-mt-60 rounded-[18px] bg-surface border border-line transition-[box-shadow,border-color] duration-200 hover:border-[color-mix(in_srgb,var(--hue)_35%,var(--color-line))] motion-reduce:transition-none has-[details[open]]:shadow-[0_14px_34px_-18px_rgba(29,19,32,0.32)] target:border-(--hue) target:shadow-[0_0_0_3px_var(--room)]`} style={{ "--hue": h.solid, "--room": h.room } as React.CSSProperties}>
@@ -56,6 +56,7 @@ export function BrickShell({ id, hue, seq, grip, capital, children }: { id?: str
       <details className="brick-details group">
         {children}
       </details>
+      {foot}
     </li>
   );
 }
@@ -104,7 +105,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
   );
 }
 
-export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }: { r: BrickData; hue?: FieldHue; type?: string; after: Ref[]; unlocks: Ref[]; who?: React.ReactNode; /** an unposted row: its checks can be edited in place */ edit?: EditCtx; children?: React.ReactNode }) {
+export function BrickBody({ r, hue, type, after, unlocks, who, edit, beside, children }: { r: BrickData; hue?: FieldHue; type?: string; after: Ref[]; unlocks: Ref[]; who?: React.ReactNode; /** an unposted row: its checks can be edited in place */ edit?: EditCtx; /** the brick's piece card shows its piece: no link here (owner 2026-12-05) */ beside?: boolean; children?: React.ReactNode }) {
   const h = r.capital ? CAPITAL_HUE : hueOf(hue);
   const phase = r.phase ? PHASES.indexOf(r.phase as (typeof PHASES)[number]) : -1;
   const mine = edit && !r.postedJobId ? edit : null;
@@ -158,7 +159,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
             {r.ai?.can && r.ai.mode !== "preview" && !r.postedJobId ? (
               <div className={`${tile} col-span-2`}>
                 <dt className={eyebrow}>Who does it</dt>
-                <dd><AiSwitch bare ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} /></dd>
+                <dd><AiSwitch bare beside={beside} ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} /></dd>
               </div>
             ) : who}
           </dl>
@@ -167,7 +168,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           {r.gate && <GateBlock gate={r.gate} seq={r.seq} planId={mine?.planId} unlocks={unlocks?.length ?? 0} />}
 
           {!mine && r.suggested && r.priceFrom !== "settled" && r.priceFrom !== "estimate" && <p className="text-[12.5px] text-ink-3">Typical {fmt(BigInt(r.suggested.price), r.suggested.currency)}, from {r.suggested.n} settled job{r.suggested.n === 1 ? "" : "s"}</p>}
-          {r.ai?.can && r.ai.mode === "preview" && !r.postedJobId && <AiSwitch ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} />}
+          {r.ai?.can && r.ai.mode === "preview" && !r.postedJobId && <AiSwitch beside={beside} ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} />}
           {r.capital && <p className="text-[12px] text-ink-3">Listed at the amount it seeks; posting it costs Pantara&rsquo;s flat {fmt(RAISE_FEE.minor, RAISE_FEE.currency)} raise fee (House: two free for life) · investors&rsquo; money never passes through Pantara</p>}
 
           {r.from && r.from.length > 0 && (

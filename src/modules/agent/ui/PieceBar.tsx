@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Mark } from "@/ui/Mark";
 import { Icon, type IconName } from "@/ui/icons";
 
-const KIND = { site: "Website", visual: "Logo", text: "Document", picture: "Picture", doc: "Google Doc · in your Drive", sheet: "Google Sheet · in your Drive", slides: "Google Slides · in your Drive", drive: "Saved to Drive", mail: "Draft mail" } as const;
+export const KIND = { site: "Website", visual: "Logo", text: "Document", picture: "Picture", doc: "Google Doc · in your Drive", sheet: "Google Sheet · in your Drive", slides: "Google Slides · in your Drive", drive: "Saved to Drive", mail: "Draft mail" } as const;
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 export const pieceIcon = `grid place-items-center size-11 md:size-9 rounded-full text-ink-2 hover:bg-sunk hover:text-ink transition-[background-color,scale] active:scale-[.94] ${ring}`;
 
