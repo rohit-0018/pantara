@@ -22,7 +22,7 @@ UI work only; main is merged in and nothing conflicts. What to know before it go
   Commons Clause, noted in `design/14-decisions.md`).
 - **One new dependency: `lenis`** (smooth scroll on `/welcome` only). `three` was tried and taken back out.
 - **CI**: `ci.yml` now gives Node a 4 GB heap (`NODE_OPTIONS=--max-old-space-size=4096`); `tsc --noEmit` ran out of memory at the
-  default on main's runs from 2026-12-01. The Postgres health check now asks for `pantara_dev`.
+  default on main's runs from 2026-12-01. `npm run build` sets the same heap, so the deploy build has it too. The Postgres health check now asks for `pantara_dev`.
 - Every change from the client's asks has its row in `design/DEVIATIONS.md`.
 
 ## Run it
