@@ -11,6 +11,8 @@ if (process.env.CLAUDE_LIVE_TEST !== "true") { delete process.env.ANTHROPIC_API_
 // the same for E2B: run_code and the code workspace use fakes, unless the live test is asked for (e2b-live.test.ts, workspace-live.test.ts)
 if (process.env.E2B_LIVE_TEST !== "true") delete process.env.E2B_API_KEY;
 // stock photographs come from the fake (setStockForTests), never Openverse
+// Google sign-in and the Studio connector use fakes, never the real client in .env.local
+delete process.env.GOOGLE_CLIENT_ID; delete process.env.GOOGLE_CLIENT_SECRET;
 process.env.SITE_STOCK_PHOTOS = "off";
 process.env.SITE_POLISH = "off";
 process.env.SITE_SHOTS = "off";
@@ -18,6 +20,8 @@ process.env.SITE_SHOTS = "off";
 process.env.ENGINE_THINKING ??= "false";
 // the planning rules in every turn, as the tests that read the system prompt expect; the skill has its own test (planning-skill.test.ts)
 process.env.ENGINE_PLANNING_SKILL ??= "false";
+// no model list, as in CI: a test that needs one stubs it (pieces are weighed by the list, client 2026-12-02)
+process.env.ENGINE_MODEL_CHOICES = "";
 process.env.APP_KEY ??= "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXk=";
 
 const admin = process.env.TEST_DATABASE_URL ?? "postgres://pantara:pantara@localhost:5433/postgres";

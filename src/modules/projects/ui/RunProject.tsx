@@ -166,7 +166,7 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
             <div className="grid gap-2">
               <p className="flex items-center gap-2 text-[13px] font-semibold text-ink"><Mark size={20} />Pantara AI makes {n(quotes.list.length, "job")}</p>
               <ul className="grid divide-y divide-line rounded-[12px] bg-surface text-[13px]">
-                {quotes.list.map((q) => <li key={q.quoteId} className="flex items-baseline gap-3 px-3 py-2"><span className="flex-1 min-w-0 truncate" title={title(q.seq)}>{title(q.seq)}</span><span className="shrink-0 tabular-nums text-ink-2">{n(q.credits, "credit")}</span></li>)}
+                {quotes.list.map((q) => <li key={q.quoteId} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2"><span className="flex-1 min-w-0 truncate" title={title(q.seq)}>{title(q.seq)}</span><span className="shrink-0 tabular-nums text-ink-2">{n(q.credits, "credit")}</span>{q.model && <span className="basis-full text-[12px] text-ink-2">{q.model}</span>}</li>)}
                 <li className="flex items-baseline gap-3 px-3 py-2"><span className="flex-1 font-semibold">Total</span><b className="shrink-0 tabular-nums">{n(quotes.total, "credit")}</b></li>
               </ul>
               <p className="text-[12.5px] text-ink-2">{quotes.list.length > 1 ? "They run at the same time; any that fails gives its credits back." : "Its credits come back if it fails."}</p>

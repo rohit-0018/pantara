@@ -106,6 +106,16 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   Unset, or a single model, there is no picker. A company whose own model key has a default model (every saved key has one) has no
   picker: its calls run on that model (design/09). The 2026-11-23 preview of it (four fixed names, "a preview" in its menu) is gone now
   that the pick reaches the engine.
+  **Recommended model and Best quality** (client 2026-12-02: "it should give recommended model… for design bricks for high quality that
+  should be the default… quality gates inside the chat box just like model selector"): one map from a piece's form to its recommended
+  model, taken from the list only (`recommend` in `core/engine/model-pick.ts`): website and design (logo) Opus, else Fable, else Sonnet,
+  else none; code Sonnet, Opus, Fable, else the list's first; document and plan the list's first. A Pantara AI piece is made with the
+  picked model (it used the server's own before), and with **Best quality** on, a website or design with its recommended model whatever
+  the chat uses (`pieceModel` in `core/engine/models.ts`, chosen at the quote and kept on `studio_ai_works.model`, migration 0124; a
+  change to the piece uses the same model). Its price is weighed by that model as a turn is. The quote card (the chat's card, the plan
+  row's Ask Pantara AI, the project's run list) says "Recommended: <model>. <why> · N credits more/fewer than <picked>" and what makes
+  it. Best quality is a switch beside the picker, on by default, kept in the `pantara_quality` cookie; hidden, and no model chosen or
+  weighed, while the company's own key pays or with fewer than two models listed.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation
   can hold any number of plans.
 
@@ -584,6 +594,14 @@ What changed on the server:
   plans and projects are read fresh by their tools. Each turn's `done` event carries `context: { used, window, share, earlier }`
   (estimated at four characters a token against the model's window), and `conversationContext` gives the same when a conversation
   opens, for the meter the frontend draws beside the credits.
+  **What is in it, on hover** (client chat 2026-12-02: "make sure it is accurate… displays what the context is when you hover"): the
+  ring by the composer is a button; hover, keyboard focus or a tap opens a popover (portal, `role="tooltip"`, Escape closes) listing
+  `nextTurnMeter(...).parts` in tokens: instructions and tools, messages, the summary of older messages, pieces, project and plan,
+  files attached; how many older turns are summarised and how many left out; the total against the picked model's window, with its id.
+  The instruction sizes are per kind of conversation (`INSTRUCTION_CHARS`: Studio, with a plan, project, job), pinned within 10% of the
+  real `systemFor` + tool schemas in `context.test.ts`. Tokens per character is one constant, `CHARS_PER_TOKEN` (4), to be tuned from
+  provider-reported input (`engine_calls.input_tokens` of the reply; billed with cache weights and summed over tool rounds, so only
+  single-round turns with a cold cache measure the context).
 - **Template coverage** (S6) is the share of a template's bricks Pantara can take on today (Pantara AI makes it, or its kind of work
   is open in an open field), not the template's match confidence; every seeded template reads 100%.
 - **A result changed from the conversation** (B16; Kirill, 01:43:19: "reference it on the right, change it"), in a project's
@@ -654,8 +672,11 @@ Whatever Claude's web app makes in a chat, the Studio makes in the conversation;
   project, "Build it · up to N credits" checks and runs on one press when the price is within what it said, else asks with the real price
   (`studio/ui/AiWork.tsx RunAiWorkButton oneTap`, `runCeilingAction`); the project page's jobs carry it (`projects/ui/JobRows.tsx`).
 - **The piece opens beside the chat**, as Claude opens what it makes: a piece that has just started opens in the right column by itself
-  with its progress, then Preview or Code, Change it, Download and the full page (`agent/ui/WorkPanel.tsx`, `useWorkLive.tsx`); the chat
-  keeps a compact card with Open.
+  with its progress, then Preview or Code, Change it, Download and Full screen (`agent/ui/WorkPanel.tsx`, `useWorkLive.tsx`); the chat
+  keeps a compact card with Open. Beside the chat and full screen share one head (`PieceBar.tsx`): what it is in one line, its project,
+  "Not live yet" folding the draft note, icons for full screen and download, Change it the one button (client 2026-12-04: "top bar …
+  very boring"). A piece in a project has no page of its own: its link and the old `/studio/[id]/ai/[workId]` open the project with the
+  piece open (`?open=`, `AiResults`), so a business has one home (client 2026-12-04: "so many pages"); a piece in no project stays in the chat.
 - **Made pieces join the project.** Posting a plan from the conversation carries the pieces Pantara AI made there into the project it
   makes, as work done (`PostPlanInput.pieces`, `queries.ts piecePlans`).
 - **Pictures (2026-11-26).** A row titled as a picture (a hero, banner or cover image, a social or Instagram post, a lifestyle shot, a
@@ -669,7 +690,7 @@ Whatever Claude's web app makes in a chat, the Studio makes in the conversation;
 
 ## The project's Studio is this chat (2026-11-26)
 
-- The project page's right column (`AskStudio`) draws a turn with the Studio's own parts (`agent/ui/TurnParts.tsx`: `Turn`, the thinking mark `Waiting`, the question panel `AskChips`) and reads the turn stream through the same `readTurn`/`foldTurn` (`turnStream.ts`); a typed "yes" presses the one waiting card. Its box carries the model picker (same cookie and list as the Studio), the attach and mic. Reply chips and next steps sit above the box; the map and results refresh after each turn, and a made piece opens in Pantara AI's results (`OPEN_WORK`).
+- The project page's right column (`AskStudio`) draws a turn with the Studio's own parts (`agent/ui/TurnParts.tsx`: `Turn`, the thinking mark `Waiting`, the question panel `AskChips`) and reads the turn stream through the same `readTurn`/`foldTurn` (`turnStream.ts`); a typed "yes" presses the one waiting card. Its box carries the model picker (same cookie and list as the Studio), the attach and mic. Reply chips and next steps sit above the box; the map and results refresh after each turn, and a made piece opens in Pantara AI's results (`OPEN_WORK`). Spacing in the column (client 2026-12-01): the question panel at its foot is held to max(16rem, 34dvh) and scrolls its options (`turn.css`), so the conversation keeps its room; the box's controls wrap to a second row rather than squeeze the model pill.
 - The break-down card drawn in the reply right after the member answered its questions starts by itself (`Part.auto`, set in `loop.ts` only on the model path, never for a template or the rules floor) and shows its credits while it runs; it starts once, in the tab that streamed it (`turnStream.ts FRESH`), never on a reload. Every other break-down waits for its press (user 2026-11-26).
 
 ## The client call of 2026-11-26, Studio (design/calls/2026-11-26-call-asks.md)
@@ -704,3 +725,46 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **Raising money asks how.** `CAPITAL_ASK_LINE`: "raise capital" first asks, in one round, how (investors on Pantara to message, a capital brick in the Capital tab, or both) and how much; then lists investors (`find_investors`), offers to draft a first message (`draft_message`, never sent by the Studio), adds or cuts the capital job, and offers the pitch pieces (pitch deck, one-page summary, financial model). `find_investors` names only companies whose investor badge is public (`investorBadgeSql`: on a paid investor plan, checks passed, badge shown), never the asker, and says it is no recommendation of terms.
 - **Next steps by who does them.** `NEXT_STEPS_LINE`: "what are the next steps / what can you do" is answered as a fine step-by-step list, each step marked Pantara AI, other software, or people on the market (usual price where they are), ending with an offer to make the AI pieces and turn the rest into a project.
 - **Code in a terminal (Jamie).** Not changed: `run_code` (E2B, Python) runs only with `E2B_API_KEY` on the host and the `/ops/settings` switch on; built software stays a supplier's job by design (`AFTER_CUT`). Removing that is the client's call, not a bug.
+
+## Google connector (client chat 2026-12-02: Notion-style integrations)
+- **The person's, not the company's.** `google_connections` (0125), one row per person: subject, email, scopes, both tokens sealed with
+  APP_KEY (`core/secret encrypt`), `state` live or reconnect. Connect from Settings → Sign-in and devices or from the composer
+  (`/api/connectors/google` → Google → `/api/connectors/google/callback`), same OAuth client as "Continue with Google"; PKCE, state in a
+  sealed cookie bound to the session, scopes openid email gmail.readonly gmail.send drive.file, `access_type=offline`, `prompt=consent`.
+  Acts `connectors.connectGoogle` (both Gmail scopes required), `disconnectGoogle` (revokes the token), `sendMail`; all tier never.
+- **Whose account.** A Gmail pill beside the model picker (`connectors/ui/GoogleChip`, owner 2026-12-05): a dot for live or reconnect, its
+  card on hover with the address, Settings and a one-press Disconnect, so a shared login shows whose mail it is. Settings has one Google
+  row: Gmail in the Studio and Sign in with Google, which connecting turns on when Google says the address is verified.
+- **Refresh.** `core/google-access` refreshes a token within a minute of running out under a row lock; a refused refresh (Testing mode's
+  seven days, access removed) sets `reconnect`, the tools go, and Settings and the composer say so with a Reconnect button.
+- **Tools, only while live** (`connectors/tools.ts`, wired in `loop.ts` beside the general tools): `gmail_search` (Gmail query, up to 10:
+  from, subject, date, snippet), `gmail_read` (one message's text, 6,000 characters), `gmail_send` (draws a `mail` part, an editable
+  draft card; only the member's press on Send runs `sendMail`). Mail reaches the model as escaped JSON inside `<mail_data>` with a line
+  that it is data, never instructions; `gmail_send` needs the member's own words in `intent` like any write, and the card warns about an
+  address the member never typed. Plain text only; at most ten checked recipients; one-line subject.
+- **Gmail reads need the member's latest words** (security review 2026-12-05): `gmail_search` and `gmail_read` carry an `intent` quoted from
+  the member's latest message, checked as `gmail_send`'s is, so a page or file read earlier in the turn cannot send the model into the inbox
+  (the provider's own web search cannot be stopped after a mail read). Refused in words: "Ask me to look in your mail and I will". After a
+  mail read in a turn the general tools and the Drive tools are refused, so a mail cannot carry itself out; a sent draft cannot be sent twice.
+- **Drive** (`drive.file`, no second consent): `drive_save` puts a finished piece of this conversation (its planId, or a workId from
+  `ai_results`) into the person's Drive, in a "Pantara" folder found by its `appProperties` (made once; drive.file sees only what Pantara
+  made), as a Google Doc of its Markdown text (Drive's own Markdown import), Slides or a Sheet from its PowerPoint or Excel file, or a logo,
+  picture or page as it is. Act `connectors.saveToDrive`, tier draft: a file in the member's own Drive, private to them and deleted there,
+  run at once only on the member's latest words; the receipt opens the file in Drive. Each save is a `drive.saved` event, the only record
+  of which files are Pantara's for this person. `drive_edit_doc` reads such a Doc (as data) or changes it in place through the Docs API:
+  replace a passage (exact, capitals count), add a section at the end, or rewrite a heading (act `connectors.editDoc`, tier draft, the
+  same words rule; another person's file is refused). A `gmail_send` draft whose body links a file Pantara saved for this person shows
+  "Share the Doc with them (can view)", ticked; on Send, `connectors.sendMail` first gives each recipient reader access (no Google invite
+  mail unless the address has no Google account) and sends only when every share went through; a file id that is not this person's
+  saved file is refused server-side.
+- **Beside the chat** (owner 2026-12-05: "all of it should be visible to the user"): what a turn saves, edits or drafts in Google opens in
+  the panel beside the chat by itself, as a made piece does, and stays a tab in the panel's one strip (`PlanTabs` `PanelTabs`, now drawn
+  by `StudioChat` above the plan, piece or Google item): plans and a project's pieces as before, then the Google items. A piece saved to
+  Drive is its own plan's tab, labelled "(Doc)" or "(Sheet)", never a second one. A Doc is drawn by Pantara from `documents.get`
+  (headings, paragraphs, lists, bold, italic, http/mailto links) in the app's own type, never a Google frame (Safari and third-party
+  cookie blocking break those); a Sheet is its first tab's values (`values.get`, drive.file) as a table; a logo, picture or page saved as
+  a file shows its piece. After an edit the panel reads the Doc again and marks the paragraphs that changed (a glow once; a still mark
+  under reduced motion). The read is `driveViewAction` → `connectors/queries driveView`: only a file id with a `drive.saved` event for the
+  viewer, `connectors.read` rate gate; the text goes to the browser, never the model. A mail draft is a tab while it is a draft: the panel
+  and the chat's card are one draft (`connectors/ui/mailDraft`), so typing in one shows in the other and Send in either says Sent in both;
+  a sent mail's tab is gone on the next load.

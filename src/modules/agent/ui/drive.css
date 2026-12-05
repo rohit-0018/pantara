@@ -1,0 +1,4 @@
+/* the passage a turn just changed in a Doc: marked, and with motion allowed it glows once (owner 2026-12-05) */
+.doc-changed { background: var(--color-brand-soft); box-shadow: inset 3px 0 0 var(--color-brand); border-radius: 6px; padding-inline: .625rem; margin-inline: -.625rem; }
+@media (prefers-reduced-motion: no-preference) { .doc-changed { animation: doc-glow 2.4s ease-out .15s both; } }
+@keyframes doc-glow { from { outline: 6px solid var(--color-brand-soft); } to { outline: 6px solid transparent; } }

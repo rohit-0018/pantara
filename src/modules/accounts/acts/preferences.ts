@@ -37,3 +37,16 @@ export const savePreferences = defineAct({
     return did("Saved. You can change it any time in Settings.", { href: "/settings#preferences" });
   },
 });
+
+/** Best quality on or off for the account, so everyone on one login sees the same (owner 2026-12-05). */
+export const setBestQuality = defineAct({
+  name: "accounts.setBestQuality",
+  input: z.object({ on: z.boolean() }),
+  requires: "session",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    await tx.updateTable("persons").set({ best_quality: input.on, updated_at: new Date() }).where("id", "=", actor.personId).execute();
+    await emit({ name: "person.best_quality_set", subjectType: "person", subjectId: actor.personId, data: { on: input.on } });
+    return did(input.on ? "Best quality on." : "Best quality off.");
+  },
+});

@@ -18,7 +18,7 @@ export const TIERS: Record<string, Tier | Never> = {
   // accounts: the person, not the company. The profile and display settings may be changed; credentials never.
   "accounts.acceptTerms": { never: CONSENT }, "accounts.setConsent": { never: CONSENT },
   "accounts.addSocialLink": "commit", "accounts.removeSocialLink": "commit",
-  "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit",
+  "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit", "accounts.setBestQuality": "commit",
   "accounts.saveSocialCard": "draft", "accounts.postSocialCard": "commit",
   "accounts.requestExport": "commit",
   "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },
@@ -30,6 +30,9 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.regenerateRecoveryCodes": { never: AUTH },
   "companies.setModelKey": { never: AUTH }, "companies.removeModelKey": { never: AUTH },
   "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
+  // the Studio drafts a mail (gmail_send) and the member's own press on its card sends it (client chat 2026-12-02)
+  "connectors.connectGoogle": { never: AUTH }, "connectors.disconnectGoogle": { never: AUTH }, "connectors.sendMail": { never: "A mail is sent only by the member's press on its draft card." },
+  "connectors.saveToDrive": "draft", "connectors.editDoc": "draft", // the member's own Drive, run only on their latest words (client chat 2026-12-02)
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },
   "accounts.signInWithProvider": { never: AUTH }, "accounts.signInWithRecovery": { never: AUTH },
   "accounts.verifyEmail": { never: AUTH }, "accounts.resendCode": { never: AUTH },

@@ -9,7 +9,7 @@ vi.mock("../ui/useWorkLive", () => ({ useWorkLive: () => ({ w: null, gone: false
 import { WorkExpand } from "../ui/WorkExpand";
 import { DirectionTiles } from "../ui/WorkDirections";
 
-const base: WorkLive = { id: "w1", title: "Landing", state: "done", form: "site", href: "/studio/p", preview: "/studio/p/ai/w1/preview", download: "/studio/p/ai/w1/download", excerpt: null, svg: null, concepts: [], error: null, startedAt: "2026-12-02T00:00:00Z", typical: null, versions: [], file: null, draft: null };
+const base: WorkLive = { id: "w1", title: "Landing", state: "done", form: "site", href: "/studio/p", project: null, preview: "/studio/p/ai/w1/preview", download: "/studio/p/ai/w1/download", excerpt: null, svg: null, concepts: [], error: null, startedAt: "2026-12-02T00:00:00Z", typical: null, versions: [], file: null, draft: null };
 const html = (w: Partial<WorkLive>) => renderToStaticMarkup(<WorkExpand w={{ ...base, ...w }} onClose={() => {}} onBeside={() => {}} onChange={() => {}} />);
 
 describe("a piece expanded in the chat (client chat 2026-12-02)", () => {

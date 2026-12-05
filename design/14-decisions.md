@@ -337,3 +337,15 @@ default a reveal; a gallery takes the band's place with 3 photo slots, so no rec
 it treats the bleed hero (`k-hero`) as a first screen for the bar's colour, the leaving drift of its words and the line rise, and leaves the
 moments' photos out of its own scale-in. The WebGL ground stays off `k-hero`: its photograph fills the screen, so the ground would cost a context
 and be hidden, or streak over the photo. GSAP was not used: its licence bars no-code animation builders. No new dependency.
+
+## ADR-029 · Studio websites take the landing's pieces, and a business's pieces live in its project (2026-12-04)
+Client 2026-12-04: the top bar after a website is made was "very boring" and there were "so many pages". The site kit gains the landing's
+marked word, meter, rolling figure (the runtime rolls a k-odo and every k-facts figure from the written number, then puts the text back,
+so a still page reads it; live E2E: the model kept its own facts row), plan card, a fourth
+button hover, and a bar whose link underline draws in, keeps the section on screen and steps aside going down; the craft prompt names
+them in one line (its budget 14,000 → 14,200 characters). A made piece in a project opens in the project; its own page redirects there.
+The recipes and their sources are kept in a local skill (pantara-landing-kit), not in the repo.
+Client 2026-12-04: React Bits' StarBorder, GlareHover, Magnet, ClickSpark, SpecularButton and BorderGlow are ported into the runtime as six more presses (a brand's ghosts take a second, different one), and its SplitText opens every page on the room; their MIT + Commons Clause notice ships in the runtime.
+2026-12-05: each brand's coloured bands and footer take a curved, dipped, tilted or waved top edge (a mask, picked at serve, never straight);
+separators written between links are dropped at serve; a brief with no contact gets example details (`.example` email, fictional phone, the
+town alone), never "coming soon" (client 2026-12-05).

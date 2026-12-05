@@ -20,14 +20,14 @@ export const STANDARD_PIECES = [
 /** The standard pieces a project does not have yet, by its bricks' titles. */
 export const missingPieces = (titles: string[]) => STANDARD_PIECES.filter((p) => !titles.some((t) => p.match.test(t)));
 
-export function StandardPieces({ projectId, titles }: { projectId: string; titles: string[] }) {
+export function StandardPieces({ projectId, titles, omit = [] }: { projectId: string; titles: string[]; /** shown by the business checks instead (client 2026-12-04) */ omit?: string[] }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [had, setHad] = useState<string[]>([]);
   const [says, setSays] = useState<string | null>(null);
   const key = `pantara.standard.${projectId}`;
   useEffect(() => { const t = setTimeout(() => { try { setHad(JSON.parse(localStorage.getItem(key) ?? "[]")); } catch { /* a private window */ } }, 0); return () => clearTimeout(t); }, [key]);
-  const left = missingPieces(titles).filter((p) => !had.includes(p.key));
+  const left = missingPieces(titles).filter((p) => !had.includes(p.key) && !omit.includes(p.key));
   if (!left.length) return null;
   const haveIt = (k: string) => { const next = [...had, k]; setHad(next); try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* not kept */ } };
   const add = (p: (typeof STANDARD_PIECES)[number]) => start(async () => {

@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { workSystem, brief } from "../work";
 import { sanitiseHtml, PREVIEW_CSP } from "../html";
-import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress, withGround, groundFor } from "../site-craft";
+import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress, withGround, groundFor, withEdge } from "../site-craft";
 import { draftOf } from "@/modules/studio/ai-queries";
 
 const base = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false };
@@ -35,7 +35,7 @@ describe("the craft prompt", () => {
   });
 
   it("is sized, has no gradients clause in the parts before it, and keeps the brand's colours first", () => {
-    expect(SITE_CRAFT.length).toBeLessThanOrEqual(14_000);
+    expect(SITE_CRAFT.length).toBeLessThanOrEqual(14_300); // +300: the landing's pieces and the example contact rule (client 2026-12-04, 2026-12-05)
     expect(SITE_CRAFT).toContain("ONE main scroll moment mid-page");
     expect(SITE_CRAFT).not.toContain("the rest are optional");
     expect(SITE_CRAFT).toMatch(/- k-parallax, k-reveal: add to a k-shot/);
@@ -109,13 +109,34 @@ describe("the kit", () => {
     expect(groundFor("Clay & Tide")).toBe(groundFor("Clay & Tide"));
     expect(new Set(["Clay & Tide", "Ember & Oak", "Kodagu Dusk", "Velo Motors"].map(groundFor))).toEqual(new Set(["silk", "fog", "cells"]));
   });
-  it("gives each brand one of three button hovers, the same on every remake (owner 2026-12-03: every site's buttons moved alike)", () => {
-    const page = `<div class="k-page" id="top"><a class="k-btn" href="#x">Go</a></div>`;
+  it("gives each brand one of ten button hovers, the same on every remake, and its ghosts a second React Bits press, never the first (client 2026-12-04)", () => {
+    const page = `<div class="k-page" id="top"><a class="k-btn" href="#x">Go</a><a class="k-btn k-ghost" href="#y">More</a></div>`;
     expect(withPress(page, "Spoke & Chain")).toBe(withPress(page, "Spoke & Chain"));
-    const got = new Set(["Spoke & Chain", "Ember & Oak", "Crumb & Co", "Velo Motors", "Mia Café", "Ferrow Coffee", "Northwind", "Kodagu Dusk"].map((b) => /k-press-(lift|arrow)/.exec(withPress(page, b))?.[1] ?? "roll"));
-    expect(got).toEqual(new Set(["roll", "lift", "arrow"]));
-    expect(SITE_KIT).toContain(".k-press-lift .k-btn:hover{translate:");
-    expect(SITE_KIT).toContain('.k-press-arrow .k-btn::after{content:"→"');
+    expect(withPress(withPress(page, "Old Name"), "Spoke & Chain")).toBe(withPress(page, "Spoke & Chain")); // re-picked at serve, never two presses (client 2026-12-04)
+    // section edges by brand, one at most, never straight (client 2026-12-05)
+    const edges = new Set(["Spoke & Chain", "Ember & Oak", "Crumb & Co", "Velo Motors", "Mia Café", "Ferrow Coffee", "Northwind", "Kodagu Dusk", "Petal Post", "Lumen Loft", "Hearth & Crumb", "Wick & Wax"].map((b) => /k-edge-([a-z]+)/.exec(withEdge(page, b))![1]));
+    expect(edges.size).toBeGreaterThanOrEqual(4);
+    expect(withEdge(withEdge(page, "Old"), "Lumen Loft").match(/k-edge-/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    for (const e of ["arch", "dip", "tilt", "wave"]) expect(SITE_KIT).toContain(`.k-edge-${e} .k-room,.k-edge-${e} .k-plane,.k-edge-${e} .k-foot{-webkit-mask-image:`);
+    expect(SITE_CRAFT).toContain("no contact in the brief: examples (hello@brand.example");
+    const brands = ["Spoke & Chain", "Ember & Oak", "Crumb & Co", "Velo Motors", "Mia Café", "Ferrow Coffee", "Northwind", "Kodagu Dusk", "Petal Post", "Thistle & Steep", "Hearth & Crumb", "Wick & Wax", "Clay & Tide", "Saffron Lane", "Harbour Bikes", "Lumen Dental", "Oakridge Pantry", "Bramble Tea", "Cobalt Gym", "Fernhill Florist", "Nordlys Sauna", "Quill & Ink", "Marigold Bakes", "Riverstone"];
+    const got = brands.map((b) => { const h = withPress(page, b); return { press: /k-press-([a-z]+)/.exec(h)?.[1] ?? "roll", ghost: /k-ghost-([a-z]+)/.exec(h)?.[1] }; });
+    expect(new Set(got.map((g) => g.press)).size).toBeGreaterThanOrEqual(8);
+    expect(got.filter((g) => ["star", "glare", "magnet", "spark", "specular", "glow"].includes(g.press)).length).toBeGreaterThanOrEqual(5);
+    for (const g of got) { expect(["star", "glare", "magnet", "spark", "specular", "glow"]).toContain(g.ghost); expect(g.ghost).not.toBe(g.press); }
+    expect(new Set(got.map((g) => g.ghost)).size).toBeGreaterThanOrEqual(4);
+    expect(SITE_KIT).toContain(".k-press-lift .k-btn:not(.k-ghost):hover{translate:");
+    expect(SITE_KIT).toContain('.k-press-arrow .k-btn:not(.k-ghost)::after{content:"→"');
+    expect(SITE_KIT).toContain(".k-rb:hover .k-roll>span{transform:none}");
+    expect(SITE_KIT).toContain(".k-bglow>.k-bglow-e{inset:-40px;");
+  });
+  it("carries the landing's pieces for sites: a marked word, a meter, rolling digits, a plan card, a filling press (client 2026-12-04)", () => {
+    // @spec client 2026-12-04 · "train our studio based on the landing page, new animation"
+    for (const c of [".k-mark{", ".k-meter>i{", ".k-dg{display:inline-block", ".k-tier::after{", ".k-press-fill .k-btn:not(.k-ghost)::before{"]) expect(SITE_KIT).toContain(c);
+    expect(SITE_KIT_STILL).toContain(".k-meter *,.k-nav-links a{animation:none!important}");
+    expect(SITE_KIT).toContain(".k-nav.k-away{transform:translateY(-100%)}");
+    expect(SITE_KIT).toContain(".k-split,.k-split.k-even,.k-split.k-flip,.k-split.k-even.k-flip{--m:1/-1;--t:1/-1}"); // an even split stacks on a phone too (E2E 2026-12-04)
+    for (const k of ["k-mark (", "k-tier (", 'class="k-odo"', 'class="k-meter"', "real figures only"]) expect(SITE_CRAFT).toContain(k);
   });
   it("keeps the light bar's words readable over any layer the page drew on the bar (QA 2026-12-03: dark words on a dark overlay)", () => {
     expect(SITE_KIT).toContain(".k-nav.k-light{background:var(--k-ground)!important;color:var(--k-ink)!important");

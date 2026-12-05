@@ -685,6 +685,20 @@ export interface FxRates {
   per_eur: Numeric;
 }
 
+export interface GoogleConnections {
+  access_enc: string;
+  created_at: Generated<Timestamp>;
+  email: string;
+  expires_at: Timestamp;
+  id: string;
+  person_id: string;
+  refresh_enc: string | null;
+  scopes: string;
+  state: Generated<string>;
+  subject: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface HandleHistory {
   changed_at: Generated<Timestamp>;
   company_id: string;
@@ -1141,6 +1155,7 @@ export interface Payouts {
 }
 
 export interface Persons {
+  best_quality: Generated<boolean>;
   bio: string | null;
   browse_mode: Generated<string>;
   contact_rule: Generated<string>;
@@ -1661,6 +1676,7 @@ export interface StudioAiWorks {
   id: string;
   kind: string;
   meta: Json | null;
+  model: string | null;
   note: string | null;
   office: Json | null;
   person_id: string;
@@ -1883,6 +1899,7 @@ export interface DB {
   fields: Fields;
   files: Files;
   fx_rates: FxRates;
+  google_connections: GoogleConnections;
   hand_ons: HandOns;
   handle_history: HandleHistory;
   holds: Holds;

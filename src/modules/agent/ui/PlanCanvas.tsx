@@ -21,13 +21,12 @@ import { tagsOf } from "./board/headTags";
 import { BoardReasons } from "./board/BoardSummary";
 import { ActForm } from "@/ui/ActForm";
 import { openPlanFormAction } from "@/app/_actions/projects";
-import { PlanTabs, type PlanTab } from "./PlanTabs";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 type Row = Plan["rows"][number];
 type Gate = { ok: true } | { ok: false; why: string };
 
-export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId, gate = { ok: true } }: { plan: Plan; hues: Record<string, FieldHue>; types: Record<string, string>; tabs: PlanTab[]; /** none on a project's home: tabs stay there and a brick is edited from a conversation */ threadId: string | null; projectId?: string; gate?: Gate }) {
+export async function PlanCanvas({ plan, hues, types, threadId, gate = { ok: true } }: { plan: Plan; hues: Record<string, FieldHue>; types: Record<string, string>; /** none on a project's home: tabs stay there and a brick is edited from a conversation */ threadId: string | null; gate?: Gate }) {
   const board = boardOf(plan, hues, types, await boardExtras(plan));
   const boardHref = `/studio/${plan.id}`;
   const { unpriced } = board;
@@ -38,7 +37,6 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
   return (
     <div className="canvas-in relative grid gap-5 content-start min-w-0">
       <span aria-hidden className="canvas-glow" />
-      <PlanTabs tabs={tabs} current={plan.id} threadId={threadId} projectId={projectId} />
       {/* the title at the top with the primary action on its right (user 2026-11-26; client call 2026-11-26, 07:56), the plan's tags and figures under it */}
       <CanvasHead b={{ credits: board.credits, objective: board.objective, marketWeeks: board.marketWeeks, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
         tags: tagsOf(board.bricks), roughCost: board.bricks.some((b) => !b.postedJobId && !!b.price && b.priceFrom === "estimate") }}
@@ -57,13 +55,12 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
 }
 
 /** Pieces gathered into one project show as that project, not a tab and an Open project each (owner 2026-12-03, Petal Post). */
-export async function PiecesCanvas({ project, plans, hues, types, tabs, threadId, projectId }: { project: { code: string; title: string }; plans: Plan[]; hues: Record<string, FieldHue>; types: Record<string, string>; tabs: PlanTab[]; threadId: string | null; projectId?: string }) {
+export async function PiecesCanvas({ project, plans, hues, types, threadId }: { project: { code: string; title: string }; plans: Plan[]; hues: Record<string, FieldHue>; types: Record<string, string>; threadId: string | null }) {
   const boards = await Promise.all(plans.map(async (p) => boardOf(p, hues, types, await boardExtras(p))));
   const bricks = boards.flatMap((b) => b.bricks).map((b, i) => ({ ...b, seq: i + 1 }));
   return (
     <div className="canvas-in relative grid gap-5 content-start min-w-0">
       <span aria-hidden className="canvas-glow" />
-      <PlanTabs tabs={tabs} current={plans[0]?.id ?? ""} threadId={threadId} projectId={projectId} />
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-1 min-w-0">
           <span className="text-[12px] font-semibold text-ink-3">Project {project.code} · {bricks.length} pieces</span>

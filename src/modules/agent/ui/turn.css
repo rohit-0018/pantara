@@ -18,5 +18,9 @@
     .copy-btn[data-done] .copy-tick path { stroke-dasharray: 24; animation: copy-draw 380ms cubic-bezier(.65,0,.35,1) 60ms backwards; }
   }
 }
+/* client 2026-12-01 (column spacing): the questions under a project's column scroll their options so the conversation keeps its room */
+@layer components {
+  .studio-col section.ask-panel { max-height: max(16rem, 34dvh); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+}
 @keyframes copy-pop { from { transform: scale(.4) rotate(-20deg); } }
 @keyframes copy-draw { from { stroke-dashoffset: 24; } }

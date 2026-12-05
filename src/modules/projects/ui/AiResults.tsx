@@ -15,11 +15,12 @@ const WORD = { running: "Making it…", done: "Ready", failed: "Did not finish" 
 const PILL = { running: "bg-brand-soft text-brand-ink", done: "bg-verified-room text-verified-deep", failed: "bg-disputed-room text-disputed-deep" } as const;
 type Ask = { planId: string; seq: number; quoteId: string; credits: number } | { planId: string; post: number[] };
 
-export function AiResults({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean }) {
+export function AiResults({ ws, canEdit, initial }: { ws: Workspace[]; canEdit: boolean; /** a piece opened from elsewhere (?open=) */ initial?: string }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [ask, setAsk] = useState<Ask | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initial ?? null);
+  useEffect(() => { if (initial) requestAnimationFrame(() => document.getElementById(`res-${initial}`)?.scrollIntoView({ block: "start", behavior: "smooth" })); }, [initial]);
   useEffect(() => { // a piece the chat made, opened from there
     const show = (e: Event) => { const id = (e as CustomEvent<OpenWork>).detail.workId; setOpen(id); requestAnimationFrame(() => document.getElementById(`res-${id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" })); };
     window.addEventListener(OPEN_WORK, show);

@@ -18,11 +18,28 @@ describe("the runtime's source", () => {
     expect(SRC).toContain("Copyright 2020 Teng Bao");
     expect(SRC).toContain("The above copyright notice and this permission notice shall be included");
   });
+  it("ports React Bits' buttons with their notice kept, primary and ghost apart, each layer hidden and inert (client 2026-12-04)", () => {
+    expect(SRC).toContain("React Bits (StarBorder, GlareHover, Magnet, ClickSpark, SpecularButton, BorderGlow, SplitText), MIT + Commons Clause License Condition v1.0: Copyright (c) 2026");
+    expect(SRC).toContain("The above copyright notice and this permission notice shall be included");
+    for (const n of ["star", "glare", "magnet", "spark", "specular", "glow"]) expect(SRC).toContain(`FX.${n} = function (b)`);
+    expect(SRC).toContain('var e = cls(b, 0, "k-ghost") ? G : P;');
+    expect(SRC).toContain('e.setAttribute("aria-hidden", "true"); sty(e).cssText = "position:absolute;pointer-events:none;"');
+    expect(SRC).toContain('if (cls(b, 0, "k-rb")) return;');
+    expect(SRC).toContain("vis(b, 5)"); // the running star counts against the three moving pieces
+  });
+  it("opens every load with the brand on the room, the hero held until the curtain lifts, any input skipping it (client 2026-12-04)", () => {
+    expect(SRC).toContain('held.forEach(function (a) { a.pause(); });');
+    expect(SRC).toContain('el.className = "k-loader"; el.setAttribute("aria-hidden", "true");');
+    expect(SRC).toContain('sty(el).pointerEvents = "none"; held.forEach(function (a) { safe(function () { a.play(); }); });');
+    expect(SRC).toContain('["pointerdown", "keydown", "wheel", "touchmove"]');
+    expect(SRC).toContain("{ duration: 1050 }"); // 1050 ms to the curtain, 550 ms to lift it: 1.6 s
+    expect(SRC).not.toMatch(/readyState/);
+  });
   it("is one strict IIFE that exports nothing and fits the budget", () => {
     expect(SRC.startsWith("(function () {\n  \"use strict\";")).toBe(true);
     expect(SRC.trimEnd().endsWith("})();")).toBe(true);
     expect(SRC.match(/requestAnimationFrame\(loop\)/g)).toHaveLength(2); // the loop sleeps when nothing is on screen and nothing just happened
-    expect(Buffer.byteLength(SRC)).toBeLessThan(44_000); // Vanta's MIT notice travels in the runtime (owner 2026-12-03)
+    expect(Buffer.byteLength(SRC)).toBeLessThan(72_000); // Vanta's and React Bits' notices travel in the runtime (client 2026-12-04)
     expect(SRC).not.toMatch(/<\/script/i);
     expect(SRC).not.toMatch(/\b(?:export|import)\b\s*[{*\w]/);
   });
@@ -52,7 +69,7 @@ describe("the runtime's source", () => {
   });
 
   it("makes one WebGL2 context, bounded: dpr 1.25, on screen, three slow seconds to give up, lost means gone, reduced motion means none", () => {
-    expect(SRC.match(/getContext\("webgl2"/g)).toHaveLength(1);
+    expect(SRC.match(/getContext\("webgl2"/g)).toHaveLength(2); // the ground's, and one shared by every specular button (client 2026-12-04)
     expect(SRC).toContain("M.min(W.devicePixelRatio || 1, 1.25)");
     expect(SRC).toContain("IntersectionObserver");
     expect(SRC).toContain("webglcontextlost");

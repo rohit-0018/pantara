@@ -5,6 +5,7 @@ const quoteAiWork = vi.fn();
 vi.mock("@/registry/jobs", () => ({}));
 vi.mock("@/modules/studio/acts/plan", () => ({ editRows: vi.fn(), postPlan: vi.fn() }));
 vi.mock("@/modules/studio/acts/ai-work", () => ({ quoteAiWork: (i: unknown) => quoteAiWork(i), runAiWorks: vi.fn() }));
+vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) })); // reads cookies, which need a request
 const { quoteRunAction } = await import("@/app/_actions/project-map");
 
 const PLAN = "0193a5c0-0000-7000-8000-000000000001";

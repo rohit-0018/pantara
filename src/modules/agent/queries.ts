@@ -97,6 +97,13 @@ export async function pinsOf(actor: Actor): Promise<Pins> {
 export type ProposalState = { state: string; says: string | null; href: string | null; expiresAt: Date };
 export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 
+/** The drafts of these mail cards this person has sent (connectors.sendMail's event). */
+async function mailSent(drafts: string[], personId: string): Promise<Set<string>> {
+  if (!drafts.length) return new Set();
+  const rows = await db().selectFrom("events").select(sql<string>`data->>'draft'`.as("draft")).where("name", "=", "mail.sent").where("subject_id", "=", personId).where(sql<boolean>`data->>'draft' = any(${drafts})`).execute();
+  return new Set(rows.map((r) => r.draft));
+}
+
 /** One conversation with its turns in order, each turn's parts (an older turn has only its words), and its proposals' states now. */
 export async function conversation(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
@@ -112,9 +119,10 @@ export async function conversation(id: string, actor: Actor) {
     return [p.id, { state: p.state === "expired" && o?.code === "replaced" ? "replaced" : p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
   }));
   const versions = await versionsOf(id, turns.map((u) => ({ id: u.id, role: u.role, at: u.created_at })));
+  const sent = await mailSent(turns.flatMap((u) => ((u.parts as Part[] | null) ?? []).flatMap((p) => p.type === "mail" ? [p.id] : [])), actor.personId);
   return {
     ...t,
-    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
+    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: ((u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : [])).map((p) => p.type === "mail" && sent.has(p.id) ? { ...p, sent: true } : p) })),
     proposals,
     bookmarks: bookmarksOf(props),
   };

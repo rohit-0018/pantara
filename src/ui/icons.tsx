@@ -1,6 +1,6 @@
 // Line icons, 18px, 1.6 stroke. One set, drawn here, no icon font.
 export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "money" | "all" | "bell" | "you" | "more" | "out" | "check" | "x" | "arrow" | "open" | "expand" | "shrink" | "eye" | "eye-off" | "ask"
-  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help" | "doc" | "folder" | "bolt" | "sprout" | "rail-hide" | "rail-show" | "bookmark" | "checklist" | "plus" | "pin";
+  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help" | "doc" | "folder" | "bolt" | "sprout" | "rail-hide" | "rail-show" | "bookmark" | "checklist" | "plus" | "pin" | "download";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   crown: <path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
@@ -10,6 +10,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   bookmark: <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" />,
   checklist: <path d="M11 6h9M11 12h9M11 18h9M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  download: <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />,
   // the Studio sidebar's pin (agent/ui/SideSection PinButton), drawn on this grid
   pin: <path d="M14.25 3 21 9.75l-3 .75-3.75 3.75.75 4.5-1.5 1.5L7.5 15l-4.5 5.25.75.75L9 16.5l-3.75-3.75 1.5-1.5 4.5.75L15 8.25l-.75-3z" />,
   "rail-hide": <><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M9 4v16M16 10l-2 2 2 2" /></>,

@@ -37,6 +37,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(env().APP_URL), // absolute link-preview images on the host, not localhost (QA row 27)
   title: { default: "Pantara", template: "%s · Pantara" },
   description: "Ask for anything. Offer anything back. Money moves when you both say so.",
+  verification: { google: "tNwnB_8Ef--P7LCzR7i-Ac2KE7-WrJpgEvMYWNzmDC0" }, // Search Console proof for Google sign-in verification (owner 2026-12-05)
   openGraph: { images: OG_IMAGES, siteName: "Pantara", type: "website", description: "Ask for anything. Offer anything back. Money moves when you both say so." }, // a page with none of its own still previews (P5-7)
 };
 

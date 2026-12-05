@@ -19,10 +19,11 @@ import { StandardPieces } from "./StandardPieces";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, fields, tz, now, view, looks = {}, checks = {} }: {
+export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, fields, tz, now, view, looks = {}, checks = {}, covered = [] }: {
   p: ProjectView; nodes: MapNode[]; ws: Data[]; /** the viewer's right to act, said in full in every details panel */ gate: Gate; /** the list's gate, said once on the page */ listGate: () => Gate;
   canEdit: boolean; candidates: { id: string; code: string; title: string }[]; /** open fields, for a new brick */ fields: { id: string; name: string }[]; tz: Fmt; now: number; view: "map" | "list";
   /** each brick's card still, by its map id (the page reads the jobs' pictures) */ looks?: Record<string, CSSProperties>; /** each job's checks, by its id */ checks?: Record<string, Check[]>;
+  /** standard pieces the business checks already show */ covered?: string[];
 }) {
   const slots: Record<string, React.ReactNode> = {};
   if (p.isOwner) {
@@ -50,7 +51,7 @@ export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, 
       <ProjectMap nodes={nodes} slots={slots} addSlot={add} list={list} canRun={p.isOwner} canAdd={p.isOwner} initialView={view} unseen={p.unseen} lookCode={p.isOwner ? null : p.code}
         extras={extras} arrange={p.isOwner && canEdit && gate.ok ? arrangeOf(p, ws) : null} />
       {/* the standard pieces it lacks, greyed with Add (client call 2026-11-24, 01:22:35) */}
-      {p.isOwner && canEdit && gate.ok && <StandardPieces projectId={p.id} titles={nodes.map((n) => n.title)} />}
+      {p.isOwner && canEdit && gate.ok && <StandardPieces projectId={p.id} titles={nodes.map((n) => n.title)} omit={covered} />}
     </>
   );
 }

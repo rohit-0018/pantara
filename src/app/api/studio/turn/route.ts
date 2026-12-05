@@ -56,6 +56,7 @@ export async function POST(req: Request) {
   const page = path && !project && !job && !path.startsWith("/studio") ? { path, name: (typeof b.screenName === "string" ? b.screenName : "").replace(/[\r\n]/g, " ").trim().slice(0, 80) || "this page" } : null;
   const raw = new RegExp(`(?:^|;\\s*)${MODEL_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1] ?? "";
   const pick = pickModel((() => { try { return decodeURIComponent(raw); } catch { return ""; } })()); // a malformed cookie is no pick, not a 500 (review 2026-11-17)
+  const best = actor.settings.bestQuality !== false;
   const enc = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
       try {
         const eng = await engine();
         const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, docs.length ? "answer_doc" : "answer", { q: message, screen: "/studio", adapter: eng.name, ...(docs.length && { files: docs.map((d) => ({ name: d.name, bytes: d.bytes })) }) }, (signal) =>
-          runTurn({ page, model: pick?.id, actor, threadId, message, history, earlier: earlier.text, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, stopped!]), emit: (e) => {
+          runTurn({ page, model: pick?.id, best, actor, threadId, message, history, earlier: earlier.text, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, stopped!]), emit: (e) => {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }

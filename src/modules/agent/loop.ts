@@ -33,6 +33,7 @@ import type { Goal } from "./schema";
 import { WORKING_LINES as W } from "./ui/steps";
 import { GENERAL, generalLine, generalSpecs, generalTurn, runGeneral } from "./general";
 import { closeBox } from "./general/code";
+import { CONNECTOR_TOOLS, connectorSpecs, runConnector } from "@/modules/connectors/tools";
 
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
@@ -461,13 +462,19 @@ export function backAt(iso: string, tz: string | null | undefined, now = new Dat
   return day(d) === day(now) ? time : `${time} tomorrow`;
 }
 
-export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
+/** After a turn reads the member's mail or a Doc, nothing may carry it out: no general tool, and after mail no Drive tool (client chat 2026-12-02; security review 2026-12-05). */
+export function privateGate(name: string, used: string[], general: ReadonlySet<string>): boolean {
+  const mail = used.some((t) => t === "gmail_search" || t === "gmail_read"), doc = used.includes("drive_edit_doc");
+  return (general.has(name) && (mail || doc)) || (name.startsWith("drive_") && mail);
+}
+
+export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; best?: boolean; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
   // "what is this page?" from the Dock: its own guide answers at once, free and with no model, as the help always did (design/34 cycle 3)
   if (a.page && GENERIC_PAGE.test(a.message) && a.message.length <= 120) {
     const said = pageAnswer(a.message, a.page.path);
     if (said) { a.emit({ type: "text", delta: said }); return { outcome: "answered", text: said, parts: [{ type: "text", text: said }], sources: [], by: "guide" }; }
   }
-  const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
+  const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, ...(a.best !== undefined && { best: a.best }), memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   // a piece Pantara AI made is kept as a one-row plan in the conversation, but it is not a cut: with it counted, the conversation lost its
   // new-objective rules and was told never to plan again, so after "make me a website" it could do nothing else (Kirill, 2026-12-01)
   const pieces = a.project || a.job ? [] : await piecePlans(a.threadId, a.actor).catch(() => [] as string[]);
@@ -475,6 +482,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   const ruled = NEW_WORK.test(a.message) ? [] : planIds; // a second objective is planned with the new-goal rules (client chat 2026-12-02, Kirill)
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const trace = { tools: [] as string[], failed: [] as string[] }; // design/41
+  const called: string[] = []; // every tool this turn, uncapped, for the private-data gate (the trace stops at 80)
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
   const answered = !a.template && ASKED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "");
   const push = (p: Part, s: Source[]) => { if (p.type === "proposal" && by === "model" && ((p.act === "studio.decompose" && answered) || (OPENS.has(p.act) && ASKS_PROJECT(a.message)))) p = { ...p, auto: true }; if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
@@ -517,7 +525,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     let looked = false; let held = false;
     try {
     const req: ConverseRequest = {
-      system: `${systemFor(a.actor, ruled, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${piecesLine(pieces)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
+      system: `${systemFor(a.actor, ruled, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${piecesLine(pieces)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : []), ...(a.job ? [] : await connectorSpecs(a.actor).catch(() => []))], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
@@ -525,6 +533,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
       takeBlocks: () => blocks.splice(0),
       call: async (name, input) => {
         if (trace.tools.length < 80) trace.tools.push(name);
+        if (!called.includes(name)) called.push(name);
         if (name === "web_fetch" && Date.now() - t0 > RESEARCH_MS && missing().length) return `Not done: ${STILL_ASKED(missing())} Read pages after they start.`;
         if (rules && name === PLANNING_SPEC.name) { rulesRead = true; return `<rules>\n${rules}\n</rules>\nFollow these for this turn's questions and cut.`; }
         if (rules && !rulesRead && (name === "ask_member" || name === "studio_decompose")) return `Not done yet: call ${PLANNING_SPEC.name} first and follow it, then call ${name} again.`;
@@ -534,6 +543,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           const fits = a.actor.companyId ? await fittingTemplates(a.message.slice(0, 400), a.actor.companyId).catch(() => []) : [];
           if (fits.length) return `Not done yet: written-up templates fit this objective: ${JSON.stringify({ templates: fits })}. When one fits, call offer_template with its label and the objective and stop, asking nothing else. If this is the piece-or-plan question about one piece, or none of them fits, call ${name} again.`;
         }
+        if (privateGate(name, called, GENERAL)) return "Not done: this turn read the member's mail or a Doc, so nothing reaches the web, code or files now. The member can ask for it in a new message.";
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
           if (!g.ok) trace.failed.push(name);
@@ -542,6 +552,12 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           if (g.part) push(g.part, g.sources); // what a search found, as cards (design/34 cycle 7)
           for (const x of g.parts ?? []) push(x, []); // the workspace's terminal and preview (design/31 G11)
           for (const o of g.outputs) push(o.image ? { type: "image", fileId: o.fileId, name: o.name } : { type: "file", fileId: o.fileId, name: o.name, mime: o.mime, bytes: o.bytes }, []);
+          return g.text;
+        }
+        if (CONNECTOR_TOOLS.has(name)) { // the person's own Gmail (client chat 2026-12-02): a draft is a card the member sends, never a send
+          const g = await runConnector(name, input, a.actor, ctx.memberSaid, a.threadId);
+          if (!g.ok) trace.failed.push(name);
+          if (g.part) { wrote = true; push(g.part, []); } else if (g.line) push({ type: "tool", name, line: g.line, rows: g.rows ?? 0, sources: [] }, []);
           return g.text;
         }
         if (name === "studio_decompose" && reCut(planIds, a.message)) return RECUT_REFUSED;

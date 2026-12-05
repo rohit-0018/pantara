@@ -23,6 +23,9 @@ import "./turn.css";
 import { answerMessage, optionsOf, ALL_OF_THESE, DONT_KNOW } from "../ask";
 import { workWords } from "./steps";
 import { START, doneOf, dropWalk, goTo, keepWalk, nextOpen, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
+import { MailCard } from "@/modules/connectors/ui/MailCard";
+import { useSentHere } from "@/modules/connectors/ui/mailDraft";
+import { afterSend } from "@/modules/connectors/words";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
 
@@ -78,6 +81,8 @@ function TemplateOffer({ x, live, onTemplate, onChip }: { x: Extract<Part, { typ
 }
 
 export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onTemplate, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; /** a template offered here: open its questions */ onTemplate?: (label: string) => void; busy: boolean }) {
+  const sentHere = useSentHere(t.parts.flatMap((x) => (x.type === "mail" ? [x.id] : [])));
+  const mailSent = sentHere || t.parts.some((x) => x.type === "mail" && x.sent);
   const trail = t.parts.filter((x): x is Extract<Part, { type: "tool" }> => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
   const firstTrail = t.parts.findIndex((x) => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
   const batch = t.parts.filter((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal" && x.act === "studio.runAiWork");
@@ -89,7 +94,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         // two or more of Pantara AI's jobs to make: one card with a line each and Make all (owner 2026-11-28)
         if (x.type === "proposal" && x.act === "studio.runAiWork" && batch.length > 1) return x.id === batch[0]!.id ? <AiBatch key={x.id} cards={batch} proposals={proposals} live={latest} /> : null;
         // a reply's words in a bubble of their own, the member's mirrored (user 2026-11-25): the surface with a hairline, its corner by the Studio's mark
-        if (x.type === "text") return x.text.trim() ? <div key={i} className="justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3 text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
+        if (x.type === "text") return x.text.trim() ? <div key={i} className="justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3 text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={afterSend(x.text, mailSent)} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
         if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} act={x.act} tier={x.tier} versions={x.versions} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} auto={latest && !!x.auto} cost={cutCost} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
@@ -102,6 +107,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         // the workspace's commands one after another, drawn as one terminal (design/31 G11; Jamie, 2026-12-01)
         if (x.type === "terminal") return t.parts[i - 1]?.type === "terminal" ? null : <Terminal key={i} runs={runOf(t.parts, i)} />;
         if (x.type === "preview") return <PreviewLink key={i} url={x.url} port={x.port} />;
+        if (x.type === "mail") return <MailCard key={i} m={x} />;
         if (x.type === "results") return <ResultCards key={i} part={x} />;
         if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
@@ -251,7 +257,7 @@ function Receipt({ x, board, undo }: { x: Extract<Part, { type: "did" }>; board:
       </span>
       {(x.href || board || undo) && (
         <span className="col-start-2 sm:col-start-auto flex items-center gap-1.5 flex-wrap">
-          {x.href && <Link href={x.href} className={pill}>Open it<Icon name="arrow" size={12} /></Link>}
+          {x.href && (/^https:\/\/(docs|drive)\.google\.com\//.test(x.href) ? <a href={x.href} target="_blank" rel="noopener noreferrer" className={pill}>Open in Drive<Icon name="arrow" size={12} /></a> : <Link href={x.href} className={pill}>Open it<Icon name="arrow" size={12} /></Link>)}
           {board && <OpenProject planId={board.planId} small />}
           {undo}
         </span>

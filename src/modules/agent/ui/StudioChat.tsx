@@ -45,6 +45,10 @@ import { useDictation } from "./useDictation";
 import { STUDIO_SAY } from "./AskAbout";
 import { Bookmarks } from "./Bookmarks";
 import { WorkPanel } from "./WorkPanel";
+import { DrivePanel } from "./DrivePanel";
+import { PanelTabs, type PlanTab, type PanelTab } from "./PlanTabs";
+import { googleItems, type GKind } from "@/modules/connectors/ui/driveItems";
+import type { DriveHere } from "@/modules/connectors/queries";
 import { OPEN_WORK, type OpenWork } from "./useWorkLive";
 import type { Bookmark } from "../bookmarks";
 import { OPEN_BOARD } from "./CanvasJobs";
@@ -70,6 +74,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
 const ADD_JOB = "Add a job";
+const G_WORD: Record<GKind, string> = { doc: "Doc", sheet: "Sheet", slides: "Slides", file: "in Drive", mail: "Draft" };
+const G_ICON: Record<GKind, IconName> = { doc: "doc", sheet: "chart", slides: "doc", file: "folder", mail: "inbox" };
 /** An empty project column (design/34 cycle 2): what it knows, and the project's own moves to start from, then adding a job. */
 function ColumnIntro({ lead, addJob, asks, disabled, onAsk }: { lead?: string; addJob: boolean; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
   return (
@@ -144,13 +150,15 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   /** a turn of this conversation is still being answered on the server, from a tab since closed (design/31 G8) */ running?: boolean;
   starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; /** a turn with files attached */ doc?: number; balance: number }; gate: Gate;
   canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; /** the project the canvas shows, when the pieces share one */ canvasProjectId?: string; bookmarks?: Bookmark[]; plans: { id: string; label: string; state: string }[]; planSays?: string;
+  /** the conversation's plans, a project's pieces as one; and what Pantara saved to the member's Drive from them (owner 2026-12-05) */ tabs?: PlanTab[]; drive?: DriveHere[];
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
   /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
   /** what this conversation is for, when the member said */ goal?: Goal | null;
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
   /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
-  /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string };
+  /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string; best?: boolean };
+  /** whose Google account the Studio reads and drafts mail as, beside the model picker (client chat 2026-12-02) */ connector?: React.ReactNode;
   /** the project of the plan on the canvas, when it has one: Insights and Business Analytics open on it (client call 2026-11-26, 11:48) */ planProject?: string | null;
   /** drawn as the narrow column beside a project (design/34 cycle 2): the conversation alone, no sides, its intro the project's own moves */
   column?: { /** a project's column; none in the Dock */ projectId?: string; title: string; suggestions: string[]; /** the Dock: the page it is asked from (design/34 cycle 3) */ screen?: { path: string; name: string }; /** the intro's words */ lead?: string };
@@ -168,8 +176,12 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
   // the model's memory the next turn fills, typed words and attached files included (ContextRing, context.ts)
-  const meter = useMemo(() => nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback,
-    text.length + files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0)), [turns, model, p.models?.fallback, text, files]);
+  const meter = useMemo(() => nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback, text.length, {
+    kind: p.jobScope ? "job" : p.scope || p.column?.projectId ? "project" : "studio",
+    plans: new Set((p.bookmarks ?? []).filter((b) => b.kind === "plan" && b.planId).map((b) => b.planId)).size,
+    pieces: new Set((p.bookmarks ?? []).filter((b) => b.kind === "piece" && b.planId).map((b) => b.planId)).size,
+    fileChars: files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0) }),
+  [turns, model, p.models?.fallback, text, files, p.jobScope, p.scope, p.column?.projectId, p.bookmarks]);
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [fileStatus, setFileStatus] = useState<string | null>(null); // a large PDF being read in the browser (pdf-text.ts)
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
@@ -178,6 +190,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const [picked, setPicked] = useState<{ fill: string; template: string } | null>(null); // a trade chosen from the list, cut from as written while the words are its own
   const [side, setSide] = useState(false);
   const [piece, setPiece] = useState<string | null>(null); // the piece open beside the chat
+  const [gOpen, setGOpen] = useState<string | null>(null); // a Google item open beside the chat
   useEffect(() => { if (p.canvasProjectId) setPiece(null); }, [p.canvasProjectId]); // pieces put into one project show that project, not the last piece (final pass 2026-12-03)
   const sec = useSections(p.sections);
   const pins = usePins(p.pins);
@@ -217,7 +230,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   useEffect(() => {
     const say = (e: Event) => { filled.current = true; setText((e as CustomEvent<string>).detail); setSheet(false); requestAnimationFrame(() => box.current?.focus()); };
     const reveal = () => { setSheet(true); setRight(true); };
-    const show = (e: Event) => { const d = (e as CustomEvent<OpenWork>).detail; setPiece(d.workId); setRight(true); if (!d.auto) setSheet(true); };
+    const show = (e: Event) => { const d = (e as CustomEvent<OpenWork>).detail; setPiece(d.workId); setGOpen(null); setRight(true); if (!d.auto) setSheet(true); };
     window.addEventListener(STUDIO_SAY, say); window.addEventListener(OPEN_BOARD, reveal); window.addEventListener(OPEN_WORK, show);
     return () => { window.removeEventListener(STUDIO_SAY, say); window.removeEventListener(OPEN_BOARD, reveal); window.removeEventListener(OPEN_WORK, show); };
   }, []);
@@ -432,11 +445,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={col && !p.column?.projectId ? "Ask anything, or type / for what I can do" : empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
-          <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
-          <div className="flex items-center gap-2 shrink-0">
-          {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} />}
+          <div className="min-w-0 flex items-center gap-1.5">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
+          <div className="flex items-center gap-2 shrink-0 ml-auto">{/* client 2026-12-01: in a narrow column the controls wrap, never squeeze the model pill */}
+          {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy && text.trim().length >= 2 && <button type="submit" aria-label="Send, it goes when this reply ends" title="Queue it: it goes when this reply ends" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="arrow" size={17} /></button>}
@@ -485,6 +498,32 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     setFolding(true);
     window.setTimeout(() => { setRight(false); setFolding(false); }, 460);
   };
+  // what a turn saved, edited or drafted in the member's Google opens beside the chat by itself, as a made piece does (owner 2026-12-05)
+  const g = useMemo(() => googleItems(turns, p.drive ?? []), [turns, p.drive]);
+  const gItems = g.items.filter((x) => x.kind !== "mail" || !x.mail?.sent || x.key === gOpen); // a sent mail's tab goes with the next load
+  const gShown = gItems.find((x) => x.key === gOpen) ?? null;
+  const touched = useRef<string | null>(null);
+  const lastTurn = turns.at(-1)?.id;
+  useEffect(() => {
+    const l = g.last;
+    if (!l?.touch || touched.current === l.touch) return;
+    const fresh = touched.current !== null || l.touch.startsWith(`${lastTurn}:`); // on load, only what the newest answer did
+    touched.current = l.touch;
+    if (fresh && !l.mail?.sent) { setGOpen(l.key); setPiece(null); setRight(true); }
+  }, [g.last, lastTurn]);
+  const openG = (key: string) => { setGOpen(key); setPiece(null); setSheet(true); };
+  const tabs: PanelTab[] = [];
+  const merged = new Set<string>();
+  for (const t of p.tabs ?? []) {
+    // a piece saved to Drive is the same tab, opening its Drive copy
+    const d = t.plans ? undefined : gItems.find((x) => x.plan === t.id && x.kind !== "mail");
+    if (d) { merged.add(d.key); tabs.push({ key: d.key, label: `${t.label} (${G_WORD[d.kind]})`, icon: G_ICON[d.kind], current: gOpen === d.key, onPick: () => openG(d.key) }); continue; }
+    tabs.push({ key: t.id, label: t.label, icon: t.plans ? "folder" : "bolt", badge: t.plans ? `Project · ${t.plans.length}` : undefined, href: threadId ? `/studio?c=${threadId}&plan=${t.id}` : `/studio?project=${homeId}&plan=${t.id}`,
+      current: !gOpen && !piece && !!p.canvasPlanId && (t.id === p.canvasPlanId || !!t.plans?.includes(p.canvasPlanId)), onPick: () => { setGOpen(null); setPiece(null); } });
+  }
+  for (const x of gItems) if (!merged.has(x.key)) tabs.push({ key: x.key, label: x.kind === "mail" ? x.name : `${x.name} (${G_WORD[x.kind]})`, icon: G_ICON[x.kind], current: gOpen === x.key, onPick: () => openG(x.key) });
+  const strip = <PanelTabs tabs={tabs} />;
+  const opened = gShown ? <DrivePanel key={gShown.key} item={gShown} onClose={() => setGOpen(null)} /> : piece ? <WorkPanel key={piece} workId={piece} onClose={() => setPiece(null)} /> : null;
   const [cw, setCw] = useState(440);
   const [lw, setLw] = useState(300);
   useEffect(() => { try { const k = JSON.parse(localStorage.getItem("studio.layout") ?? "{}"); if (typeof k.left === "boolean") setLeft(k.left); if (typeof k.right === "boolean") setRight(k.right); if (typeof k.lw === "number") setLw(Math.min(420, Math.max(240, k.lw))); if (typeof k.cw === "number") setCw(Math.min(900, Math.max(320, k.cw))); } catch { /* a private window */ } }, []);
@@ -506,7 +545,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
   const marks = p.bookmarks ?? [];
-  const hasSide = !col && (!!p.canvas || marks.length > 0 || !!piece);
+  const hasSide = !col && (!!p.canvas || marks.length > 0 || !!piece || gItems.length > 0);
   const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${hasSide ? ` ${right && !folding ? `${cw}px` : "52px"}` : ""}`;
 
   return (
@@ -531,11 +570,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
         {!col && <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
-          {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{piece ? "The piece" : p.canvas ? "The plan" : `Bookmarks · ${marks.length}`}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
+          {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>}
         {p.scope && !empty && !col && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
         {p.jobScope && !empty && !col && <JobBanner job={p.jobScope} />}
-        {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{piece ? "The piece" : p.canvas ? "The plan" : `Bookmarks · ${marks.length}`}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
+        {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
         {/* a template's own questions, from the ideas or from the Studio's offer in a conversation (design/32): one panel wherever it opens */}
         {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
                 const c = flowCard; setFlowCard(null); setOpening(c.title);
@@ -623,12 +662,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           {right ? (
             <>
               <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={foldPlan} aria-label={p.canvas ? "Fold the plan away" : "Fold the bookmarks away"} title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
-              {piece ? <WorkPanel key={piece} workId={piece} onClose={() => setPiece(null)} /> : <div className="grid gap-5"><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</div>}
+              {strip}
+              {opened ?? <div className="grid gap-5"><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</div>}
             </>
           ) : (
             <>
               <div className="arrive hidden lg:grid justify-items-center"><button type="button" onClick={() => setRight(true)} aria-label={p.canvas ? "Show the plan" : "Show the bookmarks"} title={p.canvas ? "Show the plan" : "Show the bookmarks"} className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">«</button></div>
-              <div className="lg:hidden grid gap-5">{piece ? <WorkPanel key={piece} workId={piece} onClose={() => setPiece(null)} /> : <><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</>}</div>
+              <div className="lg:hidden grid gap-5">{strip}{opened ?? <><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</>}</div>
             </>
           )}
           </div>

@@ -107,3 +107,13 @@ describe("the sanitiser still holds", () => {
     expect(o.replace(SITE_RUNTIME, "")).not.toMatch(/alert|onclick|onmouseover|onerror|javascript:/);
   });
 });
+
+describe("links served (client 2026-12-05)", () => {
+  it("drops a lone separator written between two links, so a stacked footer has no dot on its own line", async () => {
+    const { servedSite } = await import("../site-runtime");
+    const page = sanitiseHtml(`<style>.a{}</style><div class="k-page"><footer class="k-foot"><nav><a href="#a">A</a> · <a href="#b">B</a> | <a href="#c">C</a></nav><p>Tea · scones</p></footer></div>`)!;
+    const out = servedSite(page, null, { still: true });
+    expect(out).toContain(`<a href="#a">A</a> <a href="#b">B</a> <a href="#c">C</a>`);
+    expect(out).toContain("Tea · scones"); // words between words stay
+  });
+});

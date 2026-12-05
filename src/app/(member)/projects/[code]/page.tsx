@@ -30,10 +30,12 @@ import { MapSection } from "@/modules/projects/ui/MapSection";
 import { ProjectStudio, ProjectFacts } from "@/modules/projects/ui/ProjectPanel";
 import { RunProject } from "@/modules/projects/ui/RunProject";
 import { AiResults } from "@/modules/projects/ui/AiResults";
+import { BusinessChecks } from "@/modules/projects/ui/BusinessChecks";
+import { businessChecksOf } from "@/modules/projects/checks-queries";
 import { runPlan } from "@/modules/projects/ui/map-model";
 import { sttConfigured } from "@/core/ports/stt";
 import { cookies } from "next/headers";
-import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { modelChoices, pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { quote } from "@/modules/assistant/queries";
 
@@ -76,7 +78,7 @@ const brickLooks = (ws: Workspace[], looks: Record<string, CSSProperties>) => {
   return looks;
 };
 
-export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
+export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[]; open?: string | string[] }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/projects/${code}`);
@@ -93,9 +95,10 @@ export default async function Project({ params, searchParams }: { params: Promis
     takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null, jobCards(p, actor), p.isOwner ? ventureBriefOf(p.id, actor) : null,
   ]);
   const gate = sayOnce(canAct);
+  const bizChecks = await businessChecksOf(p.id, actor); // the project's own company only (design/35 business checks)
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
   const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
-  const chatProps = { models: { choices: ownPays ? [] : modelChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "" }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
+  const chatProps = { models: { choices: ownPays ? [] : modelChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "", ...(!ownPays && { best: bestSwitch(actor.settings.bestQuality) }) }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;
@@ -128,8 +131,9 @@ export default async function Project({ params, searchParams }: { params: Promis
         <Invitation p={p} gate={gate} />
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
         <div className="grid gap-5 min-w-0 max-lg:order-2">
-          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
-          <AiResults ws={ws} canEdit={canEdit} />
+          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} covered={bizChecks ? ["website", "brand", "legal", "security"] : []} />
+          <AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} />
+          {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
           {venture && <VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} />}
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} sold={sold} />
         </div>

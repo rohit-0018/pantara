@@ -41,6 +41,7 @@ export const EXPORTED: Part[] = [
   { table: "deletion_requests", col: "person_id", group: "you", says: "Any request to close the account" },
   { table: "sessions", col: "person_id", group: "signing", says: "Where and when you were signed in, with the country, and a device's own place where its browser allowed it" },
   { table: "login_links", col: "person_id", group: "signing", says: "The Google, Microsoft or LinkedIn logins connected, and when each was last used" },
+  { table: "google_connections", col: "person_id", group: "signing", says: "The Google account connected for Gmail in the Studio, its permissions and when; never its tokens" },
   { table: "email_reverts", col: "person_id", group: "signing", says: "Changes of your email address" },
   { table: "identity_checks", col: "person_id", group: "signing", says: "Your identity and company checks and their outcome" },
   { table: "events", col: "actor_person_id", group: "work", says: "Everything you did on Pantara, in order" },
@@ -85,6 +86,6 @@ export const NOT_EXPORTED: Record<string, string> = {
 };
 
 /** Never in the file, whatever table they are in: secrets that would let someone in. */
-export const SECRET_COLUMNS = ["password_hash", "totp_secret_enc", "token_hash", "code_hash"];
+export const SECRET_COLUMNS = ["password_hash", "totp_secret_enc", "token_hash", "code_hash", "access_enc", "refresh_enc"];
 
 export const partKey = (p: Part) => p.key ?? p.table;

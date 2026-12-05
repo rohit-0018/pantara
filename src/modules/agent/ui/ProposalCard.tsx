@@ -24,7 +24,7 @@ const cutSays = (s: string) => /^Cut into [^.]*\./.exec(s)?.[0] ?? s;
 // a Pantara AI card says what it makes, and once made, that it is being made (user 2026-11-26: "too much unwanted text"): how long it takes,
 // the balance and the refund promise go; the live card under it shows the making, the ring the credits
 const AI_WORK = new Set(["studio.runAiWork", "studio.changeAiWork"]);
-const aiLines = (lines: string[]) => lines.filter((l) => !/come back if it fails\.$/.test(l)).slice(0, 1);
+const aiLines = (lines: string[]) => [...lines.filter((l) => !/come back if it fails\.$/.test(l)).slice(0, 1), ...lines.filter((l) => l.startsWith("Recommended: ")).slice(0, 1)]; // the recommended model stays (client 2026-12-02)
 /** "Pantara AI makes job 12 for 10 credits" said short: "Job 12 · 10 credits". */
 export const rowOf = (title: string) => { const m = /job (\d+) for (\d+) credits?/i.exec(title); return m ? `Job ${m[1]} · ${m[2]} credit${m[2] === "1" ? "" : "s"}` : null; };
 const aiSays = (state: string, says: string) => state === "done" ? "Started. It lands here when it is made." : says;

@@ -24,22 +24,39 @@ export function earlierDigest(older: { role: string; body: string }[], cap = EAR
 /** The window of a model by its id, in tokens; an id not known reads as the smallest common window. */
 export function windowOf(model: string | undefined): number {
   const m = (model ?? "").toLowerCase();
-  if (/gemini/.test(m)) return 1_000_000;
+  // context_length from OpenRouter's /api/v1/models, read 2026-12-05 (the owner saw every Claude model read the same 200k)
+  if (/gemini|qwen4|claude-[a-z]+-5|fable-5/.test(m)) return 1_000_000;
+  if (/kimi-k3|deepseek-v4|glm-5/.test(m)) return 1_048_576;
   if (/claude|anthropic|opus|sonnet|haiku|fable/.test(m)) return 200_000;
-  if (/kimi|moonshot/.test(m)) return 256_000;
+  if (/kimi|moonshot/.test(m)) return 262_144;
   if (/gpt-4\.1|gpt-5/.test(m)) return 400_000;
   return 128_000;
 }
 
-export type ContextMeter = { used: number; window: number; share: number; /** turns older than the read-back, kept as the digest */ earlier: number };
+/** About how many characters make a token: the one constant to tune from provider-reported input tokens (calibrate-context.ts). */
+export const CHARS_PER_TOKEN = 4;
+
+/** What fills the next turn, by part, in tokens (client chat 2026-12-02: "displays what the context is when you hover over it"). */
+export type ContextPart = { key: "instructions" | "messages" | "earlier" | "pieces" | "scope" | "files"; label: string; tokens: number };
+export type ContextMeter = { used: number; window: number; share: number; /** turns older than the read-back, kept as the digest */ earlier: number;
+  /** the parts, summing to `used` */ parts?: ContextPart[]; /** the model whose window it is */ model?: string; /** older turns with no line in the digest */ dropped?: number };
+const shareOf = (used: number, window: number) => Math.min(1, Math.round((used / window) * 1000) / 1000);
 /** Pure: the context a turn sends, estimated from its characters, against the model's window. */
 export function meterOf(chars: number, model: string | undefined, earlier: number): ContextMeter {
-  const used = Math.ceil(chars / 4); const window = windowOf(model);
-  return { used, window, share: Math.min(1, Math.round((used / window) * 1000) / 1000), earlier };
+  const used = Math.ceil(chars / CHARS_PER_TOKEN); const window = windowOf(model);
+  return { used, window, share: shareOf(used, window), earlier };
 }
 
-/** The system prompt and the tools' schemas a turn sends besides the conversation, in characters (measured in context.test.ts). */
-export const SYSTEM_CHARS = 60_000;
+/** The system prompt and the tools' schemas a turn sends besides the conversation, in characters, by the kind of conversation (measured
+ *  in context.test.ts): a Studio chat, one with a plan (its planning rules give way to the plan's), a project's and a job's. */
+export const INSTRUCTION_CHARS = { studio: 65_000, planned: 61_000, project: 46_000, job: 19_000 } as const;
+export const SYSTEM_CHARS = INSTRUCTION_CHARS.studio;
+/** Of those, the lines naming the plan (with what to do after a cut) and the project; the pieces' line is added on top (loop.ts piecesLine). */
+export const PLAN_LINE_CHARS = 2_250, PROJECT_LINE_CHARS = 2_000, PIECES_LINE_CHARS = 335, ID_CHARS = 38;
+/** The line that introduces the digest (loop.ts EARLIER_LINE). */
+const EARLIER_LINE_CHARS = 162;
+/** The older turns acts/say.ts reads for the digest. */
+const OLDER_READ = 400;
 
 /** About how many characters an attached file adds to a turn: a text file its text, a picture about 1,600 tokens, a PDF about one token in
  *  every three of its bytes, capped at a 100-page document (estimates, as the meter is; user 2026-11-29: files fill the context too). */
@@ -49,11 +66,41 @@ export function fileChars(f: { kind: "pdf" | "text" | "image"; bytes: number; ch
   return Math.min(Math.round((f.bytes / 3) * 4), 600_000);
 }
 
+/** What the meter knows of the conversation besides its turns: its kind, how many plans and pieces it holds, and the attached files. */
+export type TurnScope = { kind?: "studio" | "project" | "job"; plans?: number; pieces?: number; fileChars?: number };
+
 /** Pure: the meter for the next turn of a conversation as the server will send it: the newest HISTORY turns whole, the digest of the rest,
  *  the system prompt and tools, what is typed and the files attached, against the picked model's window. Drawn in every Studio chat. */
-export function nextTurnMeter(turns: { role: string; body: string }[], model: string | undefined, extraChars = 0): ContextMeter {
-  const older = turns.slice(0, Math.max(0, turns.length - HISTORY)), recent = turns.slice(-HISTORY);
-  const digest = earlierDigest(older);
-  return meterOf(recent.reduce((n, t) => n + t.body.length, 0) + digest.text.length + SYSTEM_CHARS + extraChars, model, digest.turns);
+export function nextTurnMeter(turns: { role: string; body: string }[], model: string | undefined, extraChars = 0, at: TurnScope = {}): ContextMeter {
+  const cut = Math.max(0, turns.length - HISTORY);
+  const older = turns.slice(Math.max(0, cut - OLDER_READ), cut), recent = turns.slice(cut);
+  const digest = earlierDigest(older); const kept = digest.text ? digest.text.split("\n").length : 0;
+  const kind = at.kind ?? "studio", plans = at.plans ?? 0, pieces = kind === "studio" ? at.pieces ?? 0 : 0;
+  const scope = (plans ? PLAN_LINE_CHARS + ID_CHARS * (plans - 1) : 0) + (kind === "project" ? PROJECT_LINE_CHARS : 0);
+  const base = kind === "studio" && plans ? INSTRUCTION_CHARS.planned : INSTRUCTION_CHARS[kind];
+  const tok = (chars: number) => Math.round(chars / CHARS_PER_TOKEN);
+  const parts: ContextPart[] = [
+    { key: "instructions", label: "Instructions and tools", tokens: tok(base - (kind === "studio" && plans ? PLAN_LINE_CHARS : 0) - (kind === "project" ? PROJECT_LINE_CHARS : 0)) },
+    { key: "messages", label: "Messages", tokens: tok(recent.reduce((n, t) => n + t.body.length, 0) + extraChars) },
+    { key: "earlier", label: "Summary of older messages", tokens: tok(digest.text ? EARLIER_LINE_CHARS + digest.text.length : 0) },
+    { key: "pieces", label: "Pieces", tokens: tok(pieces ? PIECES_LINE_CHARS + ID_CHARS * pieces : 0) },
+    { key: "scope", label: "Project and plan", tokens: tok(scope) },
+    { key: "files", label: "Files attached", tokens: tok(at.fileChars ?? 0) },
+  ];
+  const used = parts.reduce((n, x) => n + x.tokens, 0), window = windowOf(model);
+  return { used, window, share: shareOf(used, window), earlier: digest.turns, parts, model, dropped: digest.turns - kept };
 }
 
+/** Pure: an estimate against the input tokens the provider reported for the same turn; within the meter's 10% bar or not. */
+export function accuracyOf(estimated: number, reported: number): { ratio: number; within: boolean } {
+  const ratio = reported > 0 ? estimated / reported : Number.NaN;
+  return { ratio, within: Math.abs(1 - ratio) <= 0.1 };
+}
+
+/** Pure: the CHARS_PER_TOKEN that would bring the median estimate onto the reports, from estimate/report ratios. */
+export function tunedCharsPerToken(ratios: number[]): number | null {
+  const r = ratios.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!r.length) return null;
+  const mid = r.length % 2 ? r[(r.length - 1) / 2]! : (r[r.length / 2 - 1]! + r[r.length / 2]!) / 2;
+  return Math.round(CHARS_PER_TOKEN * mid * 100) / 100;
+}

@@ -356,7 +356,7 @@ describe("settings, terms, consent", () => {
     const ok = await updateSettings({ timezone: "Asia/Kolkata", currency: "EUR", dateFormat: "yyyy-MM-dd" }, { actor: a.actor });
     expect(ok.ok).toBe(true);
     const fresh = (await actorForToken(a.token))!;
-    expect(fresh.settings).toEqual({ timezone: "Asia/Kolkata", currency: "EUR", dateFormat: "yyyy-MM-dd" });
+    expect(fresh.settings).toEqual({ timezone: "Asia/Kolkata", currency: "EUR", dateFormat: "yyyy-MM-dd", bestQuality: true });
   });
 
   it("records terms acceptance with version and time; a material version requires re-acceptance", async () => {

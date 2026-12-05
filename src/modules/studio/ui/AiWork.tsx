@@ -25,7 +25,7 @@ const POLL_MS = 4000;
 /** a button that wraps its words rather than overflow the box it sits in */
 const FIT = "max-w-full !whitespace-normal text-center leading-snug";
 
-type Quote = { quoteId: string; delivers: string; credits: number; why: string };
+type Quote = { quoteId: string; delivers: string; credits: number; why: string; /** recommended model and what makes it (client 2026-12-02) */ model?: string };
 
 /** "Ask Pantara AI": a check first (it costs nothing), then "Pantara AI can make: … · N credits" to confirm; the run starts only on Confirm and the page moves
  *  to the work. One client component for the canvas and the thread's board; pass `can` (aiWorkAllowed) from the server, and when it is not ok
@@ -83,6 +83,7 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
       {quote ? (
         <>
           <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers}{priced && <b className="tabular-nums">{priced}</b>}</span>
+          {quote.model && <span className="basis-full text-[12.5px] text-ink-2">{quote.model}</span>}
           <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined} className={FIT}>{pending ? "Starting…" : `Confirm${priced}`}</Button>
           <Button type="button" size={size} tone="quiet" onClick={() => setQuote(null)}>Not now</Button>
         </>

@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import "./attach.css"; // the pill's hover (sc-model), shared with the box's other controls
 import type { ModelChoice } from "@/core/engine/models";
 import { MODEL_COOKIE, modelMenu } from "@/core/engine/model-pick";
+import { bestQualityAction } from "@/app/_actions/agent";
 
 /** What each family is for, said under its name; a model the list names but this does not know shows its credits only. */
 const FAMILY: [RegExp, string][] = [
@@ -50,6 +51,7 @@ export function nameOf(id: string): string {
 function keep(id: string) {
   document.cookie = `${MODEL_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
 }
+const keepBest = (on: boolean) => void bestQualityAction(on).catch(() => {}); // on the account, so a shared login shares it (owner 2026-12-05)
 
 function Use({ n, of }: { n: number; of: number }) {
   return (
@@ -62,9 +64,11 @@ function Use({ n, of }: { n: number; of: number }) {
 /** Settings → Company details → Your own model key. */
 export const OWN_KEY_HREF = "/settings?tab=company#model-key";
 
-export function ModelPick({ choices, initial, disabled, onPick, more, fallback }: { choices: ModelChoice[]; /** the model picked, or the list's first */ initial: string; disabled?: boolean; onPick?: (id: string) => void;
-  /** always drawn, with the models still to come under the list */ more?: boolean; /** the model a turn uses when the server lists none (its id) */ fallback?: string }) {
+export function ModelPick({ choices, initial, disabled, onPick, more, fallback, best }: { choices: ModelChoice[]; /** the model picked, or the list's first */ initial: string; disabled?: boolean; onPick?: (id: string) => void;
+  /** always drawn, with the models still to come under the list */ more?: boolean; /** the model a turn uses when the server lists none (its id) */ fallback?: string;
+  /** Best quality on or off (client 2026-12-02); unset, no switch, as when the company's own key pays */ best?: boolean }) {
   const [v, setV] = useState(initial);
+  const [hi, setHi] = useState(best);
   const [open, setOpen] = useState(false);
   const [soon, setSoon] = useState<string | null>(null); // a model still to come, pressed: it says so where it was pressed
   const [below, setBelow] = useState(false); // opens downwards when the box sits too near the top of the screen for the menu above it
@@ -89,10 +93,10 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback }
     setV(c.id); setOpen(false); setSoon(null); onPick?.(c.id); keep(c.id);
   };
   const row = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] px-2.5 py-2 text-left cursor-pointer hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
-  return (
+  return (<>
     <div ref={wrap} className="relative min-w-0">
       <button type="button" disabled={disabled} onClick={(e) => { setBelow(e.currentTarget.getBoundingClientRect().top < 400); setSoon(null); setOpen((o) => !o); }} aria-expanded={open} aria-controls={`${id}-menu`}
-        aria-label={`Model: ${on.label}. Change the model`} title="The model the Studio answers and breaks plans down with; credits are weighed per model"
+        aria-label={`Model: ${on.label}. Change the model`} title="The model the Studio answers, breaks plans down and makes pieces with; credits are weighed per model"
         className="sc-model tap-44 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink cursor-pointer disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <span className="truncate">{short(on.label)}</span>{of > 1 && <Use n={use(on.times)} of={of} />}
         <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className={`sc-chev transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><path d="M6 15l6-6 6 6" /></svg>
@@ -145,5 +149,17 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback }
         </div>
       )}
     </div>
-  );
+    {hi !== undefined && (
+      <button type="button" role="switch" aria-checked={hi} disabled={disabled} onClick={() => { setHi(!hi); keepBest(!hi); }}
+        title="On: websites and designs are made with their recommended model, whatever model the chat uses. Off: with the model picked here."
+        aria-label="Best quality for websites and designs"
+        className={`sc-model tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold cursor-pointer hover:bg-sunk disabled:cursor-default disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${hi ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
+        {/* a quiet switch, not a filled button: Send stays the one persimmon control (owner 2026-12-05) */}
+        <span aria-hidden className={`relative h-3.5 w-6 rounded-full transition-colors duration-200 motion-reduce:transition-none ${hi ? "bg-brand" : "bg-line"}`}>
+          <span className={`switch-knob absolute top-0.5 left-0.5 size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${hi ? "translate-x-2.5" : ""}`} />
+        </span>
+        <span className="sm:hidden">Best</span><span className="max-sm:hidden">Best quality</span>
+      </button>
+    )}
+  </>);
 }

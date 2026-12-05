@@ -14,3 +14,38 @@ export function modelMenu(choices: { id: string; label: string; times: number }[
   if (!cheapest) return [{ ...top, tag: "Most efficient" }];
   return [{ ...top, tag: "Most efficient" }, cheapest.times < top.times ? { ...cheapest, tag: "Most cost effective" } : cheapest, ...others];
 }
+
+// client 2026-12-02: "for design bricks for high quality that should be the default… quality gates inside the chat box just like model selector"
+
+export type PieceForm = "website" | "design" | "document" | "code" | "plan";
+/** A piece's form from its kind (studio ai-work formOf) and the row's ai kind; a picture is the image model's, so none. */
+export function pieceFormOf(kind: string, aiKind?: string | null): PieceForm | null {
+  if (kind === "site") return "website";
+  if (kind === "visual") return "design";
+  if (kind !== "text") return null;
+  return aiKind === "code" ? "code" : /plan|strateg|model|forecast|budget/i.test(aiKind ?? "") ? "plan" : "document";
+}
+/** Which models fit each form best, first one on the list wins; "default" is the list's own first. */
+const FITS: Record<PieceForm, { prefer: (RegExp | "default")[]; why: string }> = {
+  website: { prefer: [/opus/i, /fable/i, /sonnet/i], why: "Builds the most polished, faithful pages" },
+  design: { prefer: [/opus/i, /fable/i, /sonnet/i], why: "Draws the cleanest logos and designs" },
+  code: { prefer: [/sonnet/i, /opus/i, /fable/i, "default"], why: "Writes working code at a fair credit use" },
+  document: { prefer: ["default"], why: "Writes documents well at the standard credit use" },
+  plan: { prefer: ["default"], why: "Plans and models well at the standard credit use" },
+};
+/** The recommended model for a form, from the list only; none of its models listed, none. */
+export function recommend<C extends { id: string; label: string; times: number }>(form: PieceForm, choices: C[]): { choice: C; why: string } | null {
+  const fit = FITS[form];
+  for (const p of fit.prefer) {
+    const c = p === "default" ? choices[0] : choices.find((x) => p.test(x.id) || p.test(x.label));
+    if (c) return { choice: c, why: fit.why };
+  }
+  return null;
+}
+export type PieceModelNote = { form: PieceForm; made: string; rec?: string; why?: string; /** credits the recommended costs over (+) or under (−) the picked */ gap?: number; picked?: string };
+/** The card's line: what makes it, what is recommended and why, and the credit difference against the picked model. */
+export function pieceModelLine(n: PieceModelNote): string {
+  const gap = !n.gap ? "" : ` · ${Math.abs(n.gap)} credit${Math.abs(n.gap) === 1 ? "" : "s"} ${n.gap > 0 ? "more" : "fewer"} than ${n.picked}`;
+  const rec = n.rec ? `Recommended: ${n.rec}. ${n.why}${gap}.` : "";
+  return [rec, n.rec === n.made ? "Made with it." : `Made with ${n.made}.`].filter(Boolean).join(" ");
+}
