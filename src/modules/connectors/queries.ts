@@ -17,6 +17,11 @@ export async function googleConnectionOf(viewer: Actor | null): Promise<GoogleCo
   return r ? { email: r.email, state: r.state === "live" ? "live" : "reconnect", since: r.created_at, drive: r.scopes.split(" ").includes(DRIVE_SCOPE) } : null;
 }
 
+/** The member's own time zone, so a mail's time reads as theirs, not its sender's. */
+export async function timezoneOf(personId: string): Promise<string> {
+  return (await db().selectFrom("persons").select("timezone").where("id", "=", personId).executeTakeFirst())?.timezone ?? "UTC";
+}
+
 export type DriveSaved = { id: string; name: string; link: string; as: string; work?: string };
 /** The only files a mail may share or the Studio may edit, newest first. */
 export async function driveSavedOf(personId: string): Promise<DriveSaved[]> {

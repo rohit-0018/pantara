@@ -82,7 +82,7 @@ async function call<T>(access: string, url: string, init: RequestInit = {}): Pro
 
 type Header = { name: string; value: string };
 type Payload = { mimeType?: string; headers?: Header[]; body?: { data?: string }; parts?: Payload[] };
-type GmailMessage = { id: string; snippet?: string; payload?: Payload };
+type GmailMessage = { id: string; snippet?: string; internalDate?: string; payload?: Payload };
 const header = (p: Payload | undefined, n: string) => p?.headers?.find((h) => h.name.toLowerCase() === n)?.value ?? "";
 const b64 = (s: string) => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
 const stripHtml = (h: string) => h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -97,7 +97,7 @@ export function textOf(p: Payload | undefined): string {
   const html = all.find((x) => x.mimeType === "text/html" && x.body?.data);
   return html ? stripHtml(b64(html.body!.data!)) : "";
 }
-const head = (m: GmailMessage): MailHead => ({ id: m.id, from: header(m.payload, "from"), subject: header(m.payload, "subject"), date: header(m.payload, "date"), snippet: m.snippet ?? "" });
+const head = (m: GmailMessage): MailHead => ({ id: m.id, from: header(m.payload, "from"), subject: header(m.payload, "subject"), date: m.internalDate ? new Date(Number(m.internalDate)).toISOString() : header(m.payload, "date"), snippet: m.snippet ?? "" });
 
 function real(clientId: string, secret: string): GooglePort {
   const g = new Google(clientId, secret, connectorRedirect());

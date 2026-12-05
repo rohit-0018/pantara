@@ -746,6 +746,9 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   the member's latest message, checked as `gmail_send`'s is, so a page or file read earlier in the turn cannot send the model into the inbox
   (the provider's own web search cannot be stopped after a mail read). Refused in words: "Ask me to look in your mail and I will". After a
   mail read in a turn the general tools and the Drive tools are refused, so a mail cannot carry itself out; a sent draft cannot be sent twice.
+- **What was sent, and when mail came** (owner 2026-12-05, live: the model said "I didn't send it" of a draft the member sent): `agent.say`
+  reads a turn whose draft has a `mail.sent` event back to the model with "The member pressed Send on this draft". A mail's time is Gmail's
+  own (`internalDate`), given in the member's time zone (`persons.timezone`), never the sender's header; "latest emails" searches `in:inbox`.
 - **Drive** (`drive.file`, no second consent): `drive_save` puts a finished piece of this conversation (its planId, or a workId from
   `ai_results`) into the person's Drive, in a "Pantara" folder found by its `appProperties` (made once; drive.file sees only what Pantara
   made), as a Google Doc of its Markdown text (Drive's own Markdown import), Slides or a Sheet from its PowerPoint or Excel file, or a logo,
