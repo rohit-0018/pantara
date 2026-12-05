@@ -771,3 +771,9 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   viewer, `connectors.read` rate gate; the text goes to the browser, never the model. A mail draft is a tab while it is a draft: the panel
   and the chat's card are one draft (`connectors/ui/mailDraft`), so typing in one shows in the other and Send in either says Sent in both;
   a sent mail's tab is gone on the next load.
+
+## How an answer reads (owner 2026-12-05)
+
+- **Shape:** `SHAPE_LINE` in `agent/loop.ts`, in every system prompt whatever the style: the first line is the answer, its key words in
+  **bold**; then three to five pointers, each opening with its bold words (numbered only when order matters); one caveat in *italics*;
+  a simple question gets the one line alone; about 120 words unless the member asks for more.
