@@ -55,6 +55,13 @@ describe("the runtime's source", () => {
     ["the renderer's name", /WEBGL_debug_renderer_info|UNMASKED_/],
   ])("never uses %s", (_n, re) => { expect(code).not.toMatch(re); });
 
+  it("lights the spotlight cards from one frame that reads every rect before it writes, and makes the rail's swipe row focusable (review 2026-12-05)", () => {
+    const spot = SRC.slice(SRC.indexOf("// ---- spotlight cards"), SRC.indexOf("// ---- ", SRC.indexOf("// ---- spotlight cards") + 10));
+    expect(spot).toContain("requestAnimationFrame");
+    expect(spot).toMatch(/kids\.map\(function \(c\) \{ return rect\(c\); \}\);? kids\.forEach/);
+    expect(SRC).toMatch(/\.k-rail>ol"\)\.forEach\(function \(o\) \{ o\.setAttribute\("tabindex", "0"\)/);
+    expect(SRC).toMatch(/if \(first\("\.k-mesh"\)\) return;/);
+  });
   it("takes its DOM methods from their prototypes before the page can shadow them", () => {
     for (const m of ["querySelectorAll", "querySelector", "getElementById", "createElement", "getBoundingClientRect", "closest", "appendChild", "insertBefore", "remove", "cloneNode", "getAttribute"]) expect(SRC).toContain(`"${m}"`);
     expect(code).not.toMatch(/\bdocument\.(?:getElementById|querySelector|querySelectorAll|createElement)\b/);

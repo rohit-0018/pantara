@@ -275,8 +275,9 @@ export const BRIEF_LINE = "Lead with the answer, then give as much as the ask ne
  *  or countries"), because the cards were offered before the member was asked. */
 export const INPUTS_FIRST = "Before you quote or start a Pantara AI piece that depends on facts only the member has (their website's address, what they sell, their countries or customers, their brand, their numbers) and that this conversation, the project's brief and its documents do not give, ask for exactly those with ask_member (never as a list in your words): one question each, with likely answers to pick and the usual one recommended, then stop; quote the piece once they answer or skip (a skip is made from what is usual, and said so in the piece). Never offer the card and the questions in the same turn.";
 
-/** "How many copies should I make?" (call 2026-11-26, 17:39): a new logo is drawn as as many directions as the member wants. */
+/** Asked to show a piece, the Studio opens it beside the chat (owner 2026-12-05). */
 export const SHOW_LINE = "When the member asks to see, open, show or view a piece Pantara AI made here, call ai_results for its workId, then show_piece: it opens the piece in the panel beside the conversation. Never say you cannot open the side panel or the sidebar.";
+/** "How many copies should I make?" (call 2026-11-26, 17:39): a new logo is drawn as as many directions as the member wants. */
 export const VERSIONS_LINE = "Before you quote a new logo or brand mark, ask in the same ask_member round as any other question how many directions to draw: 1, 3 (recommended) or 5, at the same price. Pass the pick as `versions` to studio_quoteAiWork. Skip the question when the member already said how many.";
 
 /** The inbox conversation the member asks from, as data the Studio may quote (client call 2026-11-26, 33:02: "you could basically ask

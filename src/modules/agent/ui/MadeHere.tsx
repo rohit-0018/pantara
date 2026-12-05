@@ -1,6 +1,6 @@
 "use client";
 // Every piece made in a conversation reachable beside the chat, with no scrolling up to its card (owner 2026-12-05).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import type { Part } from "@/core/agent/turns";
 import type { WorkLive } from "@/modules/studio/ai-queries";
@@ -23,10 +23,9 @@ export function piecesOf(turns: { parts: Part[] }[]): string[] {
 }
 
 /** One row per piece: a change makes a new version under a new id, and only its newest shows. */
-export function newestByTitle(ws: WorkLive[]): WorkLive[] {
-  // ponytail: versions matched by title; a renamed version shows twice (owner 2026-12-05)
+export function newestOfEach(ws: WorkLive[]): WorkLive[] {
   const seen = new Set<string>();
-  return [...ws].reverse().filter((w) => !seen.has(w.title) && !!seen.add(w.title)).reverse();
+  return [...ws].reverse().filter((w) => !seen.has(w.root) && !!seen.add(w.root)).reverse();
 }
 
 /** A small still of what was made: the logo itself, the site's first screen, a picture, a document's first lines. */
@@ -67,7 +66,7 @@ export function PieceCard({ work, title }: { work: { id: string; state: "running
         </span>
         {state === "running" && w ? <Progress w={w} now={now} /> : (
           <span className="flex flex-wrap items-center gap-1">
-            {state === "done" && <button type="button" onClick={() => openWork(work.id)} className={viewBtn} aria-label={`View ${title} here, beside the chat`}><Icon name="expand" size={13} />View here</button>}
+            {state === "done" && <button type="button" onClick={() => openWork(work.id, false, true)} className={viewBtn} aria-label={`View ${title} here, beside the chat`}><Icon name="expand" size={13} />View here</button>}
             <Link href={work.href} className={pageBtn} aria-label={state === "failed" ? `See why ${title} did not finish` : `Open ${title} on its own page`}>{state === "failed" ? "See why" : "Full page"}<Icon name="arrow" size={12} /></Link>
           </span>
         )}
@@ -76,25 +75,29 @@ export function PieceCard({ work, title }: { work: { id: string; state: "running
   );
 }
 
-/** Each piece read once, and again every 4 s while one is still being made. */
+/** Each piece read once, and again every 4 s while it is still being made; `made` holds one row a piece, `all` every version read. */
 export function usePieces(ids: string[]) {
   const [got, setGot] = useState<Record<string, WorkLive | null>>({});
   const key = ids.join(",");
   const running = ids.some((id) => got[id] === undefined || got[id]?.state === "running");
+  const settled = useRef(new Map<string, number>());
   useEffect(() => {
     if (!key || !running) return;
     let live = true;
     const look = async () => {
       if (document.hidden) return;
-      const want = key.split(",");
+      const want = key.split(",").filter((id) => (settled.current.get(id) ?? 0) < 3);
       const rows = await Promise.all(want.map((id) => workLiveAction(id).catch(() => undefined)));
-      if (live) setGot((g) => ({ ...g, ...Object.fromEntries(want.flatMap((id, i) => (rows[i] === undefined ? [] : [[id, rows[i]]]))) }));
+      if (!live) return;
+      want.forEach((id, i) => { const r = rows[i]; settled.current.set(id, r === undefined ? (settled.current.get(id) ?? 0) + 1 : r?.state === "running" ? 0 : 3); });
+      setGot((g) => ({ ...g, ...Object.fromEntries(want.flatMap((id, i) => (rows[i] === undefined ? ((settled.current.get(id) ?? 0) < 3 ? [] : [[id, null]]) : [[id, rows[i]]]))) }));
     };
     void look();
     const t = window.setInterval(look, 4000);
     return () => { live = false; window.clearInterval(t); };
   }, [key, running]);
-  return newestByTitle(ids.flatMap((id) => (got[id] ? [got[id]!] : [])));
+  const all = ids.flatMap((id) => (got[id] ? [got[id]!] : []));
+  return { made: newestOfEach(all), all };
 }
 
 export type MadeExtra = { key: string; name: string; kind: string; icon: IconName; onPick: () => void };
@@ -102,6 +105,7 @@ export type MadeExtra = { key: string; name: string; kind: string; icon: IconNam
 /** "Made here · N": a menu button listing every piece this conversation made or is making; a choice opens it beside the chat. */
 export function MadeHere({ ws, extra = [], className = "" }: { /** from usePieces */ ws: WorkLive[]; /** what it saved in the member's Google, opened its own way */ extra?: MadeExtra[]; className?: string }) {
   const [open, setOpen] = useState(false);
+  const menuId = useId();
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const total = ws.length + extra.length;
@@ -129,7 +133,7 @@ export function MadeHere({ ws, extra = [], className = "" }: { /** from usePiece
   const row = `w-full flex items-center gap-3 rounded-[12px] px-2 py-1.5 min-h-11 text-left hover:bg-sunk focus-visible:bg-sunk ${ring}`;
   return (
     <div className={`relative w-fit ${className}`}>
-      <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={`Made here: ${total} piece${total === 1 ? "" : "s"}`} onClick={() => (open ? close() : show())}
+      <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} aria-label={`Made here: ${total} piece${total === 1 ? "" : "s"}`} onClick={() => (open ? close() : show())}
         onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); show(e.key === "ArrowUp"); } }}
         className={`tap-44 inline-flex items-center gap-2 h-8 pl-1.5 pr-3 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 hover:text-ink hover:border-ink-3 transition-colors motion-reduce:transition-none ${ring}`}>
         <span aria-hidden className="flex -space-x-2">
@@ -140,10 +144,10 @@ export function MadeHere({ ws, extra = [], className = "" }: { /** from usePiece
         <Icon name="chevron" size={11} className={`rotate-90 transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : ""}`} />
       </button>
       {open && (
-        <div ref={menu} role="menu" aria-label="Made in this conversation" onKeyDown={keys}
+        <div ref={menu} id={menuId} role="menu" aria-label="Made in this conversation" onKeyDown={keys}
           className="arrive absolute left-0 top-[calc(100%+6px)] z-30 w-[min(340px,calc(100vw-32px))] max-h-[min(420px,60dvh)] overflow-y-auto rounded-[16px] border border-line bg-surface p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/.45)] motion-reduce:animate-none">
           {ws.map((w) => (
-            <button key={w.id} type="button" role="menuitem" tabIndex={-1} onClick={() => pick(() => openWork(w.id))} className={row}>
+            <button key={w.id} type="button" role="menuitem" tabIndex={-1} onClick={() => pick(() => openWork(w.id, false, true))} className={row}>
               <Thumb w={w} size={40} />
               <span className="grid min-w-0 flex-1">
                 <span className="truncate text-[13px] font-semibold text-ink">{w.title}</span>

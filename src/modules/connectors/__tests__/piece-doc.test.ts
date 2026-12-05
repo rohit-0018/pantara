@@ -10,6 +10,8 @@ import { withFakeGoogle, google, grant } from "./google-fixture";
 
 const as: { actor: Actor | null } = { actor: null };
 vi.mock("@/core/session", async (orig) => ({ ...(await orig<typeof import("@/core/session")>()), viewer: async () => as.actor }));
+const fails = { copy: false };
+vi.mock("../queries", async (orig) => { const q = await orig<typeof import("../queries")>(); return { ...q, docCopyOf: async (...a: Parameters<typeof q.docCopyOf>) => { if (fails.copy) throw new Error("database gone"); return q.docCopyOf(...a); } }; });
 const { editPieceAction, pieceDocCopyAction } = await import("@/app/_actions/piece-edit");
 
 withFakeGoogle();
@@ -32,6 +34,7 @@ const versions = (plan: string) => db().selectFrom("studio_ai_works").select(["v
 
 describe("a document piece's Google Doc copy (owner 2026-12-05)", () => {
   it("finds the copy with its revision, and writes the edit to it after the new version", async () => {
+    // @spec owner 2026-12-05: a piece's Google Doc copy kept in step
     const s = await piece();
     const c = await pieceDocCopyAction(s.work);
     expect(c).toMatchObject({ name: s.file.name, revision: expect.any(String) });
@@ -40,8 +43,20 @@ describe("a document piece's Google Doc copy (owner 2026-12-05)", () => {
     expect((await versions(s.plan)).map((v) => v.version)).toEqual([1, 2]);
     expect(google.fake.writes).toHaveLength(1);
     expect(JSON.stringify(google.fake.writes[0])).toContain("£4");
+    expect(JSON.stringify(google.fake.writes[0])).toContain('"namedStyleType":"HEADING_1"');
+    expect(JSON.stringify(google.fake.writes[0])).not.toContain('"namedStyleType":"TITLE"');
+  });
+  it("keeps a Title on a Doc that opens with one, as a Doc made from a Word file does", async () => {
+    // @spec owner 2026-12-05: a piece's Google Doc copy kept in step
+    const s = await piece();
+    const was = (await google.fake.docForEdit("", s.file.id))!.pieces;
+    google.fake.rich.set(s.file.id, was.flatMap((b, i) => ("style" in b ? [{ ...b, style: i === 0 ? ("title" as const) : b.style }] : [])));
+    const c = await pieceDocCopyAction(s.work);
+    expect(await editPieceAction(s.work, edited(), c!.revision)).toMatchObject({ ok: true, shows: { drive: { ok: true } } });
+    expect(JSON.stringify(google.fake.writes[0])).toContain('"namedStyleType":"TITLE"');
   });
   it("keeps the new version and says so plainly when the Doc changed in Google meanwhile", async () => {
+    // @spec owner 2026-12-05: a piece's Google Doc copy kept in step
     const s = await piece();
     const c = await pieceDocCopyAction(s.work);
     const out = await editPieceAction(s.work, edited(), `${c!.revision}-stale`);
@@ -49,7 +64,18 @@ describe("a document piece's Google Doc copy (owner 2026-12-05)", () => {
     expect((await versions(s.plan)).at(-1)!.body).toContain("£4");
     expect(google.fake.writes).toHaveLength(0);
   });
+  it("says the version is saved when the Doc step fails on Pantara's side, never that nothing saved", async () => {
+    // @spec owner 2026-12-05: a piece's Google Doc copy kept in step
+    const s = await piece();
+    const c = await pieceDocCopyAction(s.work);
+    fails.copy = true;
+    const out = await editPieceAction(s.work, edited(), c!.revision).finally(() => { fails.copy = false; });
+    expect(out).toMatchObject({ ok: true, says: "Saved as version 2.", shows: { drive: { ok: false, says: expect.stringContaining("Your version is saved"), link: "" } } });
+    expect((await versions(s.plan)).map((v) => v.version)).toEqual([1, 2]);
+    expect(google.fake.writes).toHaveLength(0);
+  });
   it("leaves the Doc alone when the member unticks it, and has no copy for another person's piece", async () => {
+    // @spec owner 2026-12-05: a piece's Google Doc copy kept in step
     const s = await piece();
     expect(await editPieceAction(s.work, edited(), null)).not.toHaveProperty("shows.drive");
     expect(google.fake.writes).toHaveLength(0);

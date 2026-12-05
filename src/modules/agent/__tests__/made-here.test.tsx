@@ -15,11 +15,11 @@ import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setu
 const live = vi.hoisted(() => ({ w: null as WorkLive | null }));
 vi.mock("../ui/useWorkLive", () => ({ useWorkLive: () => ({ w: live.w, gone: false, now: Date.now() }), Progress: () => <div role="progressbar" />, OPEN_WORK: "pantara:open-work" }));
 vi.mock("@/app/_actions/studio-ai", () => ({ workLiveAction: async () => null }));
-import { MadeHere, PieceCard, piecesOf, newestByTitle } from "../ui/MadeHere";
+import { MadeHere, PieceCard, piecesOf, newestOfEach } from "../ui/MadeHere";
 
 afterEach(() => { setEngineForTests(null); live.w = null; });
 
-const base: WorkLive = { id: "w1", title: "Crumb & Co logo", state: "done", form: "visual", href: "/studio/p/ai/w1", project: null, preview: null, download: "/d", excerpt: null, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", concepts: [], error: null, startedAt: new Date().toISOString(), typical: null, versions: [], file: null, draft: null };
+const base: WorkLive = { id: "w1", root: "w1", title: "Crumb & Co logo", state: "done", form: "visual", href: "/studio/p/ai/w1", project: null, preview: null, download: "/d", excerpt: null, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", concepts: [], error: null, startedAt: new Date().toISOString(), typical: null, versions: [], file: null, draft: null };
 const turn = (parts: Part[]) => ({ parts });
 
 describe("the Made here switcher", () => {
@@ -28,8 +28,9 @@ describe("the Made here switcher", () => {
     const here = [turn([{ type: "text", text: "Here it is" }, { type: "work", workId: "a" }]), turn([{ type: "work", workId: "b" }]), turn([{ type: "work", workId: "a", open: true }])];
     expect(piecesOf(here)).toEqual(["b", "a"]);
     expect(piecesOf([])).toEqual([]);
-    const v1 = { ...base, id: "v1" }, v2 = { ...base, id: "v2" }, site = { ...base, id: "s", title: "Crumb & Co website", form: "site" as const };
-    expect(newestByTitle([v1, site, v2]).map((w) => w.id)).toEqual(["s", "v2"]);
+    const v1 = { ...base, id: "v1" }, v2 = { ...base, id: "v2" }, site = { ...base, id: "s", root: "s", title: "Crumb & Co website", form: "site" as const };
+    expect(newestOfEach([v1, site, v2]).map((w) => w.id)).toEqual(["s", "v2"]);
+    expect(newestOfEach([v1, { ...site, title: v1.title }]).map((w) => w.id)).toEqual(["v1", "s"]); // two pieces of one name stay two rows (review 2026-12-05)
   });
   // @spec owner 2026-12-05: pieces reachable beside the chat
   it("is a labelled menu button, closed until pressed, with nothing drawn when nothing was made", () => {

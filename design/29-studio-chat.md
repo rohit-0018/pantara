@@ -773,16 +773,19 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   a sent mail's tab is gone on the next load.
 - **Edit it yourself** (owner 2026-12-05: edit the Doc in the side panel): a Doc Pantara saved has an Edit button (pencil) in the panel's
   head. It reads the Doc again with its revision (`docForEditAction` → `connectors/queries docForEdit`, the same saved-file and rate rules)
-  and opens an editor in place of the read view: paragraph style (Normal text, Heading 1 to 3; a Title opens as Heading 1), Bold, Italic,
+  and opens an editor in place of the read view: paragraph style (Normal text, Title, Subtitle, Heading 1 to 6), Bold, Italic,
   bulleted and numbered lists, Undo and Redo, with ⌘/Ctrl+B, I, Z; then Save or Cancel. A table, a picture or a table of contents is a
-  locked block in place (a table drawn as a read-only grid, "Edit tables in Google Docs"): no edit can remove, copy or move it. Title,
+  locked block in place (a table drawn as a read-only grid, "Edit tables in Google Docs"): no edit can remove, copy or move it. A Doc
+  whose list item is also a heading opens in Google Docs instead ("headings inside lists"). Title,
   Subtitle and Headings 1 to 6 keep their named style. A Doc the editor could not keep whole does not open, and the notice names why
   ("This Doc uses underline the editor here can't keep. Edit it in Google Docs."): underline, strikethrough, colours, highlights, a font or
   size other than its named style's, superscript, links to places in the Doc, alignment, indents or spacing other than the style's (a
   list's own indent aside), checklists, line breaks or tabs inside a paragraph, footnotes, suggestions, floating pictures, more sections.
-  Save is act `connectors.writeDoc` (tier commit, `connectors.save` gate, event `doc.written`): the editor's JSON (sent as text) checked by
+  Save is act `connectors.writeDoc` (tier never: only the member's own Save; `connectors.save` gate, event `doc.written`): the editor's JSON (sent as text) checked by
   zod (`EdDoc`), then one Docs `batchUpdate` with `writeControl.requiredRevisionId` that rewrites only the regions between locked blocks
-  whose text or marks changed, last first, ranges taken from a fresh read; a save that changed nothing sends nothing. A locked block's
+  whose text or marks changed, last first, ranges taken from a fresh read; a save that changed nothing sends nothing. A rewritten
+  region is deleted and written again, so a Google comment anchored in it and a link to one of its headings lose their place, and a
+  numbered list with bulleted items inside it may restart its numbers in Google (the Pantara version keeps them). A locked block's
   range is never touched, and a different set or order of locked blocks is refused. A Doc changed in Google since the read is refused
   ("Someone changed this Doc in Google meanwhile. Reload it and edit again."); a batchUpdate sent with no answer back says "We couldn't
   confirm the save. Reload the Doc to check it before editing again."; either way the edits stay in the editor. Saved returns to the read
@@ -824,14 +827,22 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **Edit a document:** a written piece (form "text"; not logos, pictures, websites or code, which keep Change it) has Edit beside Change
   it. The side panel's Tiptap editor (`DocEditor`, shared with the Google Doc editor) opens on the piece's markdown
   (`studio/piece-text.ts`): headings, paragraphs, bold, italic, http/mailto links and nested lists are editable; tables, code, quotes,
-  rules and pictures stay as locked blocks, put back from the server's copy by place. Save is `studio.editPiece`: the next version of
+  rules and pictures stay as locked blocks, put back from the server's copy by place. A numbered list keeps its own first number (one
+  a paragraph interrupts is written back as it was), and a tab in the text becomes a space. Save is `studio.editPiece`: the next version of
   the piece, no credits, the old one kept under the version arrows; its Word or PowerPoint file is remade from the edited text (a
-  workbook carries over). Event `piece.edited`; tier never (only the member's own Save).
+  workbook carries over; a file that cannot be remade refuses the save, code `office`). Any version can be edited: the save names the newest
+  version the editor saw, and is refused (code `stale`) when a newer one was made meanwhile, so two tabs cannot write over each other. A piece opened from Made here or its
+  card opens at its newest version, a hand edit included. Event `piece.edited`; tier never (only the member's own Save), as
+  `connectors.writeDoc`.
 - **Dirty, and leaving:** dirty is the editor's document against itself as opened, so opening and closing never asks; Save is off while
   clean. Cancel or Close with changes asks in the editor's head ("Discard your changes?", Keep editing focused, Esc keeps); no browser
-  dialog except the page's own unload prompt.
+  dialog except the page's own unload prompt. Another tab, a Made here pick or a piece card asks the same way before the panel swaps
+  (`StudioChat` `leave`), and so does a link to another page; what Pantara AI opens by itself waits while there are unsaved edits. A
+  piece longer than the editor reads (200,000 characters) has no Edit. A piece the last answer opened is not opened again on a reload.
 - **Its Google Doc copy:** when the member saved the piece to Drive as a Google Doc, the editor offers "Also update the Google Doc in
   your Drive" (on by default). Save makes the Pantara version first, then writes the Doc through `connectors.writeDoc` with the
   revision read when the editor opened (`app/_actions/piece-edit.ts` composes the two; neither module imports the other). A Doc that
   refuses (changed meanwhile, formatting the editor cannot keep, Google not connected) leaves the version standing and says which part
-  failed, with a link to the Doc.
+  failed, with a link to the Doc. Save pressed before the copy is found waits for it; a copy that could not be checked says so beside
+  Save; an update Google did not confirm says "open it to check"; the piece's title keeps the style the Doc opens with (a Title in a Doc made from a
+  Word file, a Heading 1 in one made from text).

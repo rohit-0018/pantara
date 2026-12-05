@@ -14,7 +14,7 @@ const FRESH_MS = 90_000;
 const btn = "btn-depth tap-44 inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const primary = "btn-depth btn-dark tap-44 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-ink text-paper text-[12px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-export const openWork = (workId: string, auto = false) => window.dispatchEvent(new CustomEvent<OpenWork>(OPEN_WORK, { detail: { workId, auto } }));
+export const openWork = (workId: string, auto = false, newest = false) => window.dispatchEvent(new CustomEvent<OpenWork>(OPEN_WORK, { detail: { workId, auto, newest } }));
 
 export function WorkPart({ workId }: { workId: string }) {
   const { w, gone, now } = useWorkLive(workId);

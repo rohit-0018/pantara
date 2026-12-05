@@ -1,6 +1,6 @@
 // A website bar's logo against the bar it sits on (owner 2026-12-03: "a dark green logo on a brown header, nothing will be visible").
 import { describe, it, expect } from "vitest";
-import { parseColour, contrast, reads, oneInk, tokenOf, bestInk, roomFix, inner } from "../logo-contrast";
+import { parseColour, contrast, reads, tokenOf, bestInk, roomFix, inner } from "../logo-contrast";
 import { servedSite } from "../site-runtime";
 import { barMarks, heroLogo } from "../site-runtime";
 import { svgDataUrl } from "../svg";
@@ -26,7 +26,6 @@ describe("a logo in a website's bar", () => {
   it("a dark green logo on a brown bar turns one ink; a small quiet accent alone keeps the brand's colours", () => {
     const brown = parseColour("#6b4a2f")!;
     expect(reads(LOGO("#1f4d2b", "#1f4d2b", "#1f4d2b"), brown)).toBe(false);
-    expect(oneInk(LOGO("#1f4d2b", "#e8a04a", "#1f4d2b"), [1, 1, 1])).not.toMatch(/#1f4d2b|#e8a04a/);
     const light = parseColour("oklch(98.5% .007 20)")!;
     expect(reads(LOGO("#1f4d2b", "#f4c7c3", "#1f4d2b"), light)).toBe(true);
     expect(reads(LOGO("#1f4d2b", "#1f4d2b", "#f4c7c3"), light)).toBe(false); // the name itself too pale

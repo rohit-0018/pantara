@@ -47,9 +47,7 @@ export interface GooglePort {
   /** How many places changed. */
   docEdit(access: string, docId: string, e: DocEdit): Promise<number>;
   docForEdit(access: string, docId: string): Promise<DocForEdit | null>;
-  /** The whole body replaced by these blocks, only while the Doc is still at `revision`. */
-  /** "layout" when the locked blocks are not the ones read, "near" for text where the Doc has no paragraph to hold it, "unchanged" when
-   *  nothing differs (nothing sent), "unsure" when the batchUpdate went out and no answer came back. */
+  /** The text between locked blocks replaced, only while the Doc is at `revision`; "layout", "near", "unchanged" (nothing sent), "unsure" (no answer). */
   docWrite(access: string, docId: string, w: DocWrite): Promise<"written" | "changed" | "gone" | "layout" | "near" | "unchanged" | "unsure">;
 }
 
@@ -103,8 +101,7 @@ const LINK_LOOK = ["underline", "foregroundColor"] as const;
 export type DocRegion = { start: number; end: number; n: number };
 /** `linkLook`: how this Doc draws a link (underline, colour), given again to every link a save writes. */
 export type DocLayout = { pieces: DocPiece[]; regions: DocRegion[]; linkLook: Record<string, unknown> };
-/** The body as the editor holds it: editable paragraphs, and tables, pictures and the like as locked blocks; a string names what it cannot keep
- *  (a style beyond bold, italic and web links, footnotes, suggestions, checklists, more sections), so no save drops it silently. */
+/** The body as the editor holds it, or a string naming what it cannot keep, so no save drops it silently. */
 export function docLayout(d: DocsBody): DocLayout | string {
   if (d.footnotes && Object.keys(d.footnotes).length) return "footnotes";
   if (d.positionedObjects && Object.keys(d.positionedObjects).length) return "floating pictures";
@@ -123,6 +120,7 @@ export function docLayout(d: DocsBody): DocLayout | string {
       if (suggests(p) || (p.elements ?? []).some((e) => suggests(e.textRun ?? {}))) return "suggested edits";
       if ((p.elements ?? []).some((e) => "footnoteReference" in e)) return "footnotes";
       if ((p.elements ?? []).every((e) => Object.keys(e).every((k) => RUN_KEYS.has(k)))) {
+        if (p.bullet && STYLE[p.paragraphStyle?.namedStyleType ?? ""]) return "headings inside lists";
         const named = p.paragraphStyle?.namedStyleType ?? "NORMAL_TEXT";
         const textBase = { ...normal?.textStyle, ...styles.get(named)?.textStyle };
         const paraBase = { ...normal?.paragraphStyle, ...styles.get(named)?.paragraphStyle };
@@ -136,7 +134,7 @@ export function docLayout(d: DocsBody): DocLayout | string {
         }
         for (const e of p.elements ?? []) {
           const st = e.textRun?.textStyle ?? {};
-          if (/[\t\u000b]/.test((e.textRun?.content ?? "").replace(/\n$/, ""))) return "line breaks or tabs inside a paragraph";
+          if (/[\u0000-\u001f\u007f]/.test((e.textRun?.content ?? "").replace(/\n$/, ""))) return "line breaks or tabs inside a paragraph";
           if (st.link && !safeLink(st.link.url)) return "links to places in the Doc";
           if ((st.bold === false && textBase.bold) || (st.italic === false && textBase.italic)) return "bold or italic switched off in a heading";
           const look: Record<string, unknown> = {};
@@ -212,8 +210,7 @@ function regionRequests(r: DocRegion, blocks: DocBlock[], linkLook: Record<strin
   for (const g of groups.reverse()) req.push({ createParagraphBullets: { range: { startIndex: starts[g.from]!, endIndex: starts[g.to]! + lines[g.to]!.length + 1 }, bulletPreset: g.ordered ? "NUMBERED_DECIMAL_ALPHA_ROMAN" : "BULLET_DISC_CIRCLE_SQUARE" } });
   return req;
 }
-/** One batchUpdate for the regions whose text changed, the last first so every range read stays true; [] when nothing changed; "near" when
- *  text was put where the Doc has no paragraph (between two tables). */
+/** One batchUpdate for the changed regions, last first; [] when nothing changed, "near" when text lands between two tables. */
 export function docWriteRequests(l: DocLayout, parts: DocBlock[][]): object[] | "near" {
   if (parts.some((p, i) => l.regions[i]!.n === 0 && p.length)) return "near";
   const was: DocBlock[][] = [[]];

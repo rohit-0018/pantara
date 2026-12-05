@@ -39,9 +39,10 @@ describe("layerFor", () => {
     expect(layerFor("a café", "Steam")).toEqual(layerFor("a café", "Steam"));
   });
 
-  it("picks among every layer for an unknown business, the same one for the same name, and none for an empty brief", () => {
+  it("picks among the calm layers for an unknown business, the same one for the same name, and none for an empty brief", () => {
     const picked = new Set(SEEDS.map((s) => layerFor("Sell hand-carved wooden spoons", s)!.slug));
     expect(picked.size).toBeGreaterThan(3);
+    for (const bad of ["carnival", "plump", "slab", "prism", "hush"]) expect(picked).not.toContain(bad);
     expect(layerFor("Sell wooden spoons", "Spoonwright")).toEqual(layerFor("Sell wooden spoons", "Spoonwright"));
     expect(layerFor("")).toBeNull();
   });
@@ -60,6 +61,12 @@ describe("layerFor", () => {
       ["A busy accountants' office with dashboards", ["hush", "prism", "plump"]],
     ];
     for (const [t, bad] of never) for (const s of [...SEEDS, "Harlow & Pike", "Ledgerline"]) expect(bad, `${t} / ${s}`).not.toContain(layerFor(t, s)!.slug);
+  });
+
+  it("never gives a serious business the kit does not name a playful layer (review 2026-12-05)", () => {
+    const briefs = ["A funeral directors in Leeds", "Construction and civil engineering firm", "A primary school", "Mortgage broker", "A security guard company", "Third-party risk platform for banks", "Political party campaign", "A children hospital charity", "Third party administrator", "Party wall surveyors", "Party-wall surveyors", "Labour party office", "Green party office", "Conservative party association"];
+    for (const t of briefs) for (const s of [...SEEDS, "Harlow & Pike", "Ledgerline"]) expect(["carnival", "plump", "slab", "prism", "hush"], `${t} / ${s}`).not.toContain(layerFor(t, s)!.slug);
+    for (const s of SEEDS) expect(["carnival", "plump", "slab"], s).not.toContain(layerFor("Event-driven backend platform", s)!.slug); // a software brief may take Prism
   });
 
   it("keeps a business's layer on a remake", () => {

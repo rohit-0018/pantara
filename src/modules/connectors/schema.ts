@@ -30,7 +30,8 @@ export type EdText = { type: "text"; text: string; marks?: EdMark[] };
 export type EdPara = { type: "paragraph"; content?: EdText[] };
 /** `named` keeps a Title or Subtitle as Google has it; it goes when the member picks another style. */
 export type EdHead = { type: "heading"; attrs: { level: 1 | 2 | 3 | 4 | 5 | 6; named?: "TITLE" | "SUBTITLE" | null }; content?: EdText[] };
-export type EdList = { type: "bulletList" | "orderedList"; content: EdItem[] };
+/** `attrs.start`: an ordered list's first number, kept by a piece's text and ignored by a Google Doc. */
+export type EdList = { type: "bulletList" | "orderedList"; attrs?: { start?: number | null } | null; content: EdItem[] };
 export type EdItem = { type: "listItem"; content: EdBlock[] };
 /** A table or picture kept as it is in Google; only its place (`id`, in reading order) comes back. */
 export type EdLocked = { type: "locked"; attrs: { id: number } };
@@ -48,7 +49,7 @@ const EdBlock: z.ZodType<EdBlock> = z.lazy(() => z.union([
   z.object({ type: z.literal("paragraph"), content: runs }),
   z.object({ type: z.literal("heading"), attrs: z.object({ level: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]), named: z.enum(["TITLE", "SUBTITLE"]).nullish() }), content: runs }),
   z.object({ type: z.literal("locked"), attrs: z.object({ id: z.number().int().min(0).max(999) }) }),
-  z.object({ type: z.enum(["bulletList", "orderedList"]), content: z.array(z.object({ type: z.literal("listItem"), content: z.array(EdBlock).min(1).max(50) })).min(1).max(2000) }),
+  z.object({ type: z.enum(["bulletList", "orderedList"]), attrs: z.object({ start: z.number().int().min(0).max(999_999).nullish() }).nullish(), content: z.array(z.object({ type: z.literal("listItem"), content: z.array(EdBlock).min(1).max(50) })).min(1).max(2000) }),
 ]));
 // checked before zod walks it, so a deeply nested payload is refused instead of overflowing the stack
 function bounded(v: unknown): boolean {

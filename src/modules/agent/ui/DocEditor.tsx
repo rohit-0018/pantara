@@ -8,8 +8,7 @@ import StarterKit from "@tiptap/starter-kit";
 import type { Outcome } from "@/core/act";
 import type { EdLockedView } from "@/modules/connectors/doc-json";
 import { Select } from "@/ui/Select";
-import { changeBtn } from "./PieceBar";
-import { editBtn } from "./DrivePanel";
+import { changeBtn, editBtn } from "./PieceBar";
 import "./drive.css";
 
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -43,8 +42,17 @@ const Locked = Node.create({
 });
 
 // a Title or Subtitle keeps Google's own style when written back (owner 2026-12-05)
-const Named = Extension.create({ name: "named", addGlobalAttributes: () => [{ types: ["heading"], attributes: { named: { default: null, rendered: false } } }] });
+const Named = Extension.create({
+  name: "named", priority: 200,
+  addGlobalAttributes: () => [{ types: ["heading"], attributes: { named: { default: null, renderHTML: (a) => (a.named ? { "data-named": String(a.named).toLowerCase() } : {}) } } }],
+  // Mod-Alt-1..6 on a Title or Subtitle make a plain heading, as the style menu does (review 2026-12-05)
+  addKeyboardShortcuts() { return Object.fromEntries(([1, 2, 3, 4, 5, 6] as const).map((level) => [`Mod-Alt-${level}`, () => !!this.editor.getAttributes("heading").named && this.editor.commands.setNode("heading", { level, named: null })])); },
+});
+const clean = (t: string) => t.replace(/\t/g, " ").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "");
 const STYLES = [["0", "Normal text"], ["title", "Title"], ["subtitle", "Subtitle"], ["1", "Heading 1"], ["2", "Heading 2"], ["3", "Heading 3"], ["4", "Heading 4"], ["5", "Heading 5"], ["6", "Heading 6"]] as const;
+
+/** A heading's attrs for a menu choice; `named` is set or cleared outright, as setNode would keep the old one (review 2026-12-05). */
+export const styleAttrs = (v: string) => (v === "title" || v === "subtitle" ? { level: v === "title" ? 1 : 2, named: v.toUpperCase() } : { level: Number(v), named: null });
 
 function Tool({ label, keys, active, disabled, onPress, children }: { label: string; keys?: string; active?: boolean; disabled?: boolean; onPress: () => void; children: React.ReactNode }) {
   // mousedown would take the selection out of the text before the command reads it
@@ -63,9 +71,8 @@ function Bar({ editor }: { editor: Editor }) {
       <Select aria-label="Paragraph style" value={s.style} className="!h-11 md:!h-9 !w-auto !py-0 text-[12.5px]"
         onChange={(e) => {
           const v = e.target.value;
-          if (v === "title" || v === "subtitle") run().setHeading({ level: v === "title" ? 1 : 2 }).updateAttributes("heading", { named: v.toUpperCase() }).run();
-          else if (v === "0") run().setParagraph().run();
-          else run().setHeading({ level: Number(v) as 1 | 2 | 3 | 4 | 5 | 6 }).run();
+          if (v === "0") run().setParagraph().run();
+          else run().setNode("heading", styleAttrs(v)).run();
         }}>
         {STYLES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
       </Select>
@@ -112,7 +119,7 @@ export default function DocEditor({ name, content, save: write, onSaved, onCance
     immediatelyRender: false,
     extensions: EXTENSIONS,
     content,
-    editorProps: { attributes: { class: "doc-editor-text", role: "textbox", "aria-multiline": "true", "aria-label": `Text of ${name}` } },
+    editorProps: { transformPastedText: clean, attributes: { class: "doc-editor-text", role: "textbox", "aria-multiline": "true", "aria-label": `Text of ${name}` } },
     onCreate: ({ editor: e }) => { base.current = JSON.stringify(e.getJSON()); },
     onUpdate: ({ editor: e }) => setDirty(base.current !== null && JSON.stringify(e.getJSON()) !== base.current),
   });

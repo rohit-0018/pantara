@@ -44,3 +44,5 @@ export function PieceIcon({ icon, label, onClick, href, download }: { icon: Icon
 }
 
 export const changeBtn = `btn-depth inline-flex items-center h-11 md:h-9 px-4 rounded-full bg-brand text-[#1b1420] text-[12.5px] font-bold hover:bg-brand-lo transition-[background-color,scale] active:scale-[.97] ${ring}`;
+export const editBtn = "inline-flex items-center gap-1.5 h-11 md:h-9 px-4 rounded-full border border-line text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink transition-[background-color,scale] active:scale-[.97] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+export const pencil = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>;

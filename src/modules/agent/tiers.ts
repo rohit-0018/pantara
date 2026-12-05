@@ -32,7 +32,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
   // the Studio drafts a mail (gmail_send) and the member's own press on its card sends it (client chat 2026-12-02)
   "connectors.connectGoogle": { never: AUTH }, "connectors.disconnectGoogle": { never: AUTH }, "connectors.sendMail": { never: "A mail is sent only by the member's press on its draft card." },
-  "connectors.saveToDrive": "draft", "connectors.editDoc": "draft", "connectors.writeDoc": "commit", // the member's own Drive, run only on their latest words (client chat 2026-12-02)
+  "connectors.saveToDrive": "draft", "connectors.editDoc": "draft", "connectors.writeDoc": { never: "A Doc is written only by the member's own Save in the side panel's editor." }, // the member's own Drive, run only on their latest words (client chat 2026-12-02)
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },
   "accounts.signInWithProvider": { never: AUTH }, "accounts.signInWithRecovery": { never: AUTH },
   "accounts.verifyEmail": { never: AUTH }, "accounts.resendCode": { never: AUTH },

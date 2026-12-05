@@ -214,6 +214,11 @@ describe("the owner's references in the kit (2026-12-05)", () => {
     expect(motion).toMatch(/\.k-flip-front,\.k-flip-back\{transition:transform /);
     expect(SITE_KIT_STILL).toContain(".k-rail>ol{position:static!important");
   });
+  it("tells the model the orbit spends two of the three endless animations, and gives the rail's swipe row a focus ring (review 2026-12-05)", () => {
+    expect(SITE_CRAFT).toMatch(/k-orbit: [^\n]*two of the three endless animations, so never with k-mesh/);
+    expect(SITE_KIT).toContain(".k-rail>ol:focus-visible{outline:3px solid");
+    expect(SITE_CRAFT).toMatch(/k-rail: [^\n]*<ol aria-label="Steps">/);
+  });
   it("turns the flip card by hover, focus or tap with its back hidden, keeps a still edge on the spotlight, and holds one moving ground", () => {
     expect(SITE_KIT).toMatch(/backface-visibility:hidden/);
     expect(SITE_KIT).toContain(".k-flip:has(>input:checked)>.k-flip-front{transform:rotateY(-180deg)}");

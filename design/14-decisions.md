@@ -358,7 +358,7 @@ design studios), Carnival (maximal in one hue: festivals, street food, events), 
 (crafted: heritage, makers, craft drinks), Ledger (data-dense: finance, analytics, B2B), Hush (soft raised surfaces that keep a visible
 3:1 edge on every control: wellness, spas, calm home brands) and Prism (two or three frosted panels over a photograph or the moving ground,
 a solid fallback under reduced transparency: tech, events, nightlife, music). The index lists serious kinds first, so a law, finance or
-health brief never reaches Carnival, Plump, Slab, Prism or Hush; a brief no kind fits picks among all layers; the company name seeds the
+health brief never reaches Carnival, Plump, Slab, Prism or Hush; a brief no kind fits picks among the calm layers only (never Carnival, Plump, Slab, Prism or Hush); the company name seeds the
 pick, so two cafés differ and a remake keeps its layer. Left out: plain neumorphism (contrast fails WCAG), plain glass and visionOS spatial.
 The kit gains k-rail (3 to 6 real steps sliding sideways on vertical scroll, a swipe row otherwise), k-spot (pointer-lit card edges; a still
 edge on touch; the one runtime addition), k-flip (a checkbox card turned by hover, focus or tap, backface hidden), k-mesh (a CSS drift of the

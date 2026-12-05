@@ -4,7 +4,7 @@ import type { DocSpec, DeckSpec } from "@/core/engine/office";
 
 /** What the editor shows for a part it keeps as it is: a table's cells, or the part's own text. */
 export type MdLocked = { type: "locked"; attrs: { id: number; kind: "table" | "other"; rows: string[][] | null; text: string; note: string } };
-type Part = { t: "h"; level: number; text: string } | { t: "p"; text: string } | { t: "li"; depth: number; ordered: boolean; text: string } | { t: "lock"; src: string; rows: string[][] | null };
+type Part = { t: "h"; level: number; text: string } | { t: "p"; text: string } | { t: "li"; depth: number; ordered: boolean; n: number; text: string } | { t: "lock"; src: string; rows: string[][] | null };
 
 const RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/; // as Prose reads a table (owner 2026-12-05)
 const cells = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
@@ -36,7 +36,7 @@ function parts(md: string): Part[] {
     const head = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (head) { out.push({ t: "h", level: head[1]!.length, text: head[2]! }); continue; }
     const item = /^(\s*)(?:[-*+•]|(\d+)[.)])\s+(.*)$/.exec(line);
-    if (item) { out.push({ t: "li", depth: Math.floor(item[1]!.replace(/\t/g, "  ").length / 2), ordered: !!item[2], text: item[3]! }); continue; }
+    if (item) { out.push({ t: "li", depth: Math.floor(item[1]!.replace(/\t/g, "  ").length / 2), ordered: !!item[2], n: Number(item[2] ?? 1), text: item[3]! }); continue; }
     const last = out.at(-1); // a line of its own stays its own paragraph: "**Company:** …" lines read as rows (owner 2026-12-05)
     if (last?.t === "li" && lines[i - 1]?.trim() && /^\s+/.test(line)) last.text += ` ${line.trim()}`;
     else out.push({ t: "p", text: line.trim() });
@@ -45,11 +45,12 @@ function parts(md: string): Part[] {
 }
 
 const INLINE = /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|(?<![\w*])\*[^*\s](?:[^*]*[^*\s])?\*(?![\w*])|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^\s)]+\))/g;
+const MAX_START = 999_999;
 const CTRL = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 /** **bold**, *italic* and http or mailto links inside a line; anything else stays as typed. */
 export function inline(s: string): EdText[] {
   const out: EdText[] = [];
-  for (const p of s.replace(CTRL, "").replace(/\n/g, " ").split(INLINE)) {
+  for (const p of s.replace(/\t/g, " ").replace(CTRL, "").replace(/\n/g, " ").split(INLINE)) {
     if (!p) continue;
     const link = /^\[([^\]]+)\]\(([^\s)]+)\)$/.exec(p);
     const [text, marks]: [string, EdMark[]] = link ? [link[1]!, [{ type: "link", attrs: { href: link[2]! } }]]
@@ -78,7 +79,7 @@ export function mdToEditor(md: string): { type: "doc"; content: (EdBlock | MdLoc
       while (stack.length && (stack.at(-1)!.depth > depth || (stack.at(-1)!.depth === depth && stack.at(-1)!.list.type !== type))) stack.pop();
       let top = stack.at(-1);
       if (!top || top.depth < depth) {
-        const list: EdList = { type, content: [] };
+        const list: EdList = { type, ...(p.ordered && p.n !== 1 && { attrs: { start: Math.min(p.n, MAX_START) } }), content: [] };
         if (top) top.list.content.at(-1)!.content.push(list); else out.push(list);
         top = { depth, list }; stack.push(top);
       }
@@ -111,7 +112,7 @@ export function editorToMd(doc: EdDoc, locked: string[]): string | null {
       else if (b.type === "paragraph" || b.type === "heading") own.push(runMd(b.content));
       else ok = false;
     }
-    return [`${"  ".repeat(depth)}${l.type === "orderedList" ? `${n + 1}.` : "-"} ${own.filter(Boolean).join(" ")}`, ...lines];
+    return [`${"  ".repeat(depth)}${l.type === "orderedList" ? `${(l.attrs?.start ?? 1) + n}.` : "-"} ${own.filter(Boolean).join(" ")}`, ...lines];
   });
   for (const b of doc.content) {
     if (b.type === "locked") { if (b.attrs.id !== seen || seen >= locked.length) ok = false; else blocks.push(locked[seen++]!); }

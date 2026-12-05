@@ -8,7 +8,7 @@ const LIVE_POLL_MS = 2000;
 const FALLBACK_S = 60;
 /** Opens a piece in the panel beside the chat; `auto` when it started on its own, not from a press. */
 export const OPEN_WORK = "pantara:open-work";
-export type OpenWork = { workId: string; auto: boolean };
+export type OpenWork = { workId: string; auto: boolean; /** at its newest version */ newest?: boolean };
 
 /** A piece followed while it runs, every 4 s with the tab in view; stops when it is done, failed, gone, or after three misses. */
 export function useWorkLive(workId: string, full = false) {

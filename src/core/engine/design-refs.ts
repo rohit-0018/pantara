@@ -154,14 +154,16 @@ const LAYERS: Layer[] = [
 - Components: frosted hero panels (date, place, action), text-heavy sections on solid planes only, a prefers-reduced-transparency fallback to solid surfaces, no gradient blobs.` },
 ];
 
+const PLAYFUL = new Set(["carnival", "plump", "slab", "prism", "hush"]);
+
 const INDEX: { match: RegExp; layers: string[] }[] = [
-  { match: /\b(law|lawyers?|legal|solicitors?|attorneys?|barristers?|notary|consult(ing|ancy|ants?)|advisory)\b/i, layers: ["calder-venn", "folio"] },
-  { match: /\b(fintech|finance|financial|bank(ing)?|accountants?|accounting|bookkeeping|tax|wealth|invest(ment|ing)?|insurance|payments?)\b/i, layers: ["kelder", "ledger", "calder-venn"] },
-  { match: /\b(clinics?|dental|dentists?|medical|doctors?|physio(therapy)?|pharmacy|health ?care|therap(y|ists?))\b/i, layers: ["dantora", "vesper"] },
+  { match: /\b(law|lawyers?|legal|solicitors?|attorneys?|barristers?|notary|consult(ing|ancy|ants?)|advisory|funeral)\b/i, layers: ["calder-venn", "folio"] },
+  { match: /\b(fintech|finance|financial|banks?|banking|mortgages?|accountants?|accounting|bookkeeping|tax|wealth|invest(ment|ing)?|insurance|payments?)\b/i, layers: ["kelder", "ledger", "calder-venn"] },
+  { match: /\b(clinics?|dental|dentists?|hospitals?|medical|doctors?|physio(therapy)?|pharmacy|health ?care|therap(y|ists?))\b/i, layers: ["dantora", "vesper"] },
   { match: /\b(publish(ers?|ing)|magazines?|journals?|editorial|books?|bookshops?|writers?|authors?)\b/i, layers: ["folio", "raster"] },
   { match: /\b(analytics|dashboards?|b2b|logistics|trading|data|reporting|metrics)\b/i, layers: ["ledger", "bento", "kelder"] },
-  { match: /\b(kids?|children|child|toddlers?|nurser(y|ies)|playgroups?|toys?|pets?|dogs?|pupp(y|ies)|cats?|groom(ing|ers?)|vets?|part(y|ies)|ice ?cream|sweets|candy)\b/i, layers: ["plump"] },
-  { match: /\b(festivals?|street ?food|food ?trucks?|night ?markets?|carnivals?|fairs?|events?|gigs?)\b/i, layers: ["carnival", "slab", "prism"] },
+  { match: /\b(kids?|children|child|toddlers?|nurser(y|ies)|playgroups?|toys?|pets?|dogs?|pupp(y|ies)|cats?|groom(ing|ers?)|vets?|(?<!third[- ]|political |labou?r |green |conservative )part(y|ies)(?![- ]wall)|ice ?cream|sweets|candy)\b/i, layers: ["plump"] },
+  { match: /\b(festivals?|street ?food|food ?trucks?|night ?markets?|carnivals?|fairs?|events?(?!-driven)|gigs?)\b/i, layers: ["carnival", "slab", "prism"] },
   { match: /\b(streetwear|sneakers?|skate(boards?)?|zines?|merch|tattoos?|record (shops?|stores?)|vinyl)\b/i, layers: ["slab", "carnival"] },
   { match: /\b(heritage|makers?|handmade|hand-made|crafts?|artisans?|distiller(y|ies)|gin|whiske?y|cider|winer(y|ies)|vineyards?|brewer(y|ies)|leather|letterpress|woodwork(ing)?|joinery|pottery|ceramics?)\b/i, layers: ["hearth", "vitre"] },
   { match: /\b(caf[eé]s?|coffee|espresso|roast(er|ery)|bakery|bakeries|bakers?|patisserie|pastry|tea ?room|juice|bistro|restaurants?|eatery|diner|pizzeria|deli)(?!\w)/i, layers: ["brewns", "vitre"] },
@@ -185,11 +187,12 @@ function hash(s: string): number {
 }
 
 export const LAYER_SLUGS = LAYERS.map((l) => l.slug);
+const CALM_SLUGS = LAYER_SLUGS.filter((s) => !PLAYFUL.has(s));
 
-/** The style layer for a business: its kind picks the close fits (any layer when none fits), its name picks one of them, so two cafés need not look alike. */
+/** The style layer for a business: its kind picks the close fits (a calm layer when none fits), its name picks one of them, so two cafés need not look alike. */
 export function layerFor(brief: string, seed = brief): { name: string; slug: string; ground: Ground; text: string } | null {
   if (!brief.trim()) return null;
-  const fits = INDEX.find((i) => i.match.test(brief))?.layers ?? LAYER_SLUGS;
+  const fits = INDEX.find((i) => i.match.test(brief))?.layers ?? CALM_SLUGS; // an unnamed serious kind must not reach a playful layer (review 2026-12-05)
   const layer = LAYERS.find((l) => l.slug === fits[hash(seed) % fits.length])!;
   return { name: layer.name, slug: layer.slug, ground: layer.ground, text: `Style layer: ${layer.name} (ground: ${layer.ground}${layer.ours ? "" : `; inspired by getlayers.ai/layer/${layer.slug}`})\n${layer.card}` };
 }

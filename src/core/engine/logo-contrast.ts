@@ -49,8 +49,6 @@ export function bestInk(bar: Rgb, ...own: Rgb[]): Rgb {
 }
 /** Two colours mixed, `k` of the first. */
 export const mix = (x: Rgb, y: Rgb, k: number): Rgb => [0, 1, 2].map((i) => x[i]! * k + y[i]! * (1 - k)) as Rgb;
-/** The drawing in one ink. */
-export const oneInk = (svg: string, ink: Rgb) => svg.replace(INK, (_, k: string) => `${k}="${hexOf(ink)}"`);
 
 /** A page's own value for a kit colour token (the first literal one), as sRGB. */
 export function tokenOf(html: string, name: "--k-ground" | "--k-room" | "--k-room-2" | "--k-ink" | "--k-accent" | "--k-on-accent"): Rgb | null {

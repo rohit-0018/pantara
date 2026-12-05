@@ -79,7 +79,7 @@ describe("gmail_send: a draft card, sent only on the member's press", () => {
 
 describe("the Studio knows what the member sent and when mail came (owner 2026-12-05)", () => {
   it("reads a draft the member sent from its card back to the model as sent", async () => {
-    // @spec client chat 2026-12-02: Notion-style integrations
+    // @spec owner 2026-12-05: the Studio knows a sent draft, mail times in the member's zone
     const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
     await connectGoogle({ grant: sealGrant(grant()) }, { actor });
     const said = ["write to orders@example.com to say the cards ship on friday"];
@@ -94,6 +94,7 @@ describe("the Studio knows what the member sent and when mail came (owner 2026-1
   });
 
   it("gives every mail's time in the member's own zone, not its sender's", () => {
+    // @spec owner 2026-12-05: the Studio knows a sent draft, mail times in the member's zone
     expect(mailTime("2026-12-05T07:35:00.000Z", "Asia/Kolkata")).toMatch(/Sat, 5 Dec 2026, 13:05/);
     expect(mailTime("not a date", "Asia/Kolkata")).toBe("not a date");
   });

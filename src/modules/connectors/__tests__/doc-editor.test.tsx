@@ -217,6 +217,10 @@ describe("what a save could not keep", () => {
     const tab = styled({}, {}); tab.body!.content![1]!.paragraph!.elements![0]!.textRun!.content = "a\tb\n";
     expect(docLayout(tab)).toBe("line breaks or tabs inside a paragraph");
   });
+  it("refuses to open on a heading that is also a list item, naming it", () => {
+    // @spec review 2026-12-05: a listItem holds a paragraph first, never a heading
+    expect(docLayout(styled({ paragraphStyle: { namedStyleType: "HEADING_1" }, bullet: { listId: "b" } }, {}, { lists: { b: { listProperties: { nestingLevels: [{ glyphSymbol: "●" }] } } } }))).toBe("headings inside lists");
+  });
   it("opens when fonts and alignment only repeat the named style, a list's own indent, and a link's look, which a save writes back", () => {
     // @spec owner 2026-12-05: fonts that come from the style do not block the editor
     expect(typeof docLayout(styled({ paragraphStyle: { namedStyleType: "HEADING_1", alignment: "START", direction: "LEFT_TO_RIGHT" } }, { fontSize: { magnitude: 20, unit: "PT" }, weightedFontFamily: { fontFamily: "Arial", weight: 400 }, backgroundColor: {}, baselineOffset: "NONE" }))).toBe("object");

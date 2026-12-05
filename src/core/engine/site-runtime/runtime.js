@@ -633,12 +633,15 @@
     all(".k-btn").forEach(function (b) { var e = cls(b, 0, "k-ghost") ? G : P; if (e) safe(function () { if (FX[e](b) !== false) cls(b, 1, "k-rb"); }); });
   });
 
+  safe(function () { all(".k-rail>ol").forEach(function (o) { o.setAttribute("tabindex", "0"); }); }); // a swipe row a keyboard can scroll (review 2026-12-05)
+
   // ---- spotlight cards: the light follows the pointer across the set (owner 2026-12-05)
   safe(function () {
     if (!mm("(hover: hover) and (pointer: fine)")) return;
     all(".k-spot").forEach(function (set) {
       var kids = arr(set.children);
-      listen(set, "pointermove", function (e) { var on = near(e.target, ".k-spot>*"); kids.forEach(function (c) { var r = rect(c); ws(c, "--k-x", (e.clientX - r.left).toFixed(0) + "px"); ws(c, "--k-y", (e.clientY - r.top).toFixed(0) + "px"); cls(c, c === on ? 1 : -1, "k-on"); }); }, { passive: true });
+      var px, py, pon, q = 0;
+      listen(set, "pointermove", function (e) { px = e.clientX; py = e.clientY; pon = near(e.target, ".k-spot>*"); if (q) return; q = 1; W.requestAnimationFrame(function () { q = 0; var rs = kids.map(function (c) { return rect(c); }); kids.forEach(function (c, i) { ws(c, "--k-x", (px - rs[i].left | 0) + "px"); ws(c, "--k-y", (py - rs[i].top | 0) + "px"); cls(c, c === pon ? 1 : -1, "k-on"); }); }); }, { passive: true });
       listen(set, "pointerleave", function () { kids.forEach(function (c) { cls(c, -1, "k-on"); }); });
     });
   });

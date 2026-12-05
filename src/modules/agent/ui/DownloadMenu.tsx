@@ -48,7 +48,7 @@ export function DownloadMenu({ w }: { w: Pick<WorkLive, "form" | "file" | "downl
   return (
     <div className="relative">
       <button ref={btn} type="button" aria-label="Download" title="Download" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} className={`${pieceIcon} aria-expanded:bg-sunk aria-expanded:text-ink`}
-        onClick={() => setOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); } }}>
+        onClick={() => setOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); } else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }}>
         <Icon name="download" size={16} />
       </button>
       {open && (

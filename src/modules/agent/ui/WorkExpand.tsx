@@ -7,9 +7,8 @@ import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 import { useWorkLive } from "./useWorkLive";
 import { DirectionRows } from "./WorkDirections";
-import { PieceBar, PieceIcon, changeBtn } from "./PieceBar";
+import { PieceBar, PieceIcon, changeBtn, editBtn, pencil } from "./PieceBar";
 import { DownloadMenu } from "./DownloadMenu";
-import { editBtn, pencil } from "./DrivePanel";
 import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 const noop = () => () => {};
