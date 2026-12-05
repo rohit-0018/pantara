@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { SITE_SANDBOX } from "./sandbox";
 import { withKit, withPress, withEdge } from "./site-craft";
 import { svgDataUrl } from "./svg";
-import { bestInk, mix, oneInk, reads, roomFix, tokenOf, type Rgb } from "./logo-contrast";
+import { bestInk, hexOf, inner, mix, reads, roomFix, tokenOf, type Rgb } from "./logo-contrast";
+import { twoTone } from "./svg-ink";
 
 /** The runtime's exact bytes. */
 export const SITE_RUNTIME = readFileSync(join(process.cwd(), "src/core/engine/site-runtime/runtime.js"), "utf8");
@@ -78,12 +79,20 @@ const unbaked = (html: string) => html
 
 const SVG_URL = "data:image/svg+xml;base64,";
 const svgOf = (url: string) => (url.startsWith(SVG_URL) ? Buffer.from(url.slice(SVG_URL.length), "base64").toString("utf8") : null);
+/** The mark in one ink with its cut-outs in the bar's colour, so a letter cut from a disc still shows (owner 2026-12-05: the logo read as a blob). */
+const inkOn = (svg: string, bar: Rgb, ink: Rgb) => twoTone(svg, hexOf(bar), hexOf(ink));
+const KEEP_APART = 1.5;
 /** The bar's marks checked against the page's own bar colours: a dark-green logo on a brown bar turns one ink, never unreadable (owner 2026-12-03). */
 export function barMarks(html: string, mark: NonNullable<SiteLogo["mark"]>, roomNow?: Rgb | null): NonNullable<SiteLogo["mark"]> {
   const room = roomNow ?? tokenOf(html, "--k-room"), ground = tokenOf(html, "--k-ground"), ink = tokenOf(html, "--k-ink"), dark = svgOf(mark.src);
   if (!room || !ground || !ink || !dark) return mark;
   const own = (mark.light && svgOf(mark.light)) || dark;
-  return { ...mark, src: reads(dark, room) ? mark.src : svgDataUrl(oneInk(dark, bestInk(room, ground, ink))), light: reads(own, ground) ? svgDataUrl(own) : svgDataUrl(oneInk(own, bestInk(ground, ink, room))) };
+  // a version whose own colours have run together is rebuilt from the one that keeps them apart
+  const whole = (svg: string) => inner(svg) >= KEEP_APART;
+  const from = (svg: string) => (whole(svg) ? svg : [dark, own].sort((x, y) => inner(y) - inner(x))[0]!);
+  return { ...mark,
+    src: reads(dark, room) && whole(dark) ? mark.src : svgDataUrl(inkOn(from(dark), room, bestInk(room, ground, ink))),
+    light: reads(own, ground) && whole(own) ? svgDataUrl(own) : svgDataUrl(inkOn(from(own), ground, bestInk(ground, ink, room))) };
 }
 
 /** The opening's logo checked against the dark room it sits on and the accent glow behind it (owner 2026-12-03). */
@@ -93,7 +102,7 @@ export function heroLogo(html: string, logo: string, roomNow?: Rgb | null): stri
   const glow = accent ? mix(accent, room, 0.34) : room;
   if (reads(svg, room) && reads(svg, glow)) return logo;
   const one = bestInk(room, ground, ink);
-  return svgDataUrl(oneInk(svg, reads(oneInk(svg, one), glow) ? one : bestInk(glow, ground, ink)));
+  return svgDataUrl(inkOn(svg, room, reads(inkOn(svg, room, one), glow) ? one : bestInk(glow, ground, ink)));
 }
 
 /** Pure: a stored page as served or downloaded: the brand's current logo in its slots, today's kit, and the runtime unless it is the still page. */

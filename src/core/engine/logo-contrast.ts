@@ -20,7 +20,7 @@ export function parseColour(css: string): Rgb | null {
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const lum = ([r, g, b]: Rgb) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 export const contrast = (x: Rgb, y: Rgb) => { const [a, b] = [lum(x), lum(y)].sort((p, q) => q - p) as [number, number]; return (a + 0.05) / (b + 0.05); };
-const hexOf = (c: Rgb) => `#${c.map((n) => Math.round(clamp(n) * 255).toString(16).padStart(2, "0")).join("")}`;
+export const hexOf = (c: Rgb) => `#${c.map((n) => Math.round(clamp(n) * 255).toString(16).padStart(2, "0")).join("")}`;
 
 const INK = /\b(fill|stroke|stop-color)="(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})"/g;
 /** Whether the logo's main colours (its words' and the one it paints most with) clear 3:1 against the bar; a small accent may be quieter. */
@@ -32,6 +32,14 @@ export function reads(svg: string, bar: Rgb): boolean {
   const words = [...svg.matchAll(/<text\b[^>]*\bfill="(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})"/g)].map((m) => m[1]!.toLowerCase());
   // a colour that does not parse (#abcd survives sanitiseSvg) is skipped, never a throw on the public site route
   return [most, ...words].every((i) => { const c = parseColour(i); return !c || contrast(c, bar) >= 3; });
+}
+/** How far apart the drawing's own colours are: its main ink against the furthest other one (Infinity for one colour); near 1, its cut-outs vanish (owner 2026-12-05). */
+export function inner(svg: string): number {
+  const inks = [...new Set([...svg.matchAll(INK)].map((m) => m[2]!.toLowerCase()))].map(parseColour).filter((c): c is Rgb => !!c);
+  if (inks.length < 2) return Infinity;
+  const count = new Map<string, number>(); for (const m of svg.matchAll(INK)) count.set(m[2]!.toLowerCase(), (count.get(m[2]!.toLowerCase()) ?? 0) + 1);
+  const main = parseColour([...count].sort((x, y) => y[1] - x[1])[0]![0]);
+  return main ? Math.max(...inks.map((c) => contrast(c, main))) : Infinity;
 }
 /** Of the page's own colours, the one that reads best on the bar; white or black when none reaches 3:1. */
 export function bestInk(bar: Rgb, ...own: Rgb[]): Rgb {
