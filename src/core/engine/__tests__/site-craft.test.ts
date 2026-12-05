@@ -35,7 +35,7 @@ describe("the craft prompt", () => {
   });
 
   it("is sized, has no gradients clause in the parts before it, and keeps the brand's colours first", () => {
-    expect(SITE_CRAFT.length).toBeLessThanOrEqual(14_300); // +300: the landing's pieces and the example contact rule (client 2026-12-04, 2026-12-05)
+    expect(SITE_CRAFT.length).toBeLessThanOrEqual(16_000); // +1,700: the rail, spotlight, flip, mesh and orbit lines (owner 2026-12-05)
     expect(SITE_CRAFT).toContain("ONE main scroll moment mid-page");
     expect(SITE_CRAFT).not.toContain("the rest are optional");
     expect(SITE_CRAFT).toMatch(/- k-parallax, k-reveal: add to a k-shot/);
@@ -190,6 +190,37 @@ describe("the kit's rhythm and continuity", () => {
     expect(SITE_KIT).toMatch(/@keyframes k-reveal\{from\{clip-path:inset\([^}]*\}to\{clip-path:inset\(0 round var\(--k-radius-card,/);
     expect(SITE_KIT_STILL).toContain(".k-gallery,.k-gallery *,.k-parallax *,.k-reveal,.k-reveal *{animation:none!important}");
     expect(SITE_KIT_STILL).toContain(".k-gallery>ul{position:static!important");
+  });
+});
+
+describe("the owner's references in the kit (2026-12-05)", () => {
+  const NEW = ["k-rail", "k-spot", "k-flip", "k-mesh", "k-orbit"];
+  it("lists each new technique in the craft with when to use it", () => {
+    for (const k of NEW) expect(SITE_CRAFT, k).toMatch(new RegExp(`- ${k}: [^\n]*(never|not )`));
+    expect(SITE_CRAFT).toMatch(/k-menu panel already opens as a circle/);
+  });
+  it("gives every new piece a still version, and moves it only with no reduced-motion preference, on transform, opacity or clip-path", () => {
+    const rm = SITE_KIT.lastIndexOf("@media (prefers-reduced-motion:no-preference){"), before = SITE_KIT.slice(0, rm), motion = SITE_KIT.slice(rm);
+    for (const k of NEW) {
+      expect(SITE_KIT, k).toContain(`.${k}`);
+      expect(SITE_KIT_STILL, k).toContain(`.${k}`);
+    }
+    expect(before.slice(before.indexOf(".k-flow>.k-rail"))).not.toMatch(/animation|transition/);
+    for (const k of ["k-rail", "k-mesh", "k-spin"]) {
+      const frames = new RegExp(`@keyframes ${k}\\{((?:[^{}]*\\{[^}]*\\})*)\\}`).exec(motion)![1]!;
+      for (const p of frames.matchAll(/([a-z-]+):/g)) expect(["transform", "rotate"], `${k}: ${p[1]}`).toContain(p[1]);
+    }
+    expect(motion).toMatch(/\.k-rail>ol\{position:sticky;[^}]*animation:k-rail linear both;animation-timeline:--k-rail/);
+    expect(motion).toMatch(/\.k-flip-front,\.k-flip-back\{transition:transform /);
+    expect(SITE_KIT_STILL).toContain(".k-rail>ol{position:static!important");
+  });
+  it("turns the flip card by hover, focus or tap with its back hidden, keeps a still edge on the spotlight, and holds one moving ground", () => {
+    expect(SITE_KIT).toMatch(/backface-visibility:hidden/);
+    expect(SITE_KIT).toContain(".k-flip:has(>input:checked)>.k-flip-front{transform:rotateY(-180deg)}");
+    expect(SITE_KIT).toContain(".k-flip:has(>input:focus-visible)>span{outline:3px solid");
+    expect(SITE_KIT).toMatch(/\.k-spot>\*\{--k-x:50%;--k-y:0%;/);
+    expect(SITE_KIT).toMatch(/min-height:max\(44px,/);
+    expect(SITE_CRAFT).toMatch(/one moving ground a page, never on k-film/);
   });
 });
 

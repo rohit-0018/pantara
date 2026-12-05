@@ -39,7 +39,7 @@ describe("the runtime's source", () => {
     expect(SRC.startsWith("(function () {\n  \"use strict\";")).toBe(true);
     expect(SRC.trimEnd().endsWith("})();")).toBe(true);
     expect(SRC.match(/requestAnimationFrame\(loop\)/g)).toHaveLength(2); // the loop sleeps when nothing is on screen and nothing just happened
-    expect(Buffer.byteLength(SRC)).toBeLessThan(72_000); // Vanta's and React Bits' notices travel in the runtime (client 2026-12-04)
+    expect(Buffer.byteLength(SRC)).toBeLessThan(73_000); // Vanta's and React Bits' notices travel in the runtime (client 2026-12-04); spotlight cards (owner 2026-12-05)
     expect(SRC).not.toMatch(/<\/script/i);
     expect(SRC).not.toMatch(/\b(?:export|import)\b\s*[{*\w]/);
   });

@@ -162,6 +162,7 @@
   safe(function () {
     // one canvas, moved to whichever of the first screen and the last room is on screen (E1)
     var MD = cls(page, 0, "k-ground-fog") ? 1 : cls(page, 0, "k-ground-cells") ? 2 : 0; if (cls(page, 0, "k-ground-none")) return; // the ground the brand's card names
+    if (first(".k-mesh")) return; // a CSS mesh is the page's one moving ground (owner 2026-12-05)
     var rooms = all(".k-room"), HOSTS = [hero, rooms[rooms.length - 1]].filter(Boolean), host = null; if (!HOSTS.length || !W.WebGL2RenderingContext) return;
     var cv = mk(D, "canvas"); cv.className = "k-ground"; cv.setAttribute("aria-hidden", "true");
     var gl = cv.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: "high-performance" });
@@ -630,6 +631,16 @@
     };
 
     all(".k-btn").forEach(function (b) { var e = cls(b, 0, "k-ghost") ? G : P; if (e) safe(function () { if (FX[e](b) !== false) cls(b, 1, "k-rb"); }); });
+  });
+
+  // ---- spotlight cards: the light follows the pointer across the set (owner 2026-12-05)
+  safe(function () {
+    if (!mm("(hover: hover) and (pointer: fine)")) return;
+    all(".k-spot").forEach(function (set) {
+      var kids = arr(set.children);
+      listen(set, "pointermove", function (e) { var on = near(e.target, ".k-spot>*"); kids.forEach(function (c) { var r = rect(c); ws(c, "--k-x", (e.clientX - r.left).toFixed(0) + "px"); ws(c, "--k-y", (e.clientY - r.top).toFixed(0) + "px"); cls(c, c === on ? 1 : -1, "k-on"); }); }, { passive: true });
+      listen(set, "pointerleave", function () { kids.forEach(function (c) { cls(c, -1, "k-on"); }); });
+    });
   });
 
   // ---- buttons drawn toward the pointer (Bits.tsx Cta: spring 260/18/.4, .3/.4 of the offset)
