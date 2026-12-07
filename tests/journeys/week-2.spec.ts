@@ -66,23 +66,24 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,200$/)).toBeVisible(); // unfunded: the card waits on the poster, it does not push delivery; the holder waits on the price, the fee on top being the poster's (workRow holderFund, 2026-11-23)
 
   await pp.goto("/money");
-  await expect(pp.getByRole("heading", { name: "You owe · 1", exact: true })).toBeVisible();
-  await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible(); // grouped by step, each row on its road
-  await expect(pp.locator("#fund").getByText("Waiting on you: your payment")).toBeVisible();
+  // the overview since 2026-12-07: a thing to pay is a card that says what it is as a chip, with the buttons that move it
+  const owe = pp.locator("#fund");
+  await expect(pp.getByRole("heading", { name: "You owe 1", exact: true })).toBeVisible();
+  await expect(owe.getByText("Needs your payment", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "Fund it" }).click();
-  await expect(pp.getByText(/Quote PT-/)).toBeVisible();
+  await expect(owe.getByText("How to pay")).toBeVisible(); // the card says what to do: how much, where to, and the reference
+  await expect(owe.getByText(/^PT-/).first()).toBeVisible();
   // the details alone are not a payment: it is still the payer's step until they say it is sent
-  await expect(pp.locator("#fund").getByText("Waiting on you: your transfer", { exact: true })).toBeVisible();
+  await expect(owe.getByText("Needs your payment", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "I've sent the transfer" }).click();
-  await expect(pp.getByRole("heading", { name: "Sent, being confirmed · 1" })).toBeVisible();
-  await expect(pp.locator("#fund").getByText("Waiting on an operator to see your transfer arrive")).toBeVisible();
+  await expect(owe.getByText("Sent, being confirmed", { exact: true })).toBeVisible();
   await expect(pp.getByRole("button", { name: "I've sent the transfer" })).toHaveCount(0);
   // said too early: taken back (asked first), it is the payer's step again; then said once more
   await pp.getByRole("button", { name: "Not sent yet", exact: true }).click();
   await pp.getByRole("button", { name: "Yes, not sent yet" }).click();
-  await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible();
+  await expect(owe.getByText("Needs your payment", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "I've sent the transfer" }).click();
-  await expect(pp.getByRole("heading", { name: "Sent, being confirmed · 1" })).toBeVisible();
+  await expect(owe.getByText("Sent, being confirmed", { exact: true })).toBeVisible();
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
@@ -100,9 +101,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(pp).toHaveURL(/list=paidInHeld#paid-in$/);
   await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
   // the four states: Held opens the jobs behind its figure, each a tile with why its money is there
-  await pp.goto("/money");
-  await pp.getByText("See the breakdown").click(); // the four states are in the folded breakdown; the road above carries every figure
-  await pp.getByRole("link", { name: /^Held · 1 job/ }).click();
+  await pp.goto("/money/held"); // the folded breakdown that linked here went with the overview's redesign (2026-12-07); the view stays at its address
   await expect(pp).toHaveURL(/\/money\/held$/);
   await expect(pp.getByRole("link", { name: /Index the bridge events/ })).toContainText("Locked while"); // money rows name the job by its title, never its code (2026-11-27)
   await h.close(); await p.close(); await o.close();
@@ -140,8 +139,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
-  await ph.getByText("See the breakdown").click();
-  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,200"); // the state's figure: the whole price, the fee being the poster's on top (fd7b2ebf)
+  await expect(ph.getByRole("link", { name: "£1,200 paid to you, from 1 job" })).toBeVisible(); // In and out, beside the payments: the whole price, the fee being the poster's on top (fd7b2ebf)
   await ph.goto("/money?list=paid#settled");
   await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();

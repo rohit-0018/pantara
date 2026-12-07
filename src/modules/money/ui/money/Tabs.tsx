@@ -12,13 +12,14 @@ export function Tabs({ at, counts }: { at: MoneyTab; counts: { payouts: number; 
     { id: "how", name: "How it works" },
   ];
   return (
-    <nav id="tabs" aria-label="Money sections" className="scroll-mt-4 flex gap-1.5 flex-wrap border-b border-line pb-3">
+    // the platform's segmented tabs (ui/PageTabs): the open one a white pill on the sunk strip
+    <nav id="tabs" aria-label="Money sections" className="scroll-mt-4 flex gap-1 overflow-x-auto rounded-full bg-sunk p-1 w-fit max-w-full">
       {tabs.map((t) => {
         const on = t.id === at;
         return (
           <Link key={t.id} href={t.id === "now" ? "/money#tabs" : `/money?tab=${t.id}#tabs`} scroll aria-current={on ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand text-[#1b1420]" : "bg-sunk text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink"}`}>
-            {t.name}{t.n ? <span className="font-medium text-[12px]">{t.n}</span> : null}
+            className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] ${on ? "bg-surface text-ink shadow-[0_6px_16px_-10px_rgba(29,19,32,0.45)]" : "text-ink-2 hover:text-ink"}`}>
+            {t.name}{t.n ? <span className={`tabular-nums rounded-full px-1.5 text-[11px] ${on ? "bg-brand-soft text-brand-ink" : "bg-surface/70 text-ink-3"}`}>{t.n}</span> : null}
           </Link>
         );
       })}
