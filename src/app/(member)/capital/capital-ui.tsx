@@ -58,6 +58,7 @@ export function CapitalNav({ readings, sort, sortHref, search, raise, facts }: {
                 className={cx("inline-flex items-center h-9 px-3.5 rounded-full text-[13px] font-semibold", sort === k ? "bg-ink text-paper" : "border border-line text-ink-2 hover:text-ink hover:bg-[color:var(--tint-brand)]")}>{name}</Link>
             ))}
           </span>
+          <span className="px-1 text-[12px] text-ink-3">No raise pays for its place</span>
         </nav>
       )}
       {raise && <div className="grid gap-2"><ButtonLink href="/studio?new=1" tone="line" size="lg" className="w-full">Raise money in the Studio</ButtonLink></div>}
@@ -76,6 +77,20 @@ export function CapitalFacts({ open, fee, free, strip = false }: { open: number;
         <li key={what} className={`bg-surface grid gap-1 min-w-0 ${strip ? "px-4 md:px-5 py-4" : "px-4 py-3"}`}><b className={`font-display font-[800] ${strip ? "text-[26px]" : "text-[20px]"} leading-none tracking-[-0.03em] tabular-nums whitespace-nowrap`}><CountFigure text={fig} /></b><span className="text-[13px] leading-[1.35] text-ink-2">{what}</span></li>
       ))}
     </ul>
+  );
+}
+
+/** The last 30 days on Capital (Capital Tab: the monthly report, here too), over the raises this plan reads: a small card in the column. */
+export function CapitalMonthCard({ m }: { m: { opened: number; closed: number; ratings: number; recommend: number; top: { code: string; title: string } | null } }) {
+  const rows = [["New raises", m.opened], ["Closed", m.closed], ["Ratings", m.ratings], ["Recommended", m.recommend]] as const;
+  return (
+    <section aria-labelledby="cap-month" className="rounded-[18px] bg-surface px-4 py-3.5 grid gap-2.5 shadow-[inset_0_0_0_1px_var(--color-line)] min-w-0">
+      <h2 id="cap-month" className="text-[13px] font-semibold text-ink-2">Last 30 days</h2>
+      <dl className="grid gap-1.5 text-[13.5px]">
+        {rows.map(([k, v]) => <div key={k} className="flex items-baseline justify-between gap-3"><dt className="text-ink-2">{k}</dt><dd className="font-semibold tabular-nums text-ink">{v}</dd></div>)}
+      </dl>
+      {m.top && <Link href={`/jobs/${m.top.code}`} className="text-[12.5px] font-semibold text-ink underline underline-offset-2 truncate">Most recommended: {m.top.title}</Link>}
+    </section>
   );
 }
 
