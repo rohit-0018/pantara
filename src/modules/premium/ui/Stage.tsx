@@ -154,42 +154,88 @@ function Card({ p, i, term, still, swept, mine, pending, pick, tag, can, action,
   );
 }
 
-/** What each investor plan includes, read from its row and the lines above: how far it reads, how it hears of new raises, the pipeline. A
- *  row the plans differ on reads in full ink, and the plan that gives more is marked in its own colour: a line under its words or its tick;
- *  a row they share reads quiet. */
-function InvestorIncludes({ plans }: { plans: InvestorRow[] }) {
-  const rows: { label: string; of: (p: InvestorRow) => string | boolean }[] = [
+/** What each investor plan includes, row by row as the client's Capital Tab document lists them (Kirill 2026-12-06: "the investor plans
+ *  inside the plans tab ... need to work on them"; before that the table had three rows of the seventeen). In groups: reading raises,
+ *  ratings, staying informed, your own tools, and what the document promises that is not built yet, said as Coming soon and never as
+ *  a thing you get today. A row the plans differ on reads in full ink, and the plan that gives more is marked in its own colour: a line
+ *  under its words or its tick; a row they share reads quiet. How far a plan reads comes from its row (raise_cap_minor). */
+type IncludeRow = { label: string; of: (p: InvestorRow) => string | boolean };
+const pro = (p: InvestorRow) => p.code === "investor_pro";
+const INVESTOR_GROUPS: { name: string; soon?: boolean; rows: IncludeRow[] }[] = [
+  { name: "Reading raises", rows: [
     { label: "Raises you read", of: (p) => (p.raise_cap_minor ? `Up to ${fmt(p.raise_cap_minor, p.currency).replace(/\.00$/, "")}` : "Every raise") },
-    { label: "New raises", of: (p) => (p.code === "investor_pro" ? "Told at once" : "A weekly digest") },
-    { label: "Your own pipeline, with its export", of: (p) => p.code === "investor_pro" },
-  ];
+    { label: "Read a raise in full, no fee per view", of: () => true },
+  ] },
+  { name: "Ratings", rows: [
+    { label: "Rate and comment on a raise you read", of: () => true },
+    { label: "Ratings and comments on every raise", of: (p) => (pro(p) ? "With who gave each" : "Without names") },
+    { label: "How many times each raise was viewed", of: pro },
+  ] },
+  { name: "Staying informed", rows: [
+    { label: "New raises that match", of: (p) => (pro(p) ? "Told at once" : "A weekly digest") },
+    { label: "A monthly report on Capital", of: () => true },
+  ] },
+  { name: "Your own tools", rows: [
+    { label: "Watch list and pipeline", of: (p) => (pro(p) ? "Notes, stages, reminders" : "A watch list") },
+    { label: "Export your notes and history", of: pro },
+    { label: "Investor-only societies", of: (p) => (pro(p) ? "Every one, gold-only too" : "Silver and gold ones") },
+    { label: "A badge by your name", of: (p) => (pro(p) ? "Gold" : "Silver") },
+  ] },
+  { name: "Coming soon", soon: true, rows: [
+    { label: "Thesis matching", of: () => true },
+    { label: "Past investments on your profile", of: () => true },
+    { label: "Open calls", of: pro },
+    { label: "History and analytics", of: pro },
+    { label: "Alerts when a company you backed posts again", of: pro },
+  ] },
+];
+
+function InvestorIncludes({ plans }: { plans: InvestorRow[] }) {
   return (
     <section id="investor-includes" aria-labelledby="investor-includes-h" className="grid gap-4 scroll-mt-6 min-w-0" style={{ viewTransitionName: "plan-table", viewTransitionClass: "plan-card" } as React.CSSProperties}>
       <h2 id="investor-includes-h" className="font-display font-[800] text-[20px] md:text-[22px] tracking-[-0.03em] leading-none">What each investor plan includes</h2>
       <div role="region" aria-label="The investor plans compared" tabIndex={0} className="rounded-[24px] bg-surface border border-line overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-        <table className="w-full min-w-[480px] border-collapse text-[14px]">
+        <table className="w-full min-w-[520px] border-collapse text-[14px]">
           <thead>
             <tr className="border-b border-line">
               <th scope="col" className="text-left px-5 py-4 w-[44%]"><span className="sr-only">What you get</span></th>
               {plans.map((p) => <th key={p.code} scope="col" className="px-4 py-4 text-center"><span className="font-display font-[800] text-[17px] tracking-[-0.02em]" style={{ color: planHue(p.code).deep }}>{p.name}</span></th>)}
             </tr>
           </thead>
-          <tbody>
-            {rows.map((r) => {
-              const vals = plans.map((p) => r.of(p));
-              const differs = new Set(vals.map(String)).size > 1;
-              return (
-                <tr key={r.label} className="border-t border-line-2">
-                  <th scope="row" className={`text-left px-5 py-3.5 ${differs ? "font-semibold text-ink" : "font-normal text-ink-3"}`}>{r.label}</th>
-                  {plans.map((p, i) => {
-                    const v = vals[i]!;
-                    const more = differs && i > 0 && v !== false && String(v) !== String(vals[i - 1]); // what this plan gives over the one before it
-                    return <td key={p.code} className={`px-4 py-3.5 text-center font-semibold ${differs ? "" : "text-ink-3"}`}>{typeof v === "string" ? <span className={more ? "inv-more" : ""} style={more ? { "--pc": planHue(p.code).solid } as React.CSSProperties : undefined}>{v}</span> : v ? <><span aria-hidden className="price-yes inline-grid place-items-center size-6 rounded-[8px]" style={{ background: planHue(p.code).solid, color: planHue(p.code).on }}><Icon name="check" size={14} /></span><span className="sr-only">Included</span></> : <span className="text-ink-3">Not included</span>}</td>;
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
+          {INVESTOR_GROUPS.map((g) => (
+            <tbody key={g.name}>
+              <tr className="bg-sunk/60">
+                <th scope="colgroup" colSpan={plans.length + 1} className="text-left px-5 py-2.5">
+                  {g.soon ? <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-surface text-[11.5px] font-semibold text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]">{g.name}</span>
+                    : <span className="text-[12.5px] font-semibold text-ink-2">{g.name}</span>}
+                </th>
+              </tr>
+              {g.rows.map((r) => {
+                const vals = plans.map((p) => r.of(p));
+                const differs = new Set(vals.map(String)).size > 1;
+                const lit = differs && !g.soon; // what is not built yet never reads as today's difference
+                return (
+                  <tr key={r.label} className="border-t border-line">
+                    <th scope="row" className={`text-left px-5 py-3 ${lit ? "font-semibold text-ink" : g.soon ? "font-normal text-ink-2" : "font-normal text-ink-3"}`}>{r.label}</th>
+                    {plans.map((p, i) => {
+                      const v = vals[i]!;
+                      const more = lit && i > 0 && v !== false && String(v) !== String(vals[i - 1]); // what this plan gives over the one before it
+                      return (
+                        <td key={p.code} className={`px-4 py-3 text-center font-semibold ${lit ? "" : "text-ink-3"}`}>
+                          {typeof v === "string" ? <span className={more ? "inv-more" : ""} style={more ? { "--pc": planHue(p.code).solid } as React.CSSProperties : undefined}>{v}</span>
+                            : v ? (g.soon
+                              // what is coming is an outlined tick in the plan's colour: the filled one is for what you get today
+                              ? <><span aria-hidden className="inline-grid place-items-center size-6 rounded-[8px]" style={{ boxShadow: `inset 0 0 0 1.5px ${planHue(p.code).solid}`, color: planHue(p.code).deep }}><Icon name="check" size={14} /></span><span className="sr-only">Coming</span></>
+                              : <><span aria-hidden className="price-yes inline-grid place-items-center size-6 rounded-[8px]" style={{ background: planHue(p.code).solid, color: planHue(p.code).on }}><Icon name="check" size={14} /></span><span className="sr-only">Included</span></>)
+                            : <span className="text-ink-3">Not included</span>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
         </table>
       </div>
     </section>
