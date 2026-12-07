@@ -117,7 +117,7 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await expect(pa.getByText("Operator").first()).toBeVisible();
   // a job posted to the room from the room page is invisible to a member outside it (SPEC §Societies · 11, 12, U5)
   await pa.goto(`/societies/${poster.handle}-r3`);
-  await pa.getByRole("link", { name: "Post a job to this room" }).click();
+  await pa.getByRole("link", { name: "Post a job to this society" }).click();
   await expect(pa.locator('input[name="visibility"][value="society"]')).toBeChecked();
   await pa.locator('input[name="title"]').fill("Room-only indexing job");
   await pa.locator('select[name="fieldId"]').selectOption("PR");

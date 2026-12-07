@@ -35,9 +35,3 @@ export function DoorMark({ kind, ink }: { kind: string; ink: string }) {
     </svg>
   );
 }
-
-/** A company's mark: its initials on white, ringed in the room's colour. Pantara has no pictures, so a name stands in for a face. */
-export function Seat({ name, ring, ink, size = 34, className }: { name: string; ring: string; ink: string; size?: number; className?: string }) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
-  return <span title={name} className={`grid place-items-center rounded-[9px] font-bold shrink-0 ${className ?? ""}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.36), background: "#fff", color: ink, outline: `2px solid ${ring}` }}>{initials}</span>;
-}
