@@ -100,10 +100,10 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await pp.getByRole("link", { name: /you paid in, held/ }).click(); // every figure on the money road opens the jobs behind it
   await expect(pp).toHaveURL(/list=paidInHeld#paid-in$/);
   await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
-  // the four states: Held opens the jobs behind its figure, each a tile with why its money is there
+  // the four states: Held opens the jobs behind its figure, each a row with a chip saying where its money is (2026-12-08)
   await pp.goto("/money/held"); // the folded breakdown that linked here went with the overview's redesign (2026-12-07); the view stays at its address
   await expect(pp).toHaveURL(/\/money\/held$/);
-  await expect(pp.getByRole("link", { name: /Index the bridge events/ })).toContainText("Locked while"); // money rows name the job by its title, never its code (2026-11-27)
+  await expect(pp.getByRole("link", { name: /Index the bridge events/ })).toContainText("Work under way"); // money rows name the job by its title, never its code (2026-11-27)
   await h.close(); await p.close(); await o.close();
 });
 
@@ -189,7 +189,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(canvas.getByText("Why these jobs?")).toBeVisible();
   await canvas.getByRole("link", { name: "Edit on the board" }).click(); // "Open project" opens its project; the board is the other way on
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
-  await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
+  await expect(page.getByText(/Trade "An existing codebase reviewed and put into production"/)).toBeVisible(); // the head's chip (2026-12-08)
   // the template asks before it fits (client call 2026-10-19, item 34): never audited, so there is no baseline to diff against
   const fit = page.getByRole("region", { name: "Fit this plan to you" });
   await fit.getByRole("group", { name: "Has this codebase been audited before?" }).getByLabel("No, never").check();
@@ -199,9 +199,9 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
   for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and in the rail
+  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head's figures
   await page.getByRole("tab", { name: "Map" }).click();
-  await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Ways to cut it/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The map" })).toBeVisible(); // the drag-and-drop map replaced the static drawing
   await page.getByRole("tab", { name: "Post" }).click(); // the rail's "Open project" opens the project; posting rows is the Post tab
   await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)

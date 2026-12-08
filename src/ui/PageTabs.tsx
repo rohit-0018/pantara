@@ -43,7 +43,7 @@ export function PageTabs({ tabs, panels, initial, label, sticky = true }: { tabs
                 title={t.hint} onClick={() => pick(t.id)} onKeyDown={(e) => onKey(e, i)}
                 className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold motion-safe:transition-[background-color,color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink ${on ? "bg-surface text-ink shadow-[0_6px_16px_-10px_rgba(29,19,32,0.45)]" : "text-ink-2 hover:text-ink"}`}>
                 {t.label}
-                {t.count !== undefined && <span className={`tabular-nums rounded-full px-1.5 text-[11px] ${on ? "bg-brand-soft text-brand-deep" : "bg-surface/70 text-ink-3"}`}>{t.count}</span>}
+                {t.count !== undefined && <span className={`tabular-nums rounded-full px-1.5 text-[11px] ${on ? "bg-brand-soft text-brand-ink" : "bg-surface/70 text-ink-3"}`}>{t.count}</span>}
               </button>
             );
           })}
