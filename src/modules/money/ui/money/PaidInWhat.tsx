@@ -8,14 +8,14 @@ function Small({ l, minor, currency }: { l: string; minor: bigint; currency: str
   return <div className="grid gap-0.5 min-w-0"><span className="text-[12px] text-ink-3">{l}</span><Money minor={minor} currency={currency} size={16} weight={800} className="text-ink" /></div>;
 }
 
-export function PaidInWhat({ d }: { d: MoneyBoard }) {
+export function PaidInWhat({ d, heading = true }: { d: MoneyBoard; /** false: the page's own heading already names it (/money/assets) */ heading?: boolean }) {
   if (d.positions.length === 0) return null;
   return (
-    <section aria-labelledby="cur-h" className="grid gap-3.5 min-w-0">
-      <h2 id="cur-h" className={H2}>By currency <span className={COUNT}>{d.positions.length}</span></h2>
+    <section aria-labelledby={heading ? "cur-h" : undefined} aria-label={heading ? undefined : "By currency"} className="grid gap-3.5 min-w-0">
+      {heading && <h2 id="cur-h" className={H2}>By currency <span className={COUNT}>{d.positions.length}</span></h2>}
       <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
-        {d.positions.map((p) => (
-          <div key={p.currency} className="rounded-[18px] bg-surface p-4 md:p-5 grid gap-4 shadow-[inset_0_0_0_1px_var(--color-line)] min-w-0">
+        {d.positions.map((p, i) => (
+          <div key={p.currency} style={{ "--delay": `${Math.min(i, 6) * 40}ms` } as React.CSSProperties} className="arrive rounded-[18px] bg-surface p-4 md:p-5 grid gap-4 shadow-[inset_0_0_0_1px_var(--color-line)] min-w-0">
             <div className="flex items-center justify-between gap-3">
               <b className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">{p.currency}</b>
               <span className={`${CHIP} bg-sunk text-ink-2`}>{plural(p.jobs, "job")}</span>

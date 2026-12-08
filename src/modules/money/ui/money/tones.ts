@@ -23,6 +23,16 @@ export const CHIP = "inline-flex items-center h-6 px-2.5 rounded-full text-[11.5
 /** A company's letters for its square, when it has no picture: the first letters of its first two words. */
 export const initials = (name: string) => name.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w)).slice(0, 2).map((w) => w.match(/[a-z0-9]/i)![0]!.toUpperCase()).join("") || "?";
 /** A read-only list in a ringed card: rows parted by hairlines. */
+/** Whose move a job's money waits on, said as a chip: yours, someone else's, a dispute's, or nobody's (done). */
+export type ReasonTone = "you" | "wait" | "late" | "done";
+export type Reason = { say: string; tone: ReasonTone };
+/** A reason chip's colours: the brand for your move, the dispute red, the confirm green, quiet for a wait. */
+export const REASON_CHIP: Record<ReasonTone, string> = {
+  you: "bg-brand-soft text-brand-ink",
+  wait: "bg-sunk text-ink-2",
+  late: "bg-disputed-room text-disputed-deep",
+  done: "bg-verified-room text-verified-deep",
+};
 export const ROWS = "rounded-[18px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] overflow-hidden grid";
 export const ROW_LI = "min-w-0 border-b border-line last:border-0";
 export const ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none";
