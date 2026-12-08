@@ -7,6 +7,9 @@ import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/
 import { rulesEngine } from "@/core/engine/rules";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
+import { FEE_LINE } from "@/core/engine/converse";
+import { TAKE_RATE_RULE } from "@/core/money";
+import { RAISE_FEE_LINE } from "../loop";
 import { runTurn, systemFor, AFTER_CUT, MIXED_LINE, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, FIND_LINE, REPEAT_LINE, PRICE_ASK, reCut, AUDIENCE, STILL_ASKED, piecesIn, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { partsAfter } from "../cards";
@@ -126,6 +129,50 @@ describe("after the first cut, with a model", () => {
     expect((await s.rows()).find((x) => x.seq === 2)!.title).toBe("Kitchen and bar fit-out");
     expect((await proposalsOf(r.threadId, s.actor)).some((p) => p.act === "studio.decompose")).toBe(false);
     expect(await db().selectFrom("studio_plans").select("id").where("company_id", "=", s.co.id).execute()).toHaveLength(1);
+  });
+
+  // @spec client chat 2026-12-07 (screenshot): "I have no figure for Pantara's fee", and £1,782 from adding Pantara AI's row in
+  it("studio_plan gives each market job's fee, marks Pantara AI's rows as paid in credits, and totals the money in code", async () => {
+    const s = await setUp();
+    const piece = row(4, { title: "Online shop with checkout for the cafe", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null }, by: "ai" });
+    await db().updateTable("studio_plans").set({ rows: JSON.stringify([...ROWS.slice(0, 1).map((r) => ({ ...r, by: "ai" })), ...ROWS.slice(1), piece, row(5, { currency: "USDC" }), row(6, { price: "0" })]) }).where("id", "=", s.planId).execute();
+    let read = "";
+    setEngineForTests(model(async (req) => { read = await req.call("studio_plan", { planId: s.planId }); return "Here is the sum."; }));
+    await s.turn("what should I charge per order to earn the plan back?");
+    const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: { seq: number; fee?: string; paidIn?: string; feeIfPaidOutside?: string; pantaraAi: { by: string } | null }[]; money: Record<string, unknown> };
+    // a USDC job held in escrow has no fee on top (an unposted one says what it pays outside Pantara); a price of 0 is unpriced (review of PR #56)
+    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null, r.feeIfPaidOutside ?? null])).toEqual([[1, null, "credits", null], [2, "60.00", null, null], [3, "60.00", null, null], [4, null, "credits", null], [5, null, null, "60.00"], [6, null, null, null]]);
+    // a piece Pantara AI makes is credits, as the board counts it; a preview's pantaraAi reads the market build beside it
+    expect(got.rows.find((r) => r.seq === 4)!.pantaraAi).toMatchObject({ mode: "preview", by: "market" });
+    const gbp = { currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }, usdc = { currency: "USDC", work: "500.00", fee: "0.00", youPay: "500.00", jobs: 1 };
+    expect(got.money).toEqual({ all: [gbp, usdc], toPost: [gbp, usdc], unpriced: { all: 1, toPost: 1 }, aiRows: 2, feeRule: TAKE_RATE_RULE });
+  });
+
+  // review of PR #56: a raise is posted at its target, not its empty price, so it never reads as repriced
+  it("a posted raise never reads as repriced, and pays no take rate", async () => {
+    const s = await setUp(); const id = uuidv7();
+    await db().insertInto("jobs").values({ id, code: `J-CP${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: s.co.id, title: "Seed round", field_id: "CP", price: 900000, currency: "GBP", state: "open", posted_at: new Date() }).execute();
+    await db().updateTable("studio_plans").set({ rows: JSON.stringify([row(1, { title: "Seed round", fieldId: "CP", price: null, raise: "900000", postedJobId: id })]) }).where("id", "=", s.planId).execute();
+    let read = "";
+    setEngineForTests(model(async (req) => { read = await req.call("studio_plan", { planId: s.planId }); return "ok"; }));
+    await s.turn("what does my raise cost?");
+    const r = (JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: Record<string, unknown>[] }).rows[0]!;
+    expect(r.postedPrice).toBeUndefined(); expect(r.fee).toBeUndefined();
+  });
+
+  it("every Studio turn knows Pantara's fee and to take a plan's sums from studio_plan, never from adding prices", () => {
+    const actor = { companyName: "Bean" } as Parameters<typeof systemFor>[0];
+    for (const sys of [systemFor(actor, []), systemFor(actor, ["p"]), systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })]) expect(sys).toContain(FEE_LINE);
+    // a job conversation has no studio_plan (JOB_SCOPE): it gets the rule alone (review of PR #56)
+    const jobSys = systemFor(actor, [], null, { id: "j", code: "J-1", title: "Logo" });
+    expect(jobSys).toContain(TAKE_RATE_RULE); expect(jobSys).not.toContain(FEE_LINE);
+    // a raise pays its own flat fee, never the take rate (review of PR #56)
+    for (const sys of [systemFor(actor, []), jobSys]) expect(sys).toContain(RAISE_FEE_LINE);
+    expect(RAISE_FEE_LINE).toMatch(/flat .+ raise fee when it is posted .*never the take rate/);
+    expect(FEE_LINE).toContain(TAKE_RATE_RULE);
+    expect(FEE_LINE).toMatch(/Never say the fee is unknown/);
+    expect(FEE_LINE).toMatch(/paidIn "credits".*leave its price out of every money figure/);
+    expect(FEE_LINE).toMatch(/Never add row prices up yourself/);
   });
 
   it("new work in so many words may still be cut; the after-cut rules and the Pantara AI tools are offered once a plan exists", () => {
