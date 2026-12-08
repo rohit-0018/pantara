@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { isPublic, safePath, PATH_HEADER } from "@/core/public-routes";
 import { onboardedAt } from "@/modules/accounts/queries";
+import { PageMotion } from "@/ui/PageMotion";
 
 /** Pages a member still reaches with the questions after joining open: the wizard itself and the terms it may send them to. */
 const BEFORE_START = ["/start", "/promises", "/verify"];
@@ -22,6 +23,7 @@ export default async function MemberTemplate({ children }: { children: React.Rea
   const path = asked ? safePath(asked).split(/[?#]/)[0]! : null;
   if (actor && path && actor.verified && !actor.operator && !BEFORE_START.some((p) => path === p || path.startsWith(`${p}/`)) && !(await onboardedAt(actor.personId))) redirect("/start");
   // no rise of its own any more (Kirill's call 2026-11-26: "one consistent animation throughout"): moving between places is the split
-  // (ui/SplitReveal), and a page inside the same place simply arrives
-  return <div className="min-w-0">{children}</div>;
+  // (ui/SplitReveal), and a page inside the same place simply arrives; inside a page its sections and cards come in (ui/PageMotion,
+  // the owner 2026-12-08: the client "hates when the page is absolutely static")
+  return <PageMotion>{children}</PageMotion>;
 }

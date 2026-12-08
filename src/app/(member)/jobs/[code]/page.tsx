@@ -524,7 +524,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {/* the job's record of events, who and when (SPEC §Posting · 7, U5): an edit says "the history shows it", so it must (review of #36) */}
           <Section className="jp-rise">
-            <H level={2} sub="Every event on this job, with when and who.">History</H>
+            <H level={2}>History</H>
             <Card>
               <ul className="grid gap-1.5 text-[13px]">
                 {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (
@@ -632,7 +632,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <Card className="mk-lift grid gap-4">
             <div className="grid gap-0.5">
               <span className="text-[15px] font-semibold text-ink">What {job.job_type_name ? "this type" : job.field_name} settles for</span>
-              <span className="text-[12.5px] text-ink-3">{typical.thin ? `Too few settled jobs to say a typical price yet (${typical.n} so far)` : <>Typical <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled {typical.n === 1 ? "job" : "jobs"}</>}</span>
+              {!typical.thin && <span className="text-[12.5px] text-ink-3">Typical <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled {typical.n === 1 ? "job" : "jobs"}</span>}
             </div>
             {comps.length > 0 && (
               <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="Jobs like it that settled">
