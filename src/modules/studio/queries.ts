@@ -68,3 +68,15 @@ export async function postRoom(companyId: string) {
 
 /** Why the company may not post capital yet, or null (client call 2026-11-07). */
 export const capitalWhyFor = (companyId: string) => capitalLock(db(), companyId);
+
+/** Each posted row's job as it stands now, by job id: price, currency and how it is paid (`hold`), or null once withdrawn or expired. A job
+ *  repriced after posting (jobs_edit, projects_repriceJobs) keeps its old price on the plan row, which nothing writes back (review of PR #56).
+ *  Only the plan's own company's jobs are read. */
+export type Posted = Map<string, { price: bigint; currency: PlanRow["currency"]; hold: string | null } | null>;
+export async function postedJobs(p: { company_id: string; rows: { postedJobId?: string | null }[] }): Promise<Posted> {
+  const ids = [...new Set(p.rows.map((r) => r.postedJobId).filter((x): x is string => !!x))];
+  if (!ids.length) return new Map();
+  const jobs = await db().selectFrom("jobs").select(["id", "price", "currency", "state", "payment_terms"]).where("id", "in", ids).where("company_id", "=", p.company_id).execute();
+  return new Map(jobs.map((j) => [j.id, j.state === "withdrawn" || j.state === "expired" ? null
+    : { price: BigInt(j.price), currency: j.currency as PlanRow["currency"], hold: (j.payment_terms as { hold?: string } | null)?.hold ?? null }]));
+}

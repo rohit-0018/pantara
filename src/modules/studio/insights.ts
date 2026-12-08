@@ -1,5 +1,7 @@
 // Insights from stored rows only; Premium means a paid plan, as no plan carries an Insights flag (client call 2026-11-07).
 import { madeByAi } from "./board";
+import { aiRowOf } from "./ai-work";
+import type { Posted } from "./queries";
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
 import { fmt, takeRate, toDecimalString, noFeeOnTop } from "@/core/money";
@@ -75,12 +77,13 @@ export function priceReadings(p: Plan): PriceReading[] {
   });
 }
 
+type MoneyRow = Plan["rows"][number] & { /** a posted job paid outside Pantara */ hold?: string | null };
 /** Pure: priced rows summed per currency: the prices, Pantara's fee on each job (charged per job, so summed, never taken on the total), the sum. */
-function costOf(rows: Plan["rows"]): CostReading[] {
+function costOf(rows: MoneyRow[]): CostReading[] {
   const by = new Map<string, { jobs: bigint; fee: bigint; n: number }>();
   for (const r of rows.filter((x) => x.price)) {
     const jobs = BigInt(r.price!), at = by.get(r.currency) ?? { jobs: 0n, fee: 0n, n: 0 };
-    by.set(r.currency, { jobs: at.jobs + jobs, fee: at.fee + (noFeeOnTop(r.currency) ? 0n : takeRate(jobs)), n: at.n + 1 });
+    by.set(r.currency, { jobs: at.jobs + jobs, fee: at.fee + (noFeeOnTop(r.currency, r.hold ?? undefined) ? 0n : takeRate(jobs)), n: at.n + 1 });
   }
   return [...by].map(([currency, v]) => ({ currency, jobs: String(v.jobs), fee: String(v.fee), pay: String(v.jobs + v.fee), n: v.n }));
 }
@@ -90,28 +93,21 @@ export function costReadings(p: Plan): { cost: CostReading[]; unpriced: number }
   return { cost: costOf(p.rows.filter(open)), unpriced: p.rows.filter((r) => open(r) && !r.price).length };
 }
 
-// a job paid in money: not a raise (its fee is the raise's own) and not made by Pantara AI (paid in credits), posted or not
-const paid = (r: Plan["rows"][number]) => r.fieldId !== "CP" && !madeByAi(r);
-/** Each posted row's job as it stands now, by job id: its price and currency, or null once withdrawn or expired. A job repriced after
- *  posting (jobs_edit, projects_repriceJobs) keeps its old price on the plan row, which nothing writes back (review of PR #56). */
-export type Posted = Map<string, { price: bigint; currency: Plan["rows"][number]["currency"] } | null>;
-export async function postedJobs(p: Plan): Promise<Posted> {
-  const ids = [...new Set(p.rows.map((r) => r.postedJobId).filter((x): x is string => !!x))];
-  if (!ids.length) return new Map();
-  const jobs = await db().selectFrom("jobs").select(["id", "price", "currency", "state"]).where("id", "in", ids).where("company_id", "=", p.company_id).execute();
-  return new Map(jobs.map((j) => [j.id, j.state === "withdrawn" || j.state === "expired" ? null : { price: BigInt(j.price), currency: j.currency as Plan["rows"][number]["currency"] }]));
-}
-/** Pure: the rows with each posted one at its job's current price and currency, and one whose job was withdrawn or expired left out. */
-export function asPosted(rows: Plan["rows"], posted?: Posted): Plan["rows"] {
+/** Whether a row is paid in credits, not money: Pantara AI makes it, and it is not a preview whose market build was posted (a preview rides
+ *  beside its market build, studio/acts/plan.ts postPlan; review of PR #56). */
+export const paidInCredits = (p: Pick<Plan, "rows">, r: Plan["rows"][number]) => madeByAi(r) && !(r.postedJobId && aiRowOf(p.rows, r.seq)?.ai?.mode === "preview");
+/** Pure: the rows with each posted one at its job's current price, currency and payment, and one whose job was withdrawn or expired left out. */
+export function asPosted(rows: Plan["rows"], posted?: Posted): MoneyRow[] {
   if (!posted?.size) return rows;
-  return rows.flatMap((r) => { if (!r.postedJobId || !posted.has(r.postedJobId)) return [r]; const j = posted.get(r.postedJobId); return j ? [{ ...r, price: j.price, currency: j.currency }] : []; });
+  return rows.flatMap((r) => { if (!r.postedJobId || !posted.has(r.postedJobId)) return [r]; const j = posted.get(r.postedJobId); return j ? [{ ...r, price: j.price, currency: j.currency, hold: j.hold }] : []; });
 }
 export type PlanMoney = { /** every market job, posted ones at their job's current price */ all: CostReading[]; /** the unposted ones: what posting now costs */ toPost: CostReading[]; unpriced: number; /** rows Pantara AI makes, paid in credits */ aiRows: number };
 /** Pure: the plan's money as the Studio reads it (client chat 2026-12-07): it added the row prices itself, Pantara AI's included, so it said
  *  £1,782 where the plan's market work came to less, and it had no fee to quote. Same rows and fee as the board and Insights. */
 export function planMoney(p: Plan, posted?: Posted): PlanMoney {
-  const rows = asPosted(p.rows, posted);
-  return { all: costOf(rows.filter(paid)), toPost: costReadings(p).cost, unpriced: rows.filter((r) => paid(r) && !r.price).length, aiRows: rows.filter(madeByAi).length };
+  // a job paid in money: not a raise (its fee is the raise's own) and not paid in credits, posted or not
+  const rows = asPosted(p.rows, posted).filter((r) => r.fieldId !== "CP" && !paidInCredits(p, r));
+  return { all: costOf(rows), toPost: costReadings(p).cost, unpriced: rows.filter((r) => !r.price).length, aiRows: p.rows.filter((r) => paidInCredits(p, r)).length };
 }
 
 /** Up to two companies per open job's field that delivered settled work there and are in the company's network or worked with it. */

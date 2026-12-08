@@ -3,7 +3,8 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { takeRate, TAKE_RATE_RULE } from "@/core/money";
-import { priceReadings, costReadings, networkReadings, planMoney, postedJobs } from "../insights";
+import { priceReadings, costReadings, networkReadings, planMoney } from "../insights";
+import { postedJobs } from "../queries";
 import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
@@ -46,7 +47,14 @@ describe("price and cost readings", () => {
   });
 
   // review of PR #56: a USDC job's escrow takes the plan's share from the worker, so no fee is added on top (money/events.ts ensureHold)
-  it("adds no fee on top of a USDC job", () => {
+  // review of PR #56: a preview rides beside its market build, so once posted it is paid in money, not credits
+  it("counts a posted Pantara AI preview as market work, an unposted one as credits", () => {
+    const shop = { kind: "website preview", what: null };
+    const p = plan([{ seq: 1, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop }, { seq: 2, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop, postedJobId: "j" }]);
+    expect(planMoney(p)).toMatchObject({ all: [{ jobs: "200000", n: 1 }], aiRows: 1 });
+  });
+
+  it("adds no fee on top of a USDC job held in escrow", () => {
     const p = plan([{ seq: 1, price: 500000n, currency: "USDC" }, { seq: 2, price: 100000n }]);
     expect(planMoney(p).all).toEqual([{ currency: "USDC", jobs: "500000", fee: "0", pay: "500000", n: 1 }, { currency: "GBP", jobs: "100000", fee: String(takeRate(100000n)), pay: String(100000n + takeRate(100000n)), n: 1 }]);
     expect(costReadings(p).cost[0]).toMatchObject({ currency: "USDC", fee: "0" });
@@ -58,6 +66,10 @@ describe("price and cost readings", () => {
     const p0 = await makePerson(); const co = await makeCompany(p0.id);
     const job = async (price: number, state: string) => { const id = uuidv7(); await db().insertInto("jobs").values({ id, code: `J-PM${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: co.id, title: "x", field_id: "DS", price, currency: "GBP", state: state as "open", posted_at: new Date() }).execute(); return id; };
     const [moved, gone, old] = await Promise.all([job(120000, "open"), job(80000, "withdrawn"), job(30000, "expired")]);
+    // a USDC job paid outside Pantara is invoiced the fee (money/acts/owed.ts); one held in escrow is not (review of PR #56)
+    const usdcOut = uuidv7(); await db().insertInto("jobs").values({ id: usdcOut, code: `J-PM${usdcOut.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: co.id, title: "x", field_id: "DS", price: 500000, currency: "USDC", state: "open", posted_at: new Date(), payment_terms: JSON.stringify({ hold: "none", kinds: ["usdc"] }) }).execute();
+    const out = plan([{ seq: 1, price: 500000n, currency: "USDC", postedJobId: usdcOut }, { seq: 2, price: 500000n, currency: "USDC" }], {}, co.id);
+    expect(planMoney(out, await postedJobs(out)).all).toEqual([{ currency: "USDC", jobs: "1000000", fee: String(takeRate(500000n)), pay: String(1000000n + takeRate(500000n)), n: 2 }]);
     const p = plan([{ seq: 1, price: 100000n, postedJobId: moved }, { seq: 2, price: 80000n, postedJobId: gone }, { seq: 3, price: 30000n, postedJobId: old }, { seq: 4, price: 50000n }], {}, co.id);
     const m = planMoney(p, await postedJobs(p));
     const fee = takeRate(120000n) + takeRate(50000n);
@@ -68,10 +80,10 @@ describe("price and cost readings", () => {
     expect((await postedJobs(other)).size).toBe(0);
   });
 
-  it("states the take rate from the figures the fee is charged with", () => {
+  it("states the take rate from the figures the fee is charged with, pence kept", () => {
     expect(TAKE_RATE_RULE).toMatch(/12% of its price up to 10,000 and 6% of the rest, at least 5 and at most 50,000 per job/);
     expect(TAKE_RATE_RULE).toMatch(/pays it on top of the price and the worker keeps the whole price/);
-    expect(TAKE_RATE_RULE).toMatch(/A job paid in USDC has no fee on top/);
+    expect(TAKE_RATE_RULE).toMatch(/A USDC job held in Pantara.s escrow has no fee on top.*a USDC job paid outside Pantara pays the fee/);
     expect(takeRate(1000000n)).toBe(120000n); expect(takeRate(1000n)).toBe(500n); expect(takeRate(10n ** 12n)).toBe(5000000n);
   });
 });

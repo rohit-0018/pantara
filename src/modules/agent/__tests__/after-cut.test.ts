@@ -9,6 +9,7 @@ import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
 import { FEE_LINE } from "@/core/engine/converse";
 import { TAKE_RATE_RULE } from "@/core/money";
+import { RAISE_FEE_LINE } from "../loop";
 import { runTurn, systemFor, AFTER_CUT, MIXED_LINE, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, FIND_LINE, REPEAT_LINE, PRICE_ASK, reCut, AUDIENCE, STILL_ASKED, piecesIn, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { partsAfter } from "../cards";
@@ -154,6 +155,9 @@ describe("after the first cut, with a model", () => {
     // a job conversation has no studio_plan (JOB_SCOPE): it gets the rule alone (review of PR #56)
     const jobSys = systemFor(actor, [], null, { id: "j", code: "J-1", title: "Logo" });
     expect(jobSys).toContain(TAKE_RATE_RULE); expect(jobSys).not.toContain(FEE_LINE);
+    // a raise pays its own flat fee, never the take rate (review of PR #56)
+    for (const sys of [systemFor(actor, []), jobSys]) expect(sys).toContain(RAISE_FEE_LINE);
+    expect(RAISE_FEE_LINE).toMatch(/flat .+ raise fee when it is posted .*never the take rate/);
     expect(FEE_LINE).toContain(TAKE_RATE_RULE);
     expect(FEE_LINE).toMatch(/Never say the fee is unknown/);
     expect(FEE_LINE).toMatch(/paidIn "credits".*leave its price out of every money figure/);
