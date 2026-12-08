@@ -31,9 +31,9 @@ describe("a job's card picture", () => {
     expect((await db().selectFrom("jobs").select("card_bg").where("id", "=", a.jobId).executeTakeFirstOrThrow()).card_bg).toBeNull();
   });
 
-  it("refuses a picture outside 1 to 56 (the form; jobs.card_bg holds 1 to 40 since 0096 until a migration raises it), takes one past the old twenty, and an edit that never mentions it keeps it", async () => {
+  it("refuses a picture outside 1 to 60 (the form; jobs.card_bg holds 1 to 56 since 0123 until a migration raises it), takes one past the old twenty, and an edit that never mentions it keeps it", async () => {
     const { actor } = await poster();
-    const out = await post(body({ cardBg: 57 }), { actor });
+    const out = await post(body({ cardBg: 61 }), { actor });
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.says).toMatch(/one of the pictures/);
     expect((await post(body({ cardBg: 22 }), { actor })).ok).toBe(true); // Coast, one of the 2026-11-27 photos

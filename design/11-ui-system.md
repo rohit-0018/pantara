@@ -520,9 +520,10 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   folded until pressed or until a typed word names one: the Market's four, Projects and Business analytics in the Studio, Requests in the
   Inbox, New society in Societies, Your record in Settings. Moving between places plays the opening split (`ui/SplitReveal`, `ui/split.css`): the halves close over
   the page and part on the new one, about 0.7s, nothing under reduced motion; pages have no rise of their own.
-- **Card pictures**: Standard is eight flat Pantara colours (2026-12-01, user: "make these flat colours, not gradients, try to use
+- **Card pictures**: Standard is twelve flat Pantara colours (2026-12-01, user: "make these flat colours, not gradients, try to use
   Pantara colours"), each with an animal drawn in Pantara's own shape, the mark's rounded squares in its colours (25 to 32: Elephant,
-  Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; our own SVGs in `public/card-bg/art`; `card-bg` `figure()`/`standing()`: the
+  Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; 57 to 60, 2026-12-08, the mark as the body as in Butterfly and Turtle: Owl,
+  Crab, Ladybird, Snail, shown after Tiger; our own SVGs in `public/card-bg/art`; `card-bg` `figure()`/`standing()`: the
   animal 46% of a card's height a little above the middle, 62% and centred on a swatch, its shadow drawn flat with it). Every ground holds
   the white title at 3:1 or better, so a Standard card lays no shade at its foot. Premium adds GIFs after Animated: eight popular ones, funny and mean (33 to 40: Laughing Leo,
   Kermit's tea, Elmo on fire, Michael Scott, This is fine, Idiot sandwich, Crying Jordan, Rickroll), shown from GIPHY and never copied
