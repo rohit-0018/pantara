@@ -7,9 +7,14 @@
 // the Pantara Life form: lists are tags, added with Enter or a comma and taken off with their ×; each item has one three-way "who sees
 // it". The form still posts what socialCardAction reads: each list as lines, each audience as shown.<item>. While Pantara Life is coming soon
 // (`soon`, Kirill 2026-12-03: "social card is Pantara Life, put it as coming soon") its card says so, with nothing to write and no form.
+// 2026-12-08: both cards wear the picture they chose; what the chosen viewer meets is a chip beside the switch (it was a sentence under the
+// cards), with a way to open the profile itself when others can.
 import { useMemo, useState } from "react";
 import { ActForm } from "@/ui/ActForm";
 import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
+import { Button, ButtonLink } from "@/ui/prim";
+import { PictureArt } from "./PicturePicker";
 import { stateWord } from "@/ui/labels";
 import { SocialFace, WORK_HUE, SOCIAL_HUE } from "../CardFaces";
 import * as A from "@/app/_actions/settings";
@@ -24,14 +29,15 @@ const filled = (v: SocialCard[SocialKey]) => Array.isArray(v) ? v.length > 0 : !
 
 const LOCK = <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg>;
 
-/** A profile card: a band in the card's colour with the picture over its edge, the name, then what the card says. */
-function Card({ title, hue, initials, children, foot, locked }: { title: string; hue: { room: string; deep: string }; initials: string; children: React.ReactNode; foot?: React.ReactNode; locked?: React.ReactNode }) {
+/** A profile card: a band in the card's colour with Pantara's mark on its right and the picture over its edge, the name, then what the
+ *  card says. */
+function Card({ title, hue, initials, picture, children, foot, locked }: { title: string; hue: { room: string; deep: string }; initials: string; picture: string | null; children: React.ReactNode; foot?: React.ReactNode; locked?: React.ReactNode }) {
   return (
-    <article aria-label={title} className="grid grid-rows-[auto_1fr_auto] min-h-[340px] rounded-[24px] bg-surface border border-line overflow-hidden min-w-0">
+    <article aria-label={title} className="grid grid-rows-[auto_1fr_auto] min-h-[340px] rounded-[22px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] overflow-hidden min-w-0">
       <div className="relative h-[92px]" style={{ background: locked ? "var(--color-sunk)" : hue.room }}>
         <span className="absolute left-4 top-3.5 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-surface text-[12.5px] font-semibold" style={{ color: locked ? "var(--color-ink-2)" : hue.deep }}>{locked && LOCK}{title}</span>
-        {locked && <span className="absolute right-4 top-3.5">{locked}</span>}
-        <span aria-hidden className="absolute left-5 -bottom-8 grid place-items-center size-[68px] rounded-[20px] border-4 border-surface bg-brand text-[#1b1420] text-[24px] font-[800] tracking-[-0.02em]">{initials}</span>
+        {locked ? <span className="absolute right-4 top-3.5">{locked}</span> : <span aria-hidden className="absolute right-4 bottom-3 opacity-90"><Mark size={26} /></span>}
+        <span aria-hidden className="absolute left-5 -bottom-8 grid size-[68px] rounded-[20px] overflow-hidden border-4 border-surface text-[24px] tracking-[-0.02em]"><PictureArt picture={picture} initials={initials} /></span>
       </div>
       <div className={`px-5 pt-11 pb-4 grid gap-2.5 content-start min-w-0 ${locked ? "opacity-70" : ""}`}>{children}</div>
       {foot && <div className="px-5 pb-5 flex items-center gap-2 flex-wrap">{foot}</div>}
@@ -48,8 +54,10 @@ const lettersOf = (given: string | undefined, name: string | null, company: stri
   return ([...(company ?? "").replace(/[^\p{L}\p{N}]/gu, "")][0] ?? "P").toUpperCase();
 };
 
-export function CardsEditor({ me, role, saved, shown, postedOn, workShown, company, badges, house, initials, soon = false }: {
+export function CardsEditor({ me, role, saved, shown, postedOn, workShown, company, badges, house, initials, soon = false, picture = null, profile = null }: {
   me: { name: string | null; headline: string | null; bio: string | null }; role: string | null;
+  /** the picture they chose (accounts.setPicture), drawn on both cards; null draws the letters */ picture?: string | null;
+  /** their profile page on the record, when others can open it */ profile?: string | null;
   saved: SocialCard; shown: unknown; /** the day it went up, already in the person's own date format; null while only they see it */ postedOn: string | null; workShown: boolean;
   /** the company the work card is read on */ company?: string | null; /** the badges the company wears, as the record draws them */ badges?: React.ReactNode;
   /** the company is on House: Pantara Life is open (2026-11-26: locked with "Part of House" otherwise) */ house?: boolean;
@@ -85,7 +93,9 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
   };
   const toWork = () => { const h = document.querySelector<HTMLInputElement>('#account input[name="headline"]'); h?.scrollIntoView({ block: "center", behavior: "smooth" }); h?.focus({ preventScroll: true }); };
   const toLife = () => { const f = document.getElementById("cards-line"); f?.scrollIntoView({ block: "center", behavior: "smooth" }); f?.focus({ preventScroll: true }); };
-  const edit = "inline-flex items-center h-9 px-3.5 rounded-full border border-line bg-surface text-[13px] font-semibold hover:bg-sunk";
+  // what the chosen viewer meets, said as a chip (it was a sentence under the cards)
+  const seen = viewer === "owner" ? null : work && (me.headline || me.bio) ? { ok: true, text: "Sees your work card" }
+    : { ok: false, text: workShown ? "Not shown: card empty" : "Not shown: profiles kept separate" };
 
   return (
     <div className="grid gap-5">
@@ -96,10 +106,12 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
             <legend className="sr-only">See your card as</legend>
             {VIEWERS.map((o) => <label key={o.v}><input type="radio" name="cards-viewer" checked={viewer === o.v} onChange={() => setViewer(o.v)} /><span>{o.label}</span></label>)}
           </fieldset>
+          {soon && seen && <span aria-live="polite" className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[12.5px] font-semibold ${seen.ok ? "bg-verified-room text-verified-deep" : "bg-sunk text-ink-2"}`}>{seen.ok ? <Icon name="eye" size={13} /> : <Icon name="eye-off" size={13} />}{seen.text}</span>}
+          {profile && <ButtonLink href={profile} tone="line" size="sm" className="ml-auto">Open your profile</ButtonLink>}
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <Card title="Work profile" hue={WORK_HUE} initials={ini} foot={<button type="button" onClick={toWork} className={edit}>Edit</button>}>
+          <Card title="Work profile" hue={WORK_HUE} initials={ini} picture={picture} foot={<Button type="button" onClick={toWork} tone="line" size="sm">Edit</Button>}>
             <div className="grid gap-0.5 min-w-0">
               <b className="text-[20px] font-[750] leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">{name}</b>
               {(role || company) && <span className="text-[13px] text-ink-2">{[role && stateWord("role", role), company].filter(Boolean).join(" · ")}</span>}
@@ -107,20 +119,22 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
             {work ? <>
               {me.headline && <p className="text-[14px] font-semibold leading-[1.35]">{me.headline}</p>}
               {me.bio && <p className="text-[13.5px] text-ink-2 leading-[1.45] line-clamp-4 whitespace-pre-wrap">{me.bio}</p>}
-              {!me.headline && !me.bio && <p className="text-[13px] text-ink-3">No headline yet.</p>}
-            </> : <p className="text-[13px] text-ink-3">Kept off the record.</p>}
+              {!me.headline && !me.bio && <p className="text-[13px] font-semibold text-ink-3">No headline yet</p>}
+            </> : <p className="text-[13px] font-semibold text-ink-3">Kept off the record</p>}
             {badges && <div className="flex flex-wrap gap-1.5 pt-1">{badges}</div>}
           </Card>
 
           {soon ? (
-            <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini} locked={<span className="inline-flex items-center h-7 px-3 rounded-full bg-surface text-[12.5px] font-bold text-[color:var(--house-ink)]">Coming soon</span>}>
+            <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini} picture={picture} locked={<span className="inline-flex items-center h-7 px-3 rounded-full bg-surface text-[12.5px] font-bold text-[color:var(--house-ink)]">Coming soon</span>}>
               <b className="text-[20px] font-[750] leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">{name}</b>
-              <p className="text-[13.5px] text-ink-2 leading-[1.45]">The person behind the work: interests, causes and goals. Coming soon.</p>
+              <ul aria-label="What it will hold" className="flex flex-wrap gap-1.5 pt-1">
+                {["Interests", "Causes", "Charities", "Goals"].map((x) => <li key={x} className="inline-flex items-center h-7 px-3 rounded-full text-[12.5px] font-semibold text-[color:var(--house-ink)] shadow-[inset_0_0_0_1.5px_var(--house-line)]">{x}</li>)}
+              </ul>
             </Card>
-          ) : <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini}
+          ) : <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini} picture={picture}
             locked={house ? undefined : <a href="/premium" className="inline-flex items-center h-7 px-3 rounded-full bg-surface text-[12.5px] font-semibold text-ink hover:underline">Part of House</a>}
             foot={<>
-              <button type="button" onClick={toLife} className={edit}>Edit</button>
+              <Button type="button" onClick={toLife} tone="line" size="sm">Edit</Button>
               {(posted || (!isEmptyCard(saved) && !dirty)) && (
                 <ActForm action={A.postSocialCardAction} submit={posted ? "Take it down" : "Post my social card"} tone={posted ? "line" : "dark"} follow={false} className="[&>div]:mt-0">
                   <input type="hidden" name="post" value={posted ? "no" : "yes"} />
@@ -133,9 +147,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
           </Card>}
         </div>
 
-        {soon ? (
-          <p className="text-[12.5px] text-ink-2 leading-snug">{viewer === "owner" ? "Your work card, as you wrote it." : work && (me.headline || me.bio) ? `${viewer === "member" ? "A member" : "A visitor"} sees your work card.` : `${viewer === "member" ? "A member" : "A visitor"} does not see you on the record: ${workShown ? "your work card is empty" : "personal profiles are kept separate (Record tab)"}.`}</p>
-        ) : <p className="text-[12.5px] text-ink-2 leading-snug">
+        {!soon && <p className="text-[12.5px] text-ink-2 leading-snug">
           {viewer === "owner" ? "Everything you wrote, including what only you see."
             : absent ? `${viewer === "member" ? "A member" : "A visitor"} does not see you on the record at all: ${!posted ? "your social card is not posted" : "nothing on your social card is for them"}${workShown ? " and your work card is empty" : " and personal profiles are kept separate (Record tab)"}.`
             : !posted ? null

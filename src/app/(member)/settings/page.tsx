@@ -35,7 +35,8 @@ import { IdentitySquare } from "@/ui/IdentitySquare";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
-import { ProfileEditor } from "@/modules/accounts/ui/settings/ProfileEditor";
+import { ProfileEditor, ProfileSoon } from "@/modules/accounts/ui/settings/ProfileEditor";
+import { profileHref } from "@/modules/records/ui/person/look";
 import { PicturePicker } from "@/modules/accounts/ui/settings/PicturePicker";
 import { BadgeEditor, type BadgeRow } from "@/modules/accounts/ui/settings/BadgeEditor";
 import { planBadgeOf } from "@/modules/premium/queries";
@@ -185,7 +186,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {/* the two cards first, side by side, then the picture and the badges they wear, then the words on the work card (client call
             2026-11-26, 41:14) */}
         <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} workShown={!company || company.personal_profile_attached}
-          company={company && !solo ? company.name : null} badges={wornBadges} house={plan?.code === "house"} initials={initialsOf(me.name, me.email)} />
+          company={company && !solo ? company.name : null} badges={wornBadges} house={plan?.code === "house"} initials={initialsOf(me.name, me.email)} picture={me.picture ?? null}
+          // the profile page exists once the record shows people and the work card says something (records/queries profilesFor)
+          profile={company && company.personal_profile_attached && (actor.role === "owner" || actor.role === "manager") && (me.headline || me.bio) ? profileHref(company.handle, actor.personId) : null} />
         <SettingsRoom id="picture" title="Profile picture">
           <PicturePicker picked={me.picture ?? null} initials={initialsOf(me.name, me.email)} house={plan?.code === "house"} face={face} />
         </SettingsRoom>
@@ -206,13 +209,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <Field label="Link"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
           </ActForm>
         </Well>}
+        <ProfileSoon />
         <Rows label="Email">
           {/* the row opens in place, as the password does; a change waiting on its code stays open */}
           <details className="group" open={!!me.email_pending}>
             <summary className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 md:px-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span className="grid gap-0.5 min-w-0 flex-[1_1_260px]">
                 <b className="text-[15px] font-[650] [overflow-wrap:anywhere]">{me.email}</b>{/* an address is never uppercased (26 V-41) */}
-                <span className="text-[13.5px] text-ink-2 [overflow-wrap:anywhere]">{me.email_pending ? <>Changing to <b className="text-ink">{me.email_pending}</b>: enter the code sent there.</> : me.verified_at ? "Confirmed. Sign-in, codes and notices go here." : "Not confirmed yet."}</span>
+                <span className="text-[13.5px] text-ink-2 [overflow-wrap:anywhere]">{me.email_pending ? <>Changing to <b className="text-ink">{me.email_pending}</b>: enter the code sent there.</> : me.verified_at ? "Confirmed" : "Not confirmed"}</span>
               </span>
               <span className="inline-flex items-center h-10 px-4 rounded-full border border-line bg-surface text-[13.5px] font-semibold group-open:hidden">{me.email_pending ? "Enter the code" : "Change your address"}</span>
               <span className="hidden group-open:inline-flex items-center h-10 px-4 text-[13.5px] font-semibold text-ink-2">Close</span>
@@ -232,8 +236,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   {/* the account this form belongs to, for the password manager: told the username, it stops putting the saved address into the new
                       address box, and with the row closed it fills nothing on its own (it filled both, so the form read as already typed) */}
                   <input type="email" autoComplete="username" value={me.email} readOnly hidden aria-hidden tabIndex={-1} />
-                  <Field label="New email" hint="A code goes there. Your address changes when you enter it."><Input name="email" type="email" autoComplete="off" data-1p-ignore data-lpignore="true" /></Field>
-                  <PasswordField label="Your password" hint="To be sure it is you." name="password" autoComplete="current-password" />
+                  <Field label="New email"><Input name="email" type="email" autoComplete="off" data-1p-ignore data-lpignore="true" /></Field>
+                  <PasswordField label="Your password" name="password" autoComplete="current-password" />
                 </ActForm>
               ) : (
                 // no password to prove it is you: the act would refuse (NO_PASSWORD_YET), so say the way round before anything is typed
