@@ -21,7 +21,7 @@ import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
 import { JobControls, Fold } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
-import { Card, Section, Party, PersonDot, JobRow, ProjectRoll, MoneyRoad, custodySentence } from "@/modules/jobs/ui/job/parts";
+import { Card, Section, Party, PersonDot, JobRow, ProjectRoll, MoneyRoad } from "@/modules/jobs/ui/job/parts";
 import { CompanyMark } from "@/ui/CompanyMark";
 import { ClampText } from "@/modules/jobs/ui/job/ClampText";
 import { PostFace } from "@/modules/jobs/ui/market/PostFace";
@@ -35,7 +35,7 @@ import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Pill, Mono, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { Label, H, Fig, Money, StateMark, Chip, Deplete, Clock, StackBar, stateHue } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { fiatWords, cardOn } from "@/core/rail-words";
+import { fiatWords } from "@/core/rail-words";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCriterionAction } from "@/app/_actions/jobs";
 import { HISTORY } from "@/modules/jobs/history-words";
 import { stepNote, stepWords } from "@/modules/projects/queries";
@@ -458,13 +458,11 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           <Section className="jp-rise">
             <H level={2}>The price</H>
-            {/* one road for the money (2026-11-25, "they say the same"): the five-step strip above it, the up-front and on-ticks lines (the
-                price panel's pill says them), the Held / Released / Outstanding boxes (each amount is on its own step of the road) and the
-                Custody card's amount are gone; where the held money sits is one line under the road */}
+            {/* one road for the money (2026-11-25, "they say the same"; redrawn 2026-12-08 with no sentences): the amount and whose move, the
+                five stops, the facts as chips; where held money sits is the rail chip, shown to the two sides only (26 C-9) */}
             <Card className="grid gap-4">
-              {seeMoney ? <MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} />
-                : <p className="text-[13px] text-ink-3">{holdsFunds ? "How the money stands is shown to the two sides." : "No money is held through Pantara on this job: the two sides settle it between them."}</p>}
-              {moneyShown && hold?.state !== "cancelled" && <p className="text-[12.5px] text-ink-3 leading-[1.5]">{custodySentence(hold && hold.state !== "pending" ? hold.rail : null, job.currency, cardOn())}</p>/* custody is the two sides' business (26 C-9) */}
+              {seeMoney ? <MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} tz={tz} />
+                : <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em]">{holdsFunds ? "Shown to the two sides" : "Paid outside Pantara"}</span>}
             </Card>
             <Card tone="sunk" className="grid gap-2">
               <Label tone={moves.length ? "var(--color-disputed-deep)" : undefined}>{moves.length ? "The terms have moved since it was posted" : "The terms have not moved"}</Label>
