@@ -1,0 +1,23 @@
+/* AI answers in the house's look (2026-12-08, as Money and Societies of 2026-12-07): flat cards with a hairline ring that darkens under the
+   pointer and never moves, the quiet side card, bars that draw in from their start. Layered so Tailwind utilities still win. */
+@layer components {
+  .ai-card { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .ai-card:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent); }
+  /* a picked figure: the brand's tint and ring, as a picked door on New society */
+  .ai-card[data-on] { background: var(--tint-brand); box-shadow: inset 0 0 0 1.5px var(--color-brand); }
+  .ai-side { display: grid; gap: 14px; align-content: start; padding: 16px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); min-width: 0; }
+  .ai-side-h { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.02em; line-height: 1.2; }
+  .ai-bar { transform-origin: left center; }
+  /* the run being read, in the runs list: the brand's rule at its start */
+  .ai-on { background: color-mix(in srgb, var(--color-brand) 7%, var(--color-surface)); box-shadow: inset 3px 0 0 var(--color-brand); }
+  @media (prefers-reduced-motion: no-preference) {
+    .ai-card { transition: box-shadow 220ms var(--ease-out), background-color 220ms var(--ease-out); }
+    .ai-bar { animation: ai-draw 420ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+    .ai-trace { stroke-dasharray: 1; animation: ai-trace 600ms var(--ease-out) backwards; }
+    .ai-note { animation: ai-pop 180ms var(--ease-out); }
+    details[open] > .ai-open { animation: ai-pop 220ms var(--ease-out); }
+  }
+  @keyframes ai-draw { from { transform: scaleX(.12); } }
+  @keyframes ai-trace { from { stroke-dashoffset: .85; } }
+  @keyframes ai-pop { from { transform: translateY(-4px); } }
+}
