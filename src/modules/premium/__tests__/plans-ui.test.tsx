@@ -296,7 +296,9 @@ describe("what is free on every plan, and the questions asked before paying", ()
     expect(inv.find((q) => q.q === "Who can take an investor plan?")!.a).toMatch(/investor check.*Investor reads raises up to £50,000; Investor Pro reads every raise/);
     for (const q of [...qs, ...inv]) expect(q.q + q.a).not.toMatch(DASH);
     const html = renderToStaticMarkup(<Faq items={qs} />);
-    expect(words(html)).toMatch(/Questions How do I pay\?/);
+    // 2026-12-08: grouped by topic, each group a ringed card with its count; every question still closed and a button
+    expect(qs.map((q) => q.topic)).toEqual(["pay", "pay", "pay", "get", "get", "get", "same", "same", "same"]);
+    expect(words(html)).toMatch(/Questions 9 Paying 3 How do I pay\?.*What you get 3 What does Operator add\?.*On every plan 3 Is the money for work held on every plan\?/);
     expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(9);
   });
 });
