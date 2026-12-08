@@ -8,6 +8,7 @@ import { IdentitySquare } from "@/ui/IdentitySquare";
 import { bands, type RaceBoard } from "../race-queries";
 import { type BoardMeta, listOf } from "./boards";
 import { faceInk } from "@/ui/FaceName";
+import { Reveal } from "@/ui/motion";
 
 const SHOWN = 30;
 
@@ -21,7 +22,8 @@ export function Field({ r, board }: { r: RaceBoard; board: BoardMeta }) {
       <H right={board.id === "height" ? <Chip href={weighted ? "/race" : "/race?w=1"} active={weighted} scroll={false}>Discount repeat clients {weighted ? "on" : "off"}</Chip> : undefined}
         sub={board.id === "height" ? "Discounted, the k-th job for the same client counts for 1/k: a wide record outranks a deep one." : undefined}>{board.name}: the field</H>
       {list.length === 0 ? <Empty title="Nobody yet">{board.empty}</Empty> : (
-        <ol className="grid">
+        // once the field is seen each standing's 90-day range grows out and its mark drops onto it, row after row (ui/motion Reveal)
+        <Reveal><ol className="grid">
           {shown.map((e, i) => {
             const mine = e.id === r.myId; const ink = faceInk(e.face); const n = e.accepters;
             const band = cut.find((b) => b.from === i); const range = r.range[e.id];
@@ -46,8 +48,8 @@ export function Field({ r, board }: { r: RaceBoard; board: BoardMeta }) {
                     <span className="hidden md:grid gap-1" title={range ? `standing ${e.score}; between ${range.lo} and ${range.hi} over the last 90 days` : undefined}>
                       {e.score !== null && range && <>
                         <span aria-hidden className="relative block h-1.5 rounded-full bg-sunk">
-                          <span className="absolute inset-y-0 rounded-full opacity-40" style={{ left: `${range.lo}%`, width: `${Math.max(2, range.hi - range.lo)}%`, background: board.hue.solid }} />
-                          <span className="absolute -inset-y-0.5 w-[3px] rounded-full" style={{ left: `calc(${e.score}% - 1.5px)`, background: board.hue.solid }} />
+                          <span className="grow-x absolute inset-y-0 rounded-full opacity-40" style={{ left: `${range.lo}%`, width: `${Math.max(2, range.hi - range.lo)}%`, background: board.hue.solid, "--i": Math.min(i, 10) } as React.CSSProperties} />
+                          <span className="pop absolute -inset-y-0.5 w-[3px] rounded-full" style={{ left: `calc(${e.score}% - 1.5px)`, background: board.hue.solid, "--i": Math.min(i, 10) + 8 } as React.CSSProperties} />
                         </span>
                         <span className="text-[10.5px] text-ink-3">standing {e.score}{range.hi > range.lo ? `, ${range.lo}–${range.hi}` : ""}</span>
                       </>}
@@ -57,10 +59,9 @@ export function Field({ r, board }: { r: RaceBoard; board: BoardMeta }) {
               </Fragment>
             );
           })}
-        </ol>
+        </ol></Reveal>
       )}
       {list.length > SHOWN && <p className="text-[13px] text-ink-3">and {list.length - SHOWN} more on this board.</p>}
-      <p className="text-[12.5px] text-ink-3">Ties go to the higher standing you can see. The bar beside a standing is where it has been over the last 90 days.</p>
     </section>
   );
 }

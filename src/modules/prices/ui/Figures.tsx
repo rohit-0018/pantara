@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { compact, FieldMark, Fig, Money } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
-import { CountFigure } from "@/ui/motion";
+import { CountFigure, Reveal } from "@/ui/motion";
 import { MonthSpark } from "@/ui/Charts";
 import { toDecimalString } from "@/core/money";
 import type { stats } from "../queries";
@@ -85,8 +85,10 @@ export function Figures({ rows, hrefFor, member, active, monthly }: { rows: Row[
 function Middle({ p25, p50, p75, hue, solid }: { p25: bigint; p50: bigint; p75: bigint; hue: { room: string; deep: string }; solid: string }) {
   const at = p75 > p25 ? Number(((p50 - p25) * 1000n) / (p75 - p25)) / 10 : 50;
   return (
-    <div className="pr-draw relative h-2 rounded-full" style={{ background: hue.room }} aria-hidden>
-      <span className="absolute top-[-3px] bottom-[-3px] w-[3px] rounded-full -translate-x-1/2" style={{ left: `${at}%`, background: solid }} />
-    </div>
+    // the bar grows from its low end once the card is seen, then the median's tick pops onto it (ui/motion Reveal)
+    <Reveal className="relative h-2" aria-hidden>
+      <span className="grow-x absolute inset-0 rounded-full" style={{ background: hue.room }} />
+      <span className="absolute top-[-3px] bottom-[-3px] -translate-x-1/2" style={{ left: `${at}%` }}><span className="pop block w-[3px] h-full rounded-full" style={{ background: solid, "--i": 8 } as React.CSSProperties} /></span>
+    </Reveal>
   );
 }

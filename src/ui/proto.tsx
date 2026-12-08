@@ -10,6 +10,7 @@ import { Countdown, Lit } from "./proto-client";
 import { Approx } from "./Approx";
 import { fieldIcon } from "./field-icons";
 import { Count, GaugeDial, HueBars, TrendArea } from "./Charts";
+import { Reveal } from "./motion";
 
 export type Hue = { solid: string; room: string; deep: string };
 
@@ -204,7 +205,8 @@ export function Chip({ children, href, active, hue, count, tone, className, file
 
 /* ── Bars and clocks ──────────────────────────────────────────────────────── */
 
-/** The deadline bar: what is used up of the time a job had, red past the end. Static; the clock beside it is the live part. */
+/** The deadline bar: what is used up of the time a job had, red past the end. The used part runs out from the start once the bar is seen
+ *  (ui/motion Reveal); the clock beside it is the live part. */
 export function Deplete({ from, to, height = 6, hue, className }: { from: string | Date | null | undefined; to: string | Date | null | undefined; height?: number; hue?: string; className?: string }) {
   if (!to) return null;
   // eslint-disable-next-line react-hooks/purity -- the bar is a snapshot of the moment the page was rendered; the clock beside it is the live part
@@ -214,9 +216,9 @@ export function Deplete({ from, to, height = 6, hue, className }: { from: string
   const total = Math.max(1, end - start); const used = Math.min(1, Math.max(0, (now - start) / total));
   const over = now > end;
   return (
-    <div className={clsx("w-full rounded-full overflow-hidden", className)} style={{ height, background: over ? "var(--color-disputed-room)" : "var(--room-line, var(--color-line))" }} role="img" aria-label={over ? "past the deadline" : `${Math.round(used * 100)}% of the time used`}>
-      <div className="h-full rounded-full" style={{ width: `${over ? 100 : used * 100}%`, background: over ? "var(--color-disputed)" : hue ?? "var(--color-brand)" }} />
-    </div>
+    <Reveal className={clsx("w-full rounded-full overflow-hidden", className)} style={{ height, background: over ? "var(--color-disputed-room)" : "var(--room-line, var(--color-line))" }} role="img" aria-label={over ? "past the deadline" : `${Math.round(used * 100)}% of the time used`}>
+      <div className="grow-x h-full rounded-full" style={{ width: `${over ? 100 : used * 100}%`, background: over ? "var(--color-disputed)" : hue ?? "var(--color-brand)" }} />
+    </Reveal>
   );
 }
 
@@ -232,20 +234,21 @@ export function Clock({ to, fallback, className }: { to: string | Date | null | 
   return <Countdown at={to} fallback={fallback} className={clsx("text-[12px] whitespace-nowrap", className)} />;
 }
 
-/** A bar of segments that sum to a whole, each in its hue, with a legend that prints the sum out loud. */
+/** A bar of segments that sum to a whole, each in its hue, with a legend that prints the sum out loud. Once seen the segments grow in turn
+ *  from the left (ui/motion Reveal). */
 export function StackBar({ parts, total, height = 16, legend = true, className, scroll }: { parts: { label: string; value: number; hue: string; href?: string }[]; total?: number; height?: number; legend?: boolean; className?: string; scroll?: boolean }) {
   const sum = total ?? parts.reduce((t, p) => t + p.value, 0);
   return (
-    <div className={clsx("grid gap-2", className)}>
+    <Reveal className={clsx("grid gap-2", className)}>
       <div className="flex gap-[3px]" style={{ height }}>
-        {parts.filter((p) => p.value > 0).map((p, i) => <span key={p.label} title={`${p.label} ${p.value}`} className="stack-seg rounded-full min-w-[6px]" style={{ flex: p.value / (sum || 1), background: p.hue, "--i": i } as React.CSSProperties} />)}
+        {parts.filter((p) => p.value > 0).map((p, i) => <span key={p.label} title={`${p.label} ${p.value}`} className="grow-x rounded-full min-w-[6px]" style={{ flex: p.value / (sum || 1), background: p.hue, "--i": i } as React.CSSProperties} />)}
         {sum === 0 && <span aria-hidden className="flex-1 rounded-full" style={{ background: "var(--room-line, var(--color-line))" }} />}{/* an empty track, so a whole of nothing still reads as a bar */}
       </div>
       {legend && <div className="flex gap-x-4 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
         {parts.map((p) => { const i = <><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] mr-1.5 align-middle" style={{ background: p.hue }} />{p.label} <b style={{ color: "var(--room-ink, var(--color-ink))" }}>{p.value}</b></>; return p.href ? <Link key={p.label} href={p.href} scroll={scroll} className="hover:underline">{i}</Link> : <span key={p.label}>{i}</span>; })}
         {total === undefined && <span className="ml-auto">{sum} in all</span>}
       </div>}
-    </div>
+    </Reveal>
   );
 }
 
@@ -262,19 +265,20 @@ export function ValueBars({ items, height = 132 }: { items: { label: string; val
     // the column under the pointer widens and wears a ring in its colour, the others step back (globals .col-bars, user 2026-12-01); each
     // column carries its own name under it, so a widened one keeps its name
     // a picture when nothing in it is pressed; with links each bar is its own named link (axe: no control inside role="img")
-    <div className="col-bars flex items-end gap-1.5" style={{ height: height + 19 }} {...(items.some((it) => it.href) ? {} : { role: "img", "aria-label": items.map((it) => `${it.name ?? it.label}: ${it.value}`).join(", ") })}>
+    // once seen each column rises out of its foot in turn, its number riding up inside it, never squashed (ui/motion Reveal, .bar-rise)
+    <Reveal className="col-bars flex items-end gap-1.5" style={{ height: height + 19 }} {...(items.some((it) => it.href) ? {} : { role: "img", "aria-label": items.map((it) => `${it.name ?? it.label}: ${it.value}`).join(", ") })}>
       {items.map((it, i) => {
         const bar = (
           <>
-            <span aria-hidden className="grow-y flex w-full justify-center pt-1.5 rounded-t-[9px] rounded-b-[4px] text-[12px] font-bold tabular-nums" style={{ height: Math.max(28, Math.round((it.value / max) * height)), background: it.hue, color: inkOn(it.hue), "--i": i, "--seg": it.hue } as React.CSSProperties}>{it.value}</span>
-            <span aria-hidden className="block mt-2 truncate text-center text-[11px] font-medium leading-[11px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{it.label}</span>
+            <span aria-hidden className="bar-rise flex w-full justify-center pt-1.5 rounded-t-[9px] rounded-b-[4px] text-[12px] font-bold tabular-nums" style={{ height: Math.max(28, Math.round((it.value / max) * height)), background: it.hue, color: inkOn(it.hue), "--i": i, "--seg": it.hue } as React.CSSProperties}>{it.value}</span>
+            <span aria-hidden className="fade-in block mt-2 truncate text-center text-[11px] font-medium leading-[11px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))", "--i": i } as React.CSSProperties}>{it.label}</span>
           </>
         );
         return it.href
           ? <Link key={it.label} href={it.href} title={it.name ?? it.label} aria-label={`${it.name ?? it.label}: ${it.value}`} className="col-bar min-w-0 flex flex-col justify-end">{bar}</Link>
           : <span key={it.label} title={it.name ?? it.label} className="col-bar min-w-0 flex flex-col justify-end">{bar}</span>;
       })}
-    </div>
+    </Reveal>
   );
 }
 
@@ -298,14 +302,15 @@ export function Area({ points, height = 90, hue = "var(--color-brand)", classNam
   );
   return (
     <div className={clsx("grid gap-2", className)}>
-      <svg viewBox={`0 0 ${w} ${height}`} className="w-full" style={{ height }} preserveAspectRatio="none" role="img" aria-label={`${points.length} points${real.length < points.length ? `, ${points.length - real.length} with nothing` : ""}`}>
+      {/* drawn from the left once seen, as the Bklit area above reveals (ui/motion Reveal, .clip-x) */}
+      <Reveal><svg viewBox={`0 0 ${w} ${height}`} className="clip-x w-full block" style={{ height }} preserveAspectRatio="none" role="img" aria-label={`${points.length} points${real.length < points.length ? `, ${points.length - real.length} with nothing` : ""}`}>
         {!one && runs.map((r) => {
           if (r.length === 1) { const p = r[0]!; return <line key={p.i} x1={Math.max(0, x(p.i) - 4)} x2={Math.min(w, x(p.i) + 4)} y1={y(p.v)} y2={y(p.v)} stroke={hue} strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />; }
           const d = r.map((p, k) => `${k === 0 ? "M" : "L"}${x(p.i)},${y(p.v)}`).join(" ");
           return <g key={r[0]!.i}><path d={`${d} L${x(r[r.length - 1]!.i)},${height} L${x(r[0]!.i)},${height} Z`} fill={hue} opacity="0.12" /><path d={d} fill="none" stroke={hue} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></g>;
         })}
         {one && <line x1="0" x2={w} y1={y(real[0]!)} y2={y(real[0]!)} stroke={hue} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
-      </svg>
+      </svg></Reveal>
       {note && <div className="font-mono text-[10.5px] flex justify-between gap-x-3 gap-y-1 flex-wrap" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{note}</div>}
     </div>
   );

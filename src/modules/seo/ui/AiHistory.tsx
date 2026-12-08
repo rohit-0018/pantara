@@ -4,6 +4,7 @@
 // sentences the queries write sit behind an "i".
 import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
+import { Reveal } from "@/ui/motion";
 import type { RunDiff } from "../ai-queries";
 import { CARD, CHIP, COUNT, H2, Info, ROWS, ROW_LI, SIDE, SIDE_H, TONE_CHIP, day, pct, plural } from "./ai-ui";
 import { STATE } from "./ai-types";
@@ -60,13 +61,14 @@ export function Trend({ points, projectId, cohort, latestCohort }: { points: { i
         )}
       </div>
       <div className={`${CARD} grid gap-3 p-4 md:p-5`}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Named in answers over ${points.length} runs`} className="w-full h-auto">
+        {/* once seen (ui/motion Reveal replay): the named line traces, each run's mark lands on it in turn, the recommended line fades in */}
+        <Reveal replay><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Named in answers over ${points.length} runs`} className="w-full h-auto block">
           {[0, 0.5, 1].map((g) => <g key={g}><line x1={P} x2={W - P} y1={y(g)} y2={y(g)} stroke="var(--color-line)" /><text x={0} y={y(g) + 4} fontSize="10" fill="var(--color-ink-3)">{Math.round(g * 100)}%</text></g>)}
           {points.map((p, i) => p.changed.length > 0 && <line key={`c${p.id}`} x1={x(i)} x2={x(i)} y1={P - 8} y2={H - P} stroke="var(--color-disputed)" strokeDasharray="2 3" />)}
-          <polyline points={line("recommendation")} fill="none" stroke="var(--color-ink-3)" strokeWidth="2" strokeDasharray="4 3" />
+          <polyline className="fade-in" style={{ "--i": 2 } as React.CSSProperties} points={line("recommendation")} fill="none" stroke="var(--color-ink-3)" strokeWidth="2" strokeDasharray="4 3" />
           <polyline className="ai-trace" pathLength={1} points={line("visibility")} fill="none" stroke="var(--color-brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-          {points.map((p, i) => p.visibility !== null && <circle key={p.id} cx={x(i)} cy={y(p.visibility)} r="4" fill="var(--color-surface)" stroke="var(--color-brand)" strokeWidth="2"><title>{`${new Date(p.at).toLocaleDateString("en-GB")}: ${pct(p.visibility)} of ${p.n}${p.changed.length ? ` · ${p.changed.join(", ")}` : ""}`}</title></circle>)}
-        </svg>
+          {points.map((p, i) => p.visibility !== null && <circle key={p.id} className="pop" style={{ "--i": 4 + Math.round((i / Math.max(1, points.length - 1)) * 10) } as React.CSSProperties} cx={x(i)} cy={y(p.visibility)} r="4" fill="var(--color-surface)" stroke="var(--color-brand)" strokeWidth="2"><title>{`${new Date(p.at).toLocaleDateString("en-GB")}: ${pct(p.visibility)} of ${p.n}${p.changed.length ? ` · ${p.changed.join(", ")}` : ""}`}</title></circle>)}
+        </svg></Reveal>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-ink-2">
           <span className="inline-flex items-center gap-2"><Key color="var(--color-brand)" />Named</span>
           <span className="inline-flex items-center gap-2"><Key color="var(--color-ink-3)" dash="4 3" w={2} />Recommended</span>

@@ -3,6 +3,7 @@
 // heading with its count, chips said in words, the quiet side card, and the "i" that holds the one piece of help a figure needs.
 import { useEffect, useId, useRef, useState } from "react";
 import "./ai.css";
+import { Reveal } from "@/ui/motion";
 
 export type Gate = { ok: true } | { ok: false; why: string };
 
@@ -43,12 +44,12 @@ export function Cells({ cells }: { cells: { n: React.ReactNode; label: React.Rea
   );
 }
 
-/** A bar that draws in from its start (ai.css), as long as its share. */
+/** A bar that draws in from its start, as long as its share, once it is seen (ui/motion Reveal: grows from nothing, the house's draw-in). */
 export function Bar({ value, you = false, i = 0 }: { value: number | null; you?: boolean; i?: number }) {
   return (
-    <span aria-hidden className="block h-1.5 rounded-full bg-sunk overflow-hidden">
-      <span className={`ai-bar block h-full rounded-full ${you ? "bg-brand" : "bg-ink-3"}`} style={{ width: `${Math.round(Math.max(0, Math.min(1, value ?? 0)) * 100)}%`, "--i": i } as React.CSSProperties} />
-    </span>
+    <Reveal as="span" aria-hidden className="block h-1.5 rounded-full bg-sunk overflow-hidden">
+      <span className={`grow-x block h-full rounded-full ${you ? "bg-brand" : "bg-ink-3"}`} style={{ width: `${Math.round(Math.max(0, Math.min(1, value ?? 0)) * 100)}%`, "--i": i } as React.CSSProperties} />
+    </Reveal>
   );
 }
 

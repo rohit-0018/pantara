@@ -5,6 +5,7 @@ import type { BoardData } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
 import { Icon } from "@/ui/icons";
 import { CountUp } from "@/ui/CountUp";
+import { Reveal } from "@/ui/motion";
 import { ButtonLink } from "@/ui/prim";
 import { aiMinutes } from "../board";
 import { ActForm } from "@/ui/ActForm";
@@ -19,9 +20,9 @@ export function PlanGo({ board, project }: { board: BoardData; project: { code: 
   return <ActForm action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening" className="[&>div]:mt-0"><input type="hidden" name="planId" value={board.planId} /></ActForm>;
 }
 
-/** A meter that draws in from its start. */
+/** A meter that draws in from its start once seen (ui/motion Reveal replay holds its draw until then). */
 function Meter({ share, tone }: { share: number; tone: string }) {
-  return <span aria-hidden className="block h-1.5 rounded-full bg-sunk overflow-hidden"><span className="pp-fill block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, share))}%`, background: tone }} /></span>;
+  return <Reveal as="span" replay aria-hidden className="block h-1.5 rounded-full bg-sunk overflow-hidden"><span className="pp-fill block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, share))}%`, background: tone }} /></Reveal>;
 }
 
 export function PlanRail({ board, studioHref, why, className = "" }: { board: BoardData; studioHref: string; /** what the plan rests on (Why these jobs?), drawn by the page */ why?: React.ReactNode; className?: string }) {

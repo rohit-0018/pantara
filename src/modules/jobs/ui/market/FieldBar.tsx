@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { LazyMotion, domMax, m } from "motion/react";
+import { Reveal } from "@/ui/motion";
 
 const GLIDE = "transition-[flex-grow,opacity] duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none";
 
@@ -48,13 +49,14 @@ export function FieldBar({ fields, currency, converted, side = false }: { fields
   const shown = fields.filter((f) => value(f) > 0);
   const active = fields.find((f) => f.on);
   const toggle = currency && <Toggle by={by} setBy={setBy} />;
+  // the parts grow in turn from the left once the bar is seen (ui/motion Reveal), not as the page mounts under the split
   const bar = (
-    <div className={`flex gap-[3px] w-full ${side ? "h-3" : "h-[10px]"}`}>
+    <Reveal className={`flex gap-[3px] w-full ${side ? "h-3" : "h-[10px]"}`}>
       {shown.map((f, i) => (
         <Link key={f.id} href={f.href} scroll={false} title={`${f.name} · ${f.n} open · ${short(Number(f.money), currency)}`} aria-label={`${f.name}, ${f.n} open${f.on ? " (shown)" : ""}`}
-          className={`grow-x block rounded-full min-w-[6px] hover:opacity-80 ${GLIDE}`} style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1, "--delay": `${80 + i * 70}ms` } as React.CSSProperties} />
+          className={`grow-x block rounded-full min-w-[6px] hover:opacity-80 ${GLIDE}`} style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1, "--i": i } as React.CSSProperties} />
       ))}
-    </div>
+    </Reveal>
   );
   if (side) return (
     <div className="grid gap-3.5 w-full">
@@ -77,15 +79,15 @@ export function FieldBar({ fields, currency, converted, side = false }: { fields
   return (
     <div className="grid gap-3 w-full">
       <div className="flex items-center gap-3 flex-wrap justify-between text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
-        <span>What is open, by field. {by === "money" ? <>Each width is that field&apos;s open money{converted ? `, in ${currency} at today's rate` : ""}.</> : "Each width is that field's open jobs."} Press one to see only that field.</span>
+        <span>{by === "money" ? `Open money by field${converted ? `, in ${currency}` : ""}` : "Open jobs by field"}</span>
         {currency && <Toggle by={by} setBy={setBy} dark />}
       </div>
-      <div className="flex gap-[3px] h-[10px] w-full">
+      <Reveal className="flex gap-[3px] h-[10px] w-full">
         {shown.map((f, i) => (
           <Link key={f.id} href={f.href} scroll={false} title={`${f.name} · ${f.n} open · ${short(Number(f.money), currency)}`} aria-label={`${f.name}, ${f.n} open${f.on ? " (shown)" : ""}`}
-            className={`grow-x block rounded-full min-w-[6px] ${GLIDE}`} style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1, "--delay": `${80 + i * 70}ms` } as React.CSSProperties} />
+            className={`grow-x block rounded-full min-w-[6px] ${GLIDE}`} style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1, "--i": i } as React.CSSProperties} />
         ))}
-      </div>
+      </Reveal>
       {/* the legend: every colour above, named, with its own two figures; the same door as its segment */}
       <ul className="flex gap-x-4 gap-y-1.5 flex-wrap" aria-label="What each colour is">
         {shown.map((f) => (

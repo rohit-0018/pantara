@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { PlanBadge } from "./PlanBadge";
 import { usePeek, PeekPanel } from "./Peek";
+import { useSeen } from "./motion";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const creditWords = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}` : "free");
@@ -98,12 +99,14 @@ export function CreditsRing(p: Props) {
   const share = poolShare(p.left, p.monthly, p.used); const low = p.monthly > 0 && p.left / p.monthly < 0.2;
   const { open, bottom, anchor, panel, toggle, hover, show } = usePeek();
   const { shown, spent } = useCountdown(p.left);
+  // the rail's ring sweeps round to what is left once the page is seen (the split parted), then follows every spend (ui/motion)
+  const [seen, phase] = useSeen<HTMLSpanElement>();
   return (
     <div ref={anchor} {...hover}>
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={ringLabel(p.left, p.monthly, low)}
         className={`flex flex-col items-center gap-0.5 w-14 py-1.5 rounded-[14px] text-ink-3 hover:text-ink hover:bg-sunk transition-[transform,background-color] motion-reduce:transition-none ${open ? "bg-sunk text-ink scale-105" : ""}`}>
-        <span className="relative grid place-items-center w-10 h-10">
-          <Ring share={share} low={low} size={40} stroke={3.5} />
+        <span ref={seen} className="relative grid place-items-center w-10 h-10">
+          <Ring share={phase === "wait" ? 0 : share} low={low} size={40} stroke={3.5} />
           <span className="text-[11px] font-bold text-ink tabular-nums">{short(shown)}</span>
           {spent !== null && <span aria-hidden className="credit-spent absolute -top-2 -right-3 rounded-full bg-brand-soft px-1.5 tabular-nums text-[10px] font-bold text-brand-ink">−{short(spent)}</span>}
         </span>

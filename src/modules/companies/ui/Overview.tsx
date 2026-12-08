@@ -3,8 +3,10 @@
 // "I'm not sure if record views is relevant ... imagine a new user comes on and gets onboarded: what info would be useful for them to see".
 // So no record views: the work open in the company's own fields takes that tile, and a fresh company (no job yet, nothing confirmed) sees
 // what it can do now, with real figures, instead of a row of noughts: the work in its fields, posting, the Studio and its credits. The
-// money and work tiles wait until there is something in them. The tiles are flat panels in their place's colour (home-depth.css).
+// money and work tiles wait until there is something in them. The tiles are flat panels in their place's colour (home-depth.css). Once the
+// grid is seen (ui/motion Reveal: on screen, the split parted) each figure counts up, a split grows part by part and a ring sweeps round.
 import Link from "next/link";
+import { CountFigure, Reveal } from "@/ui/motion";
 import { fmt } from "@/core/money";
 import type { Overview as Data } from "../overview";
 import { OVERVIEW_DAYS } from "../overview";
@@ -46,7 +48,7 @@ function Fields({ c }: { c: Extract<Chart, { kind: "fields" }> }) {
       <span className="split-bar gap-[2px] h-3.5 w-full" style={{ "--sum": total } as React.CSSProperties}>
         {c.parts.map((p, i) => (
           <span key={p.id} data-tip={`${p.name} · ${p.n} ${p.n === 1 ? "job" : "jobs"}${worthOf(p.worth)}`} className="split-seg grow-x first:rounded-l-full last:rounded-r-full"
-            style={{ "--g": p.n, "--seg": p.solid, "--delay": `${i * 60}ms` } as React.CSSProperties} />
+            style={{ "--g": p.n, "--seg": p.solid, "--i": i } as React.CSSProperties} />
         ))}
       </span>
       <span className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-2">
@@ -88,7 +90,7 @@ function Card({ t, i, cls, tall }: { t: Tile; i: number; cls: string; tall: bool
     <Link href={t.href} data-tone={t.tone} className={`overview-tile arrive group relative grid content-between gap-2.5 min-h-[120px] rounded-[20px] p-4 min-w-0 text-ink ${t.lead ? "overview-lead" : ""} ${cls}`} style={{ "--delay": `${i * 45}ms`, "--tint": t.tint ?? "var(--color-ink-3)" } as React.CSSProperties}>
       <span className="flex items-center justify-between gap-2 text-[13px] font-semibold opacity-75"><span>{t.label}</span><span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span></span>
       <span className={`grid gap-1 min-w-0 ${t.chart?.kind === "ring" ? "pr-14" : ""}`}>
-        <b className={`overview-fig font-display font-[800] text-[clamp(28px,3.1vw,42px)] ${tall ? "lg:text-[clamp(44px,4.4vw,64px)]" : ""} leading-[1.02] tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]`}>{t.figure}</b>
+        <b className={`overview-fig font-display font-[800] text-[clamp(28px,3.1vw,42px)] ${tall ? "lg:text-[clamp(44px,4.4vw,64px)]" : ""} leading-[1.02] tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]`}><CountFigure text={t.figure} /></b>
         <span className="text-[13px] leading-[1.35] opacity-80">{t.sub}</span>
       </span>
       {drawn(t.chart) && (t.chart!.kind === "ring" ? <Ring c={t.chart!} /> : <Fields c={t.chart!} />)}
@@ -133,7 +135,7 @@ export function Overview({ o, active, credits, coming = [], inFields = null, sta
     <section aria-labelledby="overview-h" className="grid gap-4 min-w-0">
       {/* the heading alone (user 2026-11-24: "<company>, as of now" went) */}
       <h2 id="overview-h" className="font-display font-[800] text-[clamp(26px,3.4vw,40px)] tracking-[-0.03em] leading-none">{o ? "Your Pantara" : "Start here"}</h2>
-      <div className="overview-grid grid grid-cols-2 lg:grid-cols-4 gap-3">{tiles.map(({ t, cls, tall: big }, i) => <Card key={t.label} t={t} i={i} cls={cls} tall={big} />)}</div>
+      <Reveal className="overview-grid grid grid-cols-2 lg:grid-cols-4 gap-3">{tiles.map(({ t, cls, tall: big }, i) => <Card key={t.label} t={t} i={i} cls={cls} tall={big} />)}</Reveal>
     </section>
   );
 }

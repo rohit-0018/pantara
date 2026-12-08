@@ -4,6 +4,7 @@ import Link from "next/link";
 import { fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { Money } from "@/ui/proto";
+import { Reveal } from "@/ui/motion";
 import { ButtonLink } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
 import type { MoneyBoard } from "../../money-queries";
@@ -44,22 +45,23 @@ export function barHeights(months: Month[]): { inn: number; out: number }[] {
   return months.map((m) => ({ inn: pct(m.inn), out: pct(m.out) }));
 }
 
+/** Once the card is seen (ui/motion Reveal) each month's pair rises from the floor in turn, in before out, and the months fade in under them. */
 function Bars({ months, currency }: { months: Month[]; currency: string }) {
   const h = barHeights(months);
   return (
-    <div role="img" aria-label={`Paid to you and by you, by month: ${months.map((m) => `${m.label} in ${fmt(m.inn, currency)}, out ${fmt(m.out, currency)}`).join("; ")}`} className="grid gap-2 min-w-0">
+    <Reveal role="img" aria-label={`Paid to you and by you, by month: ${months.map((m) => `${m.label} in ${fmt(m.inn, currency)}, out ${fmt(m.out, currency)}`).join("; ")}`} className="grid gap-2 min-w-0">
       <div aria-hidden className="grid gap-2 items-end h-[104px] border-b border-line" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
         {months.map((m, i) => (
           <div key={m.key} className="flex items-end justify-center gap-1 h-full min-w-0" title={`${m.label}: in ${fmt(m.inn, currency)}, out ${fmt(m.out, currency)}`}>
-            <span className="grow-y w-full max-w-[16px] rounded-t-[4px]" style={{ height: `${h[i]!.inn}%`, background: IN, "--delay": `${i * 50}ms` } as React.CSSProperties} />
-            <span className="grow-y w-full max-w-[16px] rounded-t-[4px]" style={{ height: `${h[i]!.out}%`, background: OUT, "--delay": `${i * 50 + 25}ms` } as React.CSSProperties} />
+            <span className="grow-y w-full max-w-[16px] rounded-t-[4px]" style={{ height: `${h[i]!.inn}%`, background: IN, "--i": i } as React.CSSProperties} />
+            <span className="grow-y w-full max-w-[16px] rounded-t-[4px]" style={{ height: `${h[i]!.out}%`, background: OUT, "--i": i + 0.5 } as React.CSSProperties} />
           </div>
         ))}
       </div>
       <div aria-hidden className="grid gap-2 text-center text-[11.5px] text-ink-3" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
-        {months.map((m) => <span key={m.key} className="truncate">{m.label}</span>)}
+        {months.map((m, i) => <span key={m.key} className="fade-in truncate" style={{ "--i": i } as React.CSSProperties}>{m.label}</span>)}
       </div>
-    </div>
+    </Reveal>
   );
 }
 

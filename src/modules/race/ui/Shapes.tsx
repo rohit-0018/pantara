@@ -1,6 +1,8 @@
 // Each board in its own shape (legacy race "Shape 2–4"): breadth a grid of company × field, flow a river, chain a ladder of projects.
-// Drawn on the Race's dark room, so names write in their face's lit ink. Nothing moves: the rows are read, not watched.
+// Drawn on the Race's dark room, so names write in their face's lit ink. Once a board is seen (ui/motion Reveal) its bars grow from the left
+// and its rungs land in turn, once; nothing else moves: the rows are read, not watched.
 import Link from "next/link";
+import { Reveal } from "@/ui/motion";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { Faced } from "@/ui/FaceName";
 import { DemoMark } from "@/ui/prim";
@@ -70,31 +72,31 @@ export function BreadthGrid({ r, rows }: { r: RaceBoard; rows: RaceRow[] }) {
 export function River({ rows, board }: { rows: RaceRow[]; board: BoardMeta }) {
   const lead = rows[0] ? board.num(rows[0]) || 1 : 1;
   return (
-    <ol aria-label={`${board.name}, ${board.quantity}, highest first`} className="grid gap-2.5">
-      {rows.map((e) => (
+    <Reveal><ol aria-label={`${board.name}, ${board.quantity}, highest first`} className="grid gap-2.5">
+      {rows.map((e, i) => (
         <li key={e.id} className="grid items-center gap-3 grid-cols-[minmax(0,130px)_minmax(0,1fr)_auto] md:grid-cols-[200px_minmax(0,1fr)_110px]">
           <Name e={e} />
           <span aria-hidden className="h-[22px] rounded-full overflow-hidden block" style={{ background: "var(--color-brand-deep2)" }}>
-            <span className="block h-full rounded-full" style={{ width: `${Math.max(2, (board.num(e) / lead) * 100)}%`, background: board.hue.solid }} />
+            <span className="grow-x block h-full rounded-full" style={{ width: `${Math.max(2, (board.num(e) / lead) * 100)}%`, background: board.hue.solid, "--i": Math.min(i, 10) } as React.CSSProperties} />
           </span>
           <span className="text-right font-display font-[800] text-[15px] md:text-[17px] whitespace-nowrap" style={{ color: "var(--color-oink)" }}>{board.value(e)}</span>
         </li>
       ))}
-    </ol>
+    </ol></Reveal>
   );
 }
 
 /** Chain: a ladder, one rung a project the company carried a confirmed job inside; filled where the project finished, hollow while it runs. */
 export function Ladder({ rows, board }: { rows: RaceRow[]; board: BoardMeta }) {
   return (
-    <ol aria-label={`${board.name}, ${board.quantity}, most first`} className="grid gap-2.5">
-      {rows.map((e) => (
+    <Reveal><ol aria-label={`${board.name}, ${board.quantity}, most first`} className="grid gap-2.5">
+      {rows.map((e, k) => (
         <li key={e.id} className="grid items-center gap-3 grid-cols-[minmax(0,130px)_minmax(0,1fr)_auto] md:grid-cols-[200px_minmax(0,1fr)_100px]">
           <Name e={e} />
           <span className="flex gap-1.5 items-center flex-wrap">
             {e.projects.map((x, i) => (
-              <span key={i} aria-hidden title={`A project: ${x.mine} of its ${x.total} steps by them, ${x.closed ? "finished" : "still running"}`} className="w-[26px] h-3 rounded-[3px]"
-                style={x.closed ? { background: board.hue.solid } : { outline: "1.5px solid var(--color-oink-3)", outlineOffset: -1 }} />
+              <span key={i} aria-hidden title={`A project: ${x.mine} of its ${x.total} steps by them, ${x.closed ? "finished" : "still running"}`} className="pop w-[26px] h-3 rounded-[3px]"
+                style={{ ...(x.closed ? { background: board.hue.solid } : { outline: "1.5px solid var(--color-oink-3)", outlineOffset: -1 }) as React.CSSProperties, "--i": Math.min(k, 8) + Math.min(i, 6) } as React.CSSProperties} />
             ))}
             <span className="sr-only">{e.landed} finished of {e.carried} carried</span>
           </span>
@@ -104,6 +106,6 @@ export function Ladder({ rows, board }: { rows: RaceRow[]; board: BoardMeta }) {
           </span>
         </li>
       ))}
-    </ol>
+    </ol></Reveal>
   );
 }

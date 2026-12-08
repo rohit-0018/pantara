@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ButtonLink } from "@/ui/prim";
+import { Reveal } from "@/ui/motion";
 import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import { Faced } from "@/ui/FaceName";
@@ -47,11 +48,12 @@ export function ComingBook({ stages, rows, said, more }: { stages: ComingStage[]
         <div className="rounded-[18px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] overflow-hidden min-w-0">
           {stages.length > 0 && (
             <div className="grid gap-3 px-4 md:px-5 py-4 border-b border-line">
-              <div role="img" aria-label={said} className="flex gap-[3px] h-2.5 w-full">
+              {/* the stages grow in turn from the left once the card is seen (ui/motion Reveal); each names itself under the pointer */}
+              <Reveal role="img" aria-label={said} className="flex gap-[3px] h-2.5 w-full">
                 {stages.map((x, i) => (
-                  <span key={x.key} className="grow-x h-full min-w-[6px] first:rounded-l-full last:rounded-r-full transition-opacity" style={{ flex: `${x.share} 1 0`, background: x.color, opacity: at && at !== x.key ? 0.25 : 1, "--delay": `${i * 60}ms` } as React.CSSProperties} />
+                  <span key={x.key} title={`${x.name} · ${x.amount}`} className="grow-x h-full min-w-[6px] first:rounded-l-full last:rounded-r-full transition-opacity" style={{ flex: `${x.share} 1 0`, background: x.color, opacity: at && at !== x.key ? 0.25 : 1, "--i": i } as React.CSSProperties} />
                 ))}
-              </div>
+              </Reveal>
               <div role="group" aria-label="When it lands" className="flex gap-1.5 flex-wrap">
                 <button type="button" aria-pressed={at === null} onClick={() => setAt(null)} className={`${PRESS} ${at === null ? "bg-surface text-ink shadow-[inset_0_0_0_1.5px_var(--color-ink)]" : "bg-sunk text-ink-2 hover:text-ink"}`}>All</button>
                 {stages.map((x) => (

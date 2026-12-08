@@ -8,8 +8,9 @@
 // there with its figure, so nothing is told by colour alone. The ring always moves (the user, 2026-12-01: "the credits chart needs to have
 // an animation"): it sweeps round as it comes into view, a glint then travels it for good and it bobs; with nothing spent yet it is one
 // quiet ring in the card's hairline colour that does the same. Still for reduced motion.
-import { useEffect, useRef, useState } from "react";
-import { animate, useInView, useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
+import { animate, useReducedMotion } from "motion/react";
+import { Reveal, useSeen } from "@/ui/motion";
 import type { creditUse } from "../queries";
 import { BuyCredits } from "./BuyCredits";
 import { CountUp } from "./motion";
@@ -27,15 +28,16 @@ export function CreditsPanel({ u, id, costs }: { u: Awaited<ReturnType<typeof cr
   const drawn = arcs.length ? arcs : [BLANK];
   const [on, setOn] = useState<string | null>(null);
   const still = !!useReducedMotion();
-  const ring = useRef<SVGSVGElement>(null);
-  const seen = useInView(ring, { once: true, margin: "-60px" });
-  const [swept, setSwept] = useState(0); // how far round the arcs have swept; whole at once for reduced motion
+  // the arcs sweep round once the ring is seen (on screen, the split parted: ui/motion); the server, a page without script and reduced
+  // motion draw it whole, and it waits at nothing only once the browser has it
+  const [ring, phase] = useSeen<SVGSVGElement>("0px 0px -60px 0px");
+  const [swept, setSwept] = useState(0); // how far round the arcs have swept
   useEffect(() => {
-    if (!seen || still) return;
-    const run = animate(0, 1, { duration: 1.3, ease: [0.16, 1, 0.3, 1], onUpdate: setSwept });
+    if (phase !== "go") return;
+    const run = animate(0, 1, { duration: 0.9, ease: [0.16, 1, 0.3, 1], onUpdate: setSwept });
     return () => run.stop();
-  }, [seen, still]);
-  const t = still ? 1 : swept;
+  }, [phase]);
+  const t = phase === "end" ? 1 : swept;
   const grant = u.monthly > 0 ? u.monthly : u.once;
   const grantWords = u.monthly > 0 ? `${n(u.monthly)} a month` : u.once > 0 ? `${n(u.once)} once, to try` : "None with your plan";
   const spentOf = grant > 0 ? Math.min(100, (u.used / grant) * 100) : 0;
@@ -75,7 +77,7 @@ export function CreditsPanel({ u, id, costs }: { u: Awaited<ReturnType<typeof cr
           </div>
           {grant > 0 && (
             <div className="grid gap-2">
-              <span aria-hidden className="h-2.5 rounded-full bg-sunk overflow-hidden"><span className="plan-fill block h-full rounded-full" style={{ width: `${spentOf}%`, background: "var(--color-brand)" }} /></span>
+              <Reveal as="span" aria-hidden className="h-2.5 rounded-full bg-sunk overflow-hidden"><span className="grow-x block h-full rounded-full" style={{ width: `${spentOf}%`, background: "var(--color-brand)", "--i": 3 } as React.CSSProperties} /></Reveal>
               <span className="text-[13px] text-ink-2"><b className="text-ink tabular-nums">{n(u.used)}</b> of {grantWords}</span>
             </div>
           )}

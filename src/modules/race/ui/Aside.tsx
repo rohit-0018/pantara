@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Label } from "@/ui/proto";
 import { ScoreCard } from "@/ui/ScoreCard";
+import { Reveal } from "@/ui/motion";
 import type { RaceBoard } from "../race-queries";
 import { type BoardMeta, ordinal, listOf, placeOn } from "./boards";
 import { FACE_TONE } from "@/ui/FaceName";
@@ -23,18 +24,18 @@ export function Aside({ r, boards }: { r: RaceBoard; boards: BoardMeta[] }) {
               <li key={b.id}><Link href={b.href} scroll={false} className="grid gap-1.5 rounded-[14px] bg-surface text-ink px-3.5 py-3 hover:bg-paper"
                 aria-label={`${b.name}: ${p ? `${ordinal(p)} of ${n}` : "no place yet"}`}>
                 <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{b.name}</span><span className="font-display font-[800] text-[22px] leading-none">{p ? ordinal(p) : <span className="text-[13px] font-semibold text-ink-3">no place</span>}</span></span>
-                {/* the board as a track, first on the left; your dot where you stand (pantara1 race) */}
-                <span aria-hidden className="relative h-3 grid items-center">
-                  <span className="h-[3px] rounded-full bg-line" />
-                  {p && <span className="absolute top-0 size-3 rounded-full -translate-x-1/2 ring-2 ring-surface" style={{ left: `${at}%`, background: b.hue.solid }} />}
-                </span>
+                {/* the board as a track, first on the left; your dot where you stand (pantara1 race): the track draws out, then the dot lands */}
+                <Reveal as="span" aria-hidden className="relative h-3 grid items-center">
+                  <span className="grow-x h-[3px] rounded-full bg-line" />
+                  {p && <span className="absolute top-0 -translate-x-1/2" style={{ left: `${at}%` }}><span className="pop block size-3 rounded-full ring-2 ring-surface" style={{ background: b.hue.solid, "--i": 6 } as React.CSSProperties} /></span>}
+                </Reveal>
                 <span aria-hidden className="flex justify-between text-[11px] text-ink-3"><span>1st</span><span>{n > 1 ? ordinal(n) : ""}</span></span>
               </Link></li>
             ); })}
           </ul>}
           <div className="flex items-center gap-4">
             <div className="shrink-0"><ScoreCard value={me.score} max={100} size="sm" /></div>
-            <p className="text-[12.5px]">Your standing, 0 to 100, read from the record. It breaks ties on every board.</p>
+            <p className="text-[13px] font-semibold">Your standing</p>
           </div>
         </div>
       )}

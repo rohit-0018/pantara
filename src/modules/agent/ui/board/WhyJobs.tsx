@@ -3,6 +3,7 @@
 // one section at a time, each line clamped until pressed, job numbers that open the job, and an assumption you can change from the composer.
 import { useId, useState } from "react";
 import { Icon } from "@/ui/icons";
+import { Reveal } from "@/ui/motion";
 import { OpenJob } from "../CanvasJobs";
 import { STUDIO_SAY } from "../AskAbout";
 
@@ -132,7 +133,7 @@ export function WhyJobs({ d }: { d: WhyData }) {
           {tab === "budget" && d.budget && (
             <div className="grid gap-2 rounded-[14px] bg-paper border border-line p-3">
               <div className="flex items-baseline justify-between gap-2"><span className="text-ink-3">Jobs{d.budget.sofar ? " so far" : ""}</span><b className="text-[15px] tabular-nums text-ink">{d.budget.total}</b></div>
-              <div aria-hidden className="h-2.5 rounded-full bg-sunk overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.round(d.budget.share * 100))}%`, background: d.budget.over ? "var(--color-disputed)" : "var(--color-verified)" }} /></div>
+              <Reveal aria-hidden className="h-2.5 rounded-full bg-sunk overflow-hidden"><div className="grow-x h-full rounded-full" style={{ width: `${Math.min(100, Math.round(d.budget.share * 100))}%`, background: d.budget.over ? "var(--color-disputed)" : "var(--color-verified)" }} /></Reveal>
               <p className="text-[12px]" style={{ color: d.budget.over ? "var(--color-disputed-deep)" : "var(--color-verified-deep)" }}>{d.budget.over ? `More than your budget of ${d.budget.budget}` : `Within your budget of ${d.budget.budget}`}</p>
             </div>
           )}

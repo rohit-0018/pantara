@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Count } from "@/ui/Charts";
-import { CountFigure } from "@/ui/motion";
+import { CountFigure, whenSeen } from "@/ui/motion";
 
 type VT = Document & { startViewTransition?: (update: () => Promise<void>) => { finished?: Promise<void> } };
 
@@ -36,9 +36,19 @@ export function SideLink({ href, now, to, className, children }: { href: string;
   return <Link href={href} scroll={false} aria-current={to === now ? "page" : undefined} onClick={go} className={className}>{children}</Link>;
 }
 
-/** A lane's count: it counts up from nothing as the map comes on screen, then rolls digit by digit to each new figure (the side switched). */
+/** A lane's count: it counts up from nothing as the map is seen (on screen, the split parted), then rolls digit by digit to each new figure
+ *  (the side switched). The hand-over waits for the count-up to finish, so a count held under the split is never swapped out at nothing. */
 export function LaneCount({ n, ms }: { n: number; ms: number }) {
   const [rolling, setRolling] = useState(false); // the count-up first, then the rolling figure in its place, at the same value
-  useEffect(() => { const t = setTimeout(() => setRolling(true), ms + 500); return () => clearTimeout(t); }, [ms]);
-  return rolling ? <Count value={n} /> : <CountFigure text={String(n)} ms={ms} />;
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const roll = (after: number) => { t = setTimeout(() => setRolling(true), after); };
+    const stop = whenSeen(el, () => roll(ms + 150), "0px");
+    if (!stop) roll(0); // reduced motion: the figure stands, and rolls from the first switch
+    return () => { stop?.(); clearTimeout(t); };
+  }, [ms]);
+  return <span ref={ref}>{rolling ? <Count value={n} /> : <CountFigure text={String(n)} ms={ms} />}</span>;
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import type { societyDirectory, DirectoryRoom, TrailRow } from "../society-queries";
 import { Faced } from "@/ui/FaceName";
+import { Reveal } from "@/ui/motion";
 import { joinRule } from "./JoinBox";
 import { CHIP, COUNT, SIDE, SIDE_H, initials } from "./type";
 import "./societies.css";
@@ -52,7 +53,7 @@ export function OpenJobs({ rooms, total }: { rooms: DirectoryRoom[]; total: numb
               <span aria-hidden className="grid place-items-center size-8 rounded-[10px] bg-brand-soft text-brand-ink text-[11.5px] font-bold">{initials(r.name)}</span>
               <span className="grid gap-1.5 min-w-0">
                 <span className="text-[14px] font-semibold text-ink truncate">{r.name}</span>
-                <span aria-hidden className="h-1 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.round(((r.openWork ?? 0) / most) * 100)}%` }} /></span>
+                <Reveal as="span" aria-hidden className="h-1 rounded-full bg-sunk overflow-hidden"><span className="grow-x block h-full rounded-full bg-brand" style={{ width: `${Math.round(((r.openWork ?? 0) / most) * 100)}%` }} /></Reveal>
               </span>
               <b className="text-[14px] font-[800] text-ink tabular-nums">{r.openWork ?? 0}</b>
             </Link>

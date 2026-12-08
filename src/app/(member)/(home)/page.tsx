@@ -90,8 +90,8 @@ export default async function Home() {
   const recordHref = actor.companyHandle ? `/record/${actor.companyHandle}` : "/record";
   const openByField = (
     <PRoom className="grid gap-3 content-start min-w-0 md:col-span-2 xl:col-span-1">
-      <H level={3} sub="Real jobs only" right={fresh ? <ButtonLink href="/market" tone="quiet" size="sm">Open the Market</ButtonLink> : undefined}>Open work by field</H>
-      {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now.</p> : <Reveal className="overflow-hidden p-1 -m-1"><ValueBars items={byField.filter((f) => f.value > 0)} height={120} /></Reveal>}
+      <H level={3} right={fresh ? <ButtonLink href="/market" tone="quiet" size="sm">Open the Market</ButtonLink> : undefined}>Open work by field</H>
+      {byField.every((f) => f.value === 0) ? <Empty title="Nothing open" /> : <Reveal className="overflow-hidden p-1 -m-1"><ValueBars items={byField.filter((f) => f.value > 0)} height={120} /></Reveal>}
     </PRoom>
   );
 
@@ -139,17 +139,14 @@ export default async function Home() {
           <PRoom className="grid gap-4 content-start min-w-0">
             <H level={3}>Your work</H>
             {/* the ring fills the card, its total in the middle (user 2026-11-24: "big enough to fill the card") */}
-            {workTotal === 0 ? <Empty title="No work yet">Jobs you post or take show here by where they stand.</Empty>
+            {workTotal === 0 ? <Empty title="No work yet" />
               : <Reveal className="self-center"><ChartView big chart={{ kind: "donut", segs, label: `Your work: ${segs.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}` }} /></Reveal>}
           </PRoom>
           {/* the score as the one Trust Score card the platform wears everywhere (client 2026-12-03: "keep this design everywhere") */}
           <PRoom className="grid gap-3 justify-items-center content-center text-center min-w-0 overflow-hidden" style={{ boxShadow: "inset 0 3px 0 var(--color-verified)" }}>
             <Label>Your standing</Label>
             {!record || record.confirmed === 0 ? (
-              <div className="grid gap-2 max-w-[32ch]">
-                <div className="font-display font-[800] text-[20px] tracking-[-0.02em]">A record starts empty</div>
-                <p className="text-[13px]">Every line on it is written by a company that confirmed your work.</p>
-              </div>
+              <div className="font-display font-[800] text-[20px] tracking-[-0.02em]">No score yet</div>
             ) : <ScoreCard value={record.score} max={100} sub="out of 100" />}
             <ButtonLink href={recordHref} tone="line" size="sm">Open your record</ButtonLink>
           </PRoom>

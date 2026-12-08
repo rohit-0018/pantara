@@ -3,6 +3,7 @@
 // board with the tone about you under it (#ai-share, the owner asked for it on its own); each engine on its own. Every figure is a press
 // that keeps the answers behind it (GEO spec §44). What a figure counts sits behind its "i".
 import { Icon, type IconName } from "@/ui/icons";
+import { Reveal } from "@/ui/motion";
 import { Bar, CARD, CHIP, COUNT, H2, Info, PRESS_ROW, ROWS, ROW_LI, TONE_CHIP, initials, pct } from "./ai-ui";
 import { TONE, type Filter, type Metric, type Sentiment } from "./ai-types";
 
@@ -131,9 +132,9 @@ export function WhoNamed({ you, share, sentiment, name, f, open, focus }: { you:
             {toned > 0 && <span className="text-[12.5px] text-ink-3 tabular-nums">{toned} {toned === 1 ? "answer" : "answers"}</span>}
           </div>
           {tones.length === 0 ? <span className={`${CHIP} ${TONE_CHIP.plain} justify-self-start`}>Not tested</span> : (<>
-            <div role="img" aria-label={tones.map(([t, n]) => `${TONE[t] ?? t} ${n}`).join(", ")} className="flex gap-[3px] h-2.5 w-full">
-              {tones.map(([t, n], i) => <span key={t} className="ai-bar h-full min-w-[6px] first:rounded-l-full last:rounded-r-full" style={{ flex: `${n} 1 0`, background: TONE_BAR[t]?.solid ?? "var(--color-line)", "--i": i } as React.CSSProperties} />)}
-            </div>
+            <Reveal role="img" aria-label={tones.map(([t, n]) => `${TONE[t] ?? t} ${n}`).join(", ")} className="flex gap-[3px] h-2.5 w-full">
+              {tones.map(([t, n], i) => <span key={t} title={`${TONE[t] ?? t} · ${n}`} className="grow-x h-full min-w-[6px] first:rounded-l-full last:rounded-r-full" style={{ flex: `${n} 1 0`, background: TONE_BAR[t]?.solid ?? "var(--color-line)", "--i": i } as React.CSSProperties} />)}
+            </Reveal>
             <div role="group" aria-label="Keep the answers in one tone" className="flex flex-wrap gap-1.5">
               {tones.map(([t, n]) => (
                 <button key={t} type="button" aria-pressed={f.tone === t} onClick={() => focus({ tone: f.tone === t ? "" : t })}

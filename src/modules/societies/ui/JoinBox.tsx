@@ -4,6 +4,7 @@
 import { Icon, type IconName } from "@/ui/icons";
 import type { DoorVerdict } from "../doors";
 import { CHIP } from "./type";
+import { Reveal } from "@/ui/motion";
 
 /** Who can join, in plain words with a mark, read from the society's door. */
 export function joinRule(kind: string, params: unknown): { icon: IconName; label: string; /** the same in a word or two, for a filter */ short: string } {
@@ -48,7 +49,7 @@ export function JoinBox({ kind, params, verdict, settled = false, className = ""
       {/* what the reader still needs, on its own line */}
       {v && !v.clears && (v.gauge && !v.removed && !v.refused ? (
         <div className="grid gap-1.5">
-          <span aria-hidden className="h-1.5 rounded-full bg-surface overflow-hidden"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(100, Math.round((v.gauge.value / Math.max(1, v.gauge.needs)) * 100))}%` }} /></span>
+          <Reveal as="span" aria-hidden className="h-1.5 rounded-full bg-surface overflow-hidden"><span className="grow-x block h-full rounded-full bg-brand" style={{ width: `${Math.min(100, Math.round((v.gauge.value / Math.max(1, v.gauge.needs)) * 100))}%` }} /></Reveal>
           <span className="text-[12.5px] text-ink-2">You have <b className="font-semibold text-ink tabular-nums">{v.gauge.value}</b> of {v.gauge.needs}</span>
         </div>
       ) : <span className="text-[12.5px] text-ink-2">{needs(v, kind)}</span>)}
