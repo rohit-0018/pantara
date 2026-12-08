@@ -7,6 +7,8 @@ import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/
 import { rulesEngine } from "@/core/engine/rules";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
+import { FEE_LINE } from "@/core/engine/converse";
+import { TAKE_RATE_RULE } from "@/core/money";
 import { runTurn, systemFor, AFTER_CUT, MIXED_LINE, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, FIND_LINE, REPEAT_LINE, PRICE_ASK, reCut, AUDIENCE, STILL_ASKED, piecesIn, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { partsAfter } from "../cards";
@@ -126,6 +128,27 @@ describe("after the first cut, with a model", () => {
     expect((await s.rows()).find((x) => x.seq === 2)!.title).toBe("Kitchen and bar fit-out");
     expect((await proposalsOf(r.threadId, s.actor)).some((p) => p.act === "studio.decompose")).toBe(false);
     expect(await db().selectFrom("studio_plans").select("id").where("company_id", "=", s.co.id).execute()).toHaveLength(1);
+  });
+
+  // @spec client chat 2026-12-07 (screenshot): "I have no figure for Pantara's fee", and £1,782 from adding Pantara AI's row in
+  it("studio_plan gives each market job's fee, marks Pantara AI's rows as paid in credits, and totals the money in code", async () => {
+    const s = await setUp();
+    await db().updateTable("studio_plans").set({ rows: JSON.stringify([...ROWS.slice(0, 1).map((r) => ({ ...r, by: "ai" })), ...ROWS.slice(1)]) }).where("id", "=", s.planId).execute();
+    let read = "";
+    setEngineForTests(model(async (req) => { read = await req.call("studio_plan", { planId: s.planId }); return "Here is the sum."; }));
+    await s.turn("what should I charge per order to earn the plan back?");
+    const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: { seq: number; fee?: string; paidIn?: string }[]; money: Record<string, unknown> };
+    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null])).toEqual([[1, null, "credits"], [2, "60.00", null], [3, "60.00", null]]);
+    expect(got.money).toEqual({ all: [{ currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }], toPost: [{ currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }], unpriced: 0, aiRows: 1, feeRule: TAKE_RATE_RULE });
+  });
+
+  it("every Studio turn knows Pantara's fee and to take a plan's sums from studio_plan, never from adding prices", () => {
+    const actor = { companyName: "Bean" } as Parameters<typeof systemFor>[0];
+    for (const sys of [systemFor(actor, []), systemFor(actor, ["p"]), systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" }), systemFor(actor, [], null, { id: "j", code: "J-1", title: "Logo" })]) expect(sys).toContain(FEE_LINE);
+    expect(FEE_LINE).toContain(TAKE_RATE_RULE);
+    expect(FEE_LINE).toMatch(/Never say the fee is unknown/);
+    expect(FEE_LINE).toMatch(/paidIn "credits".*leave its price out of every money figure/);
+    expect(FEE_LINE).toMatch(/Never add row prices up yourself/);
   });
 
   it("new work in so many words may still be cut; the after-cut rules and the Pantara AI tools are offered once a plan exists", () => {

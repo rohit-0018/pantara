@@ -335,6 +335,18 @@ them with the canvas's own brick (`ui/BrickParts.tsx`, shared with `PlanCanvas`)
 currency and what each waits on and unlocks. `job_status` also carries the job's card for its two parties. When cards are drawn the
 model says one short lead line and does not list their fields again.
 
+**The plan's money in `studio_plan` (client chat 2026-12-07).** Asked what to charge per document, the profit per order and how many orders
+earn the cost back, the Studio said it had "no figure for Pantara's fee" and gave £1,782 by adding every row's price, Pantara AI's too
+(an AI row keeps the market's estimate as `price`, `studio/acts/plan.ts`), where the plan's market work came to less. Now every row
+Pantara AI makes carries `paidIn: "credits"`, every other priced non-capital row carries its `fee` (`takeRate`, per job), and the result
+carries `money`: `all` (every market job, posted or not) and `toPost` (the unposted ones, the same figure as Insights' "posting now"), each
+per currency as work, fee, youPay and jobs, with `unpriced`, `aiRows` and `feeRule` (`studio/insights.ts` `planMoney`, the board's rows
+and fee). `FEE_LINE` (`core/engine/converse.ts`) is in every turn: the rule in words, built from `TAKE_RATE` (`core/money.ts`
+`TAKE_RATE_RULE`) so it cannot drift from the fee charged; never say the fee is unknown; never add row prices; for a sum the member asks
+for (what to charge, profit, break-even) read `studio_plan`, use its money and the member's own figures, show the sum in a line, ask only
+for a figure only they know. The "never write totals in text" rule keeps that one exception. Tests: `studio/__tests__/insights.test.ts`,
+`agent/__tests__/after-cut.test.ts`.
+
 After a change that went through (`studio_editRows`; `jobs_edit` and `projects_repriceJobs` once confirmed) the server adds the cards of exactly the
 rows or jobs it changed, from what is stored now (`agent/cards.ts`), whatever the model wrote; a refused or empty change adds none. `editRows`
 also sets `typeCode`; criteria are changed by sending the whole list, which covers add, remove, reorder and insert. `studio_savePlan` reports

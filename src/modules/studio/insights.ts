@@ -75,14 +75,28 @@ export function priceReadings(p: Plan): PriceReading[] {
   });
 }
 
-/** Pure: what posting the plan's unposted jobs now would cost, per currency: the prices, Pantara's fee on each job, and the sum. */
-export function costReadings(p: Plan): { cost: CostReading[]; unpriced: number } {
+/** Pure: priced rows summed per currency: the prices, Pantara's fee on each job (charged per job, so summed, never taken on the total), the sum. */
+function costOf(rows: Plan["rows"]): CostReading[] {
   const by = new Map<string, { jobs: bigint; fee: bigint; n: number }>();
-  for (const r of p.rows.filter((x) => open(x) && x.price)) {
+  for (const r of rows.filter((x) => x.price)) {
     const jobs = BigInt(r.price!), at = by.get(r.currency) ?? { jobs: 0n, fee: 0n, n: 0 };
     by.set(r.currency, { jobs: at.jobs + jobs, fee: at.fee + takeRate(jobs), n: at.n + 1 });
   }
-  return { cost: [...by].map(([currency, v]) => ({ currency, jobs: String(v.jobs), fee: String(v.fee), pay: String(v.jobs + v.fee), n: v.n })), unpriced: p.rows.filter((r) => open(r) && !r.price).length };
+  return [...by].map(([currency, v]) => ({ currency, jobs: String(v.jobs), fee: String(v.fee), pay: String(v.jobs + v.fee), n: v.n }));
+}
+
+/** Pure: what posting the plan's unposted jobs now would cost, per currency: the prices, Pantara's fee on each job, and the sum. */
+export function costReadings(p: Plan): { cost: CostReading[]; unpriced: number } {
+  return { cost: costOf(p.rows.filter(open)), unpriced: p.rows.filter((r) => open(r) && !r.price).length };
+}
+
+// a job paid in money: not a raise (its fee is the raise's own) and not made by Pantara AI (paid in credits), posted or not
+const paid = (r: Plan["rows"][number]) => r.fieldId !== "CP" && !madeByAi(r);
+export type PlanMoney = { /** every market job, posted or not */ all: CostReading[]; /** the unposted ones: what posting now costs */ toPost: CostReading[]; unpriced: number; /** rows Pantara AI makes, paid in credits */ aiRows: number };
+/** Pure: the plan's money as the Studio reads it (client chat 2026-12-07): it added the row prices itself, Pantara AI's included, so it said
+ *  £1,782 where the plan's market work came to less, and it had no fee to quote. Same rows and fee as the board and Insights. */
+export function planMoney(p: Plan): PlanMoney {
+  return { all: costOf(p.rows.filter(paid)), toPost: costReadings(p).cost, unpriced: p.rows.filter((r) => paid(r) && !r.price).length, aiRows: p.rows.filter(madeByAi).length };
 }
 
 /** Up to two companies per open job's field that delivered settled work there and are in the company's network or worked with it. */

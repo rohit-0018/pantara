@@ -2,8 +2,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { takeRate } from "@/core/money";
-import { priceReadings, costReadings, networkReadings } from "../insights";
+import { takeRate, TAKE_RATE_RULE } from "@/core/money";
+import { priceReadings, costReadings, networkReadings, planMoney } from "../insights";
 import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
@@ -28,6 +28,27 @@ describe("price and cost readings", () => {
     const fee = takeRate(100000n) + takeRate(2000000n);
     expect(cost).toEqual([{ currency: "GBP", jobs: "2100000", fee: String(fee), pay: String(2100000n + fee), n: 2 }]);
     expect(unpriced).toBe(1);
+  });
+
+  // @spec client chat 2026-12-07 (screenshot): the Studio added every row's price, Pantara AI's too, and had no fee to quote
+  it("gives the plan's money with Pantara AI's rows out: every market job, the unposted ones, and the fee on each job", () => {
+    const AI = { kind: "brand identity", what: "Brand guide" };
+    const p = plan([{ seq: 1, price: 100000n }, { seq: 2, price: 1500000n, postedJobId: "x" }, { seq: 3, price: 37000n, by: "ai", ai: AI },
+      { seq: 4, price: 20000n, by: "market", ai: AI }, { seq: 5, fieldId: "CP", price: 900000n }, { seq: 6 }]);
+    const m = planMoney(p);
+    const fee = takeRate(100000n) + takeRate(1500000n) + takeRate(20000n);
+    expect(m.all).toEqual([{ currency: "GBP", jobs: "1620000", fee: String(fee), pay: String(1620000n + fee), n: 3 }]);
+    // the fee is charged per job: 15,000 pays 12% of 10,000 and 6% of 5,000, so the sum is never 12% of the plan's total
+    expect(takeRate(1500000n)).toBe(150000n);
+    expect(m.toPost).toEqual(costReadings(p).cost);
+    expect(m.toPost[0]).toMatchObject({ jobs: "120000", n: 2 });
+    expect(m).toMatchObject({ unpriced: 1, aiRows: 1 });
+  });
+
+  it("states the take rate from the figures the fee is charged with", () => {
+    expect(TAKE_RATE_RULE).toMatch(/12% of its price up to 10,000 and 6% of the rest, at least 5 and at most 50,000 per job/);
+    expect(TAKE_RATE_RULE).toMatch(/pays it on top of the price and the worker keeps the whole price/);
+    expect(takeRate(1000000n)).toBe(120000n); expect(takeRate(1000n)).toBe(500n); expect(takeRate(10n ** 12n)).toBe(5000000n);
   });
 });
 

@@ -8,7 +8,7 @@ import { sql } from "kysely";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
-import { fmt, toDecimalString, CURRENCIES } from "@/core/money";
+import { fmt, toDecimalString, CURRENCIES, takeRate, TAKE_RATE_RULE } from "@/core/money";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
 import { proposeVentureBrief } from "@/modules/projects/acts/venture-brief";
@@ -24,6 +24,8 @@ import { create as createProject, fromPlan as projectFromPlan, fromPieces as pro
 import { documentsForModel } from "@/modules/projects/document-queries";
 import { projectJobs, projectContext, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
+import { planMoney, type CostReading } from "@/modules/studio/insights";
+import { madeByAi } from "@/modules/studio/board";
 import { fieldHues } from "@/modules/studio/studio-queries";
 import { planCardsOf, boardFor, partsAfter } from "./cards";
 import type { Part } from "@/core/agent/turns";
@@ -136,18 +138,22 @@ export const ACT_TOOLS: ActTool[] = [
 const pantaraAi = (rows: unknown, seq: number) => { const a = aiRowOf(rows, seq); return a?.ai ? { kind: a.ai.kind, what: a.ai.what, mode: a.ai.mode, by: a.ai.mode === "preview" ? "market" : a.by } : null; };
 /** A plan of this company's, as the canvas shows it, so the model changes what is there and not what it remembers. */
 const PLAN_READ: ReadTool = {
-  name: "studio_plan", description: "One of this company's plans by id: its state, `at`, its budget when one was given, what it rests on (`basis`: the member's answers and what each changed, what was assumed and how to change it, what was left out; an older plan has `why` and `assumed` instead), and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, priceFrom and priceSource: where the price came from, phase, criteria, scope, dependsOn, postedJobId, from: why the job is in the plan, pantaraAi: null when Pantara AI cannot make the row (it goes to the market), else what it makes, its mode (\"full\": it makes the row once by is \"ai\"; \"preview\": a clickable preview beside the market build) and by). Read it before studio_editRows and pass its `at`, and to answer why a job is there or what was assumed.",
+  name: "studio_plan", description: "One of this company's plans by id: its state, `at`, its budget when one was given, what it rests on (`basis`: the member's answers and what each changed, what was assumed and how to change it, what was left out; an older plan has `why` and `assumed` instead), and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, priceFrom and priceSource: where the price came from, phase, criteria, scope, dependsOn, postedJobId, from: why the job is in the plan, pantaraAi: null when Pantara AI cannot make the row (it goes to the market), else what it makes, its mode (\"full\": it makes the row once by is \"ai\"; \"preview\": a clickable preview beside the market build) and by; fee: Pantara's fee on that job, paid on top of its price; paidIn \"credits\" on a row Pantara AI makes: its price is only what the market would charge, never money the member pays), and money: the plan's money worked out by Pantara (all: every market job, toPost: the jobs not yet posted, each per currency as work, fee, youPay and jobs; unpriced; aiRows) and feeRule. Read it before studio_editRows and pass its `at`, to answer why a job is there or what was assumed, and for any sum with the plan's money (cost, fee, profit, break-even).",
   input_schema: { type: "object", properties: { planId: { type: "string" }, seqs: { type: "array", items: { type: "number" }, description: "Only these rows (to show a row or two as cards). Never edit a plan from a read narrowed this way." } }, required: ["planId"] },
   async run(i, actor) {
     const id = String(i.planId ?? "");
     const only = Array.isArray(i.seqs) ? new Set((i.seqs as unknown[]).map(Number)) : null;
     const p = /^[0-9a-f-]{36}$/.test(id) ? await planById(id, actor.companyId!) : null;
     if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
-    const rows = p.rows.filter((r) => !only || only.has(r.seq)).map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null, phase: r.phase ?? null, priceFrom: r.priceFrom ?? null, priceSource: r.priceSource ?? null, ...(r.from?.length && { from: r.from }), pantaraAi: pantaraAi(p.rows, r.seq) }));
+    const rows = p.rows.filter((r) => !only || only.has(r.seq)).map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null, phase: r.phase ?? null, priceFrom: r.priceFrom ?? null, priceSource: r.priceSource ?? null, ...(r.from?.length && { from: r.from }), pantaraAi: pantaraAi(p.rows, r.seq),
+      ...(madeByAi(r) ? { paidIn: "credits" } : r.price !== null && r.fieldId !== "CP" && { fee: toDecimalString(takeRate(r.price)) }) }));
+    // the totals from the same rows and fee as the board, so the model never adds prices up itself (client chat 2026-12-07)
+    const m = planMoney(p); const dec = (c: CostReading[]) => c.map((x) => ({ currency: x.currency, work: toDecimalString(BigInt(x.jobs)), fee: toDecimalString(BigInt(x.fee)), youPay: toDecimalString(BigInt(x.pay)), jobs: x.n }));
+    const money = { all: dec(m.all), toPost: dec(m.toPost), unpriced: m.unpriced, aiRows: m.aiRows, feeRule: TAKE_RATE_RULE };
     const bud = budgetOf({ ...p, budget_minor: p.budget_minor === null ? null : String(p.budget_minor) });
     // cards only for a row or two asked for, so a whole plan is not a wall of them
     const plan = only || rows.length <= 3 ? await planCardsOf(p, new Set(rows.map((r) => r.seq))) : undefined;
-    return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, budget: bud ? { amount: toDecimalString(BigInt(bud.minor)), currency: bud.currency, over: bud.over } : null, ...(p.basis ? { basis: p.basis } : { why: p.why ?? null, assumed: p.assumed ?? null }), rows }) };
+    return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, budget: bud ? { amount: toDecimalString(BigInt(bud.minor)), currency: bud.currency, over: bud.over } : null, ...(p.basis ? { basis: p.basis } : { why: p.why ?? null, assumed: p.assumed ?? null }), rows, money }) };
   },
 };
 const Board = z.object({ planId: z.string().uuid(), sections: z.array(z.enum(["summary", "phases", "unpriced", "bricks"])).min(1).max(4), seqs: z.array(z.coerce.number().int()).max(60).optional() });
