@@ -409,9 +409,9 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
   const start = async (title: string, label: string, req?: TemplateRequest) => {
     if (busy || why) return;
     dialog.current?.close(); setFlow(null); setErr(null); setBusy("Opening it as a project");
-    const o = await startTemplateAction({ title, label, as, ...req }).catch(() => ({ ok: false as const, says: "The connection dropped. Try again." }));
+    const o = await startTemplateAction({ title, label, as, ...req }).catch(() => ({ ok: false as const, says: "Connection lost" }));
     if (o.ok && "href" in o && o.href) { router.push(o.href); return; }
-    setBusy(null); setErr(o.ok ? "That did not go through. Try again." : o.says);
+    setBusy(null); setErr(o.ok ? "That did not go through" : o.says);
   };
 
   return (

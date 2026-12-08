@@ -81,7 +81,7 @@ export function Sidebar(p: {
   const forget = async (id: string) => {
     setDel(null); setDelSays(null); setGone((g) => [...g, id]);
     const o = await deleteThreadAction(id).catch(() => null);
-    if (!o?.ok) { setGone((g) => g.filter((x) => x !== id)); setDelSays(o?.says ?? "That conversation could not be deleted. Try again."); return; }
+    if (!o?.ok) { setGone((g) => g.filter((x) => x !== id)); setDelSays(o?.says ?? "Not deleted, try again"); return; }
     if (id === p.threadId) router.replace("/studio?new=1"); else router.refresh();
   };
 

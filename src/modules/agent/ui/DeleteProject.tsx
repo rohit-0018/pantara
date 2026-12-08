@@ -17,7 +17,7 @@ export function DeleteProject({ projectId, title, variant = "icon", to, after, c
   const [pending, start] = useTransition();
   const done = () => !pending && start(async () => {
     const out = await deleteProjectAction(projectId).catch(() => null);
-    if (!out?.ok) { setSays(out?.says ?? "That did not go through. Check your connection and try again."); return; }
+    if (!out?.ok) { setSays(out?.says ?? "Connection lost, try again"); return; }
     setArmed(false); window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: out.says }));
     if (after) after(); else if (to) router.push(to); else router.refresh();
   });

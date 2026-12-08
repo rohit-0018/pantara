@@ -1,7 +1,8 @@
 "use client";
 // The parts of an assistant turn and the states around it, shared by the Studio (StudioChat) and the project's Studio column (AskStudio),
 // so the two chats draw a turn the same way (user 2026-11-26: the project's Studio does everything the main Studio does).
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { toneOf } from "./highlight";
 import { track } from "@/ui/track";
 import Link from "next/link";
 import type { Part } from "@/core/agent/turns";
@@ -28,7 +29,9 @@ import { useSentHere } from "@/modules/connectors/ui/mailDraft";
 import { afterSend } from "@/modules/connectors/words";
 import "./answer.css";
 
-export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
+export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] };
+  /** how a reply streamed here ended early, said once under it (Kirill 2026-12-08): Stop pressed; the stream dropped after the server took the
+   *  message ("lost"); or it never reached the server ("unsent") */ end?: "stopped" | "lost" | "unsent" };
 
 /** ‹ 2 / 3 › under a message with other versions (design/31 G9, branching as in Claude): each arrow puts that version back in place. */
 export function Versions({ v, disabled, onGo }: { v: NonNullable<ChatTurn["versions"]>; disabled: boolean; onGo: (branchId: string) => void }) {
@@ -201,7 +204,7 @@ export function Terminal({ runs }: { runs: Run[] }) {
           })}
         </div>
       </details>
-      {failed > 0 && <p role="status" className="px-1 text-[12.5px] text-[#b3261e]">{failed === 1 ? "One step did not work" : `${failed} steps did not work`}. Open the steps to see why.</p>}
+      {failed > 0 && <p role="status" className="px-1 text-[12.5px] text-disputed-deep">{failed === 1 ? "One step did not work" : `${failed} steps did not work`}</p>}
     </div>
   );
 }
@@ -268,9 +271,15 @@ function Receipt({ x, board, undo }: { x: Extract<Part, { type: "did" }>; board:
   );
 }
 
-/** A reply in full, as Claude shows one (user 2026-11-26: the premises it found were folded away as "steps"). */
+/** A reply in full, as Claude shows one (user 2026-11-26: the premises it found were folded away as "steps"). Each highlighted phrase is
+ *  given its meaning's colour from its own words (highlight.ts, answer.css; Kirill 2026-12-08), after every render, so words streaming in
+ *  are coloured as they land. Prose draws the words; the colour is a data attribute on what it drew, never markup from the answer. */
 function Steps({ text, lead }: { text: string; lead: boolean }) {
-  return <Prose text={text} lead={lead} />;
+  const at = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    at.current?.querySelectorAll<HTMLElement>("b, strong").forEach((b) => { const t = toneOf(b.textContent ?? ""); if (b.dataset.tone !== t) b.dataset.tone = t; });
+  });
+  return <div ref={at}><Prose text={text} lead={lead} /></div>;
 }
 
 /** Suggested replies drawn as the same panel as the questions (user 2026-11-26: one look for every choice); old turns without a question use their last one. */

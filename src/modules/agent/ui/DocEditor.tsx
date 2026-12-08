@@ -134,7 +134,7 @@ export default function DocEditor({ name, content, save: write, onSaved, onCance
   const save = async () => {
     if (!editor || saving) return;
     setState({ saving: true });
-    const r = await write(JSON.stringify(editor.getJSON())).catch(() => ({ ok: false as const, code: "", says: "It did not save. Your edits are still here: try again in a moment." }));
+    const r = await write(JSON.stringify(editor.getJSON())).catch(() => ({ ok: false as const, code: "", says: "Not saved, your edits are kept" }));
     if (r.ok) { onDirty(false); onSaved(r); } else if (r.code === "unchanged") { onDirty(false); onCancel(r.says); } else setState({ says: r.says });
   };
   const cancel = () => { if (dirty) setAsk(true); else { onDirty(false); onCancel(); } };

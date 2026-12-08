@@ -100,7 +100,7 @@ export function DrivePanel({ item, onClose, onDirty: tell, swap, onStay }: { ite
   useEffect(() => {
     if (!reads) return;
     let live = true;
-    void driveViewAction(item.key).catch(() => ({ ok: false as const, says: "Google did not answer. Try again in a moment." })).then((v) => {
+    void driveViewAction(item.key).catch(() => ({ ok: false as const, says: "Google did not answer, try again" })).then((v) => {
       if (!live) return;
       let changed: number[] = [];
       if (v.ok && v.kind === "doc") {
@@ -118,7 +118,7 @@ export function DrivePanel({ item, onClose, onDirty: tell, swap, onStay }: { ite
   const editing = ed?.ok && !ed.unsupported ? ed : null;
   const startEdit = async () => {
     setSaved(null); setEdit({ key: item.key, r: null });
-    const r = await docForEditAction(item.key).catch((): DocEditView => ({ ok: false, says: "Google did not answer. Try again in a moment." }));
+    const r = await docForEditAction(item.key).catch((): DocEditView => ({ ok: false, says: "Google did not answer, try again" }));
     setEdit({ key: item.key, r });
   };
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
@@ -141,7 +141,7 @@ export function DrivePanel({ item, onClose, onDirty: tell, swap, onStay }: { ite
         {ed && !editing && <p role="alert" className="m-4 mb-0 rounded-[12px] bg-sunk p-3 text-[13px] text-ink-2">
           {ed.ok ? `This Doc uses ${ed.unsupported} the editor here can't keep. Edit it in Google Docs.` : ed.says} {ed.ok && item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">Open in Google Docs</a>}
         </p>}
-        {editing && <DocEditor name={item.name} content={toEditor(editing.pieces) as JSONContent} save={(json) => writeDocAction(item.key, editing.revision, json).catch(() => ({ ok: false as const, refused: true as const, code: "google", says: "Google did not answer. Your edits are still here: try again in a moment." }))} onDirty={onDirty} leaving={leaving ?? swap} onKeep={() => { setLeaving(null); onStay?.(); }}
+        {editing && <DocEditor name={item.name} content={toEditor(editing.pieces) as JSONContent} save={(json) => writeDocAction(item.key, editing.revision, json).catch(() => ({ ok: false as const, refused: true as const, code: "google", says: "Google did not answer, your edits are kept" }))} onDirty={onDirty} leaving={leaving ?? swap} onKeep={() => { setLeaving(null); onStay?.(); }}
           onCancel={() => setEdit(null)} onSaved={() => { setEdit(null); setSaved(item.key); setNth((n) => n + 1); }} />}
         {!editing && v?.ok && v.kind === "doc" && <DocView blocks={v.blocks} changed={view!.changed} />}
         {v?.ok && v.kind === "sheet" && <SheetTable rows={v.rows} name={item.name} />}

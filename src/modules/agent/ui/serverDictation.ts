@@ -37,17 +37,17 @@ export async function startSession(h: Hooks): Promise<Session> {
     body.append("lang", navigator.language);
     const res = await fetch("/api/studio/dictate", { method: "POST", body, signal: ctl.signal });
     const j = (await res.json().catch(() => null)) as { ok?: boolean; text?: string; says?: string; busy?: boolean } | null;
-    return j?.ok ? { text: j.text ?? "" } : { says: j?.says ?? "Dictation stopped — try again", busy: j?.busy };
+    return j?.ok ? { text: j.text ?? "" } : { says: j?.says ?? "Dictation stopped, try again", busy: j?.busy };
   };
   const send = async (blob: Blob, at: number) => {
     let text = "";
     try {
       let r = await post(blob);
       if (r.busy) { await new Promise((ok) => setTimeout(ok, RETRY_MS)); if (!dropped) r = await post(blob); }
-      if (r.busy) h.onError("Busy — try again in a minute");
+      if (r.busy) h.onError("Busy, try again in a minute");
       else if (r.says) h.onError(r.says);
       else text = r.text ?? "";
-    } catch { if (!ctl.signal.aborted) h.onError("Pantara could not be reached — try again"); }
+    } catch { if (!ctl.signal.aborted) h.onError("Connection lost, try again"); }
     if (dropped) return;
     inflight--; parts[at] = text;
     h.setText(orderedText(h.base, parts));

@@ -55,7 +55,7 @@ export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onG
     setKept({ from: was, to: next });
     const o = await renameThreadAction(p.t.id, next).catch(() => null);
     saving.current = false;
-    if (o?.ok) { setSays(null); router.refresh(); } else { setKept(null); setSays(o?.says ?? "That name was not kept. Try again."); }
+    if (o?.ok) { setSays(null); router.refresh(); } else { setKept(null); setSays(o?.says ?? "Name not kept, try again"); }
   };
   const drop = () => { if (!saving.current) setNaming(false); };
 
