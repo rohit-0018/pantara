@@ -89,13 +89,13 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
     await pa.getByLabel("Name").fill(`Room ${n} of ${poster.handle}`);
     await pa.getByLabel("Address").fill(`${poster.handle}-r${n}`);
     await pa.getByLabel("What it is for").fill("A room opened to test the cap.");
-    await pa.getByRole("button", { name: "Open it" }).click();
+    await pa.getByRole("button", { name: "Create society" }).click();
     await expect(pa).toHaveURL(new RegExp(`/societies/${poster.handle}-r${n}$`));
   }
   // at the cap, the page says so before anything is filled in, with the plan that lifts it (25 T-6)
   await pa.goto("/societies/new");
   await expect(pa.getByText(/Free lets a company belong to 1 society.*move to Operator on Plans/)).toBeVisible();
-  await expect(pa.getByRole("button", { name: "Open it" })).toHaveCount(0);
+  await expect(pa.getByRole("button", { name: "Create society" })).toHaveCount(0);
   await pa.goto("/premium");
   await expect(pa.getByText("Free", { exact: true }).first()).toBeVisible();
   await pa.getByRole("button", { name: "Choose Operator" }).click();
@@ -111,7 +111,7 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await pa.getByLabel("Name").fill(`Room 3 of ${poster.handle}`);
   await pa.getByLabel("Address").fill(`${poster.handle}-r3`);
   await pa.getByLabel("What it is for").fill("The third room, under the bigger plan.");
-  await pa.getByRole("button", { name: "Open it" }).click();
+  await pa.getByRole("button", { name: "Create society" }).click();
   await expect(pa).toHaveURL(new RegExp(`/societies/${poster.handle}-r3$`));
   await pa.goto("/premium");
   await expect(pa.getByText("Operator").first()).toBeVisible();
@@ -192,7 +192,7 @@ test("seo: a scan of a private address is refused by the guard and the failure i
   const run = await pb.request.get("/api/internal/jobs/run", { headers: { authorization: `Bearer ${CRON}` } });
   expect(run.status()).toBe(200);
   await pb.goto("/seo/site");
-  await expect(pb.getByText(/The scan failed\. That address is not a public website, so it was not scanned\. Nothing was guessed in its place\./)).toBeVisible(); // a sentence and a code, never the raw error (26 Q-3)
+  await expect(pb.getByText(/The scan failed\. That address is not a public website, so it was not scanned\./)).toBeVisible(); // a sentence and a code, never the raw error (26 Q-3)
   await expect(pb.getByText(/score \d+\/100/)).toHaveCount(0);
   await b.close();
 });

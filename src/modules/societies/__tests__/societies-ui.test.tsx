@@ -12,6 +12,7 @@ import { RoomCard } from "../ui/RoomCard";
 import { RoomHero } from "../ui/RoomHero";
 import { Glance, OpenJobs, Activity } from "../ui/Glance";
 import { DOORS } from "../ui/door";
+import { DoorPick } from "../ui/DoorPick";
 import { actorFor, makeCompany, makePerson, makeRoom } from "../../../../tests/setup/helpers";
 
 const OK = { ok: true as const };
@@ -82,5 +83,18 @@ describe("Societies read like the Market, Inbox and Wire", () => {
 
   it("every door is still offered, investors' doors included (the merged branch's Capital doors)", () => {
     expect(Object.keys(DOORS)).toEqual(expect.arrayContaining(["open", "investors", "investors_pro"]));
+  });
+
+  it("a new society picks who can join from tiles, with only that door's setting and its help behind an i (2026-12-08)", () => {
+    const doors = Object.entries(DOORS).map(([kind, d]) => ({ kind, asks: d.asks.map(({ hint: _hint, ...a }) => a) }));
+    const open = renderToStaticMarkup(<DoorPick doors={doors} fields={[]} />);
+    expect((open.match(/<input[^>]*name="kind"[^>]*>/g) ?? []).filter((t) => t.includes('type="radio"')).length).toBe(Object.keys(DOORS).length);
+    for (const word of ["Anyone can join", "Trust Score bar", "By invitation only", "Members vote you in", "Investors only", "Investor Pro only"]) expect(text(open)).toContain(word);
+    expect(open).not.toMatch(/name="(min|fieldId|threshold)"/); // an open door asks for nothing
+    const vote = renderToStaticMarkup(<DoorPick doors={doors} fields={[]} initial="vote" />);
+    expect(vote).toContain('name="threshold"');
+    expect(vote).toContain('aria-label="About votes needed"');
+    expect(text(vote)).not.toContain("keep this at 1"); // the help waits behind the i
+    expect(text(vote)).not.toMatch(/Running the room|more votes than members/);
   });
 });

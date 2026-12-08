@@ -138,9 +138,9 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await pa.locator('input[name="name"]').fill("Vault people");
   await pa.locator('input[name="slug"]').fill(`vault-${poster.handle.slice(-6)}`);
   await pa.locator('textarea[name="purpose"]').fill("Companies that have shipped a vault to mainnet.");
-  await pa.locator('select[name="kind"]').selectOption("score_min");
+  await pa.getByRole("radio", { name: "Trust Score bar" }).check(); // who can join, as tiles (2026-12-08)
   await pa.locator('input[name="min"]').fill("90");
-  await pa.getByRole("button", { name: "Open it" }).click();
+  await pa.getByRole("button", { name: "Create society" }).click();
   await expect(pa).toHaveURL(/\/societies\/vault-/);
   const slug = pa.url().split("/").pop()!;
   await signIn(pb, holder.email, holder.password);
