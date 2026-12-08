@@ -344,20 +344,17 @@ per currency as work, fee, youPay and jobs, with `unpriced`, `aiRows` and `feeRu
 and fee). `FEE_LINE` (`core/engine/converse.ts`) is in every turn: the rule in words, built from `TAKE_RATE` (`core/money.ts`
 `TAKE_RATE_RULE`) so it cannot drift from the fee charged; never say the fee is unknown; never add row prices; for a sum the member asks
 for (what to charge, profit, break-even) read `studio_plan`, use its money and the member's own figures, show the sum in a line, ask only
-for a figure only they know. The "never write totals in text" rule keeps that one exception. Review of PR #56: a USDC job carries no fee on top (its escrow keeps the
-plan's `fee_bps` from the worker's pay, `money/events.ts`; `noFeeOnTop`), so its rows have no `fee` and its money line shows fee 0; a
-posted row is read at its job's current price and currency (`postedJobs`/`asPosted`: `jobs_edit` and `projects_repriceJobs` never write
-back to the plan row; the row says `postedPrice`), and a withdrawn or expired job leaves the totals (`job: "withdrawn or expired"`); a
-price of 0 is unpriced, with no fee; a piece Pantara AI makes on its own (`studio.makePiece`, `by: "ai"`, preview mode) reads
-`pantaraAi.by: "ai"`, a cut's preview row still `"market"`; a job conversation, which has no `studio_plan`, gets `TAKE_RATE_RULE` alone. Second review: "no fee on top" holds only for a USDC job held in
-Pantara's escrow (the default); a USDC job paid outside Pantara (`hold: "none"`) is invoiced the fee (`money/acts/owed.ts`), so a posted
-job's `hold` is read too (`studio/queries.ts` `postedJobs`); a Pantara AI preview, its own piece included, is market work posted or not, as
-`postPlan` posts it beside its market build (`paidInCredits`; Insights' "posting now" follows the same rule); a handed-back job ends like a
-withdrawn or expired one (`ENDED_JOB`, shared with Analytics); a posted raise never reads as repriced; an unposted USDC row assumes the escrow
-and carries `feeIfPaidOutside`; a raise's flat fee is its own line in every turn (`RAISE_FEE_LINE`, from
-`jobs/raise-fee.ts`). `agent/catalogue.ts` reads `studio/insights.ts` and `studio/queries.ts` as it already read the studio module's acts
-and queries. Tests: `studio/__tests__/insights.test.ts`,
-`agent/__tests__/after-cut.test.ts`.
+for a figure only they know. The "never write totals in text" rule keeps that one exception. After review (PR #56): **credits** are exactly the board's `madeByAi` rows
+(`paidInCredits`), previews included, so the Studio never quotes a total the board and budget do not show (postPlan still posts a preview
+beside its market build, which the board does not count: tracked separately). **USDC**: no fee on top only for a job held in Pantara's
+escrow, the default (`noFeeOnTop`; the escrow keeps the plan's `fee_bps` from the worker, `money/events.ts`); a posted job paid outside
+(`hold: "none"`) is invoiced the fee (`money/acts/owed.ts`), and an unposted USDC row carries `feeIfPaidOutside`. **Posted rows** are read
+at their job's current price, currency and hold (`studio/queries.ts` `postedJobs`; `jobs_edit` and `projects_repriceJobs` never write back
+to the row; the row says `postedPrice`); a job withdrawn, expired, handed back (`ENDED_JOB`, shared with Analytics) or not found leaves the
+totals and the row says `job: "ended: …"`; a stray id never reaches the uuid column. A price of 0 is unpriced; `unpriced` is `{ all,
+toPost }` (toPost is the board's count). A posted raise never reads as repriced. A job conversation, which has no `studio_plan`, gets
+`TAKE_RATE_RULE` alone; every turn also reads `RAISE_FEE_LINE` (a raise's flat fee, from `jobs/raise-fee.ts`). Tests:
+`studio/__tests__/insights.test.ts`, `agent/__tests__/after-cut.test.ts`.
 
 After a change that went through (`studio_editRows`; `jobs_edit` and `projects_repriceJobs` once confirmed) the server adds the cards of exactly the
 rows or jobs it changed, from what is stored now (`agent/cards.ts`), whatever the model wrote; a refused or empty change adds none. `editRows`

@@ -5,6 +5,7 @@ import { uuidv7 } from "@/core/ids";
 import { takeRate, TAKE_RATE_RULE } from "@/core/money";
 import { priceReadings, costReadings, networkReadings, planMoney } from "../insights";
 import { postedJobs } from "../queries";
+import { planCost } from "../board";
 import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
@@ -43,16 +44,19 @@ describe("price and cost readings", () => {
     expect(takeRate(1500000n)).toBe(150000n);
     expect(m.toPost).toEqual(costReadings(p).cost);
     expect(m.toPost[0]).toMatchObject({ jobs: "120000", n: 2 });
-    expect(m).toMatchObject({ unpriced: 1, aiRows: 1 });
+    expect(m).toMatchObject({ unpriced: { all: 1, toPost: 1 }, aiRows: 1 });
   });
 
   // review of PR #56: a USDC job's escrow takes the plan's share from the worker, so no fee is added on top (money/events.ts ensureHold)
-  // review of PR #56: a preview rides beside its market build and postPlan posts it, so it is market work, posted or not
-  it("counts a Pantara AI preview as market work, posted or not, and Pantara AI's own rows as credits", () => {
+  // review of PR #56: the Studio's money never differs from the board's: every row Pantara AI makes is credits, a preview included
+  it("counts every row Pantara AI makes as credits and matches the board's total", () => {
     const shop = { kind: "website preview", what: null }, brand = { kind: "brand identity", what: "Brand guide" };
-    const p = plan([{ seq: 1, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop }, { seq: 2, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop, postedJobId: "j" },
-      { seq: 3, title: "Brand identity", fieldId: "DS", price: 50000n, by: "ai", ai: brand }]);
-    expect(planMoney(p)).toMatchObject({ all: [{ jobs: "400000", n: 2 }], toPost: [{ jobs: "200000", n: 1 }], aiRows: 1 });
+    const p = plan([{ seq: 1, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop }, { seq: 2, title: "Brand identity", fieldId: "DS", price: 50000n, by: "ai", ai: brand },
+      { seq: 3, price: 70000n }, { seq: 4, price: 30000n, by: "market", ai: brand }, { seq: 5, fieldId: "CP", price: 900000n }]);
+    const m = planMoney(p);
+    expect(m).toMatchObject({ all: [{ jobs: "100000", n: 2 }], aiRows: 2 });
+    expect(BigInt(m.all[0]!.jobs)).toBe(planCost(p.rows).cost.GBP);
+    expect(m.toPost).toEqual(m.all);
   });
 
   it("adds no fee on top of a USDC job held in escrow", () => {
@@ -71,14 +75,16 @@ describe("price and cost readings", () => {
     const usdcOut = uuidv7(); await db().insertInto("jobs").values({ id: usdcOut, code: `J-PM${usdcOut.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: co.id, title: "x", field_id: "DS", price: 500000, currency: "USDC", state: "open", posted_at: new Date(), payment_terms: JSON.stringify({ hold: "none", kinds: ["usdc"] }) }).execute();
     const out = plan([{ seq: 1, price: 500000n, currency: "USDC", postedJobId: usdcOut }, { seq: 2, price: 500000n, currency: "USDC" }], {}, co.id);
     expect(planMoney(out, await postedJobs(out)).all).toEqual([{ currency: "USDC", jobs: "1000000", fee: String(takeRate(500000n)), pay: String(1000000n + takeRate(500000n)), n: 2 }]);
-    const p = plan([{ seq: 1, price: 100000n, postedJobId: moved }, { seq: 2, price: 80000n, postedJobId: gone }, { seq: 3, price: 30000n, postedJobId: old }, { seq: 4, price: 50000n }, { seq: 5, price: 40000n, postedJobId: back }], {}, co.id);
+    // a job id that is not found, or not a uuid at all, leaves the totals like an ended job and never breaks the read (review of PR #56)
+    const p = plan([{ seq: 1, price: 100000n, postedJobId: moved }, { seq: 2, price: 80000n, postedJobId: gone }, { seq: 3, price: 30000n, postedJobId: old }, { seq: 4, price: 50000n }, { seq: 5, price: 40000n, postedJobId: back },
+      { seq: 6, price: 10000n, postedJobId: uuidv7() }, { seq: 7, price: 10000n, postedJobId: "x" }], {}, co.id);
     const m = planMoney(p, await postedJobs(p));
     const fee = takeRate(120000n) + takeRate(50000n);
     expect(m.all).toEqual([{ currency: "GBP", jobs: "170000", fee: String(fee), pay: String(170000n + fee), n: 2 }]);
     expect(m.toPost[0]).toMatchObject({ jobs: "50000", n: 1 });
     // another company's job by the same id is never read
     const other = plan([{ seq: 1, price: 100000n, postedJobId: moved }]);
-    expect((await postedJobs(other)).size).toBe(0);
+    expect([...(await postedJobs(other)).values()]).toEqual([null]); // not found among its own jobs: ended for its money
   });
 
   it("states the take rate from the figures the fee is charged with, pence kept", () => {

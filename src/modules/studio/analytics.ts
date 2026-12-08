@@ -1,7 +1,8 @@
-import { ENDED_JOB } from "./queries";
 // Business Analytics (Kirill, 2026-11-22): a project's figures worked out from the rows its page already reads. Pure, so the page,
 // the queries and the tests agree on every count; an amount is never added across currencies and an ended step costs nothing.
 const DONE = new Set(["confirmed", "paid"]);
+/** A posted job that no longer buys the work: also how the Studio's plan money drops one (studio/queries.ts postedJobs). */
+export const ENDED_JOB: ReadonlySet<string> = new Set(["withdrawn", "expired", "handed_back"]);
 const ENDED = ENDED_JOB;
 /** The fields a licensed firm does (PlanInsights reads them the same way). */
 export const LEGAL_FIELDS = new Set(["LE", "CM"]);

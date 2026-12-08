@@ -141,11 +141,11 @@ describe("after the first cut, with a model", () => {
     await s.turn("what should I charge per order to earn the plan back?");
     const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: { seq: number; fee?: string; paidIn?: string; feeIfPaidOutside?: string; pantaraAi: { by: string } | null }[]; money: Record<string, unknown> };
     // a USDC job held in escrow has no fee on top (an unposted one says what it pays outside Pantara); a price of 0 is unpriced (review of PR #56)
-    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null, r.feeIfPaidOutside ?? null])).toEqual([[1, null, "credits", null], [2, "60.00", null, null], [3, "60.00", null, null], [4, "60.00", null, null], [5, null, null, "60.00"], [6, null, null, null]]);
-    // a preview, Pantara AI's piece too, rides beside its market build and is posted with the plan: market work
+    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null, r.feeIfPaidOutside ?? null])).toEqual([[1, null, "credits", null], [2, "60.00", null, null], [3, "60.00", null, null], [4, null, "credits", null], [5, null, null, "60.00"], [6, null, null, null]]);
+    // a piece Pantara AI makes is credits, as the board counts it; a preview's pantaraAi reads the market build beside it
     expect(got.rows.find((r) => r.seq === 4)!.pantaraAi).toMatchObject({ mode: "preview", by: "market" });
-    const gbp = { currency: "GBP", work: "1500.00", fee: "180.00", youPay: "1680.00", jobs: 3 }, usdc = { currency: "USDC", work: "500.00", fee: "0.00", youPay: "500.00", jobs: 1 };
-    expect(got.money).toEqual({ all: [gbp, usdc], toPost: [gbp, usdc], unpriced: 1, aiRows: 1, feeRule: TAKE_RATE_RULE });
+    const gbp = { currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }, usdc = { currency: "USDC", work: "500.00", fee: "0.00", youPay: "500.00", jobs: 1 };
+    expect(got.money).toEqual({ all: [gbp, usdc], toPost: [gbp, usdc], unpriced: { all: 1, toPost: 1 }, aiRows: 2, feeRule: TAKE_RATE_RULE });
   });
 
   // review of PR #56: a raise is posted at its target, not its empty price, so it never reads as repriced
