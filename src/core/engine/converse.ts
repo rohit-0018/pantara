@@ -2,6 +2,7 @@
 // calls go to the agent's catalogue, rounds are capped. The system prompt and the tool list are cached: both are large and the same for
 // every turn, and so is the conversation so far, which each round of the tool loop sends again. With no key it says so, and the agent
 // answers through its floor instead.
+import { TAKE_RATE_RULE } from "@/core/money";
 import { providerOf, modelChoices } from "./models";
 import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
@@ -35,6 +36,10 @@ export const WEB_SEARCH_LINE = "Search the web whenever fresh or outside facts w
 /** Capital is work the Studio cuts like any other (client call 2026-11-07, Capital Tab): it was refusing "raise money for equity". */
 /** A competition (client call 2026-11-07, 20:25; jobs/acts/competition.ts). */
 export const COMPETITION_LINE = "A competition is a job with a prize pool: companies send entries until the deadline and the member picks the winner, who gets the whole prize (\"find the best developer on Pantara for a £10,000 prize\"). Offer it when the member wants the best of several attempts rather than one company hired; post it with jobs_post and competition true: the price is the prize, a deadline is required (entries close then), the prize is paid in at posting with Pantara's fee on top, and once posted it can go on the Wire with feed_post.";
+/** Pantara's fee and the plan's money (client chat 2026-12-07, Kirill's screenshot): asked what to charge, the profit per order and the orders
+ *  to earn the cost back, the Studio said it had no figure for the fee and added the row prices itself, Pantara AI's included (£1,782 where
+ *  the member read £1,412). The rule comes from TAKE_RATE; the totals from studio_plan's money, worked out in code. */
+export const FEE_LINE = `${TAKE_RATE_RULE} Never say the fee is unknown. A plan's money comes from studio_plan: each row's fee, and money.all (every market job) or money.toPost (the jobs not yet posted), per currency as work, fee and youPay. A row with paidIn "credits" is made by Pantara AI and paid in credits: leave its price out of every money figure. An unposted USDC row's figures assume Pantara's escrow (no fee on top); its feeIfPaidOutside is the fee if the member posts it to be paid outside Pantara, so say which you used. Never add row prices up yourself. When the member asks you to work something out with the plan's money or a job's fee (what to charge, profit per order, how many orders earn the cost back), read studio_plan, use those figures and the member's own numbers, show the sum in one line and give the answer; ask only for a figure only they know (their price, their volume), and when they gave a total that differs from money, say which jobs make the difference.`;
 export const CAPITAL_LINE = "Raising money is part of a plan like any other work: when the member wants to raise money, sell equity for cash, take investors or a loan, or the objective plainly needs money they do not have, include it in the cut as a capital job (field Capital: equity for cash, or a raise or loan), and never say Pantara cannot do it; to add one to a plan, studio_editRows `add` a row with fieldId CP. A capital job goes to the Capital tab, where only accepted raisers (a passed investor check) post it; until then it shows locked in the plan. Pantara does not hold investors' money or give investment advice, so never advise on terms or valuation; it does make the job.";
 
 /** Budget first (user decision 2026-11-08): the cut splits it across the jobs. */
