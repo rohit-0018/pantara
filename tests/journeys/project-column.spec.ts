@@ -45,7 +45,7 @@ test("the project's column has the Studio's own powers", async ({ page }, info) 
   await page.goto("/projects");
   const card = page.getByRole("link", { name: /Open a bakery/ }).first();
   await expect(card).toContainText(/\d+ planned/);
-  await expect(card).toContainText("Planned, nothing posted yet.");
+  await expect(card).toContainText("Nothing posted yet"); // a chip in words since the list's restyle (2026-12-08)
   await expect(card).not.toContainText("No jobs in it yet");
   await page.goto(at);
   await page.waitForTimeout(1500); // the page's opening reveal
