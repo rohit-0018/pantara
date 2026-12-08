@@ -23,8 +23,14 @@ const BOX: Keyframe[] = [{ opacity: 0, transform: "translate3d(0, 22px, 0) scale
 const SECTION: Keyframe[] = [{ transform: "translate3d(0, 30px, 0)" }, { transform: "none" }];
 
 const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** The split still covers the page: its halves are closing or shut, or the first visit's has not parted. */
-const covered = () => !!document.querySelector(".sr:not([data-open]), [data-phase='close'], [data-phase='shut']");
+/** The split still covers any of the page: the first visit's until its halves have fully parted (it turns hidden only then, 720ms after it
+ *  starts to open), and the move between places through every phase, its parting included. Motion that starts any earlier plays behind
+ *  the halves and is over before it is seen (the owner 2026-12-08: "the page entrance animation ... covering up the page animation"). */
+const covered = () => {
+  const full = document.querySelector(".sr-full");
+  if (full && getComputedStyle(full).visibility !== "hidden") return true;
+  return !!document.querySelector(".split-move[data-phase]");
+};
 
 export function PageMotion({ children }: { children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -91,11 +97,11 @@ export function PageMotion({ children }: { children: React.ReactNode }) {
     addEventListener("resize", soon, { passive: true });
     scan();
     mo.observe(el, { childList: true, subtree: true });
-    // wait for the split to part (it carries its own move), then play what is on screen; a split that never parts lets go after 1.5s
+    // wait for the split to have fully parted (it carries its own move), then play what is on screen; one that never parts lets go after 4.5s
     if (!open) {
       const t0 = Date.now();
       const tick = () => {
-        if (!covered() || Date.now() - t0 > 1500) { open = true; check(); return; }
+        if (!covered() || Date.now() - t0 > 4500) { open = true; check(); return; }
         timers.push(setTimeout(tick, 40));
       };
       tick();
