@@ -78,7 +78,7 @@ test("a vouch is one request; confirmed, it lists on the record and never moves 
   await pb.goto(`/record/${holder.handle}#documents`); // the address jumps to the vouches on the overview
   await expect(pb.getByText("None confirmed.")).toBeVisible();
   await pb.goto("/inbox/requests");
-  await expect(pb.getByText(/offers to vouch for you/)).toBeVisible();
+  await expect(pb.getByText(/offers to vouch for you/i)).toBeVisible(); // the vouch card's title (2026-12-08 restyle)
   await pb.getByRole("button", { name: "Confirm" }).click();
   await expect(pb.getByText(/^Confirmed\. It shows on both records/)).toBeVisible(); // the act has answered before the record is read again
   await pb.goto(`/record/${holder.handle}#documents`);
