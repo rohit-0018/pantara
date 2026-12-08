@@ -344,7 +344,12 @@ per currency as work, fee, youPay and jobs, with `unpriced`, `aiRows` and `feeRu
 and fee). `FEE_LINE` (`core/engine/converse.ts`) is in every turn: the rule in words, built from `TAKE_RATE` (`core/money.ts`
 `TAKE_RATE_RULE`) so it cannot drift from the fee charged; never say the fee is unknown; never add row prices; for a sum the member asks
 for (what to charge, profit, break-even) read `studio_plan`, use its money and the member's own figures, show the sum in a line, ask only
-for a figure only they know. The "never write totals in text" rule keeps that one exception. Tests: `studio/__tests__/insights.test.ts`,
+for a figure only they know. The "never write totals in text" rule keeps that one exception. Review of PR #56: a USDC job carries no fee on top (its escrow keeps the
+plan's `fee_bps` from the worker's pay, `money/events.ts`; `noFeeOnTop`), so its rows have no `fee` and its money line shows fee 0; a
+posted row is read at its job's current price and currency (`postedJobs`/`asPosted`: `jobs_edit` and `projects_repriceJobs` never write
+back to the plan row; the row says `postedPrice`), and a withdrawn or expired job leaves the totals (`job: "withdrawn or expired"`); a
+price of 0 is unpriced, with no fee; a piece Pantara AI makes on its own (`studio.makePiece`, `by: "ai"`, preview mode) reads
+`pantaraAi.by: "ai"`, a cut's preview row still `"market"`; a job conversation, which has no `studio_plan`, gets `TAKE_RATE_RULE` alone. Tests: `studio/__tests__/insights.test.ts`,
 `agent/__tests__/after-cut.test.ts`.
 
 After a change that went through (`studio_editRows`; `jobs_edit` and `projects_repriceJobs` once confirmed) the server adds the cards of exactly the

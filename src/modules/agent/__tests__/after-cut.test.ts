@@ -133,18 +133,27 @@ describe("after the first cut, with a model", () => {
   // @spec client chat 2026-12-07 (screenshot): "I have no figure for Pantara's fee", and £1,782 from adding Pantara AI's row in
   it("studio_plan gives each market job's fee, marks Pantara AI's rows as paid in credits, and totals the money in code", async () => {
     const s = await setUp();
-    await db().updateTable("studio_plans").set({ rows: JSON.stringify([...ROWS.slice(0, 1).map((r) => ({ ...r, by: "ai" })), ...ROWS.slice(1)]) }).where("id", "=", s.planId).execute();
+    const piece = row(4, { title: "Online shop with checkout for the cafe", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null }, by: "ai" });
+    await db().updateTable("studio_plans").set({ rows: JSON.stringify([...ROWS.slice(0, 1).map((r) => ({ ...r, by: "ai" })), ...ROWS.slice(1), piece, row(5, { currency: "USDC" }), row(6, { price: "0" })]) }).where("id", "=", s.planId).execute();
     let read = "";
     setEngineForTests(model(async (req) => { read = await req.call("studio_plan", { planId: s.planId }); return "Here is the sum."; }));
     await s.turn("what should I charge per order to earn the plan back?");
-    const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: { seq: number; fee?: string; paidIn?: string }[]; money: Record<string, unknown> };
-    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null])).toEqual([[1, null, "credits"], [2, "60.00", null], [3, "60.00", null]]);
-    expect(got.money).toEqual({ all: [{ currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }], toPost: [{ currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }], unpriced: 0, aiRows: 1, feeRule: TAKE_RATE_RULE });
+    const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: { seq: number; fee?: string; paidIn?: string; pantaraAi: { by: string } | null }[]; money: Record<string, unknown> };
+    // a USDC job has no fee on top; a price of 0 is unpriced, so no fee either (review of PR #56)
+    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null])).toEqual([[1, null, "credits"], [2, "60.00", null], [3, "60.00", null], [4, null, "credits"], [5, null, null], [6, null, null]]);
+    // a piece Pantara AI makes on its own is Pantara AI's, not the market's, as it is paid in credits; a cut's preview row stays the market's
+    expect(got.rows.find((r) => r.seq === 4)!.pantaraAi).toMatchObject({ mode: "preview", by: "ai" });
+    expect(got.rows.find((r) => r.seq === 3)!.pantaraAi).toMatchObject({ mode: "preview", by: "market" });
+    const gbp = { currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }, usdc = { currency: "USDC", work: "500.00", fee: "0.00", youPay: "500.00", jobs: 1 };
+    expect(got.money).toEqual({ all: [gbp, usdc], toPost: [gbp, usdc], unpriced: 1, aiRows: 2, feeRule: TAKE_RATE_RULE });
   });
 
   it("every Studio turn knows Pantara's fee and to take a plan's sums from studio_plan, never from adding prices", () => {
     const actor = { companyName: "Bean" } as Parameters<typeof systemFor>[0];
-    for (const sys of [systemFor(actor, []), systemFor(actor, ["p"]), systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" }), systemFor(actor, [], null, { id: "j", code: "J-1", title: "Logo" })]) expect(sys).toContain(FEE_LINE);
+    for (const sys of [systemFor(actor, []), systemFor(actor, ["p"]), systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })]) expect(sys).toContain(FEE_LINE);
+    // a job conversation has no studio_plan (JOB_SCOPE): it gets the rule alone (review of PR #56)
+    const jobSys = systemFor(actor, [], null, { id: "j", code: "J-1", title: "Logo" });
+    expect(jobSys).toContain(TAKE_RATE_RULE); expect(jobSys).not.toContain(FEE_LINE);
     expect(FEE_LINE).toContain(TAKE_RATE_RULE);
     expect(FEE_LINE).toMatch(/Never say the fee is unknown/);
     expect(FEE_LINE).toMatch(/paidIn "credits".*leave its price out of every money figure/);

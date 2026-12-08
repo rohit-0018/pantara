@@ -68,8 +68,11 @@ export function takeRate(totalMinor: bigint): bigint {
 export const takeRateOnPart = (beforeMinor: bigint, partMinor: bigint): bigint => takeRate(beforeMinor + partMinor) - takeRate(beforeMinor);
 /** The take rate in words, from TAKE_RATE itself so the sentence the Studio reads can never drift from the fee it charges (client chat
  *  2026-12-07: the Studio said it had "no figure for Pantara's fee"). */
-const whole = (minor: bigint) => (minor / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-export const TAKE_RATE_RULE = `Pantara's fee on a job is ${TAKE_RATE.lowBps / 100}% of its price up to ${whole(TAKE_RATE.bandMinor)} and ${TAKE_RATE.highBps / 100}% of the rest, at least ${whole(TAKE_RATE.minMinor)} and at most ${whole(TAKE_RATE.capMinor)} per job, in the job's own currency; the company that posts the job pays it on top of the price and the worker keeps the whole price.`;
+const plain = (minor: bigint) => toDecimalString(minor).replace(/\.00$/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",").replace(/(\.\d*),/g, "$1");
+/** A USDC job carries no fee on top: its escrow keeps the posting company's plan share (fee_bps) out of the worker's pay instead
+ *  (money/events.ts ensureHold, DEVIATIONS 2026-11-09). */
+export const noFeeOnTop = (currency: string) => currency === "USDC";
+export const TAKE_RATE_RULE = `Pantara's fee on a job is ${TAKE_RATE.lowBps / 100}% of its price up to ${plain(TAKE_RATE.bandMinor)} and ${TAKE_RATE.highBps / 100}% of the rest, at least ${plain(TAKE_RATE.minMinor)} and at most ${plain(TAKE_RATE.capMinor)} per job, in the job's own currency; the company that posts the job pays it on top of the price and the worker keeps the whole price. A job paid in USDC has no fee on top: its escrow keeps a share of the worker's pay set by the posting company's plan.`;
 /** "Worker receives $1,000 · you pay $1,120 including Pantara's fee" (Take-Rate §3 display). */
 export const takeRateSays = (priceMinor: bigint, currency: string) => `Worker receives ${fmt(priceMinor, currency)} · you pay ${fmt(priceMinor + takeRate(priceMinor), currency)} including Pantara's fee`;
 

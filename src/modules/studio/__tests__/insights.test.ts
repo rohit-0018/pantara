@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { takeRate, TAKE_RATE_RULE } from "@/core/money";
-import { priceReadings, costReadings, networkReadings, planMoney } from "../insights";
+import { priceReadings, costReadings, networkReadings, planMoney, postedJobs } from "../insights";
 import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
@@ -45,9 +45,33 @@ describe("price and cost readings", () => {
     expect(m).toMatchObject({ unpriced: 1, aiRows: 1 });
   });
 
+  // review of PR #56: a USDC job's escrow takes the plan's share from the worker, so no fee is added on top (money/events.ts ensureHold)
+  it("adds no fee on top of a USDC job", () => {
+    const p = plan([{ seq: 1, price: 500000n, currency: "USDC" }, { seq: 2, price: 100000n }]);
+    expect(planMoney(p).all).toEqual([{ currency: "USDC", jobs: "500000", fee: "0", pay: "500000", n: 1 }, { currency: "GBP", jobs: "100000", fee: String(takeRate(100000n)), pay: String(100000n + takeRate(100000n)), n: 1 }]);
+    expect(costReadings(p).cost[0]).toMatchObject({ currency: "USDC", fee: "0" });
+  });
+
+  // review of PR #56: a posted job repriced in the Studio (jobs_edit, projects_repriceJobs) keeps its old price on the plan row
+  it("reads a posted job at its current price, and leaves a withdrawn or expired one out", async () => {
+    await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
+    const p0 = await makePerson(); const co = await makeCompany(p0.id);
+    const job = async (price: number, state: string) => { const id = uuidv7(); await db().insertInto("jobs").values({ id, code: `J-PM${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: co.id, title: "x", field_id: "DS", price, currency: "GBP", state: state as "open", posted_at: new Date() }).execute(); return id; };
+    const [moved, gone, old] = await Promise.all([job(120000, "open"), job(80000, "withdrawn"), job(30000, "expired")]);
+    const p = plan([{ seq: 1, price: 100000n, postedJobId: moved }, { seq: 2, price: 80000n, postedJobId: gone }, { seq: 3, price: 30000n, postedJobId: old }, { seq: 4, price: 50000n }], {}, co.id);
+    const m = planMoney(p, await postedJobs(p));
+    const fee = takeRate(120000n) + takeRate(50000n);
+    expect(m.all).toEqual([{ currency: "GBP", jobs: "170000", fee: String(fee), pay: String(170000n + fee), n: 2 }]);
+    expect(m.toPost[0]).toMatchObject({ jobs: "50000", n: 1 });
+    // another company's job by the same id is never read
+    const other = plan([{ seq: 1, price: 100000n, postedJobId: moved }]);
+    expect((await postedJobs(other)).size).toBe(0);
+  });
+
   it("states the take rate from the figures the fee is charged with", () => {
     expect(TAKE_RATE_RULE).toMatch(/12% of its price up to 10,000 and 6% of the rest, at least 5 and at most 50,000 per job/);
     expect(TAKE_RATE_RULE).toMatch(/pays it on top of the price and the worker keeps the whole price/);
+    expect(TAKE_RATE_RULE).toMatch(/A job paid in USDC has no fee on top/);
     expect(takeRate(1000000n)).toBe(120000n); expect(takeRate(1000n)).toBe(500n); expect(takeRate(10n ** 12n)).toBe(5000000n);
   });
 });
