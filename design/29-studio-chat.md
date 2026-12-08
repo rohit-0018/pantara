@@ -351,8 +351,10 @@ back to the plan row; the row says `postedPrice`), and a withdrawn or expired jo
 price of 0 is unpriced, with no fee; a piece Pantara AI makes on its own (`studio.makePiece`, `by: "ai"`, preview mode) reads
 `pantaraAi.by: "ai"`, a cut's preview row still `"market"`; a job conversation, which has no `studio_plan`, gets `TAKE_RATE_RULE` alone. Second review: "no fee on top" holds only for a USDC job held in
 Pantara's escrow (the default); a USDC job paid outside Pantara (`hold: "none"`) is invoiced the fee (`money/acts/owed.ts`), so a posted
-job's `hold` is read too (`studio/queries.ts` `postedJobs`); a Pantara AI preview is paid in credits until its market build is posted, then
-it is market work (`paidInCredits`, as `postPlan` posts previews); a raise's flat fee is its own line in every turn (`RAISE_FEE_LINE`, from
+job's `hold` is read too (`studio/queries.ts` `postedJobs`); a Pantara AI preview, its own piece included, is market work posted or not, as
+`postPlan` posts it beside its market build (`paidInCredits`; Insights' "posting now" follows the same rule); a handed-back job ends like a
+withdrawn or expired one (`ENDED_JOB`, shared with Analytics); a posted raise never reads as repriced; an unposted USDC row assumes the escrow
+and carries `feeIfPaidOutside`; a raise's flat fee is its own line in every turn (`RAISE_FEE_LINE`, from
 `jobs/raise-fee.ts`). `agent/catalogue.ts` reads `studio/insights.ts` and `studio/queries.ts` as it already read the studio module's acts
 and queries. Tests: `studio/__tests__/insights.test.ts`,
 `agent/__tests__/after-cut.test.ts`.

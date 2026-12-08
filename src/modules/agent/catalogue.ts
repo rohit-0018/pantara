@@ -134,23 +134,25 @@ export const ACT_TOOLS: ActTool[] = [
   defineTool(withdrawJob, "Take an open job off the market, with the reason, which is recorded.", (i) => ({ title: "Take the job down", lines: [`Why: ${String(i.reason ?? "")}`, "Applications close. This cannot be undone."] })),
 ];
 
-// a preview beside a market build is the market's; a piece Pantara AI makes on its own (studio.makePiece, by "ai") stays Pantara AI's until it
-// is posted, as it is paid in credits (review of PR #56: it read by "market" and paidIn "credits" at once)
-const pantaraAi = (rows: unknown, seq: number, posted: boolean) => { const a = aiRowOf(rows, seq); return a?.ai ? { kind: a.ai.kind, what: a.ai.what, mode: a.ai.mode, by: a.ai.mode === "preview" && (a.by !== "ai" || posted) ? "market" : a.by } : null; };
+const pantaraAi = (rows: unknown, seq: number) => { const a = aiRowOf(rows, seq); return a?.ai ? { kind: a.ai.kind, what: a.ai.what, mode: a.ai.mode, by: a.ai.mode === "preview" ? "market" : a.by } : null; };
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>; type Row = Plan["rows"][number] & { hold?: string | null };
-/** A row's money for studio_plan: paid in credits when Pantara AI makes it (a posted preview is the market's); else its posted job's current
- *  price when that differs, a withdrawn or expired job said so, and the fee on top unless unpriced, a raise (its own flat fee) or a USDC job
- *  held in escrow (whose escrow takes its share from the worker). */
+/** A row's money for studio_plan: paid in credits when Pantara AI makes it (a preview is posted with its market build, so it is market work);
+ *  else its posted job's current price when that differs, an ended job said so, and the fee on top unless unpriced, a raise (its own flat
+ *  fee) or a USDC job held in escrow (whose escrow takes its share from the worker). An unposted USDC row assumes the escrow and also
+ *  says what it pays if posted to be paid outside Pantara. */
 function rowMoney(p: Plan, r: Row, now: Row | undefined) {
   if (paidInCredits(p, r)) return { paidIn: "credits" };
-  if (!now) return { job: "withdrawn or expired" };
-  const moved = !!r.postedJobId && (now.price !== r.price || now.currency !== r.currency);
+  if (!now) return { job: "ended: withdrawn, expired or handed back" };
+  // a raise is posted at its target (raise), not its empty price, so it never reads as repriced
+  const moved = !!r.postedJobId && r.fieldId !== "CP" && (now.price !== r.price || now.currency !== r.currency);
+  const feeable = !!now.price && now.fieldId !== "CP";
   return { ...(moved && now.price && { postedPrice: toDecimalString(now.price), postedCurrency: now.currency }),
-    ...(now.price && now.fieldId !== "CP" && !noFeeOnTop(now.currency, now.hold ?? undefined) && { fee: toDecimalString(takeRate(now.price)) }) };
+    ...(feeable && !noFeeOnTop(now.currency, now.hold ?? undefined) && { fee: toDecimalString(takeRate(now.price!)) }),
+    ...(feeable && !r.postedJobId && noFeeOnTop(now.currency) && { feeIfPaidOutside: toDecimalString(takeRate(now.price!)) }) };
 }
 /** A plan of this company's, as the canvas shows it, so the model changes what is there and not what it remembers. */
 const PLAN_READ: ReadTool = {
-  name: "studio_plan", description: "One of this company's plans by id: its state, `at`, its budget when one was given, what it rests on (`basis`: the member's answers and what each changed, what was assumed and how to change it, what was left out; an older plan has `why` and `assumed` instead), and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, priceFrom and priceSource: where the price came from, phase, criteria, scope, dependsOn, postedJobId, from: why the job is in the plan, pantaraAi: null when Pantara AI cannot make the row (it goes to the market), else what it makes, its mode (\"full\": it makes the row once by is \"ai\"; \"preview\": a clickable preview beside the market build) and by; fee: Pantara's fee on that job, paid on top of its price (none on a USDC job held in escrow; a raise pays its own flat fee); postedPrice and postedCurrency when the posted job's price changed since; job \"withdrawn or expired\"; paidIn \"credits\" on a row Pantara AI makes: its price is only what the market would charge, never money the member pays), and money: the plan's money worked out by Pantara (all: every market job, posted ones at their current price, toPost: the jobs not yet posted, each per currency as work, fee, youPay and jobs; unpriced; aiRows) and feeRule. Read it before studio_editRows and pass its `at`, to answer why a job is there or what was assumed, and for any sum with the plan's money (cost, fee, profit, break-even).",
+  name: "studio_plan", description: "One of this company's plans by id: its state, `at`, its budget when one was given, what it rests on (`basis`: the member's answers and what each changed, what was assumed and how to change it, what was left out; an older plan has `why` and `assumed` instead), and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, priceFrom and priceSource: where the price came from, phase, criteria, scope, dependsOn, postedJobId, from: why the job is in the plan, pantaraAi: null when Pantara AI cannot make the row (it goes to the market), else what it makes, its mode (\"full\": it makes the row once by is \"ai\"; \"preview\": a clickable preview beside the market build) and by; fee: Pantara's fee on that job, paid on top of its price (none on a USDC job held in escrow, which an unposted USDC row assumes, with feeIfPaidOutside beside it; a raise pays its own flat fee); postedPrice and postedCurrency when the posted job's price changed since; job \"ended: …\" once withdrawn, expired or handed back; paidIn \"credits\" on a row Pantara AI makes: its price is only what the market would charge, never money the member pays), and money: the plan's money worked out by Pantara (all: every market job, posted ones at their current price, toPost: the jobs not yet posted, each per currency as work, fee, youPay and jobs; unpriced; aiRows) and feeRule. Read it before studio_editRows and pass its `at`, to answer why a job is there or what was assumed, and for any sum with the plan's money (cost, fee, profit, break-even).",
   input_schema: { type: "object", properties: { planId: { type: "string" }, seqs: { type: "array", items: { type: "number" }, description: "Only these rows (to show a row or two as cards). Never edit a plan from a read narrowed this way." } }, required: ["planId"] },
   async run(i, actor) {
     const id = String(i.planId ?? "");
@@ -158,7 +160,7 @@ const PLAN_READ: ReadTool = {
     const p = /^[0-9a-f-]{36}$/.test(id) ? await planById(id, actor.companyId!) : null;
     if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
     const posted = await postedJobs(p); const live = new Map(asPosted(p.rows, posted).map((r) => [r.seq, r]));
-    const rows = p.rows.filter((r) => !only || only.has(r.seq)).map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null, phase: r.phase ?? null, priceFrom: r.priceFrom ?? null, priceSource: r.priceSource ?? null, ...(r.from?.length && { from: r.from }), pantaraAi: pantaraAi(p.rows, r.seq, !!r.postedJobId),
+    const rows = p.rows.filter((r) => !only || only.has(r.seq)).map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null, phase: r.phase ?? null, priceFrom: r.priceFrom ?? null, priceSource: r.priceSource ?? null, ...(r.from?.length && { from: r.from }), pantaraAi: pantaraAi(p.rows, r.seq),
       ...rowMoney(p, r, live.get(r.seq)) }));
     // the totals from the same rows and fee as the board, so the model never adds prices up itself (client chat 2026-12-07)
     const m = planMoney(p, posted); const dec = (c: CostReading[]) => c.map((x) => ({ currency: x.currency, work: toDecimalString(BigInt(x.jobs)), fee: toDecimalString(BigInt(x.fee)), youPay: toDecimalString(BigInt(x.pay)), jobs: x.n }));

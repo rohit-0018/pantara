@@ -63,7 +63,8 @@ export type CostReading = { currency: string; jobs: string; fee: string; pay: st
 export type Readings = { prices: PriceReading[]; network: NetworkReading[]; cost: CostReading[]; unpriced: number };
 
 // still to post on the market: not posted, not a raise, not made by Pantara AI (paid in credits, not in money; design/38 #4, as the board's planCost)
-const open = (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP" && !madeByAi(r);
+// what postPlan would put on the market (a preview of Pantara AI's rides beside its market build, so it is posted too; review of PR #56)
+const open = (p: Pick<Plan, "rows">) => (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP" && !paidInCredits(p, r);
 
 /** Pure: every priced job's price beside what settled work in its field came to, the sample size, or none when too few (client call 2026-11-13). */
 export function priceReadings(p: Plan): PriceReading[] {
@@ -90,12 +91,12 @@ function costOf(rows: MoneyRow[]): CostReading[] {
 
 /** Pure: what posting the plan's unposted jobs now would cost, per currency: the prices, Pantara's fee on each job, and the sum. */
 export function costReadings(p: Plan): { cost: CostReading[]; unpriced: number } {
-  return { cost: costOf(p.rows.filter(open)), unpriced: p.rows.filter((r) => open(r) && !r.price).length };
+  return { cost: costOf(p.rows.filter(open(p))), unpriced: p.rows.filter((r) => open(p)(r) && !r.price).length };
 }
 
-/** Whether a row is paid in credits, not money: Pantara AI makes it, and it is not a preview whose market build was posted (a preview rides
- *  beside its market build, studio/acts/plan.ts postPlan; review of PR #56). */
-export const paidInCredits = (p: Pick<Plan, "rows">, r: Plan["rows"][number]) => madeByAi(r) && !(r.postedJobId && aiRowOf(p.rows, r.seq)?.ai?.mode === "preview");
+/** Whether a row is paid in credits, not money: Pantara AI makes it and it is not a preview, which rides beside its market build and is posted
+ *  with the plan (studio/acts/plan.ts postPlan; review of PR #56). */
+export const paidInCredits = (p: Pick<Plan, "rows">, r: Plan["rows"][number]) => madeByAi(r) && aiRowOf(p.rows, r.seq)?.ai?.mode !== "preview";
 /** Pure: the rows with each posted one at its job's current price, currency and payment, and one whose job was withdrawn or expired left out. */
 export function asPosted(rows: Plan["rows"], posted?: Posted): MoneyRow[] {
   if (!posted?.size) return rows;
@@ -112,7 +113,7 @@ export function planMoney(p: Plan, posted?: Posted): PlanMoney {
 
 /** Up to two companies per open job's field that delivered settled work there and are in the company's network or worked with it. */
 export async function networkReadings(p: Plan, fieldName: Record<string, string>): Promise<NetworkReading[]> {
-  const rows = p.rows.filter(open); const ids = [...new Set(rows.map((r) => r.fieldId))];
+  const rows = p.rows.filter(open(p)); const ids = [...new Set(rows.map((r) => r.fieldId))];
   if (!ids.length) return [];
   const me = p.company_id;
   const found = await sql<{ field_id: string; id: string; name: string; handle: string; n: number; worked: boolean }>`

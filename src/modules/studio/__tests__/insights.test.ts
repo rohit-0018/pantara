@@ -47,11 +47,12 @@ describe("price and cost readings", () => {
   });
 
   // review of PR #56: a USDC job's escrow takes the plan's share from the worker, so no fee is added on top (money/events.ts ensureHold)
-  // review of PR #56: a preview rides beside its market build, so once posted it is paid in money, not credits
-  it("counts a posted Pantara AI preview as market work, an unposted one as credits", () => {
-    const shop = { kind: "website preview", what: null };
-    const p = plan([{ seq: 1, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop }, { seq: 2, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop, postedJobId: "j" }]);
-    expect(planMoney(p)).toMatchObject({ all: [{ jobs: "200000", n: 1 }], aiRows: 1 });
+  // review of PR #56: a preview rides beside its market build and postPlan posts it, so it is market work, posted or not
+  it("counts a Pantara AI preview as market work, posted or not, and Pantara AI's own rows as credits", () => {
+    const shop = { kind: "website preview", what: null }, brand = { kind: "brand identity", what: "Brand guide" };
+    const p = plan([{ seq: 1, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop }, { seq: 2, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop, postedJobId: "j" },
+      { seq: 3, title: "Brand identity", fieldId: "DS", price: 50000n, by: "ai", ai: brand }]);
+    expect(planMoney(p)).toMatchObject({ all: [{ jobs: "400000", n: 2 }], toPost: [{ jobs: "200000", n: 1 }], aiRows: 1 });
   });
 
   it("adds no fee on top of a USDC job held in escrow", () => {
@@ -61,16 +62,16 @@ describe("price and cost readings", () => {
   });
 
   // review of PR #56: a posted job repriced in the Studio (jobs_edit, projects_repriceJobs) keeps its old price on the plan row
-  it("reads a posted job at its current price, and leaves a withdrawn or expired one out", async () => {
+  it("reads a posted job at its current price, and leaves a withdrawn, expired or handed-back one out", async () => {
     await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
     const p0 = await makePerson(); const co = await makeCompany(p0.id);
     const job = async (price: number, state: string) => { const id = uuidv7(); await db().insertInto("jobs").values({ id, code: `J-PM${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: co.id, title: "x", field_id: "DS", price, currency: "GBP", state: state as "open", posted_at: new Date() }).execute(); return id; };
-    const [moved, gone, old] = await Promise.all([job(120000, "open"), job(80000, "withdrawn"), job(30000, "expired")]);
+    const [moved, gone, old, back] = await Promise.all([job(120000, "open"), job(80000, "withdrawn"), job(30000, "expired"), job(40000, "handed_back")]);
     // a USDC job paid outside Pantara is invoiced the fee (money/acts/owed.ts); one held in escrow is not (review of PR #56)
     const usdcOut = uuidv7(); await db().insertInto("jobs").values({ id: usdcOut, code: `J-PM${usdcOut.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: co.id, title: "x", field_id: "DS", price: 500000, currency: "USDC", state: "open", posted_at: new Date(), payment_terms: JSON.stringify({ hold: "none", kinds: ["usdc"] }) }).execute();
     const out = plan([{ seq: 1, price: 500000n, currency: "USDC", postedJobId: usdcOut }, { seq: 2, price: 500000n, currency: "USDC" }], {}, co.id);
     expect(planMoney(out, await postedJobs(out)).all).toEqual([{ currency: "USDC", jobs: "1000000", fee: String(takeRate(500000n)), pay: String(1000000n + takeRate(500000n)), n: 2 }]);
-    const p = plan([{ seq: 1, price: 100000n, postedJobId: moved }, { seq: 2, price: 80000n, postedJobId: gone }, { seq: 3, price: 30000n, postedJobId: old }, { seq: 4, price: 50000n }], {}, co.id);
+    const p = plan([{ seq: 1, price: 100000n, postedJobId: moved }, { seq: 2, price: 80000n, postedJobId: gone }, { seq: 3, price: 30000n, postedJobId: old }, { seq: 4, price: 50000n }, { seq: 5, price: 40000n, postedJobId: back }], {}, co.id);
     const m = planMoney(p, await postedJobs(p));
     const fee = takeRate(120000n) + takeRate(50000n);
     expect(m.all).toEqual([{ currency: "GBP", jobs: "170000", fee: String(fee), pay: String(170000n + fee), n: 2 }]);

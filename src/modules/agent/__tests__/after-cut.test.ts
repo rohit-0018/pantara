@@ -139,14 +139,25 @@ describe("after the first cut, with a model", () => {
     let read = "";
     setEngineForTests(model(async (req) => { read = await req.call("studio_plan", { planId: s.planId }); return "Here is the sum."; }));
     await s.turn("what should I charge per order to earn the plan back?");
-    const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: { seq: number; fee?: string; paidIn?: string; pantaraAi: { by: string } | null }[]; money: Record<string, unknown> };
-    // a USDC job has no fee on top; a price of 0 is unpriced, so no fee either (review of PR #56)
-    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null])).toEqual([[1, null, "credits"], [2, "60.00", null], [3, "60.00", null], [4, null, "credits"], [5, null, null], [6, null, null]]);
-    // a piece Pantara AI makes on its own is Pantara AI's, not the market's, as it is paid in credits; a cut's preview row stays the market's
-    expect(got.rows.find((r) => r.seq === 4)!.pantaraAi).toMatchObject({ mode: "preview", by: "ai" });
-    expect(got.rows.find((r) => r.seq === 3)!.pantaraAi).toMatchObject({ mode: "preview", by: "market" });
-    const gbp = { currency: "GBP", work: "1000.00", fee: "120.00", youPay: "1120.00", jobs: 2 }, usdc = { currency: "USDC", work: "500.00", fee: "0.00", youPay: "500.00", jobs: 1 };
-    expect(got.money).toEqual({ all: [gbp, usdc], toPost: [gbp, usdc], unpriced: 1, aiRows: 2, feeRule: TAKE_RATE_RULE });
+    const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: { seq: number; fee?: string; paidIn?: string; feeIfPaidOutside?: string; pantaraAi: { by: string } | null }[]; money: Record<string, unknown> };
+    // a USDC job held in escrow has no fee on top (an unposted one says what it pays outside Pantara); a price of 0 is unpriced (review of PR #56)
+    expect(got.rows.map((r) => [r.seq, r.fee ?? null, r.paidIn ?? null, r.feeIfPaidOutside ?? null])).toEqual([[1, null, "credits", null], [2, "60.00", null, null], [3, "60.00", null, null], [4, "60.00", null, null], [5, null, null, "60.00"], [6, null, null, null]]);
+    // a preview, Pantara AI's piece too, rides beside its market build and is posted with the plan: market work
+    expect(got.rows.find((r) => r.seq === 4)!.pantaraAi).toMatchObject({ mode: "preview", by: "market" });
+    const gbp = { currency: "GBP", work: "1500.00", fee: "180.00", youPay: "1680.00", jobs: 3 }, usdc = { currency: "USDC", work: "500.00", fee: "0.00", youPay: "500.00", jobs: 1 };
+    expect(got.money).toEqual({ all: [gbp, usdc], toPost: [gbp, usdc], unpriced: 1, aiRows: 1, feeRule: TAKE_RATE_RULE });
+  });
+
+  // review of PR #56: a raise is posted at its target, not its empty price, so it never reads as repriced
+  it("a posted raise never reads as repriced, and pays no take rate", async () => {
+    const s = await setUp(); const id = uuidv7();
+    await db().insertInto("jobs").values({ id, code: `J-CP${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: s.co.id, title: "Seed round", field_id: "CP", price: 900000, currency: "GBP", state: "open", posted_at: new Date() }).execute();
+    await db().updateTable("studio_plans").set({ rows: JSON.stringify([row(1, { title: "Seed round", fieldId: "CP", price: null, raise: "900000", postedJobId: id })]) }).where("id", "=", s.planId).execute();
+    let read = "";
+    setEngineForTests(model(async (req) => { read = await req.call("studio_plan", { planId: s.planId }); return "ok"; }));
+    await s.turn("what does my raise cost?");
+    const r = (JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")) as { rows: Record<string, unknown>[] }).rows[0]!;
+    expect(r.postedPrice).toBeUndefined(); expect(r.fee).toBeUndefined();
   });
 
   it("every Studio turn knows Pantara's fee and to take a plan's sums from studio_plan, never from adding prices", () => {
