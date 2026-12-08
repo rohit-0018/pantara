@@ -294,7 +294,6 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
           <h3 className="font-display font-[800] text-[28px] md:text-[34px] leading-[1.05] tracking-[-0.03em] text-ink">{card.title}</h3>
           <p className="text-[14px] text-ink-2">{card.jobs} jobs{card.ai > 0 ? ` · ${card.ai} Pantara AI can make` : ""}</p>
         </div>
-        <p className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[60ch]">The Studio cuts the business into these jobs, each with a price you could post to the Market, and shows you the plan before anything else happens.</p>
         {/* in release phases (client call 2026-11-26, 25:31: "you do phase one, which should be around 15 ... phase two, phase three"):
             phase 1 open, the start; the later ones folded, after it. The plan still holds every job, so the count said is the plan's */}
         <div className="tpl-steps grid gap-5">

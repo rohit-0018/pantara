@@ -31,7 +31,8 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "
 describe("the checks grid", () => {
   it("a failed scan says so in plain words, with the code-free sentence and no score", () => {
     const t = text(draw([failed]));
-    expect(t).toContain("The scan failed. That address is not a public website, so it was not scanned. Nothing was guessed in its place.");
+    expect(t).toContain("The scan failed. That address is not a public website, so it was not scanned.");
+    expect(t).not.toContain("Nothing was guessed");
     expect(t).not.toMatch(/score \d+\/100|Score \d+ of 100/);
     expect(t).toContain("Check again");
   });

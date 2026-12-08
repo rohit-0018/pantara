@@ -10,7 +10,6 @@ import { Field, Input, Select } from "@/ui/prim";
 import { fmt, toMinor, takeRateSays } from "@/core/money";
 import type { TypicalRow } from "../../queries";
 
-const UNIT: Record<string, string> = { GBP: "pounds", EUR: "euros", USD: "dollars", USDC: "USDC" };
 const SOON: [string, number][] = [["In a week", 7], ["Two weeks", 14], ["A month", 30]];
 
 /** A wall time `days` from now at 17:00, as a datetime-local input takes it (the member's own zone, as the field says). */
@@ -56,7 +55,7 @@ export function PriceDeadline({ price, onPrice, currency, currencies, typical, o
   return (
     <div className="grid gap-5">
       <div className="grid sm:grid-cols-[minmax(0,1fr)_180px] gap-4 items-start">
-        <Field label="Price" hint={fee ? `${fee}.` : `In ${UNIT[cur] ?? cur}: 1250 or 1250.50. Pantara's fee is paid on top: 12% of the first 10,000, 6% above.`}>
+        <Field label="Price" hint={fee ? `${fee}.` : undefined}>
           <Input name="price" value={price} onChange={(e) => onPrice(e.target.value)} inputMode="decimal" required placeholder="0" autoComplete="off" />
         </Field>
         <Field label="Currency"><Select name="currency" value={cur} onChange={(e) => setCur(e.target.value)}>{currencies.map((c) => <option key={c}>{c}</option>)}</Select></Field>
@@ -83,7 +82,7 @@ export function PriceDeadline({ price, onPrice, currency, currencies, typical, o
       {!code && (
         <label className="post-compete">
           <input type="checkbox" name="competition" />
-          <span className="grid gap-0.5"><b className="text-[14px] text-ink">Make it a competition.</b><span className="text-[12.5px] text-ink-2">The price is the prize, paid in when you post. Companies enter until the deadline and you pick the winner, who gets the whole prize. Pantara&apos;s fee is on top.</span></span>
+          <span className="grid gap-0.5"><b className="text-[14px] text-ink">Make it a competition.</b><span className="text-[12.5px] text-ink-2">Many companies send their work before the deadline. You pick the best one and only they get paid. You pay the price, plus Pantara&apos;s fee, when you post.</span></span>
           <span aria-hidden className="post-compete-switch" />
         </label>
       )}

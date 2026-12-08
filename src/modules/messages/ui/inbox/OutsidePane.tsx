@@ -19,7 +19,6 @@ export function OutsidePane({ rows, older = null, paged = false, gate, tz }: { r
       <PaneHead title="Outside" face={<IconFace size={40}><Icon name="shield" size={19} /></IconFace>}
         sub={<span className="truncate">Held by who may reach you, read by you alone</span>} />
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid content-start gap-4 px-4 md:px-5 py-4">
-        <p className="text-[14px] text-ink-2 max-w-[62ch] leading-[1.5]">Messages your contact rule held. Release one and it is delivered into your conversation with them; dismiss it and it stays out, even if you open up later. Either way they are not told.</p>
         {rows.length === 0 ? <Empty title="Nothing held">A message from a company outside <Link className="underline" href="/settings#privacy">who may reach you</Link> waits here, unread by anyone but you.</Empty> : (
           <ul className="grid gap-3" aria-label="Held messages">
             {rows.map((m) => (

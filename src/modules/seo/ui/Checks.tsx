@@ -129,7 +129,7 @@ function FailedCard({ c, i, canCheck }: { c: CardView; i: number; canCheck: bool
       </div>
       <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] leading-[1.1] break-all">{c.host}</h3>
       {/* a sentence and a code, never the raw error (26 Q-3); nothing drawn in place of a score */}
-      <p className="rounded-[14px] p-3 text-[13px] leading-[1.45] text-ink" style={{ background: "color-mix(in srgb, var(--color-disputed) 12%, var(--color-surface))" }}><b>The scan failed.</b> {c.error ?? "It did not finish."} Nothing was guessed in its place.</p>
+      <p className="rounded-[14px] p-3 text-[13px] leading-[1.45] text-ink" style={{ background: "color-mix(in srgb, var(--color-disputed) 12%, var(--color-surface))" }}><b>The scan failed.</b> {c.error ?? "It did not finish."}</p>
       {canCheck && <Button type="button" tone="line" size="sm" className="justify-self-start" onClick={() => prefillCheck({ site: c.site, markets: c.markets })}>Check again</Button>}
     </article>
   );

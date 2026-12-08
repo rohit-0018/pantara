@@ -129,7 +129,7 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
             <span className="ml-auto">
               <Picker right wide label={<span className="inline-flex items-center gap-2"><Icon name="search" size={15} /><span>Saved searches</span><span className="text-[12px] tabular-nums text-ink-2">{Number.isFinite(max) ? `${searches.length} of ${max}` : searches.length}</span></span>}>
                 {searches.length === 0
-                  ? <p className="px-2.5 py-2 text-[12.5px] leading-[1.5] text-ink-2">None yet. Set filters on the Market, then press Save this search beside the count. It tells you when a new job matches.</p>
+                  ? <p className="px-2.5 py-2 text-[12.5px] leading-[1.5] text-ink-2">None yet.</p>
                   : searches.map((s) => { const p = s.params as Params; const n = s.last_seen_count ?? 0; const said = describe(p, fieldName, actor.settings); return (
                     <div key={s.id} className="flex items-start gap-1 min-w-0 rounded-[10px] hover:bg-[color:var(--tint-brand)]">
                       <Link href={marketHref(p)} className="flex-1 min-w-0 grid gap-1.5 py-2.5 pl-2.5 pr-1 rounded-[10px]">

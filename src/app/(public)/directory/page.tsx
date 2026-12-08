@@ -20,9 +20,9 @@ export const metadata = { title: "Companies", description: "Companies on Pantara
 type SP = { q?: string; field?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string; demo?: string; page?: string };
 const SORTS = [{ k: "deliveries", label: "Most delivered" }, { k: "score", label: "Highest score" }, { k: "recent", label: "Finished most recently" }, { k: "name", label: "Name" }] as const;
 const MEET = [
-  { title: "A company finds the job", body: "Open jobs sit on the Market; Fits my record shows the ones in your fields.", href: "/market", go: "Open the Market" },
-  { title: "A poster finds the company", body: "Here: filter, shortlist a few and invite one to a job you posted.", href: "/directory/shortlist", go: "Your shortlist" },
-  { title: "The job suggests companies", body: "An open job you posted lists companies with confirmed work in its field.", href: "/work?side=issued", go: "Your posted jobs" },
+  { title: "A company finds the job", href: "/market", go: "Open the Market" },
+  { title: "A poster finds the company", href: "/directory/shortlist", go: "Your shortlist" },
+  { title: "The job suggests companies", href: "/work?side=issued", go: "Your posted jobs" },
 ];
 // the house's pills (2026-11-25): a quiet one on the sunk ground that lights in the brand's tint, and the outlined one
 const QUIET = "inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold text-ink-2 transition-colors hover:bg-[color:var(--tint-brand)] hover:text-ink";
@@ -168,7 +168,6 @@ export default async function Directory({ searchParams }: { searchParams: Promis
                 <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px] font-display font-[800] text-[15px]" style={{ background: "var(--tint-brand)", color: "var(--color-brand-ink)" }}>{i + 1}</span>
                 <h3 className="text-[15px] font-semibold text-ink">{m.title}</h3>
               </span>
-              <p className="text-[13px] text-ink-2 leading-[1.5]">{m.body}</p>
               <Link href={m.href} className="group justify-self-start inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink hover:underline underline-offset-2">{m.go}<svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
             </li>
           ))}

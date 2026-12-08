@@ -84,7 +84,7 @@ function Overview({ o, gate }: { o: SoldOverview & { projectId: string }; gate: 
             </li>
           ))}
         </ul>
-      ) : <p className="text-[12.5px] text-ink-3">Add the jobs your company does for customers to see their money and your customers here.</p>}
+      ) : null}
       {o.customers.length > 0 && (
         <div className="grid gap-1">
           <h3 className="text-[12px] font-semibold text-ink-2">Your customers</h3>
