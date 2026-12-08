@@ -26,7 +26,7 @@ export const INSIDE: Readonly<Record<string, readonly NavInner[]>> = {
   "/": [{ label: "Notifications", href: "/notifications" }, { label: "Get started", href: "/start" }],
   "/work": [{ label: "You are doing", href: "/work?side=held" }, { label: "You are waiting on", href: "/work?side=issued" }, { label: "Post a job", href: "/jobs/new" }],
   "/wire": [{ label: "For you", href: "/wire?lens=foryou" }, { label: "Following", href: "/wire?lens=following" }, { label: "Trending", href: "/wire?lens=trending" }],
-  "/market": MARKET_INNER,
+  "/market": [{ label: "Bricks", href: "/bricks" }, ...MARKET_INNER], // the brick board (Kirill 2026-12-08: "the brick market")
   "/studio": [{ label: "Projects", href: "/projects" }, { label: "Business analytics", href: "/seo" }, { label: "Insights", href: "/studio/insights" },
     { label: "Made by Pantara AI", href: "/studio/made" }, { label: "Templates", href: "/studio/templates" }],
   "/inbox": [{ label: "Requests", href: "/inbox/requests" }, { label: "From outside", href: "/inbox?view=outside" }],

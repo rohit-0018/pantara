@@ -11,7 +11,8 @@ import { usePathname } from "next/navigation";
 
 /** The pages it runs on: the ones restyled on 2026-12-08 and the ones whose copy was trimmed that day. Others keep their own motion. */
 const PAGES = [/^\/projects(\/|$)/, /^\/seo(\/|$)/, /^\/studio\/(?!$)/, /^\/prices$/, /^\/money\/[^/]+$/, /^\/premium$/, /^\/capital\/pipeline$/,
-  /^\/inbox\/requests$/, /^\/societies\/new$/, /^\/jobs\/new$/, /^\/jobs\/[^/]+$/, /^\/market\/saved$/, /^\/directory$/];
+  /^\/inbox\/requests$/, /^\/societies\/new$/, /^\/jobs\/new$/, /^\/jobs\/[^/]+$/, /^\/market\/saved$/, /^\/directory$/,
+  /^\/bricks(\/|$)/];
 export const movesOn = (path: string) => PAGES.some((re) => re.test(path));
 
 /** What comes in: headings, sections, and the boxes a page is made of (cards, rows, list items, forms). */
