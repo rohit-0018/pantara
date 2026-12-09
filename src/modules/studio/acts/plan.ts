@@ -241,7 +241,7 @@ export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | nu
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
 function planRows(cut: CutRow[], actor: Actor, raise?: number): PlanRow[] {
-  return cut.map((r) => ({ seq: r.seq, ...(r.gate && { gate: r.gate }), title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: aiMode(r.field, r.title, rowFacts({ typeCode: r.gap ? null : r.typeCode, ai: r.ai, scope: r.scope })) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
+  return cut.map((r) => ({ seq: r.seq, ...(r.gate && { gate: r.gate }), title: r.title, ...(r.workTitle && { workTitle: r.workTitle }), fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: aiMode(r.field, r.title, rowFacts({ typeCode: r.gap ? null : r.typeCode, ai: r.ai, scope: r.scope, workTitle: r.workTitle })) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
 }
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
 const doneChecks = (title: string) => [`Done: ${title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"];
@@ -397,7 +397,7 @@ export const editRows = defineAct({
       const raise = s.raise === undefined ? undefined : s.raise === null ? null : String(typedMinor(s.raise, r.seq, r.currency));
       const { seq: _seq, price: _price, gap, raise: _raise, ...rest } = s;
       const moved = s.fieldId !== undefined && s.fieldId !== r.fieldId; // a row moved to another field is a general job there: its old type would price and post it wrongly
-      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(raise !== undefined ? { raise } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined && input.__exact ? { gap: gap ?? undefined } : {}) }; // gap is Undo's alone: anyone else sending it changes nothing
+      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(raise !== undefined ? { raise } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined && input.__exact ? { gap: gap ?? undefined } : {}), ...(s.title !== undefined && s.title !== r.title ? { workTitle: null } : {}) }; // gap is Undo's alone; a member's own title replaces the cut's working one: anyone else sending it changes nothing
     });
     for (const seq of input.drop) {
       const out = dropRow(rows, seq);
@@ -567,7 +567,7 @@ export async function capitalLock(q: Tx | Db, companyId: string): Promise<string
 }
 
 /** What a stored row says besides its title, for the AI rules (core/engine/cut.ts RowFacts): its type code and whether it is marked code. */
-const factsOf = (r: { typeCode?: string | null; ai?: { kind?: string } | null; scope?: string | null }) => rowFacts(r);
+const factsOf = (r: { typeCode?: string | null; ai?: { kind?: string } | null; scope?: string | null; workTitle?: string | null }) => rowFacts(r);
 // a job added by hand is offered to Pantara AI by the same rule as a cut's (client call 2026-11-07)
 const aiMarkOf = (title: string, fieldId: string, typeCode?: string | null) => { const kind = aiKindOf(title, fieldId, { typeCode }); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: aiMode(fieldId, title, { typeCode }) === "full" ? "ai" as const : "market" as const } : {}; };
 

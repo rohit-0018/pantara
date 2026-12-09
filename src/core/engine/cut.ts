@@ -51,7 +51,9 @@ const NOT_CODE = /\b(audit\w*|deploy\w*|launch\w*|mainnet|go[- ]live|host\w*|ser
 const CODE_TYPES = new Set(["PROTO.SOL.CORE", "PROTO.SOL.PERIPH", "PROTO.RUST.CLIENT", "PROTO.BRIDGE", "PROTO.INDEX", "PROTO.KEEPER"]);
 /** What a row says besides its title: its type code, and whether the cut marked it code (the model's own marking, kept when its scope names
  *  code). The title still rules out what it names (an audit, a deployment, a spec). */
-export type RowFacts = { typeCode?: string | null; code?: boolean };
+export type RowFacts = { typeCode?: string | null; code?: boolean; /** the full working title the cut wrote; eligibility reads it over the short display title (call 2026-12-07, Jamie 05:22) */ workTitle?: string | null };
+/** The title the rules read: the full working title when the row has one, else the short one shown on the board. */
+const working = (title: string, also?: RowFacts) => (also?.workTitle && also.workTitle.trim().length >= 3 ? also.workTitle : title);
 /** Names code in a scope: not a bare "contract", which may be a legal one (review of #61). */
 const CODE_SCOPE = /\b(smart contracts?|contract code|back[- ]?ends?|apis?|scripts?|bots?|indexers?|programs?|code|solidity|rust|typescript|python)\b/i;
 /** "The contract and its tests" is code; "agree the contract with the agency" is a legal one. */
@@ -59,13 +61,13 @@ const LEGAL_SCOPE = /\b(agree\w*|agreements?|legal|lawyers?|solicitors?|sign\w*|
 const scopeNamesCode = (scope: string) => CODE_SCOPE.test(scope) || (/\bcontracts?\b/i.test(scope) && !LEGAL_SCOPE.test(scope));
 /** The facts a stored row carries: its type code, and a "code" marking only while its scope still names code, so a row renamed by hand to
  *  other work is not run as code from a stale marking (review of #61). The cut reads the same rule (aiOf). */
-export const rowFacts = (r: { typeCode?: string | null; ai?: { kind?: unknown } | null; scope?: string | null }): RowFacts =>
-  ({ typeCode: r.typeCode ?? null, code: r.ai?.kind === "code" && scopeNamesCode(r.scope ?? "") });
+export const rowFacts = (r: { typeCode?: string | null; ai?: { kind?: unknown } | null; scope?: string | null; workTitle?: string | null }): RowFacts =>
+  ({ typeCode: r.typeCode ?? null, code: r.ai?.kind === "code" && scopeNamesCode(r.scope ?? ""), workTitle: r.workTitle ?? null });
 /** Types whose work is a person's whatever the title says: a token's launch and distribution, creators filming the product (2026-12-09:
  *  eligibility follows the type, not only the short title). */
 const HUMAN_TYPES = new Set(["TOKEN.LAUNCH", "GRO.UGC"]);
-export const isCodeRow = (field: string, title: string, also?: RowFacts) => CODE_FIELDS.has(field) && !NOT_CODE.test(title) && !DESK.test(title)
-  && (CODE.test(title) || CODE_TYPES.has(also?.typeCode ?? "") || !!also?.code);
+export const isCodeRow = (field: string, shown: string, also?: RowFacts) => { const title = working(shown, also); return CODE_FIELDS.has(field) && !NOT_CODE.test(title) && !DESK.test(title)
+  && (CODE.test(title) || CODE_TYPES.has(also?.typeCode ?? "") || !!also?.code); };
 /** Real builds Pantara AI never touches, not even with a preview. */
 const HARD_BUILDS = /\b(back[- ]?ends?|apis?|databases?|smart contracts?|contracts?|fit-?outs?|kitchens?|premises|install\w*|servers?|hosting|infrastructure|lease|plumbing|wiring|construction)\b/i;
 /** A privacy policy or terms for a site: a draft Pantara AI writes, not legal advice. */
@@ -96,7 +98,8 @@ export const withoutBusinessShop = (title: string) => (SITE_WORD.test(title) ? t
 export const sellsOnline = (title: string) => COMMERCE.test(withoutBusinessShop(title));
 /** How Pantara AI can help with a row: "full" makes the row itself, "preview" makes a clickable preview beside a market build, null never.
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
-export function aiMode(field: string, title: string, also?: RowFacts): "full" | "preview" | null {
+export function aiMode(field: string, shown: string, also?: RowFacts): "full" | "preview" | null {
+  const title = working(shown, also);
   if (HUMAN_TYPES.has(also?.typeCode ?? "")) return null;
   if (DRAFT_POLICY.test(title) && !/\b(review|sign\w*|advice|filing)\b/i.test(title)) return "full"; // a site's own policies are drafts Pantara AI writes (call 2026-11-26, 25:53)
   if (isCodeRow(field, title, also)) return "full";
@@ -117,8 +120,8 @@ export const aiAllowed = (field: string, title: string, also?: RowFacts) => aiMo
 /** Words that name one piece Pantara AI makes (a logo, a website, a poster), not a whole venture. */
 export const namesPiece = (words: string) => AI_WORDS.some(([re]) => re.test(words));
 /** Pure and deterministic: the kind of AI-able work a title names, for rows no model marked (templates, the rules engine). */
-export function aiKindOf(title: string, field: string, also?: RowFacts): AiKind | null {
-  const mode = aiMode(field, title, also);
+export function aiKindOf(shown: string, field: string, also?: RowFacts): AiKind | null {
+  const title = working(shown, also); const mode = aiMode(field, shown, also);
   if (mode === "preview") return PREVIEW_KIND;
   if (!mode) return null;
   if (isCodeRow(field, title, also)) return "code";
@@ -142,7 +145,7 @@ export const SIMPLE = { titleWords: 7, criteria: 3 } as const;
 /** The rules every cut follows; the model reads this verbatim, a template author reads it in design/19. */
 export const FORMAT_RULES = `A plan is the list of jobs this member has to pay others for to reach the goal as they described it and as they answered the Studio's questions. Each job is one thing one supplier could be paid for on its own.
 Each row has: seq (1, 2, 3 … in the order the work happens), typeCode (one from the registry, exactly), title (what is delivered, as a noun phrase, no verb at the front), phase (ground | build | verify | ship), scope (one or two short sentences: what is in and what is out, sized by the member's answers), criteria (two or three lines, each a check the poster can make when it is handed over: a number, a document, a passing run, a signed thing), dependsOn (the seqs it cannot start before; only earlier rows), and from (why it is in the plan, below).
-Keep every brick simple: write for a business owner, not a specialist. A title is at most ${SIMPLE.titleWords} everyday words ("Security audit of the contracts", "Company set-up in the UK", "Landing page with a waitlist"); no jargon, no figures, no qualifiers a newcomer would have to look up. The scope and checks may name the technical detail; the title never does. When the examples are written in specialist words, keep their shape and write plainer.
+Keep every brick simple: write for a business owner, not a specialist. A title is at most ${SIMPLE.titleWords} everyday words ("Security audit of the contracts", "Company set-up in the UK", "Landing page with a waitlist"); no jargon, no figures, no qualifiers a newcomer would have to look up. The scope and checks may name the technical detail; the title never does. Also give each row a workTitle: the full working title the work is judged and briefed from, deliverable first, with the specifics the short title leaves out (up to 20 words, specialist words allowed: "Coin smart contract with minting, burning, pause and freeze, with tests"). The short title is only how it shows. When the examples are written in specialist words, keep their shape and write plainer.
 Which jobs: there is no target number. Cut as many jobs as the goal has separately payable pieces of work: one per trade or supplier. Never split one deliverable into steps (a website is one job, not its design, build and test), never merge two trades into one job (a fit-out and the kitchen equipment are two suppliers). Include every job the goal cannot be reached and put into use without, even one the member did not name: the licence a restaurant must hold to serve, hosting for an app, an audit before a contract holds people's money, a company that must exist to trade. Add nothing the member did not ask for and the goal does not need ("design a logo, build a website, research suppliers" is three jobs, not five): no extra testing, accessibility, launch or go-live rows unless the goal needs them. What the member said they already have, do themselves, or do not want is not a job: list it in leftOut. An option they were offered and did not pick is declined: cut no job for it, unless the goal cannot lawfully or physically be reached without it, and then say so in that answer's effect ("You did not pick a licence, but you cannot serve alcohol without one, so it is job 6").
 What the goal cannot be reached without, as rows or in leftOut with why: for premises open to the public, the fire risk assessment, every licence to trade there (food registration; for alcohol a premises licence and a personal licence holder) and the insurance the law or the lease needs; for an app or site that takes personal data or payments, its privacy policy and terms; for a contract that will hold other people's money, the audit, the fixes to its findings with a re-check, and safe admin keys; for a token launched into a pool, the token's creation and the pool itself. Money paid out to people is not a job (speaker fees, prizes, reward pools, the liquidity put in a pool): say it as a cost in an assumption. A domain and hosting for a site belong in the site's job; when a fit-out sits beside separate trade rows, its scope says it leaves those trades out. A smart contract or a back end is engineering (Protocol Engineering or Infrastructure), never Mechanism & Tokenomics, Research or Other work.
 Rows run ground → build → verify → ship; the phases are an order, not a quota. Verification rows depend on the rows they verify. A ship row depends on the verification that clears it. Hosting and the accounts a build deploys to come before that build. A row depends on every row whose output it uses (the content it loads, the service it calls, the thing it checks), not only on the row before it; work that can run alongside waits on nothing extra.
@@ -198,15 +201,15 @@ export function fixedFees<R extends Pick<CutRow, "title" | "field" | "estimate">
 export const AI_MAX_HOURS = 2;
 const hours = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(Math.round(v * 10) / 10, max) : null);
 /** A model's marking when it gave one (aiKind present, even ""), else the title's keywords; never on capital, legal or licensed work. */
-function aiOf(raw: Loose, title: string, field: string, typeCode?: string, scope?: string): CutRow["ai"] | undefined {
+function aiOf(raw: Loose, title: string, field: string, typeCode?: string, scope?: string, workTitle?: string): CutRow["ai"] | undefined {
   // the model's own "code" marking stands when the scope names code, though the short title does not (client chat 2026-12-07)
-  const also = rowFacts({ typeCode, ai: { kind: raw.aiKind }, scope });
+  const also = rowFacts({ typeCode, ai: { kind: raw.aiKind }, scope, workTitle });
   const mode = aiMode(field, title, also);
   if (!mode) return undefined;
   if (mode === "preview" && raw.aiKind === "") return undefined; // the model said it is not AI work: a keyword does not say otherwise (QA 2026-11-14)
   if (isCodeRow(field, title, also)) return { kind: "code", what: clean(raw.aiWhat, 120) || null, aiHours: hours(raw.aiHours, AI_MAX_HOURS), marketWeeks: hours(raw.marketWeeks, 104) }; // code whatever the model marked
   if (mode === "preview") return { kind: PREVIEW_KIND, what: clean(raw.aiWhat, 120) || null, aiHours: hours(raw.aiHours, AI_MAX_HOURS), marketWeeks: null }; // whatever the model said: a screen is previewed, never made
-  const kind = typeof raw.aiKind === "string" ? (AI_KINDS as readonly string[]).includes(raw.aiKind) && raw.aiKind !== PREVIEW_KIND ? (raw.aiKind as AiKind) : null : aiKindOf(title, field);
+  const kind = typeof raw.aiKind === "string" ? (AI_KINDS as readonly string[]).includes(raw.aiKind) && raw.aiKind !== PREVIEW_KIND ? (raw.aiKind as AiKind) : null : aiKindOf(title, field, also);
   if (!kind) return undefined;
   return { kind, what: clean(raw.aiWhat, 120) || null, aiHours: hours(raw.aiHours, AI_MAX_HOURS), marketWeeks: hours(raw.marketWeeks, 104) };
 }
@@ -241,6 +244,7 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
     if (!raw || typeof raw !== "object") continue;
     const typeCode = clean(raw.typeCode, 40);
     const title = clean(raw.title, LIMITS.title);
+    const longTitle = clean(raw.workTitle, LIMITS.title); const workTitle = longTitle.length >= 3 && longTitle.toLowerCase() !== title.toLowerCase() ? longTitle : undefined; // the full title the rules read; the short one is what shows (call 2026-12-07, 05:22)
     const known = byCode.get(typeCode);
     const gap = raw.gap === true && typeof raw.field === "string" && fields.has(raw.field);
     if (title.length < 3 || (!known && !gap)) continue;
@@ -256,9 +260,9 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
     // extraction still landed in GN when it came with a GN type code)
     const tradeInOther = (known ? known.field : raw.field) === "GN" && fields.has("CT") && TRADES.test(title);
     const field = tradeInOther ? "CT" : known ? known.field : (raw.field as string);
-    const ai = aiOf(raw, title, field, typeCode, scope); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
+    const ai = aiOf(raw, title, field, typeCode, scope, workTitle); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
     const gate = gateOf(raw);
-    rows.push({ key: rows.length + 1, seq, ...(gate && { gate }), typeCode: known && !tradeInOther ? typeCode : tradeInOther ? "GAP" : typeCode || "GAP", field, title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap || tradeInOther ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(raw.optional === true ? { optional: true } : {}), ...(field === "CP" ? {} : estimateOf(raw)), ...(Array.isArray(raw.from) ? { from: raw.from as CutRow["from"] } : {}) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
+    rows.push({ key: rows.length + 1, seq, ...(gate && { gate }), typeCode: known && !tradeInOther ? typeCode : tradeInOther ? "GAP" : typeCode || "GAP", field, title, ...(workTitle ? { workTitle } : {}), dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap || tradeInOther ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(raw.optional === true ? { optional: true } : {}), ...(field === "CP" ? {} : estimateOf(raw)), ...(Array.isArray(raw.from) ? { from: raw.from as CutRow["from"] } : {}) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
     if (rows.length === LIMITS.rows) break;
   }
   // rows that are not work, and palette rows a brand identity already delivers (QA 2026-11-08), go before the numbering

@@ -21,6 +21,7 @@ export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
   /** a test the rows after it wait on, and what the member recorded (client feedback 2026-11-29) */ gate: z.object({ measure: z.string().trim().min(1).max(160), pass: z.string().trim().min(1).max(160), result: z.enum(["passed", "failed"]).nullable().optional() }).optional(),
   title: z.string().trim().min(3).max(160),
+  /** the full working title the cut wrote; the rules and Pantara AI read it, the board shows title (call 2026-12-07, 05:22). Dropped when the member renames the row. */ workTitle: z.string().trim().min(3).max(160).optional().nullable(),
   fieldId: z.string().trim().min(2).max(8),
   postedJobId: z.string().uuid().optional().nullable(), // set once this row is posted; the rest of the plan stays open
   typeCode: z.string().trim().max(40).optional().nullable(),

@@ -244,6 +244,18 @@ describe("budget and capital (2026-11-08)", () => {
     expect(await overBudget(s.id, s.actor, thread)).toBeNull();
   });
 
+  it("a row keeps the cut's working title for Pantara AI's brief until the member renames it (call 2026-12-07, 05:22)", async () => {
+    // @spec §The Studio · rename, re-scope, re-price
+    const s = await setUp([row(1, { title: "Brand guide", workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop", ai: AI, by: "ai", dependsOn: [] })]);
+    const stored = await s.stored();
+    expect(aiRowOf(stored, 1)).toMatchObject({ title: "Brand guide", workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop" });
+    const at = new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", s.id).executeTakeFirstOrThrow()).updated_at).toISOString();
+    expect(await editRows({ planId: s.id, at, set: [{ seq: 1, title: "Brand book" }] }, { actor: s.actor })).toMatchObject({ ok: true });
+    const after = await s.stored();
+    expect(after[0]).toMatchObject({ title: "Brand book", workTitle: null });
+    expect(aiRowOf(after, 1)).toMatchObject({ workTitle: "Brand book" });
+  });
+
   it("a raise target is edited on a capital row only; a capital job is listed at its target, holds nothing, and Pantara invoices the flat raise fee", async () => {
     const s = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, dependsOn: [] }), row(2, { dependsOn: [] })], { raiser: true });
     const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", s.id).executeTakeFirstOrThrow()).updated_at).toISOString();

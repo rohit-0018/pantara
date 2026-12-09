@@ -43,6 +43,24 @@ describe("AI marking", () => {
 });
 
 // client chat 2026-12-07: eligibility from the type code and scope, not only the short title; infrastructure, audits and a launch never
+describe("the full working title decides; the short one shows (call 2026-12-07, Jamie 05:22)", () => {
+  it("the cut keeps a working title that differs from the short one, and the rules read it", () => {
+    const rows = normaliseCut([
+      gap(1, "PR", "The coin", { workTitle: "Coin smart contract with minting, burning, pause and freeze, with tests" }),
+      gap(2, "FE", "Brand website", { workTitle: "Brand website with an online shop, cart and checkout" }),
+      gap(3, "DS", "Logo", { workTitle: "logo" }),
+    ], registry);
+    expect(rows.map((r) => r.title)).toEqual(["The coin", "Brand website", "Logo"]);
+    expect(rows[0]).toMatchObject({ workTitle: "Coin smart contract with minting, burning, pause and freeze, with tests", ai: { kind: "code" } });
+    expect(rows[1]!.ai?.kind).toBe("website preview"); // the short title alone would make the whole site; the working one sells online
+    expect(rows[2]!.workTitle).toBeUndefined(); // the same words are not kept twice
+    expect(aiMode("FE", "Brand website")).toBe("full");
+    expect(aiMode("FE", "Brand website", rowFacts({ workTitle: "Brand website with an online shop, cart and checkout" }))).toBe("preview");
+    expect(aiMode("FE", "Brand website", rowFacts({ workTitle: "  " }))).toBe("full"); // an empty working title falls back to the short one
+    expect(FORMAT_RULES).toContain("workTitle");
+  });
+});
+
 describe("code by type code and scope", () => {
   it("a short title is code by its type code; the title still rules out an audit or a deployment; infrastructure never", () => {
     expect(isCodeRow("PR", "The coin")).toBe(false);

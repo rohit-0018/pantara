@@ -16,7 +16,7 @@ export const AI_WORK_BEAT_MS = 30_000;
 /** A claim not refreshed for this long is a dead run, and is run again. */
 export const AI_WORK_STALE_MS = 2 * 60_000;
 
-export type AiRow = { seq: number; title: string; scope: string | null; criteria: string[]; postedJobId: string | null; by: "market" | "ai"; ai: { kind: string | null; what: string | null; /** preview: beside a market build, run without switching the row */ mode: "full" | "preview" } | null };
+export type AiRow = { seq: number; title: string; /** the full working title Pantara AI is briefed from, else title */ workTitle: string; scope: string | null; criteria: string[]; postedJobId: string | null; by: "market" | "ai"; ai: { kind: string | null; what: string | null; /** preview: beside a market build, run without switching the row */ mode: "full" | "preview" } | null };
 
 /** One stored plan row, read loosely: `ai` and `by` are written by the cut and studio.setBy (design/19). */
 export function aiRowOf(rows: unknown, seq: number): AiRow | null {
@@ -25,12 +25,12 @@ export function aiRowOf(rows: unknown, seq: number): AiRow | null {
   if (!r) return null;
   const ai = r.ai && typeof r.ai === "object" ? (r.ai as Record<string, unknown>) : null;
   const field = typeof r.fieldId === "string" ? r.fieldId : "";
-  const also = rowFacts({ typeCode: typeof r.typeCode === "string" ? r.typeCode : null, ai, scope: typeof r.scope === "string" ? r.scope : null });
+  const also = rowFacts({ typeCode: typeof r.typeCode === "string" ? r.typeCode : null, ai, scope: typeof r.scope === "string" ? r.scope : null, workTitle: typeof r.workTitle === "string" ? r.workTitle : null });
   const code = isCodeRow(field, String(r.title ?? ""), also); // a code row cut before Pantara AI wrote code (client 2026-11-30) is code all the same
   const can = ai ? ai.can !== false : code; // a stored card's `can: false` says no, whatever else it carries
   const mode = aiMode(field, String(r.title ?? ""), also);
   return {
-    seq, title: String(r.title ?? ""), scope: typeof r.scope === "string" ? r.scope : null,
+    seq, title: String(r.title ?? ""), workTitle: typeof r.workTitle === "string" && r.workTitle.trim().length >= 3 ? r.workTitle : String(r.title ?? ""), scope: typeof r.scope === "string" ? r.scope : null,
     criteria: Array.isArray(r.criteria) ? r.criteria.filter((c): c is string => typeof c === "string") : [],
     postedJobId: typeof r.postedJobId === "string" ? r.postedJobId : null,
     by: r.by === "ai" ? "ai" : "market",
