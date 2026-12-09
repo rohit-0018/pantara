@@ -356,6 +356,18 @@ toPost }` (toPost is the board's count). A posted raise never reads as repriced.
 `TAKE_RATE_RULE` alone; every turn also reads `RAISE_FEE_LINE` (a raise's flat fee, from `jobs/raise-fee.ts`). Tests:
 `studio/__tests__/insights.test.ts`, `agent/__tests__/after-cut.test.ts`.
 
+**Profit and break-even** (client chat 2026-12-07): `money_breakEven` (agent/catalogue.ts, a read tool) works out margin per sale, sales
+to earn back the one-off cost, and with sales a month the profit a month and whole months to break even, from the member's price, unit
+cost and running cost (`core/breakeven.ts`, exact in minor units). Given a plan, its one-off cost is the plan's `money.all` youPay in the
+currency, so Pantara's fee is in it. FEE_LINE sends every profit, margin, payback or break-even question to it; when a sale loses money or
+the running cost is not covered it says so in words. After review (PR #58): with sales a month the sales figure is the sales those months
+hold, so it agrees with the months; without, it gives the sales for the one-off cost and, apart, the sales a month for the running cost; a
+fraction of a sale a month is kept; a unit cost not given is said as not given, never a 100% margin; a plan with no cost in the currency, or
+an id that is no plan, is said, never read as costing nothing; a plan's unpriced jobs are named as left out. After review (PR #58): with sales a month, the sales figure is every sale until the month the cost is
+earned back, so the sales and the months agree; without one, the sales for the one-off cost and, apart, the sales a month that cover the
+running cost. A fraction of a sale a month is kept. A unit cost not given is said as not given (no 100% margin). A plan id that is no plan,
+or a plan with no cost in the currency asked, is refused in words, never read as costing nothing; the plan's unpriced jobs are named. Tests: `core/__tests__/breakeven.test.ts`, `agent/__tests__/after-cut.test.ts`.
+
 After a change that went through (`studio_editRows`; `jobs_edit` and `projects_repriceJobs` once confirmed) the server adds the cards of exactly the
 rows or jobs it changed, from what is stored now (`agent/cards.ts`), whatever the model wrote; a refused or empty change adds none. `editRows`
 also sets `typeCode`; criteria are changed by sending the whole list, which covers add, remove, reorder and insert. `studio_savePlan` reports
