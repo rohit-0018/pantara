@@ -1,22 +1,25 @@
 // The sections under a person's card (Kirill, 2026-12-03: "info displayed in consumable manners ... past track record like LinkedIn ...
-// mutuals ... business synergies ... past work inside the platform"). Each is a card of its own that rises in as it comes into view: the
-// track record as a timeline of where they have worked (their company now, the roles before it), the work their company confirmed on
-// Pantara, what you and they could do together, and who you both know. A section read from ./sample says so with a Sample tag.
+// mutuals ... business synergies ... past work inside the platform"; 2026-12-08: "finish up the profile front end"). Each is a ringed card
+// of its own that rises in as it comes into view, with a heading and a count: about them, the work their company confirmed on Pantara with
+// its fields as a bar that draws in, the track record as a timeline, the fields and skills, the companies worked with, the vouches, what
+// you and they could do together, and who you both know. A section read from ./sample says so with a Sample chip.
 import Link from "next/link";
 import { Money } from "@/ui/proto";
 import { Reveal } from "@/ui/Fx";
+import { Faced } from "@/ui/FaceName";
 import { initialsFor } from "../record/initials";
 import { SYNERGY_TITLE } from "./synergy";
+import type { Client, FieldShare } from "./work";
 import type { PastRole, MutualPerson, Synergy, SampleJob } from "./sample";
 
 /** Said on every section drawn from the samples, so nobody reads it as the person's own. */
 export const Sample = () => <span className="pf-sample">Sample</span>;
 
-function Block({ title, sample, aside, children }: { title: string; sample?: boolean; aside?: React.ReactNode; children: React.ReactNode }) {
+function Block({ title, count, sample, aside, children, id }: { title: string; count?: number; sample?: boolean; aside?: React.ReactNode; children: React.ReactNode; id?: string }) {
   return (
     <Reveal as="section" className="pf-block grid gap-4 min-w-0">
-      <div className="flex items-center gap-2.5 flex-wrap">
-        <h2 className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">{title}</h2>
+      <div className="flex items-center gap-2.5 flex-wrap" id={id}>
+        <h2 className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">{title}{count !== undefined && <span className="pf-count">{count}</span>}</h2>
         {sample && <Sample />}
         {aside && <span className="ml-auto">{aside}</span>}
       </div>
@@ -32,26 +35,36 @@ const Tile = ({ name, hue }: { name: string; hue: string }) => (
 
 const TILE_HUES = ["d-pr", "d-ds", "d-in", "d-gr", "d-le", "d-cp"];
 
+/** Their biography, as they wrote it in Settings. */
+export function About({ bio }: { bio: string }) {
+  return (
+    <Block title="About">
+      <p className="text-[15px] leading-[1.65] text-ink-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{bio}</p>
+    </Block>
+  );
+}
+
 export function TrackRecord({ now, past }: { now: { role: string | null; company: string; href: string; since: string; hue: string; line: string | null }; past: readonly PastRole[] }) {
   return (
-    <Block title="Track record">
+    <Block title="Track record" count={past.length + 1}>
       <ol className="pf-timeline grid">
         <li className="pf-entry" style={{ "--i": 0 } as React.CSSProperties}>
           <Tile name={now.company} hue={now.hue} />
           <div className="grid gap-0.5 min-w-0">
-            <b className="text-[15px] leading-snug">{now.role ?? "Member"}</b>
+            <span className="flex items-center gap-2 flex-wrap"><b className="text-[15px] leading-snug">{now.role ?? "Member"}</b><span className="pf-now">Now</span></span>
             <Link href={now.href} className="text-[13.5px] font-semibold text-ink-2 hover:text-ink w-fit">{now.company}</Link>
-            <span className="text-[12.5px] text-ink-3">{now.since} to now · on Pantara</span>
+            <span className="text-[12.5px] text-ink-3">Since {now.since}</span>
             {now.line && <p className="text-[13.5px] text-ink-2 pt-1 line-clamp-3">{now.line}</p>}
           </div>
         </li>
         {past.map((p, i) => (
+          // PLACEHOLDER (backend): roles before Pantara are not stored; these rows come from ./sample
           <li key={p.org + p.role} className="pf-entry" style={{ "--i": i + 1 } as React.CSSProperties}>
             <Tile name={p.org} hue={TILE_HUES[(i + 2) % TILE_HUES.length]!} />
             <div className="grid gap-0.5 min-w-0">
               <span className="flex items-center gap-2 flex-wrap"><b className="text-[15px] leading-snug">{p.role}</b><Sample /></span>
               <span className="text-[13.5px] font-semibold text-ink-2">{p.org}</span>
-              <span className="text-[12.5px] text-ink-3">{p.from} to {p.to} · before Pantara</span>
+              <span className="text-[12.5px] text-ink-3">{p.from} to {p.to}</span>
               <p className="text-[13.5px] text-ink-2 pt-1">{p.line}</p>
             </div>
           </li>
@@ -61,18 +74,36 @@ export function TrackRecord({ now, past }: { now: { role: string | null; company
   );
 }
 
-export type WorkRow = { id: string; title: string; field: string | null; client: string; clientHref: string | null; minor: bigint; currency: string; when: string };
+export type WorkRow = { id: string; title: string; field: string | null; room: string | null; deep: string | null; client: string; clientHref: string | null; minor: bigint; currency: string; when: string };
 
-/** The work their company confirmed on Pantara, newest first: each job, who it was for, what it paid and when; none yet, the samples. */
-export function PastWork({ rows, sample, total, company }: { rows: WorkRow[]; sample: readonly SampleJob[] | null; total: number; company: { name: string; href: string } }) {
-  const list = sample
-    ? sample.map((s) => ({ id: s.id, title: s.title, field: s.field, client: s.client, clientHref: null, amount: <b className="text-[15px] tracking-[-0.02em]">{s.amount}</b>, when: s.when }))
-    : rows.map((r) => ({ id: r.id, title: r.title, field: r.field, client: r.client, clientHref: r.clientHref, amount: <Money minor={r.minor} currency={r.currency} size={15} />, when: r.when }));
+/** The work split by field: one bar that draws in, each field its own colour, and the fields under it as chips with their count. */
+function FieldBar({ mix }: { mix: FieldShare[] }) {
   return (
-    <Block title="Work on Pantara" sample={!!sample} aside={!sample && total > rows.length ? <Link href={`${company.href}#work`} className="text-[13px] font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">All {total}</Link> : null}>
+    <div className="grid gap-2.5">
+      <div className="pf-bar" role="img" aria-label={mix.map((f) => `${f.name}: ${f.jobs}`).join(", ")}>
+        {mix.map((f, i) => <span key={f.name} style={{ flexGrow: f.share, background: f.deep, "--i": i } as React.CSSProperties} />)}
+      </div>
+      <ul className="flex flex-wrap gap-1.5">
+        {mix.map((f) => <li key={f.name} className="pf-chip" style={{ background: f.room, color: f.deep }}>{f.name}<b className="tabular-nums">{f.jobs}</b></li>)}
+      </ul>
+    </div>
+  );
+}
+
+/** The work their company confirmed on Pantara, newest first: each job as a card with its field's colour, who it was for, what it paid and
+ *  when, ticked by both sides; none yet, the samples. */
+export function PastWork({ rows, mix, sample, total, company }: { rows: WorkRow[]; mix: FieldShare[]; sample: readonly SampleJob[] | null; total: number; company: { name: string; href: string } }) {
+  const list = sample
+    ? sample.map((s, i) => ({ id: s.id, title: s.title, field: s.field, room: `var(--color-${TILE_HUES[i % TILE_HUES.length]}-room)`, deep: `var(--color-${TILE_HUES[i % TILE_HUES.length]}-deep)`, client: s.client, clientHref: null, amount: <b className="text-[15px] tracking-[-0.02em]">{s.amount}</b>, when: s.when }))
+    : rows.map((r) => ({ id: r.id, title: r.title, field: r.field, room: r.room, deep: r.deep, client: r.client, clientHref: r.clientHref, amount: <Money minor={r.minor} currency={r.currency} size={15} />, when: r.when }));
+  const shownMix = sample ? list.map((j) => ({ name: j.field!, room: j.room!, deep: j.deep!, jobs: 1, share: 1 / list.length })) : mix;
+  return (
+    <Block title="Work on Pantara" count={sample ? undefined : total} sample={!!sample} aside={!sample && total > rows.length ? <Link href={`${company.href}#work`} className="text-[13px] font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">All {total}</Link> : null}>
+      {shownMix.length > 0 && <FieldBar mix={shownMix} />}
       <ul className="grid gap-2.5">
         {list.map((j, i) => (
-          <li key={j.id} className="pf-job" style={{ "--i": i } as React.CSSProperties}>
+          <li key={j.id} className="pf-job" style={{ "--i": i, "--jr": j.room ?? "var(--color-sunk)", "--jd": j.deep ?? "var(--color-ink-2)" } as React.CSSProperties}>
+            <span aria-hidden className="pf-job-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12.5l5 5L20 6.5" /></svg></span>
             <div className="grid gap-1 min-w-0">
               <b className="text-[14.5px] leading-snug [overflow-wrap:anywhere]">{j.title}</b>
               <span className="text-[12.5px] text-ink-2">{j.field ? `${j.field} · ` : ""}for {j.clientHref ? <Link href={j.clientHref} className="font-semibold text-ink hover:underline">{j.client}</Link> : <b className="font-semibold text-ink">{j.client}</b>} · {j.when}</span>
@@ -84,7 +115,72 @@ export function PastWork({ rows, sample, total, company }: { rows: WorkRow[]; sa
           </li>
         ))}
       </ul>
-      {!sample && <p className="text-[12.5px] text-ink-3">Confirmed by {company.name} and the company it was for.</p>}
+    </Block>
+  );
+}
+
+/** The fields their company works in and looks for (the record's own), and their own skills, a sample until Pantara stores them. */
+export function Skills({ fields, skills }: { fields: { id: string; name: string; hue_room: string; hue_deep: string; kind: string }[]; skills: readonly string[] }) {
+  const worked = fields.filter((f) => f.kind === "worked"), wanted = fields.filter((f) => f.kind === "wanted");
+  const row = (label: string, fs: typeof fields) => fs.length > 0 && (
+    <div className="grid gap-2">
+      <span className="text-[12.5px] font-semibold text-ink-3">{label}</span>
+      <ul className="flex flex-wrap gap-1.5">{fs.map((f) => <li key={f.id} className="pf-chip" style={{ background: f.hue_room, color: f.hue_deep }}>{f.name}</li>)}</ul>
+    </div>
+  );
+  return (
+    <Block title="Fields and skills">
+      {row("Works in", worked)}
+      {row("Looking for", wanted)}
+      {/* PLACEHOLDER (backend): a person's own skills are not stored; ./sample SAMPLE_SKILLS */}
+      <div className="grid gap-2">
+        <span className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-3">Skills<Sample /></span>
+        <ul className="flex flex-wrap gap-1.5">{skills.map((s) => <li key={s} className="pf-chip pf-chip-line">{s}</li>)}</ul>
+      </div>
+    </Block>
+  );
+}
+
+/** The companies their company did confirmed work for, most jobs first. */
+export function WorkedWith({ clients }: { clients: Client[] }) {
+  return (
+    <Block title="Worked with" count={clients.length}>
+      {clients.length === 0 ? <p className="text-[13.5px] font-semibold text-ink-3">No clients yet</p> : (
+        <ul className="grid -mx-2">
+          {clients.slice(0, 6).map((c, i) => (
+            <li key={c.handle}>
+              <Link href={`/record/${c.handle}`} className="flex items-center gap-3 rounded-[14px] px-2 py-2 hover:bg-sunk min-w-0">
+                <Tile name={c.name} hue={TILE_HUES[i % TILE_HUES.length]!} />
+                <span className="text-[14px] font-semibold text-ink truncate min-w-0"><Faced face={c.face}>{c.name}</Faced></span>
+                <span className="ml-auto shrink-0 text-[12.5px] font-semibold text-ink-2 tabular-nums">{c.jobs} {c.jobs === 1 ? "job" : "jobs"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Block>
+  );
+}
+
+type Vouch = { id: string; year: number; from_name: string; from_handle: string; from_face: string | null; field_name: string };
+
+/** Vouches other companies gave theirs, confirmed, newest first. */
+export function Vouches({ vouches }: { vouches: Vouch[] }) {
+  return (
+    <Block title="Vouches" count={vouches.length}>
+      {vouches.length === 0 ? <p className="text-[13.5px] font-semibold text-ink-3">No vouches yet</p> : (
+        <ul className="grid gap-2">
+          {vouches.slice(0, 5).map((v, i) => (
+            <li key={v.id} className="pf-vouch" style={{ "--i": i } as React.CSSProperties}>
+              <span aria-hidden className="pf-vouch-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z" /></svg></span>
+              <div className="grid gap-0.5 min-w-0">
+                <Link href={`/record/${v.from_handle}`} className="text-[14px] font-semibold text-ink hover:underline truncate"><Faced face={v.from_face}>{v.from_name}</Faced></Link>
+                <span className="text-[12.5px] text-ink-2">{v.field_name} · {v.year}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </Block>
   );
 }
@@ -92,9 +188,9 @@ export function PastWork({ rows, sample, total, company }: { rows: WorkRow[]; sa
 const SYNERGY_ICON: Record<Synergy["kind"], string> = { need: "→", offer: "←", same: "⇄" };
 
 /** What you and they could do together, read from the fields each of your companies works in and looks for. */
-export function Synergies({ items, sample, name }: { items: Synergy[]; sample: boolean; name: string }) {
+export function Synergies({ items, sample }: { items: Synergy[]; sample: boolean }) {
   return (
-    <Block title="Business synergies" sample={sample}>
+    <Block title="Synergies" count={items.length} sample={sample}>
       <ul className="grid gap-2.5">
         {items.map((s, i) => (
           <li key={s.kind + s.field} className="pf-syn" data-kind={s.kind} style={{ "--i": i } as React.CSSProperties}>
@@ -102,38 +198,37 @@ export function Synergies({ items, sample, name }: { items: Synergy[]; sample: b
             <div className="grid gap-0.5 min-w-0">
               <span className="text-[12px] font-semibold text-ink-3">{SYNERGY_TITLE[s.kind]}</span>
               <b className="text-[14.5px] leading-snug">{s.field}</b>
-              <span className="text-[12.5px] text-ink-2">{s.line}</span>
             </div>
           </li>
         ))}
       </ul>
-      {!sample && <p className="text-[12.5px] text-ink-3">From the fields your company and {name}&apos;s work in and look for.</p>}
     </Block>
   );
 }
 
 /** Who you both know: the companies both of yours worked with (Pantara's own mutuals), then people you both know, a sample until
  *  Pantara reads people as well as companies. */
-export function MutualsBlock({ companies, unlisted, people }: { companies: { handle: string; name: string }[] | null; unlisted: number; people: readonly MutualPerson[] }) {
+export function MutualsBlock({ companies, unlisted, people }: { companies: { handle: string; name: string }[]; unlisted: number; people: readonly MutualPerson[] }) {
   return (
-    <Block title="Mutuals">
-      {companies !== null && (
-        <div className="grid gap-2">
-          <span className="text-[12.5px] font-semibold text-ink-3">Companies you both worked with</span>
-          {companies.length === 0 && unlisted === 0 ? <p className="text-[13.5px] text-ink-2">None yet.</p> : (
-            <ul className="flex flex-wrap gap-2">
-              {companies.map((c) => <li key={c.handle}><Link href={`/record/${c.handle}`} className="pf-mutual"><Tile name={c.name} hue="d-in" />{c.name}</Link></li>)}
-              {unlisted > 0 && <li className="pf-mutual">and {unlisted} more</li>}
-            </ul>
-          )}
-        </div>
-      )}
+    <Block title="Mutuals" count={companies.length + unlisted}>
       <div className="grid gap-2">
-        <span className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-3">People you both know<Sample /></span>
-        <ul className="pf-faces flex">
-          {people.map((p, i) => <li key={p.name} title={`${p.name}, ${p.at}`} style={{ "--i": i } as React.CSSProperties}><Tile name={p.name} hue={TILE_HUES[i % TILE_HUES.length]!} /></li>)}
-        </ul>
-        <p className="text-[13px] text-ink-2">{people.map((p) => p.name).join(", ")}</p>
+        <span className="text-[12.5px] font-semibold text-ink-3">Companies</span>
+        {companies.length === 0 && unlisted === 0 ? <p className="text-[13.5px] font-semibold text-ink-3">None yet</p> : (
+          <ul className="flex flex-wrap gap-2">
+            {companies.map((c) => <li key={c.handle}><Link href={`/record/${c.handle}`} className="pf-mutual"><Tile name={c.name} hue="d-in" />{c.name}</Link></li>)}
+            {unlisted > 0 && <li className="pf-mutual pl-3">and {unlisted} more</li>}
+          </ul>
+        )}
+      </div>
+      {/* PLACEHOLDER (backend): people you both know (person to person mutuals) are not read; ./sample SAMPLE_PEOPLE */}
+      <div className="grid gap-2">
+        <span className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-3">People<Sample /></span>
+        <div className="flex items-center gap-3 min-w-0">
+          <ul className="pf-faces flex shrink-0">
+            {people.map((p, i) => <li key={p.name} title={`${p.name}, ${p.at}`} style={{ "--i": i } as React.CSSProperties}><Tile name={p.name} hue={TILE_HUES[i % TILE_HUES.length]!} /></li>)}
+          </ul>
+          <p className="text-[13px] text-ink-2 min-w-0">{people.map((p) => p.name).join(", ")}</p>
+        </div>
       </div>
     </Block>
   );

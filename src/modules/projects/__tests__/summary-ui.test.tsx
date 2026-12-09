@@ -21,7 +21,8 @@ describe("the project's Summary", () => {
     expect(html).toMatch(/Pantara AI made <b[^>]*>2 of 2<\/b>/);
     expect(html).toContain(">Planned<");
     expect(html).toContain("57,250");
-    expect(html).toContain("nothing is posted yet");
+    expect(html).toContain("Planned"); // the planned sum, with no sentence under it (the owner 2026-12-08)
+    expect(html).not.toContain("nothing is posted yet");
     expect(html).not.toContain("Nothing yet");
   });
   it("with jobs posted: the worth is theirs, the plan's rest said beside it", () => {

@@ -1,32 +1,39 @@
-// Invoices: every one the record issued, newest first, each a door to its page and its PDF (legacy/src/components/Ledger.tsx).
-import Link from "next/link";
-import { Money, Chip } from "@/ui/proto";
+// Invoices: every one the record issued, newest first (legacy/src/components/Ledger.tsx). Since 2026-12-07 (the owner: "use your
+// creativity") the list is a book: by month, with the invoice picked drawn as its paper beside it (InvoiceBook, in the browser). This
+// reads each row into plain words for it: what it is for, who billed whom, its amount and dates as the member's settings write them.
+import { fmt } from "@/core/money";
+import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { ButtonLink } from "@/ui/prim";
+import { Icon } from "@/ui/icons";
 import { stateWord } from "@/ui/labels";
 import type { MoneyBoard } from "../../money-queries";
-import { Faced } from "@/ui/FaceName";
-import "./money-depth.css";
+import { InvoiceBook, type InvoiceLine } from "./InvoiceBook";
+import { H2 } from "./tones";
 
-export function Ledger({ invoices }: { invoices: MoneyBoard["invoices"] }) {
-  return (
-    <section id="invoices" aria-labelledby="invoices-h" className="grid gap-3 scroll-mt-20">
-      <h2 id="invoices-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] flex items-center gap-2"><span aria-hidden className="sec-mark" />Invoices · {invoices.length}</h2>
-      {invoices.length === 0 ? (
-        <div className="rounded-[20px] bg-sunk px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-[13.5px] text-ink-2">No invoices yet. One is issued for the work, and one to the buyer for Pantara&rsquo;s fee, when a job is paid; a raise&rsquo;s fee is invoiced when it is posted.</span>
-          <ButtonLink href="/work" tone="line" size="sm">Open my work</ButtonLink>
-        </div>
-      ) : (
-        <ul className="rounded-[20px] bg-surface px-5 grid rise-stagger">{invoices.map((i) => (
-          <li key={i.id} className="m-row grid gap-x-4 gap-y-1 items-center py-3 border-b border-line-2 last:border-0 text-[13px] grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[170px_minmax(0,1fr)_auto_auto_auto]">
-            <Link className="text-[13px] font-bold underline underline-offset-2 tabular-nums" href={`/money/invoices/${i.number}`}>{i.number}</Link>
-            <Money minor={i.amount} currency={i.currency} size={18} weight={800} className="justify-self-end md:order-3" />
-            <span className="text-ink-2 min-w-0 col-span-2 md:col-span-1 md:order-2">{i.kind === "raise" ? "Raise fee" : i.kind === "fee" ? "Platform fee" : <Link className="hover:underline" href={`/jobs/${i.code}`}>{i.title}</Link>} · billed by {i.from_name ? <Faced face={i.from_face}>{i.from_name}</Faced> : "Pantara"} to <Faced face={i.to_face}>{i.to_name}</Faced></span>{/* an arrow read as the money's way, which runs the other way */}
-            <span className="hidden md:inline md:order-4"><Chip className="!min-h-6 !px-2.5 !text-[11.5px]">{stateWord("invoice", i.state)}</Chip></span>
-            <a className="hidden md:inline md:order-5 text-[12.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${i.number}/pdf`} download aria-label={`PDF of ${i.number}`}>PDF</a>
-          </li>
-        ))}</ul>
-      )}
+export function Ledger({ invoices, companyId, tz }: { invoices: MoneyBoard["invoices"]; /** the company reading: an invoice it issued is "sent" */ companyId: string; tz: Fmt | string }) {
+  if (invoices.length === 0) return (
+    <section id="invoices" aria-labelledby="invoices-h" className="grid gap-4 scroll-mt-20">
+      <h2 id="invoices-h" className={H2}>Invoices</h2>
+      <div className="rounded-[20px] bg-surface px-6 py-10 grid justify-items-center gap-3 text-center shadow-[inset_0_0_0_1px_var(--color-line)]">
+        <span aria-hidden className="grid place-items-center size-12 rounded-[14px] bg-sunk text-ink-2"><Icon name="doc" size={20} /></span>
+        <b className="text-[16px] font-semibold">No invoices yet</b>
+        <ButtonLink href="/work" tone="line" size="sm">Open my work</ButtonLink>
+      </div>
     </section>
   );
+  const lines: InvoiceLine[] = invoices.map((i) => {
+    const filed = i.issued_at ?? i.paid_at;
+    return {
+      id: i.id, number: i.number, state: i.state, stateWord: stateWord("invoice", i.state),
+      what: i.kind === "raise" ? "Raise fee" : i.kind === "fee" ? "Platform fee" : i.title,
+      line: i.kind === "raise" ? `Raise fee for ${i.title}` : i.kind === "fee" ? `Platform fee on ${i.title}` : i.title,
+      label: i.kind === "raise" ? "Raise fee invoice" : i.kind === "fee" ? "Platform fee invoice" : "Invoice",
+      sent: i.from_company_id === companyId,
+      from: i.from_name ? { name: i.from_name, face: i.from_face } : null, to: { name: i.to_name, face: i.to_face },
+      amount: fmt(i.amount, i.currency),
+      issued: i.issued_at ? fmtDate(i.issued_at, tz) : null, paid: i.paid_at ? fmtDate(i.paid_at, tz) : null,
+      month: filed ? fmtMonth(filed, tz, true) : "Not issued yet",
+    };
+  });
+  return <InvoiceBook invoices={lines} />;
 }

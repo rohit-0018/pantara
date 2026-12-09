@@ -1,34 +1,55 @@
 @layer components {
-  .vr-rail { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .vr-st { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding-top: 34px; min-width: 0; }
-  /* a station is the platform's rounded square with its icon (src/ui/icons), as the places and marks are: a reached station in its hue
-     with white ink, the one the money is on ringed in it, the ones ahead quiet on the sunk ground (the user, 2026-12-03) */
-  .vr-ico { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 30%;
-    background: var(--c); color: #fff; }
-  .vr-ico svg { display: block; }
-  .vr-st[data-s="todo"] .vr-ico { background: var(--color-sunk); color: var(--color-ink-3); }
-  .vr-st[data-s="now"] .vr-ico { box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 6px color-mix(in srgb, var(--c) 45%, transparent); }
+  /* The price card's road (2026-12-08, the client: new icons, edge to edge, no coin): five stops, each a circle with its icon and its name
+     under it. A stop reached is filled in its colour with white ink; the one the money is on wears its colour's room, a ring and a soft
+     halo that breathes; the ones ahead are quiet on the sunk ground. Across the card from 600px wide, the first stop at the left edge and
+     the last at the right; narrower, a timeline down the card. The colours are set per stop from the state tokens (--c done, --ts / --tr /
+     --td the solid, room and deep of the stop it is on), so the night theme re-inks them. */
+  .mrd-wrap { position: relative; container-type: inline-size; min-width: 0; }
+  .mrd-road { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  .mrd-stop { position: relative; display: flex; align-items: flex-start; gap: 14px; padding-bottom: 18px; min-width: 0; }
+  .mrd-stop:last-child { padding-bottom: 0; }
+  .mrd-node { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--color-sunk); color: var(--color-ink-3); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .mrd-node svg { display: block; }
+  .mrd-stop[data-s="done"] .mrd-node { background: var(--c); color: #fff; box-shadow: none; }
+  .mrd-stop[data-s="now"] .mrd-node { background: var(--tr); color: var(--td);
+    box-shadow: inset 0 0 0 2px var(--ts), 0 0 0 4px var(--color-surface), 0 0 0 6px color-mix(in srgb, var(--ts) 26%, transparent); }
+  .mrd-stop[data-s="now"] .mrd-node::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ts); opacity: 0; pointer-events: none; }
 
-  /* the road between them: one plain line, the stretch walked in the hue, the rest the hairline, as the job's state strip draws it */
-  .vr-seg { position: absolute; z-index: 0; top: 54px; left: -50%; width: 100%; height: 4px; border-radius: 2px; background: var(--color-line); }
-  .vr-seg[data-on] { background: var(--c); }
-  .vr-back { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; translate: -50% -50%; }
+  .mrd-txt { display: grid; gap: 2px; min-width: 0; padding-top: 4px; }
+  .mrd-name { font-size: 14px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--color-ink); }
+  .mrd-stop[data-s="todo"] .mrd-name { font-weight: 600; color: var(--color-ink-3); }
+  .mrd-meta { font-size: 12.5px; line-height: 1.3; color: var(--color-ink-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .mrd-stop[data-s="now"] .mrd-meta { font-weight: 650; color: var(--td); }
 
-  /* frozen behind a dispute: the held station turns ice, flat */
-  .vault-rail[data-hold="frozen"] .vr-st[data-i="2"] .vr-ico { background: #7fb6dc; color: #0b2a3d; }
+  /* the line between two stops: a hairline, filled in the colour of the road walked (--a to --b) up to the stop the money is on */
+  .mrd-vseg { position: absolute; z-index: 0; left: 20.5px; top: 22px; width: 3px; height: 100%; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+  .mrd-fill { position: absolute; inset: 0; border-radius: inherit; }
+  .mrd-vseg .mrd-fill { background: var(--b); transform-origin: top center; }
+  .mrd-track { display: none; }
 
-  /* the coin: flat gold with a darker rim, no shine and no glow */
-  .vr-lane { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-  .vr-coin { position: absolute; top: 2px; left: 50%; translate: -50% 0; width: 26px; height: 26px; border-radius: 50%;
-    background: var(--color-gold-lit); box-shadow: inset 0 0 0 1.5px var(--color-gold), inset 0 0 0 5px var(--color-gold-lit), inset 0 0 0 6px color-mix(in srgb, var(--color-gold) 45%, transparent); }
+  @container (min-width: 600px) {
+    .mrd-road { flex-direction: row; justify-content: space-between; }
+    .mrd-stop { flex: 0 0 44px; flex-direction: column; align-items: center; gap: 12px; padding: 0; }
+    .mrd-stop:first-child { align-items: flex-start; }
+    .mrd-stop:last-child { align-items: flex-end; }
+    .mrd-txt { width: max-content; max-width: 8.5rem; padding: 0; justify-items: center; text-align: center; }
+    .mrd-stop:first-child .mrd-txt { justify-items: start; text-align: left; }
+    .mrd-stop:last-child .mrd-txt { justify-items: end; text-align: right; }
+    .mrd-vseg { display: none; }
+    .mrd-track { display: block; position: absolute; z-index: 0; top: 20.5px; left: 22px; right: 22px; height: 3px; border-radius: 2px; background: var(--color-line); }
+    .mrd-track .mrd-fill { left: calc(var(--i) * 25%); right: auto; width: 25%; border-radius: 0; background: var(--b); transform-origin: left center; }
+    .mrd-track .mrd-fill[data-first] { border-radius: 2px 0 0 2px; }
+  }
 
-  @keyframes vr-draw { from { transform: scaleX(0); } }
-  @keyframes vr-travel { from { transform: translateX(calc(var(--k) * 100%)); } }
-  @keyframes vr-shut { 0% { transform: scale(1); } 40% { transform: scale(.86); } 100% { transform: scale(1); } }
+  @keyframes mrd-breathe { 0% { opacity: .55; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.3); } }
   @media (prefers-reduced-motion: no-preference) {
-    .vr-seg[data-on] { transform-origin: left center; animation: vr-draw 175ms linear calc((var(--i) - 1) * 175ms) backwards; }
-    .vr-lane { animation: vr-travel 900ms cubic-bezier(.16, 1, .3, 1) var(--t) backwards; }
-    /* the lock clicks shut once the coin has reached it */
-    .vault-rail[data-hold="held"] .vr-st[data-i="2"] .vr-ico { animation: vr-shut 420ms cubic-bezier(.34, 1.56, .64, 1) calc(var(--t) + 900ms) backwards; }
+    .mrd-stop[data-s="now"] .mrd-node::after { animation: mrd-breathe 2.4s cubic-bezier(.2, .8, .2, 1) infinite; }
+    /* drawn in when it reaches the screen (RoadDraw): each stop reached lands in turn, the line runs on to the next */
+    .mrd-wrap[data-draw="wait"] .mrd-stop:not([data-s="todo"]) .mrd-node { transform: scale(.72); opacity: .3; }
+    .mrd-wrap[data-draw="wait"] .mrd-track .mrd-fill { transform: scaleX(0); }
+    .mrd-wrap[data-draw="wait"] .mrd-vseg .mrd-fill { transform: scaleY(0); }
+    .mrd-wrap[data-draw="go"] .mrd-node { transition: transform 560ms cubic-bezier(.34, 1.56, .64, 1) calc(var(--i) * 420ms), opacity 280ms ease calc(var(--i) * 420ms); }
+    .mrd-wrap[data-draw="go"] .mrd-fill { transition: transform 320ms cubic-bezier(.65, 0, .35, 1) calc(var(--i) * 420ms + 140ms); }
   }
 }

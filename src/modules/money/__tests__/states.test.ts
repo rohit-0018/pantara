@@ -72,8 +72,8 @@ describe("money's four states", () => {
     expect(new Set(all).size).toBe(all.length);
     for (const k of MONEY_STATES) expect(h.states[k].rows.reduce((t, r) => t + r.shown, 0n)).toBe(h.states[k].by.GBP ?? 0n);
     expect(h.states.owed.by.GBP).toBe(50000n); // before the fee: the fee is fixed when it releases
-    expect(reasonFor("owed", h.states.owed.rows[0]!)).toBe("Delivered, awaiting your tick");
-    expect(reasonFor("held", h.states.held.rows[0]!)).toBe("You hold it; locked against the criteria");
+    expect(reasonFor("owed", h.states.owed.rows[0]!)).toEqual({ say: "Needs your tick", tone: "you" });
+    expect(reasonFor("held", h.states.held.rows[0]!)).toEqual({ say: "Held for your work", tone: "wait" });
     expect(h.carried.map((c) => [c.code, c.kind])).toEqual([[unfunded.code, "unfunded"], [outside.code, "outside"]]);
     expect(h.outside.map((o) => o.code)).toEqual([outside.code]);
     expect(h.upfront).toEqual({ GBP: 10000n }); // 10% of the held one; nothing else of theirs pays on signing
@@ -81,8 +81,8 @@ describe("money's four states", () => {
 
     const p = await moneyStates(poster.co.id);
     expect(p.states.owing.rows.map((r) => r.code).sort()).toEqual([owed.code, unfunded.code].sort());
-    expect(reasonFor("owing", p.states.owing.rows.find((r) => r.code === unfunded.code)!)).toBe("Taken, not paid in yet");
-    expect(p.states.owing.rows.find((r) => r.code === owed.code) && reasonFor("owing", p.states.owing.rows.find((r) => r.code === owed.code)!)).toBe("Delivered to you; yours to tick");
+    expect(reasonFor("owing", p.states.owing.rows.find((r) => r.code === unfunded.code)!).say).toBe("Not paid in");
+    expect(p.states.owing.rows.find((r) => r.code === owed.code) && reasonFor("owing", p.states.owing.rows.find((r) => r.code === owed.code)!).say).toBe("Needs your tick");
     expect(p.carried).toEqual([]); // the poster carries nothing unpaid: they are the one paying
     expect(p.outside.map((o) => o.iAmPoster)).toEqual([true]);
     const pb = await moneyBoard(poster.co.id);
@@ -98,7 +98,7 @@ describe("money's four states", () => {
     expect(when).toContain("What you are carrying unpaid");
     expect(when).toContain("Unfunded one");
     const view = renderToStaticMarkup(createElement(MoneyView, { view: "pending", d: hb, s: h }));
-    expect(view).toContain("Paid outside Pantara");
-    expect(view).toContain("You hold it; paid outside Pantara, nothing held");
+    expect(view).toContain("Outside one"); // the row, its reason a short chip (2026-12-08)
+    expect(view).toContain(">You hold it</span>");
   });
 });

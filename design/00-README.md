@@ -60,6 +60,12 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 - 2026-10-14 (audit pass): SPEC and SCOPE audited bullet by bullet; 30-odd gaps and defects
   built and tested the same day (migrations 0008–0011; 128 tests; 26 journeys; `seed:local`
   and a lived-in `seed:demo`). Open items are in `DEVIATIONS.md`, each with who decides.
+- 2026-12-07 (hamilton/uilatest, PR #55): Societies, Money, Plans and Capital redrawn in one house look (ringed cards, a side
+  column, chips in words); read-only additions `raiseTallies` and `card_bg` on Money's rows. See 06 under each module.
+- 2026-12-08 (same PR): ten more pages in that look, no explainer text (help behind an "i"), title-only empty states, the motion
+  inside a page (`PageMotion`), charts that play once seen, the Pantara mark in shared moments, the job page's price card redrawn,
+  the person profile finished with samples, Studio failures in one line with Try again, four Standard card animals (migration
+  0128). Rules in 11 "The rounds of 2026-12-07 and 2026-12-08"; five DEVIATIONS rows dated 2026-12-08.
 
 ## Conventions in this folder
 

@@ -10,9 +10,10 @@ import { recordFor } from "@/modules/records/queries";
 import { mutualsWith } from "@/modules/network/queries";
 import { initialsFor } from "@/modules/records/ui/record/initials";
 import { ProfileCard, ProfileActions } from "@/modules/records/ui/person/ProfileCard";
-import { TrackRecord, PastWork, Synergies, MutualsBlock } from "@/modules/records/ui/person/ProfileSections";
+import { About, TrackRecord, PastWork, Skills, WorkedWith, Vouches, Synergies, MutualsBlock } from "@/modules/records/ui/person/ProfileSections";
 import { synergiesOf } from "@/modules/records/ui/person/synergy";
-import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_WORK } from "@/modules/records/ui/person/sample";
+import { clientsOf, fieldMix } from "@/modules/records/ui/person/work";
+import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_SKILLS, SAMPLE_WORK } from "@/modules/records/ui/person/sample";
 import { personLook } from "@/modules/records/ui/person/look";
 import { fitsWith } from "@/modules/crm/today";
 import { Fits } from "@/modules/crm/ui/Fits";
@@ -26,8 +27,10 @@ import { Gallery } from "@/modules/records/ui/record/Gallery";
 // as coming soon ... mutuals ... business synergies ... past work inside the platform"). One person on a company's record, read through the
 // record itself, so the record's own rules decide who may see them (a person whose card the viewer may not read is not found), and opening
 // it counts against the same hourly limit as opening the record. What Pantara does not store yet is drawn from samples, each said to be one
-// (the user: "for now instead of backend just put static data"): roles before Pantara, people you both know, and work or synergies when
-// there is none of the company's own.
+// (the user: "for now instead of backend just put static data"): roles before Pantara, their own skills, a gallery, people you both know,
+// and work or synergies when there is none of the company's own. 2026-12-08 (Kirill: "finish up the profile front end"): the head carries
+// where they are and the record's links, four figures (jobs, clients, vouches, since); the work comes first with its fields as a bar; the
+// side holds the fields and skills, the companies worked with and the vouches, and, for another company's reader, synergies and mutuals.
 
 type P = { params: Promise<{ handle: string; id: string }> };
 const HANDLE = /^[a-z0-9][a-z0-9-]{0,38}$/i, ID = /^[0-9a-f-]{36}$/i;
@@ -71,9 +74,13 @@ export default async function PersonProfile({ params }: P) {
   const look = personLook(p.id);
   const companyHref = `/record/${c.handle}`;
   const role = c.kind === "individual" ? null : stateWord("role", p.role);
+  const mineToo = actor?.personId === p.id; // the person reading their own profile: the way to edit it, and where a missing bio goes
   const syn = synergiesOf(r.fields, mine ? mine.fields : null);
+  const clients = clientsOf(r.deliveries);
+  // the jobs the reader can see, never fewer than the record counts (a demo job shows on the wall but is not counted)
+  const jobs = Math.max(r.deliveriesTotal, r.deliveries.length);
   const rows = r.deliveries.slice(0, 5).map((d) => ({
-    id: d.id, title: d.title, field: d.field_name, client: d.poster_name, clientHref: d.poster_handle ? `/record/${d.poster_handle}` : null,
+    id: d.id, title: d.title, field: d.field_name, room: d.hue_room, deep: d.hue_deep, client: d.poster_name, clientHref: d.poster_handle ? `/record/${d.poster_handle}` : null,
     minor: d.price, currency: d.currency, when: fmtMonth(d.paid_at ?? d.confirmed_at, tz),
   }));
   return (
@@ -81,33 +88,36 @@ export default async function PersonProfile({ params }: P) {
       <Link href={`${companyHref}#people`} className="justify-self-start inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 hover:text-ink">← {c.name}</Link>
       <ProfileCard f={{
         name, initials: initialsFor(p.name, c.handle), picture: p.picture ?? look.picture, hue: look.hue, headline: p.headline, where: { role, company: { name: c.name, href: companyHref } },
-        facts: [c.location, c.trade].filter((x): x is string => !!x),
-        jobs: Math.max(r.deliveriesTotal, r.deliveries.length), mutuals: mutuals ? mutuals.named.length + mutuals.unlisted : null, since: new Date(c.created_at).getFullYear(),
-      }} actions={<ProfileActions message={other ? `/inbox?with=${c.handle}` : null} record={companyHref} />} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+        location: c.location, trade: c.trade,
+        // PLACEHOLDER (backend): the record reads the company's links, not the person's own (social_links.person_id has no visibility rule on
+        // the record yet), so the head shows the company's links
+        links: r.social.map((l) => ({ kind: l.kind, url: l.url })),
+        jobs, clients: clients.length, vouches: r.vouches.length, since: new Date(c.created_at).getFullYear(),
+      }} actions={<ProfileActions message={other ? `/inbox?with=${c.handle}` : null} record={companyHref} edit={mineToo ? "/settings#account" : null} />} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
         <div className="grid gap-5 min-w-0">
-          {p.bio ? (
-            <section className="pf-block grid gap-2">
-              <h2 className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">About</h2>
-              <p className="text-[14.5px] leading-[1.6] text-ink-2 whitespace-pre-wrap">{p.bio}</p>
-            </section>
-          ) : r.viewerKind === "self" && (
-            // their own profile with no biography yet: where to write one, in one line
-            <Link href="/settings#account" className="pf-block flex items-center justify-between gap-3 text-[14.5px] font-semibold hover:shadow-[0_0_0_1.5px_var(--color-ink-3)]">Add a short biography<span aria-hidden>→</span></Link>
+          {p.bio ? <About bio={p.bio} /> : mineToo && (
+            // their own profile with no biography yet: where to write one
+            <Link href="/settings#account" className="pf-block flex items-center justify-between gap-3 text-[14.5px] font-semibold hover:bg-[color:var(--tint-brand)]">Add a bio<span aria-hidden>→</span></Link>
           )}
-          <Gallery />
+          <PastWork rows={rows} mix={fieldMix(r.deliveries)} sample={rows.length ? null : SAMPLE_WORK} total={jobs} company={{ name: c.name, href: companyHref }} />
           <TrackRecord now={{ role, company: c.name, href: companyHref, since: String(new Date(c.created_at).getFullYear()), hue: look.hue, line: c.headline ?? null }} past={SAMPLE_PAST} />
-          <PastWork rows={rows} sample={rows.length ? null : SAMPLE_WORK} total={r.deliveriesTotal} company={{ name: c.name, href: companyHref }} />
+          {/* PLACEHOLDER (backend): a person's pictures are not stored; the gallery shows the house's own photographs with a Sample chip */}
+          <Gallery title="Gallery" />
         </div>
-        <div className="grid gap-5 min-w-0 lg:sticky lg:top-[88px]">
-          {fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : <Synergies items={syn.items} sample={syn.sample} name={c.name} />}
+        <div className="grid gap-5 min-w-0">
+          <Skills fields={r.fields} skills={SAMPLE_SKILLS} />
+          <WorkedWith clients={clients} />
+          <Vouches vouches={r.vouches} />
+          {/* what you could do together and who you both know: only for another company's reader; where you fit (design/42 C9) when it is found */}
+          {other && (fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : <Synergies items={syn.items} sample={syn.sample} />)}
           {other && p.name && !isHidden("/contacts") && ( // a member with no name is not saved as "A member"
             <ActForm action={addContactAction} submit={`Add ${name} to your contacts`} tone="line" className="[&>div]:mt-0">
               <input type="hidden" name="name" value={name} /><input type="hidden" name="linkedCompanyId" value={c.id} /><input type="hidden" name="linkedPersonId" value={p.id} />
               {p.headline && <input type="hidden" name="headline" value={p.headline.slice(0, 200)} />}<input type="hidden" name="org" value={c.name} />
             </ActForm>
           )}
-          <MutualsBlock companies={mutuals ? mutuals.named : null} unlisted={mutuals?.unlisted ?? 0} people={SAMPLE_PEOPLE} />
+          {mutuals && <MutualsBlock companies={mutuals.named} unlisted={mutuals.unlisted} people={SAMPLE_PEOPLE} />}
         </div>
       </div>
     </div>

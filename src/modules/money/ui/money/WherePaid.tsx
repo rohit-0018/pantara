@@ -4,14 +4,12 @@ import Link from "next/link";
 import { fmt } from "@/core/money";
 import { currenciesOn } from "@/core/rail-words";
 import { fmtDate, type Fmt } from "@/core/when";
-import { Label, Money } from "@/ui/proto";
+import { Money } from "@/ui/proto";
 import { Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { stateWord } from "@/ui/labels";
 import { addDestinationAction, removeDestinationAction, requestPayoutAction } from "@/app/_actions/money";
 import type { MoneyBoard } from "../../money-queries";
-import { MONEY_HUE } from "./tones";
-import { Tilt } from "@/ui/fx/Tilt";
 import "./money-depth.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -32,57 +30,55 @@ export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard;
     </ActForm>
   );
   return (
-    <section id="payouts" aria-labelledby="payouts-h" className="grid gap-4 scroll-mt-20">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-stretch">
-        <Tilt max={3} className="h-full min-w-0"><div className="m-hero rounded-[24px] p-6 md:p-7 grid gap-2 content-start h-full" style={{ color: MONEY_HUE.deep }}>
-          <span aria-hidden className="absolute inset-0 fx-sheen" />
-          <h2 id="payouts-h" className="font-display font-[800] text-[22px] tracking-[-0.03em]">Ready to pay out</h2>
-          <div className="flex gap-4 flex-wrap items-baseline">{avail.length ? avail.map(([c, v]) => <Money key={c} minor={v} currency={c} size={56} weight={800} />) : <Money minor={0n} currency={d.lead?.currency ?? "GBP"} size={56} weight={800} />}</div>
-          {owes.length > 0 && <p className="text-[14px] font-semibold leading-[1.45]">You owe {owes.map(([c, v]) => fmt(-v, c)).join(" and ")} after a chargeback. Payouts in {owes.length > 1 ? "those currencies" : owes[0]![0]} wait until your balance is back above zero; work paid to you clears it first.</p>}
-          <p className="text-[13.5px] leading-[1.45]">What is yours in Pantara: paid to you, and any share of a split credited back{asked ? <>, less {asked} you have already asked for</> : ""}. Each account pays out in its own currency.</p>
-        </div></Tilt>
-        <div className={card}>
-          <Label>Send it to your bank</Label>
-          {!canManage ? <p className="text-[13.5px] text-ink-2">Only an owner moves money out or changes where it goes.</p>
-            : d.destinations.length === 0 ? <p className="text-[13.5px] text-ink-2">Add the account it should go to first, below.</p>
-            : <ActForm gate={gates.request} action={requestPayoutAction} submit="Request payout" tone={primary ? "brand" : "dark"} className="grid gap-2">
+    // 2026-12-07 (the owner: "kinda hard to understand this page"): the balance and the form that pays it out in one card; beside it the
+    // accounts it can go to and what you have asked for; no paragraph explaining the balance
+    <section id="payouts" aria-labelledby="payouts-h" className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start scroll-mt-20">
+      <div className={card}>
+        <h2 id="payouts-h" className="text-[13px] font-semibold text-ink-2">Ready to pay out</h2>
+        <div className="flex gap-4 flex-wrap items-baseline">{avail.length ? avail.map(([c, v]) => <Money key={c} minor={v} currency={c} size={44} weight={800} />) : <Money minor={0n} currency={d.lead?.currency ?? "GBP"} size={44} weight={800} />}</div>
+        {asked && <p className="text-[13px] text-ink-2">{asked} already asked for</p>}
+        {owes.length > 0 && <p className="rounded-[12px] bg-brand-soft text-brand-ink px-3.5 py-2.5 text-[13px] font-semibold">You owe {owes.map(([c, v]) => fmt(-v, c)).join(" and ")} after a chargeback. Payouts wait until it is cleared.</p>}
+        <div className="pt-3 mt-1 border-t border-line grid gap-2">
+          {!canManage ? <p className="text-[13.5px] text-ink-2">Only an owner can pay money out.</p>
+            : d.destinations.length === 0 ? <p className="text-[13.5px] text-ink-2">Add a bank account to pay out to.</p>
+            : <ActForm gate={gates.request} action={requestPayoutAction} submit="Pay out" tone={primary ? "brand" : "dark"} className="grid gap-2">
                 <Field label="To"><Select name="destinationId">{d.destinations.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.currency}</option>)}</Select></Field>
                 <Field label="Amount"><Input name="amount" inputMode="decimal" required /></Field>
               </ActForm>}
         </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
+      <div className="grid gap-4 min-w-0">
         <div className={card}>
-          <Label>Your accounts · {d.destinations.length}</Label>
+          <h3 className="text-[15px] font-semibold">Bank accounts <span className="text-ink-3 tabular-nums">{d.destinations.length}</span></h3>
           {d.destinations.length > 0 ? (
             <ul className="grid">{d.destinations.map((x, i) => (
-              <li key={x.id} className="m-row flex items-center justify-between gap-3 flex-wrap py-2.5 border-b border-line-2 last:border-0">
+              <li key={x.id} className="m-row flex items-center justify-between gap-3 flex-wrap py-2.5 border-b border-line last:border-0">
                 <span className="grid gap-0.5 min-w-0"><span className="text-[14px] font-semibold">{x.label}</span><span className="text-[12.5px] text-ink-2"><span className="font-semibold tabular-nums">{x.masked}</span> · {x.currency} · {stateWord("rail", x.rail)}</span></span>
                 {canManage && <ActForm gate={gates.remove[i]} action={removeDestinationAction} submit="Remove" tone="line" className="[&>div]:mt-0" follow={false}><input type="hidden" name="destinationId" value={x.id} /></ActForm>}
               </li>
             ))}</ul>
-          ) : <p className="text-[13.5px] text-ink-2">No account yet, so nothing can be paid out.</p>}
+          ) : <p className="text-[13.5px] text-ink-2">None yet.</p>}
           {canManage && (d.destinations.length === 0 ? addForm : (
             <details className="group">
-              <summary className="cursor-pointer text-[13.5px] font-semibold list-none inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 hover:bg-sunk">+ Add an account</summary>
+              <summary className="btn-depth cursor-pointer list-none inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold text-ink outline outline-1 -outline-offset-1 outline-line transition-colors hover:bg-[color:var(--tint-brand)] [&::-webkit-details-marker]:hidden">+ Add an account</summary>
               <div className="pt-3">{addForm}</div>
             </details>
           ))}
         </div>
         <div className={card}>
-          <Label>What you have asked for · {d.payouts.length}</Label>
-          {d.payouts.length === 0 ? <p className="text-[13.5px] text-ink-2">No payout asked for yet.</p> : (
+          <h3 className="text-[15px] font-semibold">Payouts asked for <span className="text-ink-3 tabular-nums">{d.payouts.length}</span></h3>
+          {d.payouts.length === 0 ? <p className="text-[13.5px] text-ink-2">None yet.</p> : (
             <ul className="grid">{d.payouts.map((p) => (
-              <li key={p.id} data-payout={p.state} className="m-row grid gap-x-3 gap-y-1 items-baseline py-2.5 border-b border-line-2 last:border-0 text-[13px]" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
-                <Money minor={p.amount} currency={p.currency} size={17} weight={800} />
+              <li key={p.id} data-payout={p.state} className="m-row grid gap-x-3 gap-y-1 items-baseline py-2.5 border-b border-line last:border-0 text-[13px]" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
+                <Money minor={p.amount} currency={p.currency} size={16} weight={800} />
                 <span className="text-ink-2 min-w-0">{fmtDate(p.created_at, tz)} · to {p.label}{p.rail_ref && <> · {p.rail_ref}</>}{p.error && <> · {p.error}</>}</span>
                 <span className="text-[12px] font-bold" style={{ color: PAYOUT_TONE[p.state] ?? "var(--color-ink-2)" }}>{stateWord("payout", p.state)}</span>
               </li>
             ))}</ul>
           )}
         </div>
+        <Link href="/help" className="justify-self-start text-[13px] font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">Something wrong? Get help</Link>
       </div>
-      <p className="text-[12.5px] text-ink-2">If a figure here is wrong, or money has not arrived, <Link href="/help" className="underline underline-offset-2">this is how you reach a person</Link>.</p>
     </section>
   );
 }

@@ -33,14 +33,15 @@ describe("the default's six designs (three more 2026-11-27)", () => {
 });
 
 describe("the pictures in three tiers (user 2026-11-27: \"standard, default, premium\"; later: \"leave it as just a gradient, maybe like 3 color gradient\")", () => {
-  it("Standard is eight flat Pantara colours, 25 to 32, an animal drawn in Pantara's shape standing on each; Premium is the animated, GIF, video and photo sets", () => {
+  it("Standard is twelve flat Pantara colours, 25 to 32 and 57 to 60, an animal drawn in Pantara's shape standing on each; Premium is the animated, GIF, video and photo sets", () => {
     // @spec §A job · the card (Kirill 2026-11-27: "for the brick designs, the bland ones look bad"; user 2026-12-01: "make these flat colors, not
     // gradients, try to use pantara colors"; "the animals should be pretty much something like pantara ... unique photos specific to pantara")
     expect(CARD_BG_TIERS.map((t) => t.tier)).toEqual(["Standard", "Premium"]);
     expect(CARD_BG_TIERS[0].groups.map((g) => g.kind)).toEqual(["figure"]);
     expect(CARD_BG_TIERS[1].groups.map((g) => [g.kind, g.label])).toEqual([["shader", "Animated"], ["gif", "GIFs"], ["video", "Video"], ["photo", "Photo"]]);
     const figs = CARD_BGS.filter((b) => b.kind === "figure");
-    expect(figs.map((b) => [b.id, b.name])).toEqual([[25, "Elephant"], [26, "Flamingo"], [27, "Whale"], [28, "Bee"], [29, "Butterfly"], [30, "Turtle"], [31, "Dragon"], [32, "Tiger"]]);
+    expect(figs.map((b) => [b.id, b.name])).toEqual([[25, "Elephant"], [26, "Flamingo"], [27, "Whale"], [28, "Bee"], [29, "Butterfly"], [30, "Turtle"], [31, "Dragon"], [32, "Tiger"],
+      [57, "Owl"], [58, "Crab"], [59, "Ladybird"], [60, "Snail"]]); // 2026-12-08: four more with the mark as the body, after Tiger, so two rows of six
     const hue = { solid: "#5f7392", deep: "#3a475a" };
     const grounds = new Set<string>();
     for (const b of figs) {
@@ -62,8 +63,8 @@ describe("the pictures in three tiers (user 2026-11-27: \"standard, default, pre
       expect(svg, b.name).not.toMatch(/Gradient|<image|filter=/);
       expect(svg.match(/<rect /g)?.length ?? 0, b.name).toBeGreaterThan(8);
     }
-    expect(grounds.size).toBe(8); // eight different colours
-    expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(56); // the form takes 1 to 56; jobs.card_bg still holds 1 to 40 (0096) until a migration raises it (pending the user's OK)
+    expect(grounds.size).toBe(12); // twelve different colours
+    expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(60); // the form takes 1 to 60; jobs.card_bg holds 1 to 56 (0123) until a migration raises it (pending the user's OK)
   });
 
   it("the GIFs, 33 to 44, are popular ones shown from GIPHY, never copied here: its video of each, over its still, on the colour at its foot", () => {
@@ -82,7 +83,8 @@ describe("the pictures in three tiers (user 2026-11-27: \"standard, default, pre
 });
 
 // Pantara's own colours a Standard ground may take (globals.css: persimmon, ink violet, House's violet, the confirm green's and the teal's
-// deep steps, gold, rose and slate)
-const PANTARA = ["#ff4d2e", "#160c27", "#5b40a8", "#0a6e40", "#09625e", "#b08514", "#e02b54", "#5f7392"];
+// deep steps, gold, rose and slate; since 2026-12-08 the legal field's navy, the protocol blue, the growth field's deep olive and the
+// research magenta)
+const PANTARA = ["#ff4d2e", "#160c27", "#5b40a8", "#0a6e40", "#09625e", "#b08514", "#e02b54", "#5f7392", "#27408b", "#2f6fed", "#4a760f", "#cc2ba8"];
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!; };
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };

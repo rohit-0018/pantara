@@ -2,9 +2,9 @@
 // Sparks, Code, Avenue, Studio and Tools out, six moving and three photos in; grown 2026-11-30, client: "each group two rows of six"):
 // twelve moving pictures drawn live in a colour of their own (six React Bits backgrounds, six of our own in ui/fx/CardShaders), twelve
 // looping videos and twelve photos (files in public/card-bg, sources in CREDITS.md beside this file). The number is what jobs.card_bg
-// stores (1 to 40 since 0096; 41 to 56, new on 2026-11-30, are named here and pass the form, but the column takes them only once a
+// stores (1 to 56 since 0123; 57 to 60, new on 2026-12-08, are named here and pass the form, but the column takes them only once a
 // migration raises its check, which waits on the user's OK); no number is the default: the field's own colours as a still gradient, in
-// one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight flat Pantara colours (25 to 32), each with an animal drawn in
+// one of six designs (DEFAULT_DESIGNS, picked by the job's code). Twelve flat Pantara colours (25 to 32, 57 to 60), each with an animal drawn in
 // Pantara's own rounded squares standing on it, are the Standard set; the rest are Premium (CARD_BG_TIERS), twelve popular GIFs (33 to 44), shown from GIPHY, among them, so
 // each Premium group fills two rows of six in the picker. Each template's solid and
 // deep are its ground: for a shader its own colour, for a video, GIF or photo the colour at the foot of the picture, so the card's lower
@@ -32,8 +32,8 @@ const video = (id: number, name: string, solid: string, deep: string, accent: st
 const photo = (id: number, name: string, solid: string, deep: string, accent: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "photo", src: at(`${f}.jpg`), solid, deep, accent, sm: still(f) }; };
 /** A Standard design (user 2026-12-01: "make these flat colours, not gradients, try to use Pantara colours"; "the animals should be
  *  something like Pantara ... unique, specific to Pantara"): one flat Pantara colour, with an animal drawn in Pantara's own shape, the
- *  mark's rounded squares in its colours, standing on it (public/card-bg/art, our own drawings; the butterfly's wings and the turtle's shell
- *  are the mark's four squares). Every ground holds the card's white title at 3:1 or better, so a card lays no shade at its foot. `accent`
+ *  mark's rounded squares in its colours, standing on it (public/card-bg/art, our own drawings; the butterfly's wings, the turtle's shell,
+ *  the owl's chest, the crab's and the snail's shells and the ladybird's wing case are the mark's four squares). Every ground holds the card's white title at 3:1 or better, so a card lays no shade at its foot. `accent`
  *  is what the card tints its plain parts with: the ground, or where the ground is too dark to tint with, its brighter step. Nothing moves. */
 const figure = (id: number, name: string, ground: string, accent: string): CardBg =>
   ({ id, name, kind: "figure", solid: ground, deep: ground, accent, sm: "", ground, art: at(`art/${name.toLowerCase()}.svg`) });
@@ -100,6 +100,12 @@ export const CARD_BGS: readonly CardBg[] = [
   figure(30, "Turtle", "#b08514", "#b08514"),
   figure(31, "Dragon", "#e02b54", "#e02b54"),
   figure(32, "Tiger", "#5f7392", "#5f7392"),
+  // 2026-12-08 (client: Butterfly and Turtle preferred, the mark plain in them): four more with the mark as the body, so twelve, on new
+  // numbers (45 to 48 are videos); grounds the legal field's navy, the protocol blue, the growth field's deep olive and the research magenta
+  figure(57, "Owl", "#27408b", "#27408b"),
+  figure(58, "Crab", "#2f6fed", "#2f6fed"),
+  figure(59, "Ladybird", "#4a760f", "#7bc618"),
+  figure(60, "Snail", "#cc2ba8", "#cc2ba8"),
   // Premium's GIFs: popular ones, funny and mean, by their GIPHY ids; solid is the colour at the foot of each, deep a third of it
   giphy(33, "Laughing Leo", "W3yOXUbLsFg1G", "#2e1f1e", "#100b0a", "#a86238"),
   giphy(34, "Kermit's tea", "mEUjtM6tTH64iztv6i", "#504c2b", "#1c1b0f", "#a87a38"),

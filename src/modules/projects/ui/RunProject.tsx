@@ -136,7 +136,7 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
   const both = aiRows.length > 0 && marketRows.length > 0;
   const going = plan.post.length + plan.hold.length, cost = totalOf(marketRows, off);
   const summary = [plan.start.length ? `Pantara AI makes ${n(plan.start.length, "job")}` : "", going ? `${plan.start.length ? going : n(going, "job")} ${going === 1 ? "goes" : "go"} to the Market${cost ? ` (${cost})` : ""}` : ""].filter(Boolean).join(" · ") || "Nothing ticked yet";
-  const does = both ? "Pantara AI starts its jobs now; the others go to the Market." : aiRows.length ? "Pantara AI starts its jobs now." : marketRows.length ? "The jobs go to the Market for people to take." : making ? null : "Nothing is ready to run.";
+  const does = both || aiRows.length || marketRows.length || making ? null : "Nothing is ready to run.";
   const can = !!quotes && quotes.list.length + quotes.post.length + quotes.hold.length > 0;
   const id = `run-${planId}`;
   const btn = "h-10 inline-flex items-center justify-center rounded-full font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";

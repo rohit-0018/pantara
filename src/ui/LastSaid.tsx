@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SAID_COOKIE } from "./said";
+import { BrandMark } from "./brand/BrandMark";
 
 export const SAID_EVENT = "pantara:said";
 
@@ -29,5 +30,10 @@ export function LastSaid() {
     return () => clearTimeout(t);
   }, [said]);
   const text = said && said.path === path ? said.text : null; // a sentence belongs to the page it was said on
-  return <p aria-live="polite" className={`text-[13px] text-verified-deep ${text ? "pt-2" : "sr-only"}`}>{text ?? ""}</p>;
+  // said, it opens on the mark with its green square ticked (Kirill 2026-12-08); the mark plays again for each new sentence
+  return (
+    <p aria-live="polite" className={`text-[13px] text-verified-deep ${text ? "pt-2 flex items-center gap-2" : "sr-only"}`}>
+      {text && <BrandMark key={text} moment="tick" size={16} />}{text ?? ""}
+    </p>
+  );
 }

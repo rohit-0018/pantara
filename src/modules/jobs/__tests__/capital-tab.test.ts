@@ -12,7 +12,7 @@ import { decideReport } from "@/modules/admin/acts/reports";
 import { recomputeScore } from "@/modules/records/acts/score";
 import "@/modules/records/events";
 import { tx } from "@/core/db/client";
-import { readsCapital, openRaises, raiseRatings, marketCount } from "../market-queries";
+import { readsCapital, openRaises, raiseRatings, raiseTallies, marketCount } from "../market-queries";
 import { market, jobByCode } from "../queries";
 import { PRIVATE_SEGMENTS } from "@/core/public-routes";
 import { actorFor, makeCompany, makePerson, passInvestorCheck, passRaiserCheck, shows } from "../../../../tests/setup/helpers";
@@ -81,6 +81,11 @@ describe("the Capital tab", () => {
     expect(seen).toMatchObject({ recommend: 1, neutral: 1, reject: 0, looked: true, mine: { verdict: "neutral", comment: "Early." } });
     expect(seen!.comments.map((c) => c.comment).sort()).toEqual(["Cap table explained on a call.", "Early."]);
     expect(JSON.stringify(seen)).not.toContain(a.co.id); // no rater is named
+    // the same three counts for the list's cards, by raise (2026-12-07); a raise nobody rated is simply absent
+    const tallies = await raiseTallies([first.jobId, second.jobId]);
+    expect(tallies.get(first.jobId)).toEqual({ recommend: 1, neutral: 1, reject: 0 });
+    expect(tallies.has(second.jobId)).toBe(false);
+    expect((await raiseTallies([])).size).toBe(0);
     // the newer raise would come first by date; the recommended one leads
     expect((await market({ q: tag, capital: true, sort: "rated" }, a.actor)).rows.map((j) => j.code)).toEqual([first.code, second.code]);
   });

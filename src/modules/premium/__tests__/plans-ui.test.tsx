@@ -159,7 +159,17 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(inv.match(/name="plan" value="investor(_pro)?"/g)).toHaveLength(2);
     // what each includes, from the rows and the plans' own lines
     expect(words(inv)).toMatch(/What each investor plan includes/);
-    expect(words(inv)).toMatch(/Raises you read Up to £50,000 Every raise New raises A weekly digest Told at once Your own pipeline, with its export Not included Included/);
+    // @spec client 2026-12-06 · "the investor plans inside the plans tab ... need to work on them": every row of the Capital Tab document's
+    // table, in groups, and what is not built yet under Coming soon, never as a thing you get today
+    for (const row of ["Raises you read", "Rate and comment on a raise you read", "Ratings and comments on every raise", "How many times each raise was viewed", "New raises that match",
+      "A monthly report on Capital", "Watch list and pipeline", "Export your notes and history", "Investor-only societies", "A badge by your name"]) expect(words(inv)).toContain(row);
+    expect(words(inv)).toMatch(/A badge by your name Silver Gold/);
+    expect(words(inv)).toMatch(/Coming soon Thesis matching/);
+    expect(words(inv).indexOf("Open calls")).toBeGreaterThan(words(inv).indexOf("Coming soon"));
+    expect(words(inv)).toMatch(/Raises you read Up to £50,000 Every raise Read a raise in full, no fee per view Included Included/);
+    expect(words(inv)).toMatch(/New raises that match A weekly digest Told at once/);
+    expect(words(inv)).toMatch(/Export your notes and history Not included Included/);
+    expect(words(inv)).toMatch(/Open calls Not included Coming/); // not built yet: said as coming, never as included
     // @spec the user 2026-12-01 · "moving from companies to investors and back needs a swift animation, just like our market page when we
     // switch from feed to grid": each card a view-transition slot, Free into Investor and Operator into Investor Pro, the tables into each other
     expect(articleOf(firm, "standard")).toMatch(/view-transition-name:plan-slot-0/);
@@ -286,7 +296,9 @@ describe("what is free on every plan, and the questions asked before paying", ()
     expect(inv.find((q) => q.q === "Who can take an investor plan?")!.a).toMatch(/investor check.*Investor reads raises up to £50,000; Investor Pro reads every raise/);
     for (const q of [...qs, ...inv]) expect(q.q + q.a).not.toMatch(DASH);
     const html = renderToStaticMarkup(<Faq items={qs} />);
-    expect(words(html)).toMatch(/Questions How do I pay\?/);
+    // 2026-12-08: grouped by topic, each group a ringed card with its count; every question still closed and a button
+    expect(qs.map((q) => q.topic)).toEqual(["pay", "pay", "pay", "get", "get", "get", "same", "same", "same"]);
+    expect(words(html)).toMatch(/Questions 9 Paying 3 How do I pay\?.*What you get 3 What does Operator add\?.*On every plan 3 Is the money for work held on every plan\?/);
     expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(9);
   });
 });

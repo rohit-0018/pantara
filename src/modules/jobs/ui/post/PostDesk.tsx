@@ -129,7 +129,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
         <Step n={4} title="Who sees it and how it is paid" state={steps[3]!.state}>
           <SeePay visibility={values.visibility} societyId={values.societyId} societies={societies} offer={offer} terms={terms} fiatLabel={fiatLabel} crypto={crypto} onSet={() => read()} />
         </Step>
-        <Step n={5} title="How its card looks" sub="Optional, and part of House." state={steps[4]!.state}>
+        <Step n={5} title="How its card looks" state={steps[4]!.state}>
           <CardBgPicker value={values.cardBg ?? ""} hue={field?.hue} />
         </Step>
         <div className="lg:hidden">{preview}</div>

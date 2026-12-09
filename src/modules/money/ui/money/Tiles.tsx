@@ -1,42 +1,11 @@
-// The jobs behind a money figure as the prototype's tiles (legacy money/[view]/page.tsx): field mark and title, the amount, one line of
-// why the money is where it is, and the job's state. Figures per currency are drawn by `Figs`, the lead currency large.
-import Link from "next/link";
-import { FieldMark, Money, StateMark } from "@/ui/proto";
-import { AutoList } from "@/ui/fx/AutoList";
+// Money's figures: a figure card with its state's edge, and a figure in every currency it has, the lead currency large. The jobs behind a
+// figure are rows in a ringed card since 2026-12-08 (ViewBook.tsx), no longer tiles.
+import { Money } from "@/ui/proto";
 import "./money-depth.css";
-import type { FieldHue } from "../../money-queries";
-
-const NO_FIELD: FieldHue["hue"] = { solid: "var(--color-line)", room: "var(--color-sunk)", deep: "var(--color-ink-2)" };
-export type TileRow = { key: string; code: string; title: string; jobState: string; amount: bigint; currency: string; why: string; jobId: string };
-
-export function MoneyTile({ t, field }: { t: TileRow; field?: FieldHue }) {
-  // flat (the house's card): no tilt, no sheen, no job code; the title is the door (2026-11-27)
-  return (
-    <Link href={`/jobs/${t.code}`} className="rounded-[18px] bg-surface border border-line p-4 grid gap-2.5 content-start min-w-0 h-full transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
-      <span className="flex justify-between gap-3 items-center min-w-0">
-        <span className="inline-flex gap-2.5 items-center min-w-0">
-          {field ? <FieldMark id={field.id} hue={field.hue} size={26} /> : <span aria-hidden className="w-[26px] h-[26px] rounded-[7px] shrink-0" style={{ background: NO_FIELD.room }} />}
-          <span className="text-[14px] font-semibold truncate">{t.title}</span>
-        </span>
-        <Money minor={t.amount} currency={t.currency} size={16} weight={800} />
-      </span>
-      <span className="text-[13px] text-ink-2 leading-[1.4]">{t.why}</span>
-      <StateMark state={t.jobState} size="sm" className="justify-self-start" />
-    </Link>
-  );
-}
 
 /** A figure card: a state-coloured edge on top, flat (no tilt, no sheen). */
 export function FigCard({ bar, children, className }: { bar: string; children: React.ReactNode; className?: string }) {
   return <div className={`m-fig h-full min-w-0 ${className ?? ""}`} style={{ "--bar": bar } as React.CSSProperties}>{children}</div>;
-}
-
-export function TileGrid({ tiles, fields, wide }: { tiles: TileRow[]; fields: Record<string, FieldHue>; wide?: boolean }) {
-  return (
-    <AutoList as="ul" className={`grid gap-2.5 grid-cols-1 sm:grid-cols-2 ${wide ? "xl:grid-cols-3" : "lg:grid-cols-3"}`}>
-      {tiles.map((t) => <li key={t.key} className="grid min-w-0"><MoneyTile t={t} field={fields[t.jobId]} /></li>)}
-    </AutoList>
-  );
 }
 
 /** A figure in every currency it has, the first (the lead) large and the rest under it; never one currency added to another. */

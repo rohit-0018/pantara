@@ -11,14 +11,16 @@ import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { readParams } from "@/core/params";
 import { market } from "@/modules/jobs/queries";
-import { openRaises, readsCapital, investorPro, capitalMonth, marketCount } from "@/modules/jobs/market-queries";
+import { openRaises, readsCapital, investorPro, capitalMonth, marketCount, raiseTallies, pipelineOf } from "@/modules/jobs/market-queries";
+import { STAGE_WORDS } from "@/modules/jobs/acts/pipeline";
+import { RaiseCard } from "@/modules/jobs/ui/market/RaiseCard";
+import { ButtonLink } from "@/ui/prim";
 import { RAISE_FEE, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { NeedsCompany } from "@/ui/NeedsCompany";
-import { Floaters } from "@/ui/Floaters";
 import { EmptyState } from "@/ui/EmptyState";
-import { pageOf, postContext, Posts } from "@/app/(public)/market/_feed";
-import { CapitalNav, CapitalSearch, CapitalFacts, CapitalLocked, CapitalHead, SORTS, type CapitalReading, type CapitalSort } from "./capital-ui";
+import { pageOf, postContext } from "@/app/(public)/market/_feed";
+import { CapitalNav, CapitalSearch, CapitalFacts, CapitalLocked, CapitalHead, CapitalMonthCard, SORTS, type CapitalReading, type CapitalSort } from "./capital-ui";
 
 export const metadata = { title: "Capital markets" };
 
@@ -41,8 +43,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   // nothing to read had no work to do
   if (!reads) {
     return (
-      <div className="relative isolate grid gap-8 pt-2 min-w-0">
-        <Floaters set="capital" />
+      <div className="grid gap-8 pt-2 min-w-0">
         <div className="arrive"><CapitalHead facts={<CapitalFacts open={open} fee={fmt(RAISE_FEE.minor, RAISE_FEE.currency)} free={HOUSE_FREE_RAISES} strip />} /></div>
         <div className="arrive grid gap-5 min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><CapitalLocked /><RiskWarning /></div>
       </div>
@@ -59,6 +60,9 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
     marketCount({ capital: true, q }, actor), marketCount({ capital: true, q, hot: true }, actor), marketCount({ capital: true, q, soon: true }, actor), marketCount({ capital: true, q, quiet: true }, actor),
   ]);
   const ctx = await postContext(page.rows, actor);
+  // what a raise's own card adds (2026-12-07): its three rating counts, and where it stands in this company's pipeline (Investor Pro)
+  const [tallies, pipeline] = await Promise.all([raiseTallies(page.rows.map((r) => r.id)), pro ? pipelineOf(actor.companyId) : []]);
+  const stageOf = new Map(pipeline.map((p) => [p.jobId, STAGE_WORDS[p.stage as keyof typeof STAGE_WORDS] ?? p.stage]));
   const href = (x: Partial<Record<keyof SP, string | undefined>>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ q, sort: sort === "rated" ? undefined : sort, [lens ?? "_"]: lens ? "1" : undefined, ...x })) if (v && k !== "_") u.set(k, v); const s = u.toString(); return s ? `/capital?${s}` : "/capital"; };
   const off = { hot: undefined, soon: undefined, quiet: undefined, cursor: undefined };
   const readings: CapitalReading[] = [
@@ -71,29 +75,34 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   const filtered = !!(q || lens);
 
   return (
-    <div className="relative isolate pt-2 min-w-0">
-      <Floaters set="capital" />
+    // 2026-12-07 (Kirill: "capital tab ... need to work on them"): each raise is its own card (RaiseCard), the same rows on every one so
+    // raises compare at a glance; the month's figures moved into the column; one plain row over the cards: how many, the pipeline, the alert
+    <div className="pt-2 min-w-0">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] items-start">
         <aside className={`arrive relative z-20 min-w-0 ${STICK}`} aria-label="Readings and order">
-          <CapitalNav readings={readings} sort={sort} sortHref={(s) => href({ sort: s === "rated" ? undefined : s, cursor: undefined })} search={<CapitalSearch q={q} />} raise={canPost} facts={facts} />
+          <CapitalNav readings={readings} sort={sort} sortHref={(s) => href({ sort: s === "rated" ? undefined : s, cursor: undefined })} search={<CapitalSearch q={q} />} raise={canPost}
+            facts={<div className="grid gap-3 min-w-0">{facts}<CapitalMonthCard m={month} /></div>} />
         </aside>
         <section className="grid gap-5 min-w-0" aria-label="Open raises">
           <RiskWarning />
-          {/* the month on Capital (Capital Tab: the monthly report, here too), over the raises this plan reads */}
-          <p className="px-1 text-[13px] text-ink-2 tabular-nums">Last 30 days: <b className="text-ink">{month.opened}</b> new raise{month.opened === 1 ? "" : "s"}, <b className="text-ink">{month.closed}</b> closed, <b className="text-ink">{month.ratings}</b> rating{month.ratings === 1 ? "" : "s"} ({month.recommend} recommend){month.top ? <>. Most recommended: <Link href={`/jobs/${month.top.code}`} className="underline">{month.top.title}</Link></> : null}.</p>
-          <div className="flex items-baseline justify-between gap-3 flex-wrap px-1">
-            <p className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em]">{on.n}</span><span className="text-[13.5px] font-semibold text-ink-2">{on.name.toLowerCase()}{q ? ` matching "${q}"` : ""}</span></p>
-            <span className="text-[12.5px] text-ink-3">{SORTS.find(([k]) => k === sort)![1]} first · no raise pays for its place</span>
-            <Link href="/capital/pipeline" className="text-[12.5px] font-semibold underline underline-offset-2">Your pipeline</Link>
-            {/* raise alerts (Capital Tab: weekly digest on Investor, instant on Investor Pro): a saved search on the Capital field */}
-            <SaveSearch sp={{ field: "CP", ...(q ? { q } : {}) }} gate={allowed(actor, "company.act", null)} label="Tell me about new raises" placeholder="Name it, e.g. Fintech seed rounds"
-              note={pro ? "You are told at once when a new raise matches (Investor Pro)." : "You get a weekly digest of new raises that match (Investor; Investor Pro tells you at once)."} />
+          <div className="flex items-center justify-between gap-3 flex-wrap px-1">
+            <h2 className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums">{on.n}</span><span className="text-[13.5px] font-semibold text-ink-2">{on.name.toLowerCase()}{q ? ` matching "${q}"` : ""}</span></h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <ButtonLink href="/capital/pipeline" tone="line" size="sm">Your pipeline</ButtonLink>
+              {/* raise alerts (Capital Tab: weekly digest on Investor, instant on Investor Pro): a saved search on the Capital field */}
+              <SaveSearch sp={{ field: "CP", ...(q ? { q } : {}) }} gate={allowed(actor, "company.act", null)} label="Tell me about new raises" placeholder="Name it, e.g. Fintech seed rounds"
+                note={pro ? "You are told at once when a new raise matches (Investor Pro)." : "You get a weekly digest of new raises that match (Investor; Investor Pro tells you at once)."} />
+            </div>
           </div>
           {page.rows.length === 0
-            ? <EmptyState title={filtered ? "Nothing matches" : "No open raises"} what={filtered ? "No open raise fits this reading or search right now." : "A raise appears here the moment an accepted raiser posts one. Raisers start from the Studio."}
+            ? <EmptyState title={filtered ? "Nothing matches" : "No open raises"} what={filtered ? "No open raise fits this reading or search." : "Nothing is open right now."}
               next={filtered ? { label: "See every open raise", href: "/capital", scroll: false } : canPost ? { label: "Raise money in the Studio", href: "/studio?new=1" } : undefined} />
-            : <div data-market-wall className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch min-w-0"><Posts rows={page.rows} ctx={ctx} view="grid" /></div>}
-          {page.nextCursor && <div className="text-center"><Link href={href({ cursor: page.nextCursor })} className="inline-flex rounded-full bg-sunk hover:bg-line px-5 py-2.5 text-[14px] font-semibold">Older raises</Link></div>}
+            : (
+              <div data-market-wall className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch min-w-0">
+                {page.rows.map((j) => <RaiseCard key={j.id} j={j} solids={ctx.solids} facts={ctx.facts} tally={tallies.get(j.id)} stage={stageOf.get(j.id) ?? null} tz={ctx.tz} now={ctx.now} canSave={!!ctx.saver && ctx.saver !== j.company_id} />)}
+              </div>
+            )}
+          {page.nextCursor && <div className="text-center"><ButtonLink href={href({ cursor: page.nextCursor })} tone="line">Older raises</ButtonLink></div>}
         </section>
       </div>
     </div>

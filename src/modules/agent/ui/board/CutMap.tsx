@@ -1,5 +1,7 @@
 // A cut drawn as it happens (client call 2026-11-07, P2): the goal splits into field-coloured jobs that link by what waits on what.
-// It is a picture of the method, not of this plan: the plan's own map is DecompMap, drawn from its rows once the cut is done.
+// It is a picture of the method, not of this plan: the plan's own map is DecompMap, drawn from its rows once the cut is done. Played once,
+// it waits until it is seen (ui/motion Reveal replay); running, it loops from the start.
+import { Reveal } from "@/ui/motion";
 const GOAL = { x: 6, y: 30, w: 60, h: 32 };
 const W = 52, H = 22;
 const BRICKS = [
@@ -19,7 +21,7 @@ const col = (x: number) => (x < 150 ? 0 : x < 230 ? 1 : 2);
 /** `live`: the cut is running, so it loops with a line saying what it is doing; otherwise it plays once and rests. */
 export function CutMap({ live, status }: { live?: boolean; /** what is running, read out: the one loader on the card (user 2026-11-26) */ status?: string }) {
   return (
-    <div className={`grid gap-2 ${live ? "cm-live" : "cm-once"}`}>
+    <Reveal replay className={`grid gap-2 ${live ? "cm-live" : "cm-once"}`}>
       <svg viewBox="0 0 316 92" className="w-full h-auto max-h-[120px]" aria-hidden>
         {LINKS.map(([a, b], i) => <path key={i} d={edge(a, b)} pathLength={1} fill="none" stroke="var(--color-line)" strokeWidth={1.5} className="cm-edge" style={{ "--d": `${(col(BRICKS[b]!.x)) * 140}ms` } as React.CSSProperties} />)}
         <g className="cm-goal">
@@ -36,6 +38,6 @@ export function CutMap({ live, status }: { live?: boolean; /** what is running, 
       {/* the one line, bold and in the middle under the map (client call 2026-11-26, 17:32: "something in the middle here with bold text") */}
       {status && <span role="status" className="justify-self-center text-center text-[14px] font-bold text-ink">{status}…</span>}
       {live && !status && <span aria-hidden className="cm-say grid text-[12px] text-ink-3">{SAYS.map((s) => <span key={s} className="[grid-area:1/1]">{s}</span>)}</span>}
-    </div>
+    </Reveal>
   );
 }

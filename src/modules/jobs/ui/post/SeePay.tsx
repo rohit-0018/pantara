@@ -55,7 +55,7 @@ export function SeePay({ visibility, societyId, societies, offer, terms = {}, fi
         {see === "society" && societies.length > 0 && <div className="post-drop max-w-[360px]"><Field label="Which society"><Select name="societyId" defaultValue={societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field></div>}
         {offer && (
           <div className="max-w-[460px]">
-            <Field label="Offer it to one company instead (optional)" hint="Their handle, after the @ on their record. Only they are invited and can take it; it is not put on the market.">
+            <Field label="Offer it to one company instead (optional)" hint="Their handle, after the @ on their record.">
               <Input name="inviteCompany" placeholder="@handle" autoComplete="off" maxLength={80} />
             </Field>
           </div>

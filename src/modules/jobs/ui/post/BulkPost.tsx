@@ -2,7 +2,7 @@
 // Post many jobs from a spreadsheet (House; Plans doc; design/37 #21): pick a CSV, see every row read (ready, or what is wrong with it),
 // post the ready ones; each is posted as if by hand, and what happened to each comes back with a link to the job.
 import { useState, useTransition } from "react";
-import { BULK_COLUMNS, BULK_MAX, parseBulk, type BulkRow } from "../../bulk";
+import { BULK_COLUMNS, parseBulk, type BulkRow } from "../../bulk";
 import { postManyAction, type BulkResult } from "@/app/_actions/jobs-bulk";
 
 const SAMPLE = `${BULK_COLUMNS.join(",")}\nLanding page for the launch,"One page, the waitlist form and analytics",FE,1200,GBP,2027-01-31,Live on our domain;Waitlist emails arrive\nLogo and brand guide,,DS,800,GBP,,Three directions;A guide with the colours`;
@@ -25,7 +25,7 @@ export function BulkPost({ fields, currencies, currency }: { fields: { id: strin
     <details className="rounded-[18px] border border-line bg-surface p-4 [&_summary]:cursor-pointer">
       <summary className="text-[14px] font-semibold text-ink">Post many from a spreadsheet <span className="font-normal text-ink-3">· House</span></summary>
       <div className="grid gap-3 pt-3">
-        <p className="text-[13px] text-ink-2">A CSV with a row a job, up to {BULK_MAX}. The first line names the columns: {BULK_COLUMNS.join(", ")} (checks separated by &ldquo;;&rdquo;). Each job is posted as if you posted it by hand.{" "}
+        <p className="text-[13px] text-ink-2">
           <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE)}`} download="pantara-jobs.csv" className="underline font-semibold text-ink">Download a sample</a></p>
         <label className="inline-flex items-center gap-2 text-[13px] font-semibold">
           <input type="file" accept=".csv,text/csv" onChange={(e) => void pick(e.target.files?.[0])} className="text-[13px]" />

@@ -2,6 +2,7 @@
 // One Sonner toaster for the app, and the two things ActForm hands it: a sentence that would be lost on leaving, and a milestone's confetti (design/11).
 import { Toaster as Sonner, toast } from "sonner";
 import type { Outcome } from "@/core/act";
+import { BrandMark } from "./brand/BrandMark";
 
 const BRAND = ["#ff4d2e", "#e0b843", "#12b76a", "#2a1646"];
 
@@ -12,12 +13,13 @@ export const TOAST_CLASS = "flex items-center gap-3 w-full rounded-[18px] bg-sur
 export function Toaster() {
   return (
     <Sonner position="bottom-right" offset={{ right: 24, bottom: 88 }} mobileOffset={{ left: 16, right: 16, bottom: 72 }} duration={5000}
-      toastOptions={{ unstyled: true, classNames: { toast: TOAST_CLASS, actionButton: "ml-auto font-bold underline" } }} />
+      toastOptions={{ unstyled: true, classNames: { toast: TOAST_CLASS, icon: "shrink-0", actionButton: "ml-auto font-bold underline" } }} />
   );
 }
 
-/** The sentence an act said, read on the page the member lands on; the form that printed it has gone with the old page. */
-export function sayLeft(o: Outcome) { if (o.ok) toast(o.says); }
+/** The sentence an act said, read on the page the member lands on; the form that printed it has gone with the old page. It opens on the
+ *  mark with its green square ticked (Kirill 2026-12-08: the brand in the app's shared moments). */
+export function sayLeft(o: Outcome) { if (o.ok) toast(o.says, { icon: <BrandMark moment="tick" size={18} /> }); }
 
 /** An act that names a milestone (jobs.confirm settled, premium subscribe paid): one short burst, never under reduced motion. */
 export function celebrate(o: Outcome) {

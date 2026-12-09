@@ -9,6 +9,7 @@ import { MiniBrick } from "../brick/BrickCard";
 import type { BrickExtra } from "../brick/extras";
 import { LAST_COL, NodeCard, landsAt } from "./NodeCard";
 import type { AiShown } from "./marks";
+import { Reveal } from "@/ui/motion";
 
 const MOVE = 5; // a press that travels further than this is a drag, not a press
 const HOLD = 320; // a finger held this long on a brick lifts it; one that travels first moves the drawing
@@ -232,7 +233,8 @@ export function MapCanvas({ nodes, layout, aiOf, extraOf, selected, chain, picki
   const glide = dragging ? "none" : "transform 420ms cubic-bezier(.16,1,.3,1)";
   const carried = lift ? nodes.find((n) => n.id === lift.id) : undefined;
   return (
-    <div className="relative">
+    // the bricks land column by column and the links trace once the map is seen (ui/motion Reveal replay), not behind the split
+    <Reveal replay className="relative">
       <div ref={box} tabIndex={0} role="group" aria-roledescription="map" aria-label={label} onKeyDown={keys}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => { if (carry.current) e.preventDefault(); }}
         onScroll={(e) => { e.currentTarget.scrollTop = 0; e.currentTarget.scrollLeft = 0; }}
@@ -296,6 +298,6 @@ export function MapCanvas({ nodes, layout, aiOf, extraOf, selected, chain, picki
           ))}
         </div>
       </div>
-    </div>
+    </Reveal>
   );
 }

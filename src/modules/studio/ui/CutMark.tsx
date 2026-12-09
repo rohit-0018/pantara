@@ -5,8 +5,9 @@ import { cutHue } from "./hue";
 export function CutMark({ state }: { state: string }) {
   const h = cutHue(state);
   return (
-    <span data-state={state} className="inline-flex items-center gap-1.5 rounded-full h-6 px-2.5 text-[11.5px] font-semibold whitespace-nowrap" style={{ background: h.room, color: h.deep }}>
-      <span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: h.solid }} />{stateWord("studio", state)}
+    // the state in words on its hue's room, no mark before it (the owner: no status dots or squares before a label)
+    <span data-state={state} className="inline-flex items-center rounded-full h-6 px-2.5 text-[11.5px] font-semibold whitespace-nowrap" style={{ background: h.room, color: h.deep }}>
+      {stateWord("studio", state)}
     </span>
   );
 }

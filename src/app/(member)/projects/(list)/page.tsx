@@ -11,11 +11,14 @@ import { BriefFields } from "@/modules/projects/ui/BriefFields";
 import { workDomain } from "@/modules/projects/profile";
 import { membersOf } from "@/modules/companies/queries";
 import { sttConfigured } from "@/core/ports/stt";
-import { Label, Band, H, StateMark } from "@/ui/proto";
+import { stateHue } from "@/ui/proto";
+import { ButtonLink } from "@/ui/prim";
+import { Icon } from "@/ui/icons";
+import { H2, COUNT, CHIP, TILE, BOX } from "@/modules/projects/ui/look";
+import "@/modules/projects/ui/list.css";
 import { ActForm } from "@/ui/ActForm";
 import { FileInput } from "@/ui/FileInput";
 import { documentReadPrice } from "@/modules/projects/document-queries";
-import { EmptyState } from "@/ui/EmptyState";
 import { createProjectAction, respondProjectAction } from "@/app/_actions/projects";
 import { studioThreads } from "@/modules/agent/queries";
 import { log } from "@/core/log";
@@ -39,55 +42,75 @@ export default async function Projects() {
     id: p.id, code: p.code, title: p.title, total: p.total, done: p.done, blocked: p.blocked, mine: p.mine, unseen: p.unseen, worth: worth(p.cost), segments: p.segments,
     ...(p.plan && { plan: { toPost: p.plan.toPost, ai: p.plan.ai, planned: worth(p.plan.planned) } }),
     owner: p.owner_name ?? null, part: p.part ?? null, theirs: p.theirs }));
-  return (
-    <div className="grid gap-8 pt-2 w-full">
-      {b.invites.length > 0 && (
-        <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}>
-        <Band title="You are invited" count={b.invites.length} sub="A company asked you to take a part in its project.">
-          <div className="grid gap-3 md:grid-cols-2">{b.invites.map((i) => (
-            <div key={i.id} className="rounded-[18px] border border-brand bg-brand-soft p-4 grid gap-3 text-[13.5px]">
-              <div><b>{i.title}</b> by <Faced face={i.owner_face}>{i.owner_name}</Faced> · your part: {i.part}</div>
-              <div className="flex gap-2"><ActForm gate={canAct} action={respondProjectAction} submit="Join" tone="dark"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="join" /></ActForm><ActForm gate={canAct} action={respondProjectAction} submit="Decline" tone="line"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>
+  // a company's ask to take a part in its project: one card each, Join first
+  const invites = b.invites.length > 0 && (
+    <section aria-labelledby="invites-h" className="arrive grid gap-4 min-w-0">
+      <h2 id="invites-h" className={H2}>Invitations <span className={COUNT}>{b.invites.length}</span></h2>
+      <ul className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] items-stretch">{b.invites.map((i, n) => (
+        <li key={i.id} className="arrive prj-card grid grid-rows-[auto_1fr_auto] gap-4 rounded-[20px] bg-surface p-5 min-w-0" style={{ "--delay": `${60 + Math.min(n, 6) * 50}ms` } as React.CSSProperties}>
+          <div className="flex items-start gap-3 min-w-0">
+            <span aria-hidden className="grid place-items-center size-11 shrink-0 rounded-[13px] bg-brand-soft text-brand-ink"><Icon name="folder" size={18} /></span>
+            <div className="grid gap-0.5 min-w-0">
+              <b className="font-display font-[800] text-[17px] tracking-[-0.025em] leading-tight break-words">{i.title}</b>
+              <span className="text-[12.5px] text-ink-3 truncate">By <Faced face={i.owner_face}>{i.owner_name}</Faced></span>
             </div>
-          ))}</div>
-        </Band>
-        </div>
-      )}
-      {none ? (
-        <div className="grid gap-5">
-          <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
-          <EmptyState title="No projects yet" what="A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one." next={{ label: "Open the Studio", href: "/studio?new=1" }} />
-        </div>
-      ) : <><ProjectsGrid cards={cards} canMake={canAct.ok} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))} />{pulse && pulse.posted > 0 && <ProjectsPulse insights={pulse} seo={!!plan?.plan.features.seo_scan} />}</>}
-      {/* folded behind the hero's button (it was always open at the foot of the page); open from the start when there is nothing else */}
-      <section id="make" className={`${none ? "grid" : "hidden target:grid"} gap-3.5 scroll-mt-20`}>
-        <H right={!none && <a href="#" className="text-[13px] font-semibold text-ink-2 underline">Close</a>}>Make a project</H>
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
-          <div className="rounded-[20px] bg-surface p-5 md:p-6">
-            <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="grid gap-4">
-              <BriefFields emailDomain={workDomain(actor.email)} members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
-              <div className="grid gap-1.5"><label className="grid gap-1.5"><span className="text-[13px] font-semibold">A document (optional)</span>
-                <FileInput name="file" aria-describedby="make-doc-hint" accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" /></label>
-                <span id="make-doc-hint" className="text-[12px] text-ink-3">A business plan, accounts or a brief for the Studio to read. A PDF, up to 10 MB, is read for {readPrice ? `${readPrice} credits` : "nothing"}; a text file for nothing. Add more on the project.</span></div>
-              {free.length > 0 ? (
-                <fieldset className="grid gap-2">
-                  <legend className="mb-2"><Label>Jobs to include, in order</Label></legend>
-                  <div className="grid sm:grid-cols-2 gap-1.5">{free.map((j) => (
-                    <label key={j.id} className="flex gap-2.5 items-start rounded-[14px] bg-sunk px-3 py-2.5 text-[13px] cursor-pointer has-[:checked]:bg-brand-soft has-[:checked]:ring-2 has-[:checked]:ring-brand min-w-0">
-                      <input type="checkbox" name="jobIds" value={j.id} className="mt-0.5 shrink-0" />
-                      <span className="grid gap-1 min-w-0"><span className="font-semibold leading-[1.3] break-words">{j.title}</span><span className="flex items-center gap-2"><StateMark state={j.state} size="sm" /></span></span>
-                    </label>
-                  ))}</div>
-                </fieldset>
-              ) : <p className="text-[13px] text-ink-2">You have no open or running job to put in it yet; you can add jobs on the project&apos;s page once you post them.</p>}
-            </ActForm>
           </div>
-          <ol className="rounded-[20px] bg-sunk p-5 grid gap-3 text-[13px] leading-[1.45]">
-            {["Name it and tick the jobs, in the order they run.", "On its page, say which job waits on which.", "Invite the companies that take each part.", "It closes when every job in it is confirmed."].map((t, i) => (
-              <li key={t} className="grid grid-cols-[26px_1fr] gap-2 items-start"><span className="w-[26px] h-[26px] rounded-full bg-surface grid place-items-center font-display font-[800] text-[13px]">{i + 1}</span><span className="pt-0.5">{t}</span></li>
-            ))}
-          </ol>
+          <span className="self-start flex min-w-0"><span className={`${CHIP} bg-brand-soft text-brand-ink max-w-full`}><span className="truncate">Your part: {i.part}</span></span></span>
+          <div className="flex items-center gap-2 flex-wrap pt-4 border-t border-line">
+            <ActForm gate={canAct} action={respondProjectAction} submit="Join" tone="brand" className="[&>div]:mt-0"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="join" /></ActForm>
+            <ActForm gate={canAct} action={respondProjectAction} submit="Decline" tone="line" className="[&>div]:mt-0"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="decline" /></ActForm>
+          </div>
+        </li>
+      ))}</ul>
+    </section>
+  );
+  return (
+    <div className="grid gap-10 pt-2 w-full min-w-0">
+      {none ? (
+        <div className="grid gap-7">
+          <h1 className="arrive font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
+          {invites}
+          <div data-empty="true" className="arrive prj-card grid justify-items-center gap-4 rounded-[20px] bg-surface px-6 py-12 text-center" style={{ "--delay": "60ms" } as React.CSSProperties}>
+            <span aria-hidden className="grid place-items-center size-12 rounded-[14px] bg-brand-soft text-brand-ink"><Icon name="folder" size={22} /></span>
+            <h2 className={H2}>No projects yet</h2>
+            <ButtonLink href="/studio?new=1">Open the Studio</ButtonLink>
+          </div>
         </div>
+      ) : <ProjectsGrid cards={cards} canMake={canAct.ok} invites={invites || null} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))}
+          side={pulse && pulse.posted > 0 ? <ProjectsPulse insights={pulse} seo={!!plan?.plan.features.seo_scan} /> : null} />}
+      {/* folded behind the head's New project (it was always open at the foot of the page); open from the start when there is nothing else */}
+      <section id="make" aria-labelledby="make-h" className={`${none ? "grid" : "hidden target:grid"} arrive gap-4 scroll-mt-20 min-w-0`}>
+        <div className="flex items-end justify-between gap-3">
+          <h2 id="make-h" className={H2}>Make a project</h2>
+          {!none && <ButtonLink href="#" plain tone="line" size="sm">Close</ButtonLink>}
+        </div>
+        <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="brand" className="prj-card grid gap-6 rounded-[20px] bg-surface p-5 md:p-6 min-w-0">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start min-w-0">
+            <div className="grid gap-5 min-w-0">
+              <BriefFields emailDomain={workDomain(actor.email)} members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
+              <div className="grid gap-1.5 min-w-0">
+                <span className="flex items-center gap-2 flex-wrap">
+                  <label htmlFor="make-doc" className="text-[13px] font-semibold text-ink-2">Document (optional)</label>
+                  {readPrice > 0 && <span className={`${CHIP} !h-6 !text-[11.5px] bg-sunk text-ink-2`}>PDF · {readPrice} credits</span>}
+                </span>
+                <FileInput id="make-doc" name="file" accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" />
+              </div>
+            </div>
+            <fieldset className="grid gap-3 content-start min-w-0 rounded-[18px] bg-sunk p-4">
+              <legend className="sr-only">Jobs to include, in order</legend>
+              <span aria-hidden className="text-[13px] font-semibold text-ink-2">Jobs to include <span className={COUNT}>{free.length}</span></span>
+              {free.length > 0 ? (
+                <div className="grid gap-1.5">{free.map((j) => (
+                  <label key={j.id} className={TILE.replace("items-center", "items-start")}>
+                    <input type="checkbox" name="jobIds" value={j.id} className="peer sr-only" />
+                    <span aria-hidden className={`${BOX} mt-px`}><Icon name="check" size={13} /></span>
+                    <span className="grid gap-0.5 min-w-0"><span className="leading-[1.3] text-ink break-words">{j.title}</span><span className="text-[12px] font-normal text-ink-3">{stateHue(j.state).label}</span></span>
+                  </label>
+                ))}</div>
+              ) : <p className="rounded-[14px] bg-surface px-4 py-3 text-[13.5px] text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]">No open jobs</p>}
+            </fieldset>
+          </div>
+        </ActForm>
       </section>
     </div>
   );

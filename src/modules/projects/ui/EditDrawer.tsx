@@ -1,7 +1,9 @@
 "use client";
 // Edit details, in one place (Kirill, 2026-11-22: not at the foot of the page and again in a menu): a drawer from the right holding
 // the project's brief and its order. The native <dialog> carries the focus trap, Escape and the backdrop; the forms come from the server.
+// 2026-12-08: the house's look of 2026-12-07, its sections rising in one after another as it opens.
 import { useRef } from "react";
+import "./list.css";
 
 export function EditDrawer({ title, label = "Edit details", compact = false, children }: { title: string; /** "Details" for a reader who may not change them */ label?: string;
   /** a round pencil beside the project's chips, its name said on hover (the user, 2026-12-03: "only Insights and Analytics here") */ compact?: boolean; children: React.ReactNode }) {
@@ -18,15 +20,15 @@ export function EditDrawer({ title, label = "Edit details", compact = false, chi
           backdrop:bg-[color-mix(in_srgb,var(--color-brand-deep)_60%,transparent)]
           transition-[translate,opacity,overlay,display] duration-300 ease-[cubic-bezier(.16,1,.3,1)] transition-discrete translate-x-0 starting:open:translate-x-8 starting:open:opacity-0 motion-reduce:transition-none">
         <div className="sticky top-0 z-10 flex items-center gap-3 px-5 py-4 bg-surface border-b border-line">
-          <div className="grid min-w-0">
-            <span className="text-[12px] font-semibold text-ink-3">{label}</span>
-            <h2 id="ed-title" title={title} className="text-[17px] font-semibold leading-[1.3] line-clamp-2 break-words min-w-0">{title}</h2>
+          <div className="grid gap-1 min-w-0">
+            <span className="text-[12.5px] font-semibold text-ink-3">{label}</span>
+            <h2 id="ed-title" title={title} className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-[1.15] line-clamp-2 break-words min-w-0">{title}</h2>
           </div>
           <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="ml-auto grid place-items-center size-9 shrink-0 rounded-full bg-sunk text-ink-2 hover:text-ink hover:bg-line cursor-pointer transition-colors">
             <svg aria-hidden width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2 2 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           </button>
         </div>
-        <div className="grid gap-8 px-5 py-5">{children}</div>
+        <div className="prj-drawer grid gap-9 px-5 py-6">{children}</div>
       </dialog>
     </>
   );

@@ -15,10 +15,11 @@ look unclear. Look at chrome, that is clean"); until their stills are captured i
 
 ## Standard: our gradients, Microsoft's figures (2026-11-27)
 
-The Standard set (25 to 32) is eight flat Pantara colours, each with an animal standing on it (user 2026-12-01: "make these flat colors,
+The Standard set (25 to 32, 57 to 60) is twelve flat Pantara colours, each with an animal standing on it (user 2026-12-01: "make these flat colors,
 not gradients, try to use pantara colors"; "the animals should be pretty much something like pantara ... unique, specific to pantara").
 The animals are our own drawings, made for Pantara: built only from rounded rectangles at the mark's corner (about 30% of the shorter side),
-in Pantara's colours, with one flat shadow under each; the butterfly's four wings and the turtle's shell are the mark's four squares. They
+in Pantara's colours, with one flat shadow under each; the butterfly's four wings, the turtle's, crab's and snail's shells, the owl's chest
+and the ladybird's wing case are the mark's four squares. They
 are SVG in `public/card-bg/art`, and replace the Fluent Emoji 3D figures and the three-colour gradients they stood on before.
 
 | # | Name | Ground | The animal |
@@ -31,6 +32,13 @@ are SVG in `public/card-bg/art`, and replace the Fluent Emoji 3D figures and the
 | 30 | Turtle | gold `#b08514` | green, carrying the mark as its shell |
 | 31 | Dragon | rose `#e02b54` | green, its belly gold squares, its wing House's lavender |
 | 32 | Tiger | slate `#5f7392` | amber with ink stripes, a paper muzzle |
+| 57 | Owl | the legal field's navy `#27408b` | lavender with ear tufts and round paper eyes, the mark (its ink plate and four squares) as its chest |
+| 58 | Crab | the protocol blue `#2f6fed` | persimmon claws and legs, the mark as its shell, eyes on ink stalks |
+| 59 | Ladybird | the growth field's deep olive `#4a760f` | the mark as its wing case, the squares persimmon with an ink spot each, an ink head and legs |
+| 60 | Snail | the research magenta `#cc2ba8` | gold, carrying the mark as its shell |
+
+57 to 60 came on 2026-12-08 (the client preferred Butterfly and Turtle, where the mark is plain), so Standard shows twelve, two rows of
+six; they take new numbers because 45 to 48 are videos, and the column takes them once a migration raises `jobs_card_bg_check` past 56.
 
 ## GIFs: shown from GIPHY, never copied here (2026-11-28)
 

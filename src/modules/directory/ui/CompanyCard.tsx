@@ -10,6 +10,7 @@ import { FieldMark } from "@/ui/proto";
 import { DemoMark, Select } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
 import { CompanyMark } from "@/ui/CompanyMark";
+import { Reveal } from "@/ui/motion";
 import { shortlistAction, unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
 import type { companies } from "../queries";
 
@@ -72,7 +73,7 @@ export function CompanyCard({ c, hue, acting, gate, listed, openJobs, lean = fal
         <div className="bg-surface px-4 py-3.5 grid gap-1.5 content-start">
           {c.score === null ? <><span className="font-display font-[800] text-[20px] leading-[1.4]">Private</span>{!lean && <span className="text-[11.5px] text-ink-2">score kept private</span>}</> : <>
             <span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[28px] leading-none text-ink tracking-[-0.03em]">{c.score}</b><span className="mr-1">/100</span> score</span>
-            <span aria-hidden className="h-1 rounded-full bg-[color-mix(in_srgb,var(--color-ink)_12%,transparent)] overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, c.score))}%`, background: "var(--color-gold-lit)" }} /></span>
+            <Reveal as="span" aria-hidden className="h-1 rounded-full bg-[color-mix(in_srgb,var(--color-ink)_12%,transparent)] overflow-hidden"><span className="grow-x block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, c.score))}%`, background: "var(--color-gold-lit)" }} /></Reveal>
             {!lean && <Link className="relative z-[1] w-fit text-[11.5px] text-ink-2 underline hover:text-ink" href={`/record/${c.handle}#score`}>How it is made</Link>}
           </>}
         </div>

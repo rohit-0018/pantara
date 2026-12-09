@@ -13,6 +13,7 @@ import type { WorkRow } from "../../queries";
 import type { Side } from "../../work-queries";
 import { workHref, type WorkParams } from "./href";
 import { LaneCount } from "./SideLink";
+import { Reveal } from "@/ui/motion";
 import "./work-motion.css";
 
 export type LaneId = "start" | "progress" | "delivered" | "frozen" | "topay" | "done";
@@ -140,10 +141,11 @@ export function WorkMap({ rows, companyId, side, sp, now, more = false, tz }: {
       </div>
       {/* where the work sits, at a glance: one bar split by state in the lanes' own colours, each part as wide as its share */}
       {held.length > 0 && (
-        <div className="px-1"><div key={side} role="img" aria-label={held.map((x) => `${x.lane.label(side)} ${x.rows.length}`).join(", ")} className="wm-bar split-bar relative h-2.5 gap-[3px]" style={{ "--sum": total } as React.CSSProperties}>
+        // the bar sweeps in from the left once the map is seen (ui/motion Reveal, .clip-x over work-motion's mount sweep), not behind the split
+        <Reveal className="px-1"><div key={side} role="img" aria-label={held.map((x) => `${x.lane.label(side)} ${x.rows.length}`).join(", ")} className="wm-bar clip-x split-bar relative h-2.5 gap-[3px]" style={{ "--sum": total } as React.CSSProperties}>
           {/* each part widens, stands taller and says its lane under the pointer, and when its lane is (globals .split-seg, work-motion.css) */}
           {held.map((x) => <span key={x.lane.id} data-lane={x.lane.id} data-tip={`${x.lane.label(side)} · ${x.rows.length}`} className="wm-seg split-seg first:rounded-l-full last:rounded-r-full" style={{ "--g": x.rows.length, "--seg": stateHue(x.lane.state).solid } as React.CSSProperties} />)}
-        </div></div>
+        </div></Reveal>
       )}
       {/* the deal (./SideLink, work-motion.css): as the side switches each card lands in its turn, lane after lane from the side chosen and
           down each lane, its delay written here for its own transition name (only the cards drawn, the first four a lane; no quotes, which

@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh:
 import { CardsEditor } from "../ui/settings/CardsEditor";
 import { PicturePicker, PictureArt } from "../ui/settings/PicturePicker";
 import { BadgeEditor } from "../ui/settings/BadgeEditor";
-import { ProfileEditor } from "../ui/settings/ProfileEditor";
+import { ProfileEditor, ProfileSoon } from "../ui/settings/ProfileEditor";
 import { Hero } from "../ui/settings/Hero";
 import { SettingsRoom } from "../ui/settings/SettingsRoom";
 
@@ -43,7 +43,8 @@ describe("two cards side by side (\"One for work profile, one for Pantara Life\"
   });
 
   it("with no name set, both avatars carry a letter (the email's, as the head and the picker do, else the company's), never a dot", () => {
-    const avatars = (html: string) => [...html.matchAll(/<span aria-hidden="true" class="absolute left-5 -bottom-8[^"]*">([^<]*)<\/span>/g)].map((m) => m[1]);
+    // the avatar is the picture they chose (PictureArt), which draws the letters when there is none
+    const avatars = (html: string) => [...html.matchAll(/<span aria-hidden="true" class="absolute left-5 -bottom-8[^"]*"><span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
     const noName = { name: null, headline: null, bio: null };
     const given = renderToStaticMarkup(<CardsEditor me={noName} role="owner" saved={blank} shown={{}} postedOn={null} workShown company="Dev Co" house initials="D" />);
     expect(avatars(given)).toEqual(["D", "D"]);
@@ -62,6 +63,16 @@ describe("two cards side by side (\"One for work profile, one for Pantara Life\"
     expect(html).not.toContain("Weekend sailor"); // what was written before stays saved, unshown
     expect(html).toContain("Head of audits"); // the work card as before
     expect(read("src/modules/accounts/ui/settings/CardsRoom.tsx")).toMatch(/const LIFE_SOON = true;/);
+  });
+
+  it("both cards wear the chosen picture; what a viewer meets is a chip, not a sentence; the profile opens from here when others can", () => {
+    // @spec Kirill 2026-12-08 · "we will also finish up the profile front end"
+    const html = renderToStaticMarkup(<CardsEditor me={me} role="owner" saved={blank} shown={{}} postedOn={null} workShown company="Osei Studio" house soon picture="house:1" profile="/record/osei/people/p1" />);
+    expect((html.match(/<svg/g) ?? []).length).toBeGreaterThanOrEqual(2); // the House picture on both cards
+    expect(html).toContain('href="/record/osei/people/p1"');
+    expect(html).toContain("Sees your work card");
+    expect(html).not.toContain("sees your work card.");
+    expect(renderToStaticMarkup(<CardsEditor me={me} role="owner" saved={blank} shown={{}} postedOn={null} workShown company="Osei Studio" house soon />)).not.toContain("Open your profile");
   });
 
   it("the Pantara Life form is under the cards, and the work side is not summed up a second time", () => {
@@ -122,6 +133,16 @@ describe("less text, one font, one of each (\"Why is this text here? ... these d
     expect(html).not.toContain("Your work card");
     expect(html).not.toContain("Show profiles on the record");
     expect(html).toContain("Save profile");
+  });
+
+  it("what Pantara does not store yet (skills, roles before, a gallery) is switched off with Coming soon and saves nothing", () => {
+    // @spec Kirill 2026-12-08 · "we will also finish up the profile front end"
+    const html = renderToStaticMarkup(<ProfileSoon />);
+    for (const t of ["Skills", "Track record", "Gallery"]) expect(html).toContain(`aria-label="${t}, coming soon"`);
+    expect((html.match(/<fieldset disabled=""/g) ?? []).length).toBe(3);
+    expect((html.match(/Coming soon/g) ?? []).length).toBe(3);
+    expect(html).not.toContain("<form");
+    expect(html).not.toMatch(/name="/); // nothing in it is posted
   });
 
   it("the head says no Acting as (the top bar does, with its switch), in the body face, and its to-do mark is a square with no dot", () => {

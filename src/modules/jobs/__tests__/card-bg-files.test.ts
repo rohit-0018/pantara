@@ -11,12 +11,13 @@ const onDisk = (url: string) => path.join(PUBLIC, url.split("?")[0]!);
 const SHADERS = path.join(process.cwd(), "src/ui/fx/CardShaders.tsx");
 
 describe("the card pictures as named, numbered and kinded (Kirill 2026-11-27)", () => {
-  it("1 to 56, each once: twelve animated, twelve videos, twelve photos, eight flat colours with a figure each, twelve GIFs", () => {
+  it("1 to 60, each once: twelve animated, twelve videos, twelve photos, twelve flat colours with a figure each, twelve GIFs", () => {
     // @spec §A job · the card (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean"; "add mean and funny ones"; client 2026-11-30: "each group two rows of six")
-    expect(CARD_BGS.map((b) => b.id)).toEqual(Array.from({ length: 56 }, (_, i) => i + 1)); // every number the form takes; jobs.card_bg takes 1 to 40 (0096) until a migration raises it
-    expect(new Set(CARD_BGS.map((b) => b.name)).size).toBe(56);
+    // every number the form takes, listed in the picker's order (57 to 60, the Standard animals of 2026-12-08, sit after Tiger); jobs.card_bg takes 1 to 56 (0123) until a migration raises it
+    expect(CARD_BGS.map((b) => b.id).sort((a, b) => a - b)).toEqual(Array.from({ length: 60 }, (_, i) => i + 1));
+    expect(new Set(CARD_BGS.map((b) => b.name)).size).toBe(60);
     const count = (k: string) => CARD_BGS.filter((b) => b.kind === k).length;
-    expect([count("shader"), count("video"), count("photo"), count("figure"), count("gif")]).toEqual([12, 12, 12, 8, 12]);
+    expect([count("shader"), count("video"), count("photo"), count("figure"), count("gif")]).toEqual([12, 12, 12, 12, 12]);
   });
 
   it("6, 18 and 19 are Mosaic, Ferrofluid and Light pillar now, React Bits' own; Pearl, Drape and Glass, and Swirl, Haze and Beams before them, are gone", () => {
@@ -32,9 +33,9 @@ describe("the card pictures as named, numbered and kinded (Kirill 2026-11-27)", 
 
 describe("every file a card points at is on disk", () => {
   it("each still, poster, video, photo and figure exists and is not empty; a figure has no still; a GIF is GIPHY's, not a file here", () => {
-    expect(CARD_BGS.filter((b) => b.kind === "figure").map((b) => b.sm)).toEqual(Array(8).fill(""));
+    expect(CARD_BGS.filter((b) => b.kind === "figure").map((b) => b.sm)).toEqual(Array(12).fill(""));
     const files = CARD_BGS.flatMap((b) => (b.kind === "figure" ? [b.art] : b.kind === "gif" ? [] : [b.sm, ...(b.kind === "video" ? [b.src, b.poster] : b.kind === "photo" ? [b.src] : [])]));
-    expect(files.length).toBe(36 + 12 * 2 + 12 + 8); // the stills, each video's file and poster, each photo, each figure
+    expect(files.length).toBe(36 + 12 * 2 + 12 + 12); // the stills, each video's file and poster, each photo, each figure
     for (const f of files) {
       expect(existsSync(onDisk(f)), f).toBe(true);
       expect(statSync(onDisk(f)).size, f).toBeGreaterThan(400);

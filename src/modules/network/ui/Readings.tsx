@@ -13,7 +13,7 @@ export function Capability({ rows, gaps }: { rows: Awaited<ReturnType<typeof cap
   return (
     <div className={panel}>
       <Label>What your network can do</Label>
-      {rows.length === 0 ? <p className="text-[13px] text-ink-2">Nobody you have a line with holds confirmed work yet, so there is nothing to count.</p> : (
+      {rows.length === 0 ? <Empty title="Nothing to count yet" /> : (
         <>
           <Columns height={84} items={rows.slice(0, 9).map((c) => ({ label: c.field_id, value: c.confirmed, hue: c.hue_solid }))} />
           <div className="grid gap-1.5">
@@ -25,7 +25,7 @@ export function Capability({ rows, gaps }: { rows: Awaited<ReturnType<typeof cap
         <Label>Fields where you know nobody yet</Label>
         <div className="flex gap-1.5 flex-wrap">
           {gaps.map((h) => <span key={h.id} className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: h.hue_room, color: h.hue_deep }}>{h.name}</span>)}
-          {gaps.length === 0 && <span className="text-[13px] text-ink-3">None: you have worked in every open field.</span>}
+          {gaps.length === 0 && <span className="text-[13px] text-ink-3">None</span>}
         </div>
       </div>
     </div>
@@ -45,7 +45,7 @@ export function Distance({ byHop, intros, depth = 3 }: { byHop: number[]; intros
     <div className={panel}>
       <Label>Reach, by distance</Label>
       {/* an empty bar was a blank band: with nobody in reach it says so instead (26 V-48) */}
-      {rows.some((r) => r.value > 0) ? <StackBar height={14} parts={rows} /> : <p className="text-[13px] text-ink-2">Nobody in reach yet. Every company you finish a job with is one step out, and the companies they worked with are the next.</p>}
+      {rows.some((r) => r.value > 0) ? <StackBar height={14} parts={rows} /> : <Empty title="Nobody in reach yet" />}
       <span className="text-[12.5px] text-ink-3">{reachSays(depth)}{depth < 3 && <> <Link href="/premium" className="underline">A bigger plan reaches a step further.</Link></>}</span>
       {intros.length === 0 ? <p className="text-[13px] text-ink-3">Nobody beyond your first degree yet.</p> : (
         <div className="grid gap-2">
@@ -67,7 +67,7 @@ export function Spread({ c }: { c: ReturnType<typeof concentration> }) {
   if (c.top.length < 2) return (
     <div className={panel}>
       <Label>How evenly your work is spread</Label>
-      <Empty title="Too few to say">It takes jobs in {c.currency} with at least two companies to say how evenly they spread.</Empty>
+      <Empty title="Too few to say" />
     </div>
   );
   return (
@@ -82,7 +82,6 @@ export function Spread({ c }: { c: ReturnType<typeof concentration> }) {
           </div>
         ))}
       </div>
-      <span className="text-[12.5px]">{c.concentrated ? `More than 40% of the value of your ${c.currency} jobs runs through one company.` : `Value of your ${c.currency} jobs with each company, accepted or later.`}</span>
     </div>
   );
 }

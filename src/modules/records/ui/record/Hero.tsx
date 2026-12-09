@@ -9,6 +9,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import { Label, Chip, type Hue } from "@/ui/proto";
 import { ScoreCard } from "@/ui/ScoreCard";
 import { Mark } from "@/ui/Mark";
+import Link from "next/link";
 import { Icon } from "@/ui/icons";
 import { ButtonLink, DemoMark } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
@@ -21,7 +22,6 @@ import "../person/person.css";
 
 /** The record's colour is the teal of the prototype, read from the field tokens so it stays one palette. */
 export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-d-in-room)", deep: "var(--color-d-in-deep)" };
-const VERIFIED: Hue = { solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" };
 
 const svg = { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "shrink-0 text-ink-3" } as const;
 const MARK = {
@@ -70,6 +70,13 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own, stats }
           : <span aria-hidden className="size-full grid place-items-center font-display font-[800] text-[34px] md:text-[44px]">{initialsFor(c.name, c.handle)}</span>}
           {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
           {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" width={44} height={44} loading="lazy" decoding="async" className="rec-avatar-person" />}
+          {/* the picture is changed on the picture itself (the owner 2026-12-08: "set a picture can be an edit icon in the avatar"), only for its own record */}
+          {mine && (
+            <Link href="/settings#record" aria-label={c.logo_file_id ? "Change the picture" : "Set a picture"} title={c.logo_file_id ? "Change the picture" : "Set a picture"}
+              className="absolute -left-1.5 -bottom-1.5 grid place-items-center size-10 rounded-full bg-ink text-paper shadow-[0_0_0_3px_var(--color-surface)] transition-transform duration-200 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none">
+              <Icon name="pencil" size={17} />
+            </Link>
+          )}
         </span>
         <div className="rec-head-who">
           <div className="flex items-center gap-x-2.5 gap-y-2 flex-wrap">
@@ -89,7 +96,7 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own, stats }
             {facts.map(([mark, f], i) => <span key={i} className="inline-flex items-center gap-1.5 min-w-0"><span aria-hidden className="text-ink-4">·</span>{mark}<span className="break-words">{f}</span></span>)}
             {c.state !== "active" && <Chip tone="quiet">{c.state}</Chip>}
             {!c.in_directory && self && <Chip tone="quiet">Not listed</Chip>}
-            {available && <Chip hue={VERIFIED}>Available for work{available.until && ` until ${fmtDate(available.until, tz)}`}</Chip>}
+            {available && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold text-verified-deep" style={{ background: "color-mix(in srgb, var(--color-verified) 14%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--color-verified) 45%, transparent)" }}>Available for work{available.until && ` until ${fmtDate(available.until, tz)}`}</span>}
           </div>
           {stats && (
             <ul className="rec-stats" aria-label="On Pantara">
@@ -113,7 +120,6 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own, stats }
           <div className="flex gap-2 flex-wrap">
             <ButtonLink href="/settings#company" tone="brand">Edit the record</ButtonLink>
             <ButtonLink href="#credential" tone="line">Make a credential from this</ButtonLink>
-            {!c.logo_file_id && <ButtonLink href="/settings#record" tone="line">Set a picture</ButtonLink>}
           </div>
         )}
         {acts}

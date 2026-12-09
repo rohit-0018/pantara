@@ -62,7 +62,7 @@ export async function moneyList(companyId: string, list: HoldList, before?: stri
 }
 
 /** The field of each job behind a hold, so a hold's card wears its field's rule and mark. */
-export type FieldHue = { id: string; name: string; hue: { solid: string; room: string; deep: string } };
+export type FieldHue = { id: string; name: string; hue: { solid: string; room: string; deep: string }; /** the picture the job's card wears (jobs.card_bg), none: its field's colours */ cardBg: number | null };
 async function lastSplit(companyId: string) {
   return (await holdsOf(companyId, 1, (q) => q.where("h.state", "in", ["released", "split"]).where("h.payee_minor", "is not", null).where("h.fee_minor", "is not", null)))[0] ?? null;
 }
@@ -70,8 +70,8 @@ async function lastSplit(companyId: string) {
 export async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldHue>> {
   if (jobIds.length === 0) return {};
   const rows = await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
-    .select(["j.id as job_id", "f.id", "f.name", "f.hue_solid", "f.hue_room", "f.hue_deep"]).where("j.id", "in", [...new Set(jobIds)]).execute();
-  return Object.fromEntries(rows.map((r) => [r.job_id, { id: r.id, name: r.name, hue: { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep } }]));
+    .select(["j.id as job_id", "j.card_bg", "f.id", "f.name", "f.hue_solid", "f.hue_room", "f.hue_deep"]).where("j.id", "in", [...new Set(jobIds)]).execute();
+  return Object.fromEntries(rows.map((r) => [r.job_id, { id: r.id, name: r.name, hue: { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep }, cardBg: r.card_bg }]));
 }
 
 /** Work agreed with no money held on Pantara (the poster chose no hold): the two sides pay each other directly, so no hold row exists and

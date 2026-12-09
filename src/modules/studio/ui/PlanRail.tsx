@@ -1,18 +1,31 @@
-// The plan's summary rail (client call 2026-11-07, redesign 2026-11-15): what it comes to against the budget, how many jobs are ready to go, the one
-// way on, what Pantara AI takes off the plan, and the way back to the conversation. Sticky beside the tabs on a desktop; a compact strip under the hero on a phone.
-import Link from "next/link";
+// The plan's side column (client call 2026-11-07, redesign 2026-11-15; 2026-12-08 as Money's and Societies' side cards of 2026-12-07):
+// how many jobs are ready to post and the budget as meters, the fields the jobs sit in, what Pantara AI takes off the plan, and the way back
+// to the conversation. The one way on, Open project, sits in the head (PlanGo).
 import type { BoardData } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
 import { Icon } from "@/ui/icons";
 import { CountUp } from "@/ui/CountUp";
+import { Reveal } from "@/ui/motion";
+import { ButtonLink } from "@/ui/prim";
 import { aiMinutes } from "../board";
 import { ActForm } from "@/ui/ActForm";
 import { openPlanFormAction } from "@/app/_actions/projects";
+import { CHIP, COUNT, FIG, GOLD, SIDE, SIDE_H, plural } from "./plan-type";
 import "./plan-page.css";
 
-const eyebrow = "text-[12px] font-semibold text-ink-3";
+/** The plan's one next step: its project, opened (posting nothing; bricks are built or posted there, client call 2026-11-24, 01:36:16). */
+export function PlanGo({ board, project }: { board: BoardData; project: { code: string } | null }) {
+  if (project) return <ButtonLink href={`/projects/${project.code}`}>Open project <Icon name="arrow" size={14} /></ButtonLink>;
+  if (board.state === "posted") return null;
+  return <ActForm action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening" className="[&>div]:mt-0"><input type="hidden" name="planId" value={board.planId} /></ActForm>;
+}
 
-export function PlanRail({ board, project, studioHref, className = "" }: { board: BoardData; project: { code: string } | null; studioHref: string; className?: string }) {
+/** A meter that draws in from its start once seen (ui/motion Reveal replay holds its draw until then). */
+function Meter({ share, tone }: { share: number; tone: string }) {
+  return <Reveal as="span" replay aria-hidden className="block h-1.5 rounded-full bg-sunk overflow-hidden"><span className="pp-fill block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, share))}%`, background: tone }} /></Reveal>;
+}
+
+export function PlanRail({ board, studioHref, why, className = "" }: { board: BoardData; studioHref: string; /** what the plan rests on (Why these jobs?), drawn by the page */ why?: React.ReactNode; className?: string }) {
   const posted = board.state === "posted";
   const open = board.bricks.filter((b) => !b.postedJobId && !b.capital?.locked);
   const ready = open.filter((b) => b.price !== null).length;
@@ -20,42 +33,66 @@ export function PlanRail({ board, project, studioHref, className = "" }: { board
   const weeksSaved = ai.reduce((a, b) => a + (b.ai?.marketWeeks ?? 0), 0);
   const minutes = ai.reduce((a, b) => a + aiMinutes(b.ai?.mode), 0);
   const bud = board.budget;
-  const share = bud && BigInt(bud.minor) > 0n ? Math.min(100, Number((BigInt(bud.totalMinor) * 1000n) / BigInt(bud.minor)) / 10) : 0;
-  const split = [...board.bricks.reduce((m, b) => m.set(b.hue.solid, (m.get(b.hue.solid) ?? 0) + 1), new Map<string, number>())];
+  const share = bud && BigInt(bud.minor) > 0n ? Number((BigInt(bud.totalMinor) * 1000n) / BigInt(bud.minor)) / 10 : 0;
+  // one colour for every field's bar (Kirill 2026-11-28: "don't use the multiple colour scheme")
+  const fields = [...board.bricks.reduce((m, b) => m.set(b.fieldName, { n: (m.get(b.fieldName)?.n ?? 0) + 1 }), new Map<string, { n: number }>())].sort((a, z) => z[1].n - a[1].n);
+  const most = Math.max(1, ...fields.map(([, f]) => f.n));
+  const toPrice = open.length - ready;
   return (
-    <aside aria-label="Plan summary" className={`pp-rail grid grid-cols-2 gap-x-5 gap-y-4 rounded-[24px] bg-surface p-4 lg:grid-cols-1 lg:gap-5 lg:p-5 ${className}`}>
-      <div className="grid gap-1.5 min-w-0 content-start">
-        <span className={eyebrow}>This plan comes to</span>
-        <b className="font-display font-[800] text-[28px] lg:text-[34px] leading-none tracking-[-0.035em] tabular-nums truncate">{board.cost || "No price yet"}</b>
-        {bud ? (
-          <>
-            <span aria-hidden className="hidden lg:block h-1.5 rounded-full bg-sunk overflow-hidden"><span className="pp-fill block h-full rounded-full" style={{ width: `${share}%`, background: bud.over ? "var(--color-disputed)" : "var(--color-verified)" }} /></span>
-            <span className="text-[12.5px]" style={{ color: bud.over ? "var(--color-disputed-deep)" : "var(--color-ink-2)" }}>{bud.over ? `Over your ${fmt(BigInt(bud.minor), bud.currency)} budget` : `of your ${fmt(BigInt(bud.minor), bud.currency)} budget`}{!bud.over && bud.unpriced > 0 && ` · ${bud.unpriced} to price`}</span>
-          </>
-        ) : <span className="text-[12.5px] text-ink-2">{board.unpriced.length ? `${board.unpriced.length} job${board.unpriced.length === 1 ? "" : "s"} without a price` : "every job priced"}</span>}
-      </div>
-      <div className="grid gap-1.5 min-w-0 content-start">
-        <span className={eyebrow}>{posted ? "Posted" : "Ready to post"}</span>
-        <b className="font-display font-[800] text-[28px] lg:text-[34px] leading-none tracking-[-0.035em] tabular-nums">{posted ? board.posted : <CountUp to={ready} />}<span className="text-[0.5em] font-semibold text-ink-3"> of {posted ? board.total : open.length}</span></b>
-        {!posted && <span aria-hidden className="hidden lg:block h-1.5 rounded-full bg-sunk overflow-hidden"><span className="pp-fill block h-full rounded-full bg-brand" style={{ width: `${open.length ? (ready / open.length) * 100 : 0}%` }} /></span>}
-        <span className="text-[12.5px] text-ink-2">{posted ? "jobs went out from this plan" : ready === open.length ? "every open job has a price" : `${open.length - ready} still need a price`}</span>
-      </div>
-      {split.length > 1 && <span aria-hidden className="pp-fill hidden lg:flex h-1.5 rounded-full overflow-hidden gap-px">{split.map(([hue, n]) => <span key={hue} style={{ flex: n, background: hue }} />)}</span>}
-      <div className="col-span-2 lg:col-span-1 grid gap-2">
-        {project
-          ? <Link href={`/projects/${project.code}`} className="btn-depth inline-flex items-center justify-center gap-2 h-12 px-[26px] rounded-full bg-brand text-ink text-[15px] font-semibold hover:bg-brand-lo">Open project <Icon name="arrow" size={14} /></Link>
-          : !posted && <ActForm action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening"><input type="hidden" name="planId" value={board.planId} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
-      </div>
-      {ai.length > 0 && (
-        <div className="hidden lg:grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 gap-y-0.5 rounded-[16px] bg-brand-soft p-3.5">
-          <span aria-hidden className="row-span-2 size-7 grid place-items-center rounded-full bg-surface text-brand-ink"><Icon name="bolt" size={14} /></span>
-          <b className="text-[13px] font-semibold">Pantara AI can make {ai.length} of these</b>
-          <span className="text-[12px] text-ink-2">{weeksSaved > 0 ? `about ${Math.round(weeksSaved)} wk of work in about ${minutes} min` : `in about ${minutes} min`}</span>
+    <aside aria-label="Plan summary" className={`grid gap-4 content-start min-w-0 ${className}`}>
+      <section aria-labelledby="ready-h" className={`${SIDE} arrive`} style={{ "--delay": "80ms" } as React.CSSProperties}>
+        <h2 id="ready-h" className={SIDE_H}>{posted ? "Posted" : "Ready to post"}</h2>
+        <div className="grid gap-2.5">
+          <b className={`${FIG} text-[34px]`}>{posted ? board.posted : <CountUp to={ready} />}<span className="text-[0.5em] font-semibold text-ink-3"> of {posted ? board.total : open.length}</span></b>
+          {!posted && <Meter share={open.length ? (ready / open.length) * 100 : 0} tone="var(--color-brand)" />}
+          {!posted && <span className="flex flex-wrap gap-1.5">{toPrice > 0 ? <span className={`${CHIP} ${GOLD}`}>{plural(toPrice, "job")} to price</span> : <span className={`${CHIP} bg-verified-room text-verified-deep`}><Icon name="check" size={12} />All priced</span>}</span>}
         </div>
+        {bud && (
+          <div className="grid gap-2.5 pt-3.5 border-t border-line">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[13px] font-semibold text-ink-2">Budget</span>
+              <b className="text-[14px] font-semibold text-ink tabular-nums">{fmt(BigInt(bud.minor), bud.currency)}</b>
+            </div>
+            <Meter share={share} tone={bud.over ? "var(--color-disputed)" : "var(--color-verified)"} />
+            <span className="flex flex-wrap gap-1.5">
+              <span className={`${CHIP} ${bud.over ? "bg-disputed-room text-disputed-deep" : "bg-verified-room text-verified-deep"}`}>{bud.over ? "Over budget" : `${Math.round(share)}% used`}</span>
+              {!bud.over && bud.unpriced > 0 && <span className={`${CHIP} bg-sunk text-ink-2`}>{bud.unpriced} to price</span>}
+            </span>
+          </div>
+        )}
+      </section>
+
+      {why && <div className="arrive grid min-w-0" style={{ "--delay": "100ms" } as React.CSSProperties}>{why}</div>}
+
+      {ai.length > 0 && (
+        <section aria-labelledby="ai-h" className={`${SIDE} arrive`} style={{ "--delay": "120ms" } as React.CSSProperties}>
+          <h2 id="ai-h" className={SIDE_H}>Pantara AI</h2>
+          <div className="flex items-center gap-3 min-w-0">
+            <span aria-hidden className="grid place-items-center size-10 shrink-0 rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="bolt" size={18} /></span>
+            <span className="grid gap-0.5 min-w-0">
+              <b className="text-[14px] font-semibold text-ink">Can make {ai.length} of {open.length}</b>
+              <span className="text-[12.5px] text-ink-2 tabular-nums">{weeksSaved > 0 ? `≈ ${Math.round(weeksSaved)} wk → ${minutes} min` : `≈ ${minutes} min`}</span>
+            </span>
+          </div>
+        </section>
       )}
-      <div className="col-span-2 lg:col-span-1 flex items-center gap-x-4 gap-y-1 flex-wrap text-[13px]">
-        <Link href={studioHref} className="inline-flex items-center gap-1 font-semibold text-ink-2 hover:text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Ask the Studio <Icon name="ask" size={13} /></Link>
-      </div>
+
+      {fields.length > 0 && (
+        <section aria-labelledby="fields-h" className={`${SIDE} arrive`} style={{ "--delay": "160ms" } as React.CSSProperties}>
+          <h2 id="fields-h" className={SIDE_H}>Fields <span className={COUNT}>{fields.length}</span></h2>
+          <ul className="grid gap-2.5">
+            {fields.map(([name, f]) => (
+              <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 min-w-0">
+                <span className="text-[13.5px] font-semibold text-ink truncate">{name}</span>
+                <b className="text-[13.5px] font-[800] text-ink tabular-nums">{f.n}</b>
+                <span className="col-span-2"><Meter share={(f.n / most) * 100} tone="var(--color-brand)" /></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="arrive" style={{ "--delay": "200ms" } as React.CSSProperties}><ButtonLink href={studioHref} tone="line" className="w-full">Ask the Studio <Icon name="ask" size={14} /></ButtonLink></div>
     </aside>
   );
 }

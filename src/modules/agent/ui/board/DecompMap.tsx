@@ -1,5 +1,6 @@
 "use client";
 // The plan as a map of who waits on whom (client call 2026-11-07, P10): columns by depth; hover or focus lights what a job waits on and unlocks, a click opens it (client call 2026-11-13).
+// The nodes arrive column by column and the links draw once the map is seen (ui/motion Reveal replay), not as it mounts under the split.
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { openPlanProjectAction } from "@/app/_actions/projects";
@@ -9,6 +10,7 @@ import { Icon } from "@/ui/icons";
 import { fmt } from "@/core/money";
 import { eyebrow } from "../BrickParts";
 import { layout, chainOf, shapeNotes, NODE_W, NODE_H } from "./graph";
+import { Reveal } from "@/ui/motion";
 
 // node text in map units; the map shrinks to fit only while the smaller line stays ≥10px on screen, then it scrolls (re-QA 2026-11-07)
 const SEQ_PX = 12.5, TITLE_PX = 13.5, MIN_SCALE = Math.max(0.5, 10 / SEQ_PX);
@@ -41,7 +43,7 @@ export function DecompMap({ bricks, anchored, project, planId, notes: extra = []
       <span className={eyebrow}>The map</span>
       <div className="relative">
       <div ref={box} className="overflow-x-auto -mx-1 px-1 pb-1 overscroll-x-contain" onMouseLeave={() => setOn(null)}>
-        <svg width="100%" viewBox={`0 0 ${map.width} ${map.height}`} style={{ maxWidth: map.width, minWidth: Math.round(map.width * MIN_SCALE) }} role="group" aria-label={`${bricks.length} jobs in ${map.cols} steps`} className="block">
+        <Reveal replay><svg width="100%" viewBox={`0 0 ${map.width} ${map.height}`} style={{ maxWidth: map.width, minWidth: Math.round(map.width * MIN_SCALE) }} role="group" aria-label={`${bricks.length} jobs in ${map.cols} steps`} className="block">
           {map.edges.map((e) => {
             const hot = lit ? lit.has(e.from) && lit.has(e.to) : false, direct = e.to === on || e.from === on;
             return <path key={`${e.from}-${e.to}`} d={e.d} pathLength={1} fill="none" strokeWidth={direct ? 3 : hot ? 2 : 1.5} stroke={hot ? by.get(e.from)!.hue.solid : "var(--color-line)"}
@@ -64,9 +66,9 @@ export function DecompMap({ bricks, anchored, project, planId, notes: extra = []
             const hover = { onMouseEnter: () => setOn(n.seq), onFocus: () => setOn(n.seq), onBlur: () => setOn(null), "aria-label": label, className: "outline-none focus-visible:[&_rect:first-child]:stroke-ink" };
             return anchored ? <a key={n.seq} href={`#job-${n.seq}`} onClick={() => open(n.seq)} {...hover}>{node}</a> : <g key={n.seq} tabIndex={0} role="img" {...hover}>{node}</g>;
           })}
-        </svg>
+        </svg></Reveal>
       </div>
-      <p aria-live="polite" className="min-h-[18px] text-[12px] text-ink-2">{cur ? <><b className="text-ink">{cur.seq}. {cur.title}</b> {cur.after.length ? `waits on ${cur.after.map((a) => a.seq).join(", ")}` : "can start now"}{cur.unlocks.length ? `, unlocks ${cur.unlocks.map((a) => a.seq).join(", ")}` : ", nothing waits on it"}{anchored ? ". Click to open it." : "."}</> : <span className="text-ink-3">Point at a job to see what it waits on and what it unlocks{anchored ? "; click to open it" : ""}.</span>}</p>
+      <p aria-live="polite" className="min-h-[18px] text-[12px] text-ink-2">{cur ? <><b className="text-ink">{cur.seq}. {cur.title}</b> {cur.after.length ? `waits on ${cur.after.map((a) => a.seq).join(", ")}` : "can start now"}{cur.unlocks.length ? `, unlocks ${cur.unlocks.map((a) => a.seq).join(", ")}` : ", nothing waits on it"}{anchored ? ". Click to open it." : "."}</> : null}</p>
       {more && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-surface to-transparent" />}
       {more && <span className="absolute right-1 -bottom-1 text-[11px] font-semibold text-ink-3 bg-surface/90 rounded-full px-1.5">Scroll for more →</span>}
       </div>

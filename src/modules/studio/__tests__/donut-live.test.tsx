@@ -15,7 +15,7 @@ describe("the live donut (user 2026-12-01)", () => {
     const html = renderToStaticMarkup(<ChartView big chart={{ kind: "donut", segs, label: "Your work" }} />);
     expect(html.match(/class="draw-seg donut-seg cursor-pointer"/g)).toHaveLength(3);
     expect(html.match(/<button type="button" aria-pressed="false"/g)).toHaveLength(3);
-    expect(html).toMatch(/donut-figure[^>]*>11<\/b><span[^>]*>jobs<\/span>/);
+    expect(html).toMatch(/donut-figure[^>]*>(?:<span[^>]*>)?11(?:<\/span>)?<\/b><span[^>]*>jobs<\/span>/); // the total counts up in its own span (2026-12-08)
     expect(renderToStaticMarkup(<ChartView chart={{ kind: "donut", segs, label: "Your work" }} />)).not.toContain("donut-seg"); // a card's stays still
   });
   it("a picked part steps out and thickens, the rest step back, and reduced motion keeps the look without the glide", () => {

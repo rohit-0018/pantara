@@ -7,6 +7,8 @@ import { premiumOf } from "@/modules/premium/queries";
 import { aiSetupOf, aiRunOf, trendFor, experimentsOf, runDiff } from "@/modules/seo/ai-queries";
 import { trendOf } from "@/modules/seo/ai-trends";
 import { AiSetup, AiRuns, AiRun, BrandProjects, Trend, Experiments, SinceLast } from "@/modules/seo/ui/AiAnswers";
+import { PageTabs } from "@/ui/PageTabs";
+import { ButtonLink } from "@/ui/prim";
 import { SetUp } from "@/ui/UpLink";
 import { analyticsHome } from "@/modules/studio/analytics-queries";
 import { ForProject } from "@/modules/seo/ui/ForProject";
@@ -29,21 +31,36 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
   const diff = v ? await runDiff(v.run.id, actor.companyId).catch(() => null) : null;
   const same = cohort && /^[0-9a-f]{16}$/.test(cohort) ? cohort : null;
   const gate = allowed(actor, "company.edit", null); // a plain value: a function cannot cross to the client form
+  const points = trendOf(trend, same);
+  const tabs = [{ id: "report", label: "Report", count: s.runs.length }, { id: "setup", label: "Setup", count: s.prompts.length }];
+  const newRun = `/seo/ai?${s.project ? `p=${s.project.id}&` : ""}tab=setup`;
+  const report = v ? (
+    <AiRun v={{ ...v, handle: actor.companyHandle }}
+      runs={<AiRuns runs={s.runs} at={v.run.id} newHref={newRun} />}
+      since={diff ? <SinceLast d={diff} /> : null}
+      trend={s.project && points.length > 1 ? <Trend points={points} projectId={s.project.id} cohort={same} latestCohort={trend.at(-1)?.cohort ?? null} /> : null}
+      experiments={experiments.length ? <Experiments list={experiments} /> : null} />
+  ) : (
+    <div className="arrive rounded-[18px] bg-surface px-5 py-4 flex items-center justify-between gap-3 flex-wrap shadow-[inset_0_0_0_1px_var(--color-line)]">
+      <span className="text-[14px] font-semibold text-ink-2">No run yet</span>
+      <ButtonLink href={newRun} tone="line" size="sm">Set up a run</ButtonLink>
+    </div>
+  );
   return (
-    <div className="grid gap-6 pt-2">
+    // 2026-12-08 (the owner: "full restyle"): the name and the brands, then two tabs, the report and its setup, as Money's overview reads
+    <div className="grid gap-6 pt-2 min-w-0">
       <SetUp label="Business analytics" href={pick ? `/seo?project=${pick.id}` : "/seo"} />
       {pick && <ForProject p={pick} />}
-      <header className="grid gap-2 pb-4 border-b border-line">
-        <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">AI answers</h1>
-        <p className="text-[15px] text-ink-2 max-w-[60ch]">Ask AI engines what your customers ask, and see where your business is named and which sites they cite.</p>
+      <header className="arrive flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
+        <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">AI answers</h1>
+        {s.projects.length > 0 && <BrandProjects projects={s.projects} at={s.project?.id ?? null} gate={gate} />}
       </header>
-      {s.projects.length > 0 && <BrandProjects projects={s.projects} at={s.project?.id ?? null} gate={gate} />}
-      <AiSetup facts={s.project?.facts ?? null} projectId={s.project?.id ?? null} brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} suggest={s.suggest} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />
-      {s.project && <Trend points={trendOf(trend, same)} projectId={s.project.id} cohort={same} latestCohort={trend.at(-1)?.cohort ?? null} />}
-      <AiRuns runs={s.runs} at={v?.run.id ?? null} />
-      <Experiments list={experiments} />
-      {diff && <SinceLast d={diff} />}
-      {v ? <AiRun v={{ ...v, handle: actor.companyHandle }} /> : <p className="text-[14px] text-ink-2">No run yet. Name your business, add a few prompts, then ask the engines.</p>}
+      <div className="arrive min-w-0" style={{ "--delay": "40ms" } as React.CSSProperties}>
+        <PageTabs label="AI answers" tabs={tabs} initial={v ? "report" : "setup"} panels={{
+          report,
+          setup: <AiSetup facts={s.project?.facts ?? null} projectId={s.project?.id ?? null} brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} suggest={s.suggest} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />,
+        }} />
+      </div>
     </div>
   );
 }

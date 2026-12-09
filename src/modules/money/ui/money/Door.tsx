@@ -29,17 +29,16 @@ export function saidOf(d: MoneyBoard) {
 
 export type HeadFig = { href: string; by: Record<string, bigint>; label: string; tone?: string; /** the tile's flat room */ room?: string };
 
-/** One figure of the strip: the lead currency large, any other currency under it in words. */
+/** One figure of the strip: what it is, the lead currency large in its colour, any other currency under it. 2026-12-07 (the owner: "kinda
+ *  hard to understand this page"): one hairline strip as the record and the shared page draw theirs, not four coloured boxes. */
 function Fig({ f }: { f: HeadFig }) {
   const all = Object.entries(f.by).filter(([, v]) => v !== 0n).sort((a, z) => (z[1] > a[1] ? 1 : z[1] < a[1] ? -1 : 0));
   return (
-    <li className="min-w-0">
-      {/* the tile never moves under the pointer: its ring takes the figure's colour */}
-      <Link href={f.href} className="grid gap-1.5 content-between min-h-[112px] rounded-[20px] px-4 md:px-5 py-4 h-full transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--tile-ink)] motion-reduce:transition-none"
-        style={{ background: f.room ?? "var(--color-surface)", "--tile-ink": f.tone ?? "var(--color-ink)" } as React.CSSProperties}>
+    <li className="bg-surface min-w-0">
+      <Link href={f.href} className="grid gap-2 px-4 md:px-5 py-4 h-full transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
         <span className="text-[13px] font-semibold text-ink-2 first-letter:uppercase">{f.label}</span>
         <span className="grid gap-0.5 min-w-0">
-          <b className="font-display font-[800] text-[26px] md:text-[30px] leading-none tracking-[-0.035em] tabular-nums [overflow-wrap:anywhere]" style={{ color: all.length ? f.tone : "var(--color-ink-3)" }}><CountFigure text={all.length ? fmt(all[0]![1], all[0]![0]) : "0"} /></b>
+          <b className="font-display font-[800] text-[24px] md:text-[28px] leading-none tracking-[-0.035em] tabular-nums [overflow-wrap:anywhere]" style={{ color: all.length ? "var(--color-ink)" : "var(--color-ink-3)" }}><CountFigure text={all.length ? fmt(all[0]![1], all[0]![0]) : "0"} /></b>
           {all.length > 1 && <span className="text-[12.5px] text-ink-2">and {all.slice(1).map(([c, v]) => fmt(v, c)).join(", ")}</span>}
         </span>
       </Link>
@@ -63,7 +62,7 @@ export function Door({ d, canPayOut, figs = [] }: { d: MoneyBoard; canPayOut: bo
         </div>
         {next && <ButtonLink href={next.href}>{next.label}</ButtonLink>}
       </div>
-      {figs.length > 0 && <ul className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">{figs.map((f) => <Fig key={f.label} f={f} />)}</ul>}
+      {figs.length > 0 && <ul className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">{figs.map((f) => <Fig key={f.label} f={f} />)}</ul>}
     </header>
   );
 }

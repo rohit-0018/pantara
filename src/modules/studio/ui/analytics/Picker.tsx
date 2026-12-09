@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/ui/EmptyState";
 import { Icon } from "@/ui/icons";
+import { CountFigure, Reveal } from "@/ui/motion";
 import type { AnalyticsPick } from "../../analytics-queries";
 import { ProjectMark } from "./Head";
 import { GRID } from "./marks";
@@ -36,11 +37,12 @@ export function Picker({ projects, missing, base = "/studio/analytics", what = "
                 </span>
                 <span className="grid grid-cols-3 gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
                   {([["Jobs", all], ["Done", closed], ["Held up", p.blocked]] as const).map(([l, v]) => (
-                    <span key={l} className="bg-surface grid gap-0.5 px-3 py-2.5 min-w-0"><b className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] tabular-nums">{v}</b><span className="text-[12px] text-ink-3">{l}</span></span>
+                    <span key={l} className="bg-surface grid gap-0.5 px-3 py-2.5 min-w-0"><b className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] tabular-nums"><CountFigure text={String(v)} ms={700} /></b><span className="text-[12px] text-ink-3">{l}</span></span>
                   ))}
                 </span>
                 {p.links.length > 0
-                  ? <span aria-hidden className="flex gap-[2px] h-1.5">{p.links.map((l, k) => <span key={k} className="flex-1 rounded-full" style={{ background: LINK_HUE[l] ?? "var(--color-ink-4)" }} />)}</span>
+                  // the chain's links grow in turn from the left once the card is seen (ui/motion Reveal)
+                  ? <Reveal as="span" aria-hidden className="flex gap-[2px] h-1.5">{p.links.map((l, k) => <span key={k} className="grow-x flex-1 rounded-full" style={{ background: LINK_HUE[l] ?? "var(--color-ink-4)", "--i": Math.min(k * 0.5, 7) } as React.CSSProperties} />)}</Reveal>
                   : <span aria-hidden className="h-1.5 rounded-full bg-sunk" />}
                 <span className="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-line-2 text-[13px]">
                   <span className="text-ink-2 tabular-nums">{worth.map((c) => short(BigInt(c.minor), c.currency)).join(" + ") || "Not priced"}{planned ? " planned" : ""}</span>

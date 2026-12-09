@@ -1,66 +1,84 @@
-// One room's head, flat as the house draws a page head: its sign in its colour, its door, its name, what it is for, who runs it, and the
-// reader's place in it (a member: post a job here, leave, say something; outside: the door panel below says where they stand). What its
-// members have produced is one hairline strip of figures. The drawn door beside the name went (2026-11-27).
+// One society's head, as a record's head is drawn (2026-12-07, the owner: "do this page as well same way"): a cover in Pantara's ink with
+// the faces of the companies in it, the society's sign standing over its foot, its name, who runs it and how many are in it, what it is
+// for, and the reader's place: a member posts a job here or leaves; anyone else reads who can join in its own box (JoinBox), with Join or
+// Apply when they qualify, or what became of their application. What its members have produced is the strip of figures at its foot.
 import Link from "next/link";
-import { fmt } from "@/core/money";
-import { Fig, compact } from "@/ui/proto";
+import { compact } from "@/ui/proto";
 import { ButtonLink, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { Icon } from "@/ui/icons";
 import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
 import { noun } from "@/ui/words";
-import { DoorMark, Seat, doorSpec, doorWord } from "./door";
-import { RoomSign } from "./RoomCard";
+import { JoinBox } from "./JoinBox";
 import { Faced } from "@/ui/FaceName";
 import { IdentitySquare } from "@/ui/IdentitySquare";
+import { CHIP, initials } from "./type";
 import "./societies.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
-const ROLE: Record<string, string> = { owner: "You run this room", admin: "You are an admin here", member: "You are a member" };
+const ROLE: Record<string, string> = { owner: "You run this society", admin: "You are an admin here", member: "You are a member" };
 
 export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
-  const h = s.hue;
   const vol = compact(s.produced.gbp, "GBP", false, true);
+  const n = Number(s.member_count);
   const figs = [
-    <Fig key="in" value={s.member_count} label="in the room" size={26} />,
-    <Fig key="done" value={s.produced.jobs} label={`${noun(s.produced.jobs, "job")} its members completed`} sub="confirmed since each joined" size={26} />,
-    <Fig key="fields" value={s.produced.fields} label={`${noun(s.produced.fields, "field")} covered`} size={26} />,
-    ...(s.produced.gbp ? [<Fig key="gbp" value={vol.figure} prefix={vol.symbol} unit={vol.unit} label="confirmed volume" money={{ minor: s.produced.gbp, currency: "GBP" }} sub={fmt(s.produced.gbp, "GBP")} size={26} />] : []),
+    { v: n.toLocaleString("en-GB"), l: noun(n, "Member") },
+    { v: s.produced.jobs.toLocaleString("en-GB"), l: `${noun(s.produced.jobs, "Job")} completed` },
+    { v: s.produced.fields.toLocaleString("en-GB"), l: `${noun(s.produced.fields, "Field")} covered` },
+    ...(s.produced.gbp ? [{ v: `${vol.symbol}${vol.figure}${vol.unit}`, l: "Confirmed volume" }] : []),
   ];
+  const v = s.verdict;
+  const waiting = s.myApplication?.state === "waiting";
   return (
-    <header className="grid gap-5">
-      {/* the room's cover (the user, 2026-12-03: "societies are dry"): its own colour, flat, the faces of the companies in it popping in
-          one after another, the sign standing over its foot */}
-      <div aria-hidden className="soc-cover" style={{ background: h.room }}>
+    <header className="soc-head grid rounded-[24px] bg-surface overflow-hidden min-w-0">
+      {/* the cover (the user, 2026-12-03: "societies are dry"): the faces of the companies in it popping in one after another */}
+      <div aria-hidden className="soc-cover">
         <span className="soc-cover-faces">
           {s.members.slice(0, 12).map((m, i) => <span key={m.company_id} className="soc-cover-face" style={{ "--i": i } as React.CSSProperties}><IdentitySquare handle={m.handle} size={40} /></span>)}
-          {s.members.length > 12 && <span className="soc-cover-more" style={{ color: h.deep }}>+{s.members.length - 12}</span>}
+          {s.members.length > 12 && <span className="soc-cover-more">+{s.members.length - 12}</span>}
         </span>
       </div>
-      <div className="grid gap-4 min-w-0">
-        <div className="flex items-start gap-4 min-w-0 pl-4 md:pl-6">
-          <span className="soc-sign-ring relative z-[1] rounded-[16px] shrink-0 -mt-12"><RoomSign name={s.name} solid={h.solid} size={64} /></span>
-          <div className="grid gap-2 min-w-0">
-            <h1 className="font-display font-[800] text-[28px] md:text-[40px] leading-[0.98] tracking-[-0.035em]">{s.name}{s.demo && <DemoMark />}</h1>
-            <span className="flex items-center gap-x-3 gap-y-1 flex-wrap text-[13px] text-ink-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sunk px-2.5 py-1 font-semibold text-ink"><DoorMark kind={s.door_kind} ink="currentColor" />Door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</span>
-              <span>{s.door_description}</span>
-            </span>
-          </div>
+      <div className="grid gap-4 px-5 md:px-7 pb-5 md:pb-6 min-w-0">
+        <div className="flex items-end justify-between gap-3 -mt-9 min-w-0">
+          <span aria-hidden className="soc-sign relative z-[1] grid place-items-center size-[72px] shrink-0 rounded-[20px] bg-brand-soft text-brand-ink font-display font-[800] text-[26px] tracking-[-0.02em]">{initials(s.name)}</span>
+          {s.me ? <span className={`${CHIP} mb-1 bg-verified-room text-verified-deep`}><Icon name="check" size={12} />{ROLE[s.me] ?? "You are a member"}</span>
+            : waiting ? <span className={`${CHIP} mb-1 bg-[color-mix(in_srgb,var(--color-gold)_18%,transparent)] text-gold-ink`}>Application sent</span> : null}
         </div>
-        <p className="text-[15px] leading-[1.5] max-w-[70ch]">{s.purpose}</p>
-        {s.owner && <div className="flex gap-2.5 items-center text-[13px]"><span className="text-ink-3">Run by</span><Seat name={s.owner.name} ring={h.solid} ink={h.deep} size={24} /><Link href={`/record/${s.owner.handle}`} className="font-semibold hover:underline"><Faced face={s.owner.face}>{s.owner.name}</Faced></Link></div>}
-        {s.me && (
+        <div className="grid gap-1.5 min-w-0">
+          <h1 className="font-display font-[800] text-[28px] md:text-[36px] leading-[1] tracking-[-0.035em] break-words">{s.name}{s.demo && <DemoMark />}</h1>
+          <span className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[13.5px] text-ink-2">
+            {s.owner && <>By <Link href={`/record/${s.owner.handle}`} className="font-semibold text-ink hover:underline underline-offset-2"><Faced face={s.owner.face}>{s.owner.name}</Faced></Link><span aria-hidden className="text-ink-4">·</span></>}
+            <span>{n.toLocaleString("en-GB")} {noun(n, "member")}</span>
+          </span>
+        </div>
+        <p className="text-[15px] leading-[1.5] text-ink max-w-[72ch]">{s.purpose}</p>
+        {s.me ? (
           <div className="flex gap-2 flex-wrap items-center [&>form>div]:mt-0">
-            <span className="inline-flex items-center rounded-full bg-sunk px-3 h-9 text-[13px] font-semibold">{ROLE[s.me] ?? "You are in this room"}</span>
-            <ButtonLink href={`/jobs/new?society=${s.id}`} tone="brand">Post a job to this room</ButtonLink>
+            <ButtonLink href={`/jobs/new?society=${s.id}`} tone="brand">Post a job to this society</ButtonLink>
             <ActForm gate={gate} action={A.leaveAction} submit="Leave" tone="line" confirm={`Leave ${s.name}? You lose its posts and its room-only work, and come back only through its door.`}><input type="hidden" name="societyId" value={s.id} /></ActForm>
-            <Link href="#room" className="text-[13px] font-semibold underline underline-offset-2">Say something in the room</Link>
+          </div>
+        ) : (
+          // outside: who can join and where the reader stands, then the one act open to them
+          <div className="grid gap-3 max-w-[560px] min-w-0">
+            <JoinBox kind={s.door_kind} params={s.door_params} verdict={v} settled={waiting} />
+            {/* a refusal or a removal says what the runners wrote and when to come back */}
+            {!waiting && (v?.refused || v?.removed) && <p className="text-[13.5px] leading-[1.45] text-ink-2">{v.says} {v.wouldPass}</p>}
+            {!waiting && s.myApplication?.state === "refused" && !v?.refused && <p className="text-[13.5px] leading-[1.45] text-ink-2">Refused: {(s.myApplication.reason ?? "no reason written").replace(/[.!?\s]+$/, "")}.</p>}
+            {waiting ? (s.full && <p className="text-[13px] text-ink-2">{s.full}</p>)
+              : v?.clears && s.full ? <div className="flex items-center gap-3 flex-wrap text-[13.5px]"><span className="text-ink-2">{s.full}</span><ButtonLink href="/premium" tone="line" size="sm">See the plans</ButtonLink></div> /* the plan's seats, with what lifts them (Plans p3) */
+              : v?.clears ? <div className="[&>form>div]:mt-0"><ActForm gate={gate} action={A.applyAction} submit={v.auto ? "Join" : "Apply"} tone="brand" follow={false}><input type="hidden" name="societyId" value={s.id} /></ActForm></div>
+              : null}
           </div>
         )}
       </div>
-      <ul className={`grid grid-cols-2 ${figs.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]`}>
-        {figs.map((f, i) => <li key={f.key} className={`bg-surface px-4 md:px-5 py-4 min-w-0 ${figs.length % 2 && i === figs.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}>{f}</li>)}
+      <ul className={`grid grid-cols-2 ${figs.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-px bg-line border-t border-line`}>
+        {figs.map((f, i) => (
+          <li key={f.l} className={`bg-surface grid gap-1 px-5 md:px-7 py-4 min-w-0 ${figs.length % 2 && i === figs.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}>
+            <b className="font-display font-[800] text-[24px] leading-none tracking-[-0.03em] tabular-nums text-ink">{f.v}</b>
+            <span className="text-[13px] text-ink-2">{f.l}</span>
+          </li>
+        ))}
       </ul>
     </header>
   );
