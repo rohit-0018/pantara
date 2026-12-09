@@ -11,7 +11,7 @@ import { metered, engine } from "@/core/ports/engine";
 import { keepAnswer, type Part } from "@/core/agent/turns";
 import { log } from "@/core/log";
 import { say } from "@/modules/agent/acts/say";
-import { runTurn, type TurnResult } from "@/modules/agent/loop";
+import { runTurn, contextFor, type TurnResult } from "@/modules/agent/loop";
 import { conversation, projectScope, jobScope } from "@/modules/agent/queries";
 import { quote } from "@/modules/assistant/queries";
 import { GOALS } from "@/modules/agent/schema";
@@ -19,7 +19,6 @@ import { readDocuments, attachedLine } from "@/core/documents";
 import { keepThreadFiles } from "@/core/agent/thread-files";
 import { startRun, endRun, recordEvent } from "@/core/agent/running";
 import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
-import { meterOf, SYSTEM_CHARS, fileChars } from "@/modules/agent/context";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
@@ -113,8 +112,14 @@ export async function POST(req: Request) {
           words: message.split(/\s+/).filter(Boolean).length, files: docs.length, stopped: !!stopped?.aborted,
           workspace: kept.filter((x) => x.type === "terminal").length, preview: kept.some((x) => x.type === "preview") } });
       if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
-      // how full the model's context is, for a meter beside the credits (client call 2026-11-24): the read-back, the digest and this message
-      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", parts: result?.parts, context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS + docs.reduce((n, d) => n + fileChars({ kind: d.kind, bytes: d.bytes, chars: d.kind === "text" ? d.data.length : undefined }), 0), pick?.id ?? env().ENGINE_MODEL, earlier.turns) });
+      // how full the model's context is, for a meter beside the credits (client call 2026-11-24): the next turn as the server assembles it
+      else {
+        // never holds the turn's end more than a moment; a failure is logged, the ring keeps its estimate (review 2026-12-08)
+        const meter = await Promise.race([contextFor(threadId, actor, pick?.id ?? env().ENGINE_MODEL_CHAT).catch((e) => { log.warn({ err: String(e), threadId }, "context meter not read"); return null; }), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+        const reported = result?.usage?.context;
+        if (meter && reported) log.info({ threadId, estimated: meter.used, reported }, "context meter against the provider's count");
+        send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", parts: result?.parts, context: meter && reported ? { ...meter, reported } : meter });
+      }
       endRun(threadId, stopped!);
       if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
     },

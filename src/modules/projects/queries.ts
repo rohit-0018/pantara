@@ -8,6 +8,10 @@ import { faceSql } from "@/core/faces";
 import { redactForViewer } from "@/core/visibility";
 import { bump, stays } from "./reprice";
 import { profileFacts } from "./profile";
+import { sql } from "kysely";
+import { fmt } from "@/core/money";
+import { businessChecksOf } from "./checks-queries";
+import { documentsForModel } from "./document-queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 /** A step that ended without delivery and was not re-posted: it neither runs nor costs, so a project can still finish without it. */
@@ -83,6 +87,63 @@ export async function projectJobs(companyId: string, projectId?: string) {
   return db().selectFrom("project_jobs as pj").innerJoin("projects as p", "p.id", "pj.project_id").innerJoin("jobs as j", "j.id", "pj.job_id")
     .select(["p.id as project_id", "p.code as project_code", "p.title as project_title", "j.id", "j.code", "j.title", "j.state", "j.holder_company_id", "j.price", "j.currency", "j.deadline"])
     .where("p.company_id", "=", companyId).where("j.company_id", "=", companyId).$if(!!projectId, (q) => q.where("p.id", "=", projectId!)).orderBy("pj.position").limit(1000).execute();
+}
+
+/** The most of the project's state a turn of its conversation carries; the rest is read with studio_project. */
+export const STATE_CHARS = 5_000;
+type StateRow = { seq: number; title?: string; price?: string | null; postedJobId?: string | null; by?: string };
+type Basis = { answers?: { effect?: string }[]; assumptions?: { about?: string; assumed?: string }[] } | null;
+const line = (s: string | null | undefined, n: number) => { const t = (s ?? "").replace(/[#*_`>|]/g, " ").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+
+/** The project as it stands, for every turn of its conversation (Kirill, Telegram 2026-12-07: a made website was offered again). */
+export async function projectStateFor(projectId: string, actor: Actor): Promise<string> {
+  const c = actor.companyId;
+  if (!c) return "";
+  const p = await db().selectFrom("projects").select(["id", "code"]).where("id", "=", projectId).where("company_id", "=", c).executeTakeFirst();
+  if (!p) return "";
+  // the project's plans as its page reads them: its own, and those cut in its conversations (checks-queries)
+  const plans = (await db().selectFrom("studio_plans as s").select(["s.id", "s.objective", "s.state", "s.rows", "s.budget_minor", "s.budget_currency", "s.basis", "s.assumed"]).where("s.company_id", "=", c)
+    .where((eb) => eb.or([eb("s.project_id", "=", p.id), eb.exists(eb.selectFrom("assistant_threads as t").select("t.id").where("t.company_id", "=", c).where("t.project_id", "=", p.id).where(sql<boolean>`s.id = any(t.plan_ids)`))]))
+    .orderBy("s.created_at", "desc").limit(12).execute()).reverse();
+  const rowsOf = (x: { rows: unknown }) => (Array.isArray(x.rows) ? (x.rows as StateRow[]) : []);
+  const jobIds = plans.flatMap((x) => rowsOf(x).flatMap((r) => (r.postedJobId ? [r.postedJobId] : [])));
+  const [works, jobs, venture, checks, docs] = await Promise.all([
+    plans.length ? db().selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "title", "state", "version", "error", sql<string | null>`left(body, 400)`.as("head"), sql<string | null>`meta->>'name'`.as("name")])
+      .where("company_id", "=", c).where("plan_id", "in", plans.map((x) => x.id)).where("state", "in", ["running", "done", "failed"]).orderBy("created_at", "desc").limit(300).execute() : [],
+    jobIds.length ? db().selectFrom("jobs").select(["id", "code", "state"]).where("company_id", "=", c).where("id", "in", jobIds).execute() : [],
+    ventureBriefForModel(p.id, c), businessChecksOf(p.id, actor), documentsForModel(c, p.id),
+  ]);
+  // the newest made version of each brick; a later run that failed or is still running never hides it
+  const work = new Map<string, (typeof works)[number]>();
+  for (const w of works) { const k = `${w.plan_id}:${w.seq}`; const had = work.get(k); if (!had || (had.state !== "done" && w.state === "done")) work.set(k, w); }
+  const head = venture ? `Venture brief:\n${venture.slice(0, 1200)}` : "";
+  const blocks = plans.map((pl) => {
+    const basis = pl.basis as Basis; const out: string[] = [];
+    out.push(`Plan "${line(pl.objective, 140)}" (${pl.state})${pl.budget_minor && pl.budget_currency ? `, budget ${fmt(pl.budget_minor, pl.budget_currency)}` : ""}`);
+    const said = (basis?.answers ?? []).map((a) => line(a.effect, 160)).filter(Boolean).join("; ");
+    if (said) out.push(`  The member's answers shaped it: ${said.slice(0, 600)}`);
+    const assumed = line(pl.assumed, 300) || (basis?.assumptions ?? []).map((a) => line(`${a.about ?? ""}: ${a.assumed ?? ""}`, 120)).join("; ").slice(0, 300);
+    if (assumed) out.push(`  Assumed: ${assumed}`);
+    for (const r of rowsOf(pl)) {
+      const w = work.get(`${pl.id}:${r.seq}`); const j = jobs.find((x) => x.id === r.postedJobId);
+      const piece = !w ? "" : w.state === "done" ? ` · Pantara AI made "${line(w.title, 80)}" v${w.version}, /projects/${p.code}?open=${w.id}${line(w.name || w.head, 120) ? `: ${line(w.name || w.head, 120)}` : ""}`
+        : w.state === "running" ? " · Pantara AI is making it now" : ` · Pantara AI did not finish it${w.error ? `: ${line(w.error, 120)}` : ""}`;
+      out.push(`  ${r.seq}. ${line(r.title, 80)} · ${r.by === "ai" ? "Pantara AI" : "market"}${r.price ? ` · ${r.price}` : ""}${j ? ` · posted ${j.code}, ${j.state}` : ""}${piece}`);
+    }
+    return out.join("\n");
+  });
+  const tail = [checks?.length ? `Business checks: ${checks.map((k) => `${k.name} ${k.state} (${line(k.says, 80)})`).join("; ")}` : "", docs.length ? `Documents attached: ${docs.map((d) => line(d.name, 60)).join(", ")}` : ""].filter(Boolean).join("\n").slice(0, 900);
+  // over the cap, the oldest plans go whole, never the newest's made lines (review 2026-12-08)
+  let room = STATE_CHARS - head.length - tail.length - 80; const kept: string[] = [];
+  for (const bl of [...blocks].reverse()) {
+    if (bl.length <= room) { kept.unshift(bl); room -= bl.length + 1; continue; }
+    if (!kept.length) kept.unshift(bl.slice(0, Math.max(0, room)).replace(/\n[^\n]*$/, "")); // the newest alone too long: cut at a line
+    break;
+  }
+  const dropped = blocks.length - kept.length;
+  const text = [head, dropped ? `${dropped} older plan${dropped === 1 ? "" : "s"} left out here; read them with studio_project` : "", ...kept, plans.length ? "" : "No plan yet.", tail]
+    .filter(Boolean).join("\n").replace(/[<>]/g, " "); // read inside <record>: nothing of the member's closes it
+  return text;
 }
 
 /** Everything a project's own conversation reads beyond its jobs: the brief, and every plan cut for it, not only the latest (client call 2026-11-13). */

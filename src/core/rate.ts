@@ -44,6 +44,8 @@ export const LIMITS = {
   "seo.scan": [5, "1d"],
   "verification.start": [10, "1d"],
   "studio.decompose": [30, "1h"],
+  // a quote is free and only read: the Review sheet quotes every Pantara AI job at once, so it has a budget of its own
+  "studio.quote": [100, "1h"],
   // each try asks the provider from our address: enough to fix a typo, no use for testing a list of leaked keys
   "companies.setModelKey": [10, "1h"],
   // a document, logo or photo is decoded and stored for good: 20 an hour a person is plenty for a record and stops a loop (28 K-2)

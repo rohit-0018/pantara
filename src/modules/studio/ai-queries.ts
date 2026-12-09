@@ -29,7 +29,7 @@ export async function aiWorkById(id: string, companyId: string) {
 }
 
 const MAX_CONCEPTS = 5; // the logo maker draws at most four more than the first (work.ts moreDirections)
-export type WorkLive = { id: string; /** the piece its versions share */ root: string; title: string; state: AiWorkState; form: "text" | "visual" | "site" | "picture"; href: string; /** the project it sits in */ project: string | null; preview: string | null; download: string;
+export type WorkLive = { id: string; /** the piece its versions share */ root: string; /** its plan row, to make it again */ planId: string; seq: number; /** the change it was asked for, when one */ ask: string | null; title: string; state: AiWorkState; form: "text" | "visual" | "site" | "picture"; href: string; /** the project it sits in */ project: string | null; preview: string | null; download: string;
   excerpt: string | null; svg: string | null; /** the other logo directions drawn with the main one, sanitised, up to 5 */ concepts: string[]; error: string | null; startedAt: string; /** how long done work of this form took here lately, in seconds */ typical: number | null;
   /** every finished version of the piece, oldest first, read for the panel only */ versions: { id: string; version: number }[];
   /** the file kind a text piece also downloads as */ file: "docx" | "xlsx" | "pptx" | null;
@@ -50,7 +50,7 @@ export async function workLive(id: string, companyId: string, full = false): Pro
     .where("company_id", "=", companyId).where("state", "=", "done").where("kind", "=", w.kind).where("created_at", ">", sql<Date>`now() - interval '60 days'`).executeTakeFirst();
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
-  return { id: w.id, root: w.root_id ?? w.id, title: w.title, state: w.state, form, href: w.href, project: w.projectCode ?? null, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
+  return { id: w.id, root: w.root_id ?? w.id, planId: w.plan_id, seq: w.seq, ask: w.ask, title: w.title, state: w.state, form, href: w.href, project: w.projectCode ?? null, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
     excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 200_000 : 1200) : null, svg: w.state === "done" && w.svg ? roomForWords(w.svg) : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).map(roomForWords).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
     startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
     draft: full && w.state === "running" ? draftOf(w.body, form) : null, file: officeOf(w.office)?.kind ?? null };

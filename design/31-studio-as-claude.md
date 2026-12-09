@@ -18,7 +18,7 @@ Already Claude-like, built and live:
 | Every Pantara act as a tool, tiered; writes others see, and money, are proposals the member confirms | `agent/catalogue.ts`, `tiers.ts`, `core/agent/proposals.ts` |
 | Pieces Pantara AI makes in the background, followed live: brand and logo (SVG), pictures (OpenRouter images), websites (sandboxed HTML), Word, Excel and PowerPoint files, research | `core/engine/work.ts`, `images.ts`, `html.ts`, `office.ts`, `studio/jobs.ts` |
 | A preview beside the conversation, versions, free edits, priced changes, downloads | `agent/ui/WorkPanel.tsx`, design/09 §Pantara AI work |
-| Context across the member's other chats; a digest of a long conversation's oldest turns | `ELSEWHERE_LINE`, `agent/context.ts` |
+| Context across the member's other chats; a digest of a long conversation's oldest turns; a project's state in every turn of its conversation; a meter counted from what is sent | `ELSEWHERE_LINE`, `agent/context.ts`, `loop.ts assemble`, `projects/queries.ts projectStateFor` |
 | Suggested answers, question panels, charts from real rows | `ask_member`, `suggest_replies`, `show_chart` |
 | Speech to text | `core/ports/stt.ts` |
 
@@ -153,6 +153,53 @@ Five rules hold across all of it:
 - A new conversation is drawn again under its own id when its first answer ends. Words typed meanwhile are kept in sessionStorage and
   come back (`keepDraft`). Found by the live e2e: they were lost.
 - Tested in `agent/__tests__/branches.test.ts` and `tests/journeys/studio-versions.spec.ts`.
+
+### G12 · Reply to a message — built 2026-12-08 (user, as ChatGPT and Claude)
+
+- A Reply arrow beside Copy on each finished Studio answer, and beside Edit on the member's own messages. Words selected inside that
+  message are quoted; nothing selected, the whole message (one line, cut at a word to 400 characters).
+- The quote shows above the box ("Replying to the Studio", × to drop it) and goes at the top of the sent message as a Markdown quote
+  (`> Replying to Studio:` then `> …`), so it is stored with the message and the model reads exactly what is answered. No new column.
+- The member's bubble shows the quote above it; Edit puts the quote back above the box, not into it. `agent/ui/reply.ts`, tested in
+  `agent/__tests__/reply.test.ts`. The event is caught only by the chat holding the message (a page with two chats gets one reply).
+
+### G13 · The project in every turn, and a true meter — built 2026-12-08 (Kirill, Telegram 2026-12-07; call 2026-12-07 40:05)
+
+- A project's conversation gets the project as it stands in each turn's system prompt, read fresh (`projectStateFor`, at most
+  5,000 characters, inside `<record>`): the venture brief, each plan with its budget, the answers that shaped it and what it assumed, each
+  brick (Pantara AI or market, price, posted job and its state, the piece made with its version, link and one line, or why it did not
+  finish), the business checks and the documents. `studio_project` is for detail it leaves out. Kirill's case: a made website is named, so
+  it is never offered again.
+- `loop.ts assemble` builds the system prompt and tools once; the turn sends it and `contextFor` meters it, so the ring is the server's
+  count (on open, and after each turn in `done.context`, with the provider's own count logged beside it). Only what is being typed and
+  attached is added on the screen. `conversationContext` and `SYSTEM_CHARS` are gone.
+- The rules are the cached block; the project, the digest, memories and other chats follow as a second, uncached block
+  (`ConverseRequest.staticChars`). Each step logs its input, cache read and cache write.
+- A finished or failed piece is said in the conversation holding its plan, else in its project's last-talked conversation.
+- A tool's "Not done yet" is a step, never said to the member; a "Not done" a later Done made good is left out of the digest.
+- Tested in `agent/__tests__/project-state.test.ts`, `studio/__tests__/site-pass.test.ts`.
+
+### G14 · A project's conversations share what was settled — built 2026-12-09 (call 2026-12-07 40:05; plan review 2026-12-09)
+
+- A project's conversation also reads this person's other conversations about the project (`projectTalk`, agent/queries.ts): those with
+  `project_id` = the project, and the one it was planned in (a thread whose `plan_ids` hold a plan of the project; nothing is written to
+  link them). Newest first, at most four, each its member asks and Done / Not done outcomes (`earlierDigest`, 1,200 characters each, from
+  its newest 60 turns), dated and labelled "Planned in" or "Earlier conversation"; 4,000 characters in all, inside `<record>` after the
+  project state, outside the cached rules. The state wins over them; among them the later date wins. They leave the background list.
+- Only the same person in the same company, on the Studio surface, for a project of that company; a teammate's conversations are never
+  read (design/29). The model's prose is not carried: the state card holds the plan's answers and assumptions.
+- Known gap: a project made with `projects_create` has no plan, so its first conversation is found only once it carries `project_id`.
+- In a project's conversation, a different business or goal its venture brief does not cover is `offer_new_project`: a button "Start a
+  new project with this" that opens `/studio?new=1&ask=…` with the member's own words in the box (never the model's), never sent by itself.
+- Tested in `agent/__tests__/project-talk.test.ts`, `agent/__tests__/new-project.test.tsx`.
+
+### G15 · The live work line, one work card, the memory in words, the project pill — built 2026-12-09 (Studio redesign, approved mock)
+
+- `LiveLine` rises out of the composer while a reply comes or a piece is made: the step in plain words (the piece's title while one runs), "N of M made" over a run of pieces, a 3 px persimmon `scaleX` bar. It is the only place progress shows: the in-thread `Waiting` and a running piece card's own bar are gone. The counts come from `useWorkStates`, which the piece cards publish to as they poll (no second poll). Reduced motion: the line stands still and its words still update.
+- Two or more pieces in a turn are one `WorkGroup` card, a row each: made (Open), making, failed (its sentence and `TryAgain`, the priced re-run). A single piece keeps `WorkPart`.
+- `ContextRing words` says "N% of memory used" beside the ring from `md` up (the full Studio; a project's column keeps the bare share); the accessible name and the hover parts are unchanged.
+- `ProjectPill` in the composer names the project the chat is in; on the full Studio a press offers a new conversation in it, without a project, or another project (`/studio?project=`, `/studio?new=1`); a project's own column shows it fixed. Tool lines stay behind "Details" (`ToolTrail`). Only existing icons, `Mark` and the sidebar's `Tile`.
+- Not built: a "Starts after …" row (a piece not yet started has no `work` part to draw until it runs) and the line's "Details" button.
 
 ### G10 · The planning rules as a skill — built 2026-11-27 (`ENGINE_PLANNING_SKILL`, on)
 

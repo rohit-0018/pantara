@@ -1,8 +1,7 @@
 // A long Studio conversation never resets at random (client call 2026-11-24, 01:01:31): turns older than the read-back are kept as a
 // digest of what the member said and what was done, read with every turn, and the turn reports how full the model's context is.
 import { describe, it, expect } from "vitest";
-import { earlierDigest, meterOf, windowOf, SYSTEM_CHARS, EARLIER_CHARS } from "../context";
-import { systemFor } from "../loop";
+import { earlierDigest, meterOf, windowOf, INSTRUCTION_CHARS, EARLIER_CHARS } from "../context";
 import { specs } from "../catalogue";
 import { say, HISTORY } from "../acts/say";
 import { db } from "@/core/db/client";
@@ -42,12 +41,6 @@ describe("the context meter", () => {
     expect(windowOf("someone/unknown")).toBe(128_000);
     expect(meterOf(400_000, "anthropic/claude-opus-5.5", 3)).toEqual({ used: 100_000, window: 1_000_000, share: 0.1, earlier: 3 });
     expect(meterOf(4_000_000, "x", 0).share).toBe(1);
-  });
-  it("SYSTEM_CHARS is close to what a turn really sends besides the conversation", async () => {
-    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
-    const real = systemFor(actor, [], null, null, false, "found").length + JSON.stringify(specs(false)).length;
-    expect(SYSTEM_CHARS / real).toBeGreaterThan(0.6);
-    expect(SYSTEM_CHARS / real).toBeLessThan(1.6);
   });
 });
 
@@ -111,27 +104,13 @@ describe("what fills the context, and how close the estimate is (client chat 202
   });
 });
 
-import { conversationContext } from "../queries";
-describe("conversationContext", () => {
-  it("meters a conversation when it opens, for its own person only", async () => {
-    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
-    const q = await makePerson(); const other = await actorFor(q.id, (await makeCompany(q.id)).id, "owner");
-    const t = uuidv7();
-    await db().insertInto("assistant_threads").values({ id: t, company_id: co.id, person_id: p.id, title: "t", screen: "/studio", surface: "studio" }).execute();
-    await db().insertInto("assistant_turns").values({ id: uuidv7(), thread_id: t, role: "member", body: "x".repeat(4000) }).execute();
-    const m = await conversationContext(t, actor, "anthropic/claude-sonnet-5.5");
-    expect(m).toMatchObject({ used: Math.ceil((4000 + SYSTEM_CHARS) / 4), window: 1_000_000, earlier: 0 });
-    expect(await conversationContext(t, other, undefined)).toBeNull(); // another person's conversation is not theirs to meter
-  });
-});
-
 describe("the meter in every Studio chat (user 2026-11-29)", () => {
   it("counts the next turn as the server sends it: recent turns whole, older as a digest, typed words and files, against the model's window", async () => {
-    const { nextTurnMeter, fileChars, HISTORY, SYSTEM_CHARS } = await import("../context");
+    const { nextTurnMeter, fileChars, HISTORY } = await import("../context");
     const turns = Array.from({ length: HISTORY + 10 }, (_, i) => ({ role: i % 2 ? "assistant" : "member", body: "x".repeat(4000) }));
     const m = nextTurnMeter(turns, "anthropic/claude-haiku-5.5");
     expect(m.window).toBe(1_000_000); expect(m.earlier).toBe(10);
-    expect(m.used).toBeGreaterThan(Math.ceil((HISTORY * 4000 + SYSTEM_CHARS) / 4) - 1);
+    expect(m.used).toBeGreaterThan(Math.ceil((HISTORY * 4000 + INSTRUCTION_CHARS.studio) / 4) - 1);
     expect(nextTurnMeter([], "someone/unknown", fileChars({ kind: "text", bytes: 400_000 })).share).toBeGreaterThan(0.5); // a big file fills a 128k window
     expect(fileChars({ kind: "image", bytes: 3_000_000 })).toBe(6_400);
   });

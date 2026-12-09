@@ -329,6 +329,7 @@ export const claudeEngine: DecisionEngine = {
     for (let attempt = 0; attempt < 2; attempt++) {
       // effort medium: planning against answers is the hardest step; low cut corners (QA 2026-11-14). Streamed, so a long plan is never one silent wait.
       // The second try, after a cut-off, asks for fewer, shorter jobs at low effort: the same ask twice ran out twice (prod, client call 2026-11-24)
+      const began = Date.now();
       const got = await streamed({ model, max_tokens: 16000, output_config: { effort: attempt ? "low" : "medium", format: { type: "json_schema", schema: SCHEMA } }, system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: attempt ? `${message}\n\n(Your last answer was cut off or could not be read: answer again, complete, in at most 14 jobs, each scope one short sentence and each check a few words.)` : message }] }, req.signal);
       if ("out" in got) return { outcome: "error", reason: "model-out", usage };
@@ -338,6 +339,7 @@ export const claudeEngine: DecisionEngine = {
       try { json = got.text ? JSON.parse(got.text) : null; } catch { json = null; }
       const parsed = json ? parseDecomposition(json, req.registry, req.brief ?? []) : null;
       if (parsed && parsed.rows.length === 0 && parsed.refusal) return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), parsed.refusal, req.fields), usage }; // the model's own sentence says why, in the plain frame (26 C-5)
+      if (parsed && parsed.rows.length) log.info({ attempt, ms: Date.now() - began, out: got.usage.output, rows: parsed.rows.length, model }, "cut made"); // Kirill, Telegram 2026-12-07: a cut ran past three minutes
       if (parsed && parsed.rows.length) return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this goal", confidence: 0.5, rows: req.currency ? fixedFees(parsed.rows, req.currency) : parsed.rows, why: parsed.why, assumed: parsed.assumed, ...(parsed.basis && { basis: parsed.basis }), usage } satisfies DecomposeResult; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
       failed = got.stop === "max_tokens" ? "cut-off" : "unreadable";
       log.warn({ stop: got.stop, out: got.usage.output, chars: got.text.length, attempt, head: got.text.slice(0, 200) }, "cut unreadable");

@@ -7,7 +7,7 @@ import type { Actor } from "@/core/session";
 export type CheckState = "met" | "doing" | "open";
 export type CheckKey = "website" | "brand" | "bank" | "identity" | "security" | "legal";
 export type BusinessCheck = {
-  key: CheckKey; name: string; state: CheckState; says: string; href: string | null;
+  key: CheckKey; name: string; state: CheckState; says: string; href: string | null; /** only on the map as a brick, not started: open, said as planned */ planned?: boolean;
   /** what Pantara AI is asked, and the brick posted for people, when the check is open */ ask: string | null; brick: { title: string; fieldId: string } | null;
 };
 
@@ -40,7 +40,7 @@ export async function businessChecksOf(projectId: string, actor: Actor | null): 
   const planIds = plans.map((x) => x.id);
   const [works, jobs, ids, bank] = await Promise.all([
     planIds.length ? db().selectFrom("studio_ai_works").select(["id", "kind", "title", "state", sql<boolean>`svg is not null and meta is not null`.as("logo")])
-      .where("company_id", "=", c).where("plan_id", "in", planIds).where("state", "in", ["running", "done"]).orderBy("created_at", "desc").execute() : [],
+      .where("company_id", "=", c).where("plan_id", "in", planIds).where("state", "in", ["running", "done", "failed"]).orderBy("created_at", "desc").execute() : [],
     db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.code", "j.title", "j.field_id", "j.state"]).where("pj.project_id", "=", p.id).execute(),
     // a sole trader is checked as a person, a company as an entity (verification/ui VerificationRoom)
     db().selectFrom("identity_checks").select(["state", "expires_at"])
@@ -80,8 +80,11 @@ export async function businessChecksOf(projectId: string, actor: Actor | null): 
     const held = jobs.find((j) => DOING_JOB.has(j.state) && fits(j.title, j.field_id));
     if (made) return { ...base, state: "doing", says: `Pantara AI drafted "${made.title}"; a review by people makes it done`, href: piece(made.id) };
     if (held) return { ...base, state: "doing", says: `${held.title} · ${held.state === "open" ? "posted" : held.state}`, href: `/jobs/${held.code}` };
+    // a piece that failed says so, never "not started" (Kirill, Telegram 2026-12-07)
+    const failed = works.find((w) => workFits(w));
+    if (failed?.state === "failed") return { ...base, state: "open", says: `Pantara AI could not finish "${failed.title}"; run it again`, href: piece(failed.id) };
     const planned = rows.find((r) => fits(r.title ?? "", r.fieldId));
-    if (planned) return { ...base, state: "doing", says: `"${planned.title}" is on the map, not started`, href: null };
+    if (planned) return { ...base, state: "open", planned: true, says: `Planned: "${planned.title}" is on the map, not started`, href: null };
     return { ...base, state: "open", says: "Nothing in this project yet", href: null, ask: k.ask ?? null, brick: k.brick ?? null };
   });
 }

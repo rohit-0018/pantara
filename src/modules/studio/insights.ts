@@ -3,6 +3,7 @@ import { madeByAi } from "./board";
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
 import { fmt, takeRate, toDecimalString } from "@/core/money";
+import { halfWeeks } from "@/core/when";
 import { viewer } from "@/core/session";
 import { deliverySql } from "@/core/settled";
 import { LINE } from "@/modules/network/queries";
@@ -31,7 +32,7 @@ export function insightsOf(p: Plan, fieldName: Record<string, string>, jobs: Mar
   for (const w of posts.slice(0, 3)) out.push({ kind: "wire", label: w.body.replace(/\s+/g, " ").slice(0, 90), detail: `${w.company_name} on the Wire${w.field_id ? `, in ${fieldName[w.field_id] ?? w.field_id}` : ""}.`, href: `/wire/${w.id}` });
   for (const r of p.rows) {
     const ai = rowMarks(p, r).ai;
-    if (ai && ai.mode !== "preview" && ai.marketWeeks && !r.postedJobId) out.push({ kind: "time", label: `${r.title}: about ${aiMinutes(ai.mode)} minutes with Pantara AI`, detail: `Against about ${ai.marketWeeks} week${ai.marketWeeks === 1 ? "" : "s"} on the Market (estimate).`, href: null });
+    if (ai && ai.mode !== "preview" && ai.marketWeeks && !r.postedJobId) out.push({ kind: "time", label: `${r.title}: about ${aiMinutes(ai.mode)} minutes with Pantara AI`, detail: `Against about ${halfWeeks(ai.marketWeeks)} week${halfWeeks(ai.marketWeeks) === 1 ? "" : "s"} on the Market (estimate).`, href: null });
   }
   return out;
 }

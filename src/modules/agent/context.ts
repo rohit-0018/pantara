@@ -15,7 +15,9 @@ const OUTCOME = /^(Done|Not done|Not now)\b/;
 
 /** Pure: the turns older than the window, oldest first, as lines the model reads ("you said", "done"), newest kept when over the cap. */
 export function earlierDigest(older: { role: string; body: string }[], cap = EARLIER_CHARS): { text: string; turns: number } {
-  const lines = older.flatMap((t) => (t.role === "member" ? [`- The member said: ${clip(t.body, SAID_CHARS)}`] : OUTCOME.test(t.body.trim()) ? [`- ${clip(t.body, DONE_CHARS)}`] : []));
+  // a "Not done" a later Done made good is not read back as a refusal (call 2026-12-07, 01:03:56)
+  let lastDone = -1; older.forEach((t, i) => { if (t.role !== "member" && /^Done\b/.test(t.body.trim())) lastDone = i; });
+  const lines = older.flatMap((t, i) => (t.role === "member" ? [`- The member said: ${clip(t.body, SAID_CHARS)}`] : OUTCOME.test(t.body.trim()) && !(i < lastDone && /^Not done\b/.test(t.body.trim())) ? [`- ${clip(t.body, DONE_CHARS)}`] : []));
   const kept: string[] = []; let n = 0;
   for (let i = lines.length - 1; i >= 0; i--) { if (n + lines[i]!.length + 1 > cap) break; kept.unshift(lines[i]!); n += lines[i]!.length + 1; }
   return { text: kept.join("\n"), turns: older.length };
@@ -39,6 +41,7 @@ export const CHARS_PER_TOKEN = 4;
 /** What fills the next turn, by part, in tokens (client chat 2026-12-02: "displays what the context is when you hover over it"). */
 export type ContextPart = { key: "instructions" | "messages" | "earlier" | "pieces" | "scope" | "files"; label: string; tokens: number };
 export type ContextMeter = { used: number; window: number; share: number; /** turns older than the read-back, kept as the digest */ earlier: number;
+  /** the input tokens the provider reported for the last turn's first step */ reported?: number;
   /** the parts, summing to `used` */ parts?: ContextPart[]; /** the model whose window it is */ model?: string; /** older turns with no line in the digest */ dropped?: number };
 const shareOf = (used: number, window: number) => Math.min(1, Math.round((used / window) * 1000) / 1000);
 /** Pure: the context a turn sends, estimated from its characters, against the model's window. */
@@ -50,9 +53,8 @@ export function meterOf(chars: number, model: string | undefined, earlier: numbe
 /** The system prompt and the tools' schemas a turn sends besides the conversation, in characters, by the kind of conversation (measured
  *  in context.test.ts): a Studio chat, one with a plan (its planning rules give way to the plan's), a project's and a job's. */
 export const INSTRUCTION_CHARS = { studio: 65_000, planned: 61_000, project: 46_000, job: 19_000 } as const;
-export const SYSTEM_CHARS = INSTRUCTION_CHARS.studio;
 /** Of those, the lines naming the plan (with what to do after a cut) and the project; the pieces' line is added on top (loop.ts piecesLine). */
-export const PLAN_LINE_CHARS = 2_250, PROJECT_LINE_CHARS = 2_000, PIECES_LINE_CHARS = 335, ID_CHARS = 38;
+export const PLAN_LINE_CHARS = 2_250, PROJECT_LINE_CHARS = 2_400, PIECES_LINE_CHARS = 335, ID_CHARS = 38;
 /** The line that introduces the digest (loop.ts EARLIER_LINE). */
 const EARLIER_LINE_CHARS = 162;
 /** The older turns acts/say.ts reads for the digest. */
@@ -89,6 +91,30 @@ export function nextTurnMeter(turns: { role: string; body: string }[], model: st
   ];
   const used = parts.reduce((n, x) => n + x.tokens, 0), window = windowOf(model);
   return { used, window, share: shareOf(used, window), earlier: digest.turns, parts, model, dropped: digest.turns - kept };
+}
+
+/** Pure: the meter from what the server assembled for the next turn (loop.ts assemble), in characters: the system prompt and the tools whole,
+ *  the turns read back, and the named parts of the system prompt (Kirill, Telegram 2026-12-07). */
+export function meterFrom(c: { system: number; tools: number; messages: number; scope: number; pieces: number; earlier: number }, model: string | undefined, earlier: number): ContextMeter {
+  const tok = (chars: number) => Math.round(chars / CHARS_PER_TOKEN);
+  const parts: ContextPart[] = [
+    { key: "instructions", label: "Instructions and tools", tokens: tok(c.system + c.tools - c.scope - c.pieces - c.earlier) },
+    { key: "messages", label: "Messages", tokens: tok(c.messages) },
+    { key: "earlier", label: "Summary of older messages", tokens: tok(c.earlier) },
+    { key: "pieces", label: "Pieces", tokens: tok(c.pieces) },
+    { key: "scope", label: "Project and plan", tokens: tok(c.scope) },
+    { key: "files", label: "Files attached", tokens: 0 },
+  ];
+  const used = parts.reduce((n, x) => n + x.tokens, 0), window = windowOf(model);
+  return { used, window, share: shareOf(used, window), earlier, parts, model };
+}
+
+/** Pure: the server's meter with what is typed and attached now added on the screen, before it is sent. */
+export function withTyped(m: ContextMeter, typedChars: number, files: number): ContextMeter {
+  const add = Math.round(typedChars / CHARS_PER_TOKEN) + Math.round(files / CHARS_PER_TOKEN);
+  const parts = m.parts?.map((x) => (x.key === "messages" ? { ...x, tokens: x.tokens + Math.round(typedChars / CHARS_PER_TOKEN) } : x.key === "files" ? { ...x, tokens: x.tokens + Math.round(files / CHARS_PER_TOKEN) } : x));
+  const used = m.used + add;
+  return { ...m, used, share: shareOf(used, m.window), ...(parts && { parts }) };
 }
 
 /** Pure: an estimate against the input tokens the provider reported for the same turn; within the meter's 10% bar or not. */

@@ -47,12 +47,23 @@ export const quoteAiWork = defineAct({
   name: "studio.quoteAiWork",
   input: QuoteAiWorkInput,
   requires: "company",
-  rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
+  rate: { gate: "studio.quote", subject: (_, a) => a.companyId ?? a.personId }, // a preview never eats the Studio's cut budget
   async run({ input, actor, tx, emit }) {
     const { p, row, eng, last } = await aiRowFor(tx, actor, input.planId, input.seq);
     if (last?.state === "running") return did<QuoteShows>(`Pantara AI is already making row ${input.seq}.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "running", credits: 0 } });
     if (last?.state === "done" && !input.redo) return did<QuoteShows>(`Row ${input.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
     const form = formOf(row);
+    const pf = pieceFormOf(form, row.ai?.kind);
+    const pm = pieceModel({ form: pf, picked: input.__model, best: input.__best ?? true, own: await ownKeyPays(tx, actor.companyId!) });
+    const modelOf = (base: number) => (pm && pf ? pieceModelLine({ form: pf, made: pm.made.label, ...(pm.rec && { rec: pm.rec.label, why: pm.why!, gap: weighed(base, pm.rec.times) - weighed(base, pm.picked.times), picked: pm.picked.label }) }) : undefined);
+    // reused for 30 min so the price never wanders between looks (UX review 2026-12-09)
+    const kept = await tx.selectFrom("studio_ai_works").select(["id", "credits", "size", "note", "credit_kind", "created_at"]).where("plan_id", "=", p.id).where("seq", "=", input.seq).where("company_id", "=", actor.companyId!).where("state", "=", "quoted")
+      .where((eb) => (pm?.made.id ? eb("model", "=", pm.made.id) : eb("model", "is", null))).where("created_at", ">", new Date(Date.now() - 30 * 60_000)).$if(!!last, (q) => q.where("created_at", ">", last!.created_at)).orderBy("created_at", "desc").executeTakeFirst();
+    const changed = kept ? (await tx.selectFrom("studio_plans").select("updated_at").where("id", "=", p.id).executeTakeFirst())?.updated_at : null;
+    if (kept && kept.size && changed && new Date(kept.created_at) >= new Date(changed)) {
+      const model = modelOf(Math.round(kept.credits / (pm?.made.times ?? 1)));
+      return did<QuoteShows>(`Pantara AI can make: ${kept.note ?? row.title} · ${kept.credits} credit${kept.credits === 1 ? "" : "s"}.`, { shows: { quoteId: kept.id, state: "quoted", delivers: kept.note ?? row.title, size: kept.size, credits: kept.credits, ...(model && { model }) } });
+    }
     // a picture is one image-model call at a known cost, so no model is asked first (Studio as Claude, 2026-11-26; design/09 §Pictures)
     const scoped: ScopeResult = form === "photo" ? { can: true, delivers: `A picture made for ${row.title}, 1K, PNG, to download`.slice(0, 200), size: "standard", why: "One picture, made to your brief." } : await (async () => {
       const req = { objective: p.objective, title: row.title, what: row.ai!.what, scope: row.scope, criteria: row.criteria, form, website: row.ai?.kind === "website", code: row.ai?.kind === "code" };
@@ -66,10 +77,8 @@ export const quoteAiWork = defineAct({
     const kind = RUN_KIND[scoped.size];
     const base = await priceFor(tx, actor.companyId!, kind);
     // made with the picked model, or the recommended one under Best quality, and weighed by it (client 2026-12-02)
-    const pf = pieceFormOf(form, row.ai?.kind);
-    const pm = pieceModel({ form: pf, picked: input.__model, best: input.__best ?? true, own: await ownKeyPays(tx, actor.companyId!) });
     const credits = weighed(base, pm?.made.times ?? 1);
-    const model = pm && pf ? pieceModelLine({ form: pf, made: pm.made.label, ...(pm.rec && { rec: pm.rec.label, why: pm.why!, gap: weighed(base, pm.rec.times) - weighed(base, pm.picked.times), picked: pm.picked.label }) }) : undefined;
+    const model = modelOf(base);
     const id = uuidv7();
     await tx.insertInto("studio_ai_works").values({ id, company_id: actor.companyId!, person_id: actor.personId, plan_id: p.id, seq: input.seq, kind: form, title: row.title, state: "quoted", credits, credit_kind: kind, model: pm?.made.id ?? null, size: scoped.size, note: scoped.delivers.slice(0, 200), versions: form === "visual" ? input.versions ?? null : null }).execute();
     await emit({ name: "studio.ai_work_quoted", subjectType: "studio_plan", subjectId: p.id, data: { quoteId: id, seq: input.seq, size: scoped.size, credits } });
@@ -135,7 +144,8 @@ export const runAiWorks = defineAct({
     for (const id of ids) started.push((await startQuote(tx, actor, emit, id)).shows!);
     // a free start (own model key) is still a start (review 2026-11-17)
     const spent = started.reduce((t, s) => t + s.credits, 0), making = started.filter((s) => s.started).length;
-    return did<{ works: RunShows[]; credits: number }>(making ? `Pantara AI is making ${making} piece${making === 1 ? "" : "s"} side by side${spent ? `: ${spent} credit${spent === 1 ? "" : "s"} used, ${balance - spent} left. Any that fails gives its credits back.` : "."}` : "Those pieces are already under way.", { shows: { works: started, credits: spent } });
+    // one plain sentence (Kirill, Telegram 2026-12-07: "AI jargon")
+    return did<{ works: RunShows[]; credits: number }>(making ? `Pantara AI is making ${making} piece${making === 1 ? "" : "s"}${spent ? `: ${spent.toLocaleString("en-GB")} credit${spent === 1 ? "" : "s"} used, ${(balance - spent).toLocaleString("en-GB")} left.` : "."}` : "Those pieces are already under way.", { shows: { works: started, credits: spent } });
   },
 });
 

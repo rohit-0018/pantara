@@ -172,8 +172,8 @@ describe("after the first cut, with no model (the floor)", () => {
 
 describe("working words and times", () => {
   it("a task rotates its own verbs and is marked a task; a cut rotates others; nothing is one fixed word", () => {
-    expect(workWords(WORKING_LINES.ai)).toMatchObject({ task: true, words: expect.arrayContaining([WORKING_LINES.ai, "Tinkering"]) });
-    expect(workWords(WORKING_LINES.cut)).toMatchObject({ task: false, words: expect.arrayContaining(["Cogitating"]) });
+    expect(workWords(WORKING_LINES.ai)).toMatchObject({ task: true, words: expect.arrayContaining([WORKING_LINES.ai, "Making it"]) });
+    expect(workWords(WORKING_LINES.cut)).toMatchObject({ task: false, words: expect.arrayContaining(["Breaking it into jobs"]) });
     expect(workWords(null).words.length).toBeGreaterThan(3);
   });
   it("a priced job is sized by its price, an unpriced one by its phase, and a row Pantara AI makes adds minutes, not weeks", () => {
