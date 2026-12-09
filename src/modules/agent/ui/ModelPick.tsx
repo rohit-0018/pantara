@@ -7,7 +7,7 @@
 // `more` (the Studio's own box, client call 2026-11-26, 19:34: "add the decent models as well... Opus and the others, where are they?"): the
 // picker is always there, and under the server's list the decent models it does not carry yet; pressing one says Coming soon and changes
 // nothing, no cookie and no credits.
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import "./attach.css"; // the pill's hover (sc-model), shared with the box's other controls
 import type { ModelChoice } from "@/core/engine/models";
@@ -99,6 +99,13 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
   useEffect(() => () => clearTimeout(shut.current), []);
+  // opens scrolled to the model in use, as Claude's does (user 2026-12-09)
+  useLayoutEffect(() => {
+    const m = menuRef.current, row = m?.querySelector<HTMLElement>("[role=radio][aria-checked=true]")?.parentElement;
+    if (!open || !m || !row) return;
+    const top = row.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop;
+    if (top + row.offsetHeight > m.scrollTop + m.clientHeight) m.scrollTop = top - (m.clientHeight - row.offsetHeight) / 2;
+  }, [open]);
   if (choices.length < 2 && !more) return null; // one model is no choice
   // the server's first (what a turn uses when nothing is picked) on top as Most efficient, the rest cheapest first (modelMenu, client call 2026-11-21)
   const list = modelMenu(choices);
