@@ -343,17 +343,24 @@ export function saidOnce(parts: Part[]): void {
 
 /** "I can't…" opening an answer that then does the work (client call 2026-12-07, 01:26): the opening refusal moves to the end as one line,
  *  so the answer leads and the limit is said once, last. Left alone when the rest is short (a real no) or the refusal is the only paragraph. */
-const OPENS_CANT = /^(?:sorry,?\s*|unfortunately,?\s*)?(?:i|pantara ai)\s+(?:can(?:'|’)?t|cannot|can not|am unable to|'m unable to|am not able to|'m not able to|don(?:'|’)t have (?:access|a way)|do not have (?:access|a way))\b/i;
+const SORRY = /^(?:sorry,?\s*|unfortunately,?\s*)/i;
+/** A paragraph that opens on a limit: "I can't see…", "I'm unable to…", "I don't have access…". A figure of speech ("I can't stress
+ *  enough…", "I cannot recommend … enough") is not a limit: a can't needs a verb of reaching or doing after it (review of #63). */
+const OPENS_CANT = new RegExp(`^${SORRY.source.slice(1)}?(?:i(?:'|’)m\\s+(?:unable|not able)\\s+to|(?:i|pantara ai)\\s+(?:am\\s+(?:unable|not able)\\s+to|(?:can(?:'|’)?t|cannot|can not)\\s+(?:directly\\s+|currently\\s+|yet\\s+)?(?:see|access|view|open|browse|connect|log|reach|read|get|pull|check|fetch|retrieve|look|use|do|make|build|clone|give|provide|share|send|verify|confirm|run|search|find|show|tell|know|answer|help)|(?:don(?:'|’)t|do not)\\s+have\\s+(?:access|a way|your)))\\b`, "i");
 export function cantLast(parts: Part[]): void {
   const i = parts.findIndex((p) => p.type === "text");
   if (i < 0) return;
   const p = parts[i] as Extract<Part, { type: "text" }>;
-  const paras = p.text.split(/\n{2,}/);
-  if (paras.length < 2 || !OPENS_CANT.test(paras[0]!.trim())) return;
-  const rest = paras.slice(1).join("\n\n");
-  if (rest.split(/\s+/).filter(Boolean).length < 40) return; // a short reply after the no is the no explained, not the work done
-  const first = paras[0]!.trim().match(/^[^.!?]*[.!?]/)?.[0] ?? paras[0]!.trim();
-  parts[i] = { type: "text", text: `${rest.trim()}\n\n${first.replace(/^(?:sorry,?\s*|unfortunately,?\s*)/i, "").replace(/^./, (c) => c.toUpperCase())}` };
+  if (p.text.includes("```")) return; // code: its blank lines are its own
+  const bits = p.text.split(/(\n{2,})/); // paragraphs at even places, their separators kept
+  if (bits.length < 3 || !OPENS_CANT.test(bits[0]!.trim())) return;
+  const rest = bits.slice(2);
+  if (rest.join("").split(/\s+/).filter(Boolean).length < 40) return; // a short reply after the no is the no explained, not the work done
+  const moved = bits[0]!.trim().replace(SORRY, "").replace(/^./, (c) => c.toUpperCase()); // the whole paragraph: how to give what is missing goes with it
+  const last = rest[rest.length - 1]!.trim();
+  if (OPENS_CANT.test(last) || /\b(paste|attach|connect|send me|share)\b/i.test(last)) { parts[i] = { type: "text", text: rest.join("").trim() }; return; } // the limit is already said last
+  if (rest.length >= 3 && last.endsWith("?")) { const head = rest.slice(0, -2).join("").trimEnd(); parts[i] = { type: "text", text: `${head}\n\n${moved}\n\n${last}` }; return; } // the member's question stays last
+  parts[i] = { type: "text", text: `${rest.join("").trimEnd()}\n\n${moved}` };
 }
 
 /** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
