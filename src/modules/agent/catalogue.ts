@@ -2,6 +2,7 @@
 // proposal draws. A tool's schema is its act's own zod input, so the model fills exactly what the form would; the company is the actor's,
 // never chosen. Every call above read carries the member's words that asked for it, checked before anything runs or is proposed.
 import { brandProjectsOf, aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
+import { latestChecksOf } from "@/modules/seo/queries";
 import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
@@ -432,6 +433,29 @@ const AI_VIS_READ: ReadTool = {
     return { rows: lines.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure with its count of answers; these are model APIs with web search, not the consumer apps.` };
   },
 };
+/** The member's stored SEO checks (visibility_scans), the same figures as /seo: each site's latest score, what fails with its fix and the jobs
+ *  it proposed. Read every time it is asked, never re-judged from memory, so the answer is the same after the conversation's context resets
+ *  (client call 2026-11-24, 01:04:02: "it resets of context. It needs to give me accurate, consistent answers"). */
+const SEO_READ: ReadTool = {
+  name: "seo_checks",
+  description: "The member's SEO checks of their own sites, as stored by Pantara (the same as the SEO & GEO page): each site's latest score out of 100, the checks that fail with the fix for each, and the jobs the check proposed, with the date and a link. Read it whenever the member asks about their site's SEO, score or fixes, and say the figures exactly as given, never from an earlier answer. Free.",
+  input_schema: { type: "object", properties: {} },
+  async run(_i, actor) {
+    const scans = await latestChecksOf(actor.companyId!, 3);
+    if (!scans.length) return { rows: 0, thin: true, sources: [{ table: "visibility_scans", id: "none", label: "SEO & GEO", href: "/seo" }], text: "No SEO check has finished yet: run one at /seo with the site's address." };
+    const lines: string[] = []; const sources = [];
+    const more = (n: number, shown: number, what: string) => (n > shown ? [`  …and ${n - shown} more ${what} at /seo.`] : []);
+    for (const x of scans) {
+      const f = x.findings; const checks = f.findings.filter((c) => !c.note); const failing = checks.filter((c) => !c.ok);
+      lines.push(`${x.site}, checked ${new Date(x.created_at).toISOString().slice(0, 10)} (UTC): score ${f.score}/100; ${failing.length} of ${checks.length} checks fail.`);
+      for (const c of failing.slice(0, 8)) lines.push(`  Fails: ${c.says}${c.fix ? ` Fix: ${c.fix}` : ""}`);
+      lines.push(...more(failing.length, 8, "failing checks"));
+      if (x.proposed.length) lines.push(`  Jobs proposed: ${x.proposed.slice(0, 5).map((j) => j.title).join("; ")}.`, ...more(x.proposed.length, 5, "proposed jobs"));
+      sources.push({ table: "visibility_scans", id: x.id, label: `SEO check: ${x.site}`, href: "/seo" });
+    }
+    return { rows: scans.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure as given here; a new check is run at /seo.` };
+  },
+};
 /** Profit and break-even from the member's figures, worked out in code (core/breakeven.ts), so the Studio answers with numbers it never
  *  typed (client chat 2026-12-07). With a plan, its one-off cost is the plan's own total with Pantara's fee, as studio_plan gives it. */
 const BREAK_EVEN_READ: ReadTool = {
@@ -461,7 +485,7 @@ const BREAK_EVEN_READ: ReadTool = {
     return { rows: 1, thin: false, sources, text: `${JSON.stringify(out)}\nSay these figures as they are, in the member's currency; a plan's upfront already holds Pantara's fee. Say what was not given (a unit cost) and any unpricedJobsLeftOut, which make the real cost higher.` };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, SEO_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
