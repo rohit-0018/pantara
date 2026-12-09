@@ -58,6 +58,7 @@ describe("cantLast (client call 2026-12-07, 01:26: it says no, then it does)", (
 
   it("the rules ask for the work first and keep plain answers complete", () => {
     expect(BRIEF_LINE).toContain("Never open with what you cannot do");
+    expect(BRIEF_LINE).toContain("read from their tool each time they are asked"); // the same after a context reset (call 2026-11-24)
     expect(PLAIN_LINE).toContain("Plain is never thin");
     expect(PLAIN_LINE).not.toContain("under 15 words");
   });
