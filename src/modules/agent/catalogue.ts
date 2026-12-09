@@ -8,7 +8,8 @@ import { sql } from "kysely";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
-import { fmt, toDecimalString, CURRENCIES, takeRate, noFeeOnTop, TAKE_RATE_RULE } from "@/core/money";
+import { fmt, toDecimalString, toMinor, CURRENCIES, takeRate, noFeeOnTop, TAKE_RATE_RULE } from "@/core/money";
+import { breakEvenSays } from "@/core/breakeven";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
 import { proposeVentureBrief } from "@/modules/projects/acts/venture-brief";
@@ -431,7 +432,31 @@ const AI_VIS_READ: ReadTool = {
     return { rows: lines.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure with its count of answers; these are model APIs with web search, not the consumer apps.` };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+/** Profit and break-even from the member's figures, worked out in code (core/breakeven.ts), so the Studio answers with numbers it never
+ *  typed (client chat 2026-12-07). With a plan, its one-off cost is the plan's own total with Pantara's fee, as studio_plan gives it. */
+const BREAK_EVEN_READ: ReadTool = {
+  name: "money_breakEven",
+  description: "Profit and break-even worked out by Pantara from the member's own figures: margin per sale, how many sales earn back the one-off cost, and with sales a month, the profit a month and months to break even. Give price (one sale, e.g. 25.00) and currency; unitCost (what one sale costs to make), monthly (running cost a month) and unitsPerMonth when the member said them; upfront for the one-off cost, or planId to use that plan's total with Pantara's fee (money.all youPay in the currency). Call it for any profit, margin, payback or break-even question and say its figures; never work them out yourself, and ask only for the price if it is missing.",
+  input_schema: { type: "object", properties: { currency: { type: "string", enum: [...CURRENCIES] }, price: { type: "string" }, unitCost: { type: "string" }, upfront: { type: "string" }, monthly: { type: "string" }, unitsPerMonth: { type: "number" }, planId: { type: "string" } }, required: ["currency", "price"] },
+  async run(i, actor) {
+    const currency = String(i.currency ?? ""); const money = (k: string) => (i[k] === undefined || i[k] === null || i[k] === "" ? undefined : toMinor(String(i[k])));
+    if (!(CURRENCIES as readonly string[]).includes(currency)) return { rows: 0, thin: true, sources: [], text: "Give the currency of the price." };
+    const price = money("price"); const bad = ["price", "unitCost", "upfront", "monthly"].filter((k) => money(k) === null);
+    if (price === undefined || bad.length) return { rows: 0, thin: true, sources: [], text: `${bad.length ? bad.join(", ") : "price"}: give it as a plain amount, e.g. 25.00.` };
+    let upfront = money("upfront") ?? undefined; const sources = [];
+    const id = String(i.planId ?? "");
+    if (upfront === undefined && /^[0-9a-f-]{36}$/.test(id)) {
+      const p = await planById(id, actor.companyId!);
+      if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
+      const m = planMoney(p, await postedJobs(p)).all.find((x) => x.currency === currency);
+      upfront = m ? BigInt(m.pay) : 0n;
+      sources.push({ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` });
+    }
+    const out = breakEvenSays({ priceMinor: price!, unitCostMinor: money("unitCost") ?? undefined, upfrontMinor: upfront, monthlyMinor: money("monthly") ?? undefined, unitsPerMonth: typeof i.unitsPerMonth === "number" ? i.unitsPerMonth : undefined }, currency);
+    return { rows: 1, thin: false, sources, text: `${JSON.stringify(out)}\nSay these figures as they are, in the member's currency; a plan's upfront already holds Pantara's fee.` };
+  },
+};
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
