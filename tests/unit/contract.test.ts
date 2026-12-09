@@ -118,7 +118,8 @@ describe("act files", () => {
       for (const m of src.matchAll(/href: `([^`]+)`|href: "([^"]+)"/g)) hrefs.add((m[1] ?? m[2])!.replace(/\$\{[^}]+\}/g, "x"));
     }
     expect(hrefs.size).toBeGreaterThan(10);
-    for (const h of hrefs) expect(matches(h), `${h} resolves to no route`).toBe(true);
+    // an address outside Pantara (a contact's mailto:, tel: or profile link, design/42) is no route of ours
+    for (const h of [...hrefs].filter((x) => !/^[a-z][a-z0-9+.-]*:/i.test(x))) expect(matches(h), `${h} resolves to no route`).toBe(true);
     // the links in mail templates too: the member invitation pointed at /invite/<token> with no such page until 2026-10-14
     for (const f of walk(join(SRC, "modules")).filter((p) => /\/mail\.ts$/.test(p))) {
       for (const m of readFileSync(f, "utf8").matchAll(/\$\{base\(\)\}(\/[A-Za-z0-9/_${}.-]*)/g)) {

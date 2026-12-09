@@ -17,14 +17,12 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 const opt = (d: FormData, k: string) => { const v = str(d, k)?.trim(); return v ? v : undefined; };
 const on = (d: FormData, k: string) => d.get(k) === "1" || d.get(k) === "on";
 
-export async function addContactAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function addContactAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const handles = CHANNELS.map((channel) => ({ channel, value: opt(d, `h_${channel}`) })).filter((h): h is { channel: (typeof CHANNELS)[number]; value: string } => !!h.value);
   const marks = (["priority", "close", "favourite"] as const).filter((m) => on(d, `m_${m}`));
   return addContact({ name: str(d, "name"), headline: opt(d, "headline"), org: opt(d, "org"), private: on(d, "private"), handles, marks, linkedCompanyId: opt(d, "linkedCompanyId") });
 }
-export async function editContactAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function editContactAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return editContact({ contactId: str(d, "contactId"), name: str(d, "name"), headline: opt(d, "headline"), org: opt(d, "org"), topics: (str(d, "topics") ?? "").split(",").map((t) => t.trim()).filter((t) => t.length >= 2) });
 }
 export async function removeContactAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeContact({ contactId: str(d, "contactId") }); }
@@ -34,8 +32,7 @@ export async function markAction(_: Outcome | null, d: FormData): Promise<Outcom
 export async function privacyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setPrivacy({ contactId: str(d, "contactId"), private: on(d, "private") }); }
 export async function mergeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return mergeContacts({ keepId: str(d, "keepId"), dropId: str(d, "dropId") }); }
 export async function linkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return linkContact({ contactId: str(d, "contactId"), companyId: opt(d, "companyId") ?? null }); }
-export async function logAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function logAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return logEvent({ contactId: str(d, "contactId"), kind: str(d, "kind"), channel: opt(d, "channel"), direction: opt(d, "direction"), title: opt(d, "title"), body: str(d, "body"), url: opt(d, "url") });
 }
 export async function importAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return importContacts({ text: str(d, "text"), private: on(d, "private") }); }
