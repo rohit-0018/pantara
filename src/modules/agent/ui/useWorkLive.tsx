@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 import { workLiveAction } from "@/app/_actions/studio-ai";
 
@@ -9,6 +9,17 @@ const FALLBACK_S = 60;
 /** Opens a piece in the panel beside the chat; `auto` when it started on its own, not from a press. */
 export const OPEN_WORK = "pantara:open-work";
 export type OpenWork = { workId: string; auto: boolean; /** at its newest version */ newest?: boolean };
+
+// the pieces the chat follows, shared so the live line under the thread counts what the cards already know instead of asking again
+const board = new Map<string, WorkLive>();
+const subs = new Set<() => void>();
+const publish = (w: WorkLive) => { board.set(w.id, w); subs.forEach((f) => f()); };
+/** The latest known state of each piece, redrawn as they change. */
+export function useWorkStates(ids: string[]): (WorkLive | undefined)[] {
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => { subs.add(redraw); return () => { subs.delete(redraw); }; }, []);
+  return ids.map((id) => board.get(id));
+}
 
 /** A piece followed while it runs, every 4 s with the tab in view; stops when it is done, failed, gone, or after three misses. */
 export function useWorkLive(workId: string, full = false) {
@@ -29,7 +40,7 @@ export function useWorkLive(workId: string, full = false) {
       if (!live) return;
       if (r === undefined) { if (++misses >= 3) setGone(workId); return; }
       misses = 0;
-      if (r === null) setGone(workId); else setW(r);
+      if (r === null) setGone(workId); else { setW(r); publish(r); }
       setNow(Date.now());
     };
     void look();

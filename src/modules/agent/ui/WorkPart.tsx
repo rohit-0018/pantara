@@ -7,24 +7,36 @@ import { Mark } from "@/ui/Mark";
 import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { WorkExpand } from "./WorkExpand";
-import { useWorkLive, Progress, OPEN_WORK, type OpenWork } from "./useWorkLive";
+import { useWorkLive, OPEN_WORK, type OpenWork } from "./useWorkLive";
+import type { WorkLive } from "@/modules/studio/ai-queries";
+import { RunAiWorkButton } from "@/modules/studio/ui/AiWork";
 import { DirectionTiles } from "./WorkDirections";
 
 const FRESH_MS = 90_000;
 const btn = "btn-depth tap-44 inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const primary = "btn-depth btn-dark tap-44 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-ink text-paper text-[12px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
+/** A failed piece made again through its priced re-run, or its change asked again (UX walk 2026-12-08). */
+export function TryAgain({ w }: { w: WorkLive }) {
+  if (w.ask) return <button type="button" className={btn} onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${w.title}": ${w.ask}` }))}>Try this change again</button>;
+  return <RunAiWorkButton planId={w.planId} seq={w.seq} redo />;
+}
+
 export const openWork = (workId: string, auto = false, newest = false) => window.dispatchEvent(new CustomEvent<OpenWork>(OPEN_WORK, { detail: { workId, auto, newest } }));
 
-export function WorkPart({ workId }: { workId: string }) {
-  const { w, gone, now } = useWorkLive(workId);
+/** A piece that has just started opens beside the chat by itself, as Claude opens what it makes (client call 2026-11-24, 01:40:28). */
+export function useOpenWhenFresh(workId: string, w: WorkLive | null) {
   const opened = useRef(false);
-  const [expanded, setExpanded] = useState(false);
-  // a piece that has just started opens beside the chat by itself, as Claude opens what it makes (client call 2026-11-24, 01:40:28)
   useEffect(() => {
     if (opened.current || !w || w.state !== "running" || Date.now() - Date.parse(w.startedAt) > FRESH_MS) return;
     opened.current = true; openWork(workId, true);
   }, [w, workId]);
+}
+
+export function WorkPart({ workId }: { workId: string }) {
+  const { w, gone } = useWorkLive(workId);
+  const [expanded, setExpanded] = useState(false);
+  useOpenWhenFresh(workId, w);
 
   if (gone) return null;
   if (!w) return <p className="text-[12.5px] text-ink-3 inline-flex items-center gap-2"><Mark size={14} className="mark-think" />Looking at Pantara AI&apos;s piece…</p>;
@@ -36,14 +48,13 @@ export function WorkPart({ workId }: { workId: string }) {
         <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">Making {w.title}</span>
         <button type="button" className={btn} onClick={() => openWork(workId)}>Open</button>
       </div>
-      <Progress w={w} now={now} />
     </section>
   );
 
   if (w.state === "failed") return (
     <section aria-label={`${w.title} did not finish`} className="rounded-[18px] border border-line bg-surface p-4 grid gap-2 max-w-[560px]">
-      <p className="text-[13.5px] text-disputed-deep">{w.error}</p>
-      <Link href={w.href} className="justify-self-start text-[12.5px] font-semibold underline underline-offset-2">Open it</Link>
+      <p role="status" className="text-[13.5px] text-disputed-deep">{w.error}</p>
+      <div className="flex flex-wrap items-center gap-2"><TryAgain w={w} /><Link href={w.href} className={btn}>Open it</Link></div>
     </section>
   );
 

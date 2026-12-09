@@ -1,7 +1,9 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
+import { splitReply } from "@/modules/agent/ui/reply";
 import { modelChoices, pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
 import { env } from "@/core/env";
+import { contextFor } from "@/modules/agent/loop";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -74,7 +76,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const scoped = await projectScope(convo?.project_id ?? null, actor);
   const scope = scoped ? projects.find((x) => x.id === scoped.id) ?? { id: scoped.id, title: scoped.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] } : null;
   const homeRow = home ? { ...(projects.find((x) => x.id === home.id) ?? { id: home.id, title: home.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] }), code: home.code } : null;
-  const homeThreads = home ? (await projectThreads(home.id, actor)).map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.last_at ?? t.created_at, actor.settings), said: t.last_said?.slice(0, 120) ?? null })) : [];
+  const homeThreads = home ? (await projectThreads(home.id, actor)).map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.last_at ?? t.created_at, actor.settings), said: t.last_said ? splitReply(t.last_said).rest.slice(0, 120) : null })) : [];
   const heldJob = await jobScope(convo?.job_id ?? null, actor);
   const days = heldJob?.days ?? null;
   const jobView = heldJob ? { id: heldJob.id, title: heldJob.title, state: ({ accepted: "In progress", delivered: "Delivered", disputed: "Disputed" } as Record<string, string>)[heldJob.state] ?? heldJob.state, due: heldJob.deadline ? fmtDate(heldJob.deadline, actor.settings) : null, left: days === null ? null : days < 0 ? `${-days} day${days === -1 ? "" : "s"} late` : days === 0 ? "due today" : `${days} day${days === 1 ? "" : "s"} left`, worth: fmt(heldJob.price, heldJob.currency) } : null;
@@ -93,6 +95,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2}
       models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */, best: bestSwitch(actor.settings.bestQuality) }}
       planProject={plan?.project_id ?? null}
+      meter={convo ? await contextFor(convo.id, actor, pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null}
       connector={<StudioGoogle actor={actor} to={convo ? `/studio?c=${convo.id}` : "/studio"} />}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}

@@ -18,6 +18,8 @@ import { UndoButton } from "./board/UndoButton";
 import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { WorkPart } from "./WorkPart";
+import { WorkGroup } from "./WorkGroup";
+import { REPLY_EVENT, type ReplyTo } from "./reply";
 import { ChartPart } from "./board/ChartPart";
 import "./turn.css";
 import { answerMessage, optionsOf, ALL_OF_THESE, DONT_KNOW } from "../ask";
@@ -81,6 +83,9 @@ function TemplateOffer({ x, live, onTemplate, onChip }: { x: Extract<Part, { typ
   );
 }
 
+/** The pieces a turn made, once each, in order. */
+export const workIds = (parts: Part[]): string[] => [...new Set(parts.flatMap((x) => (x.type === "work" ? [x.workId] : [])))];
+
 export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onTemplate, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; /** a template offered here: open its questions */ onTemplate?: (label: string) => void; busy: boolean }) {
   const sentHere = useSentHere(t.parts.flatMap((x) => (x.type === "mail" ? [x.id] : [])));
   const mailSent = sentHere || t.parts.some((x) => x.type === "mail" && x.sent);
@@ -102,7 +107,13 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         if (x.type === "board" && x.compact && t.parts[i - 1]?.type === "did" && !(t.parts[i - 1] as Extract<Part, { type: "did" }>).proposalId) return null; // said in the receipt above
         if (x.type === "board") return <BoardPart key={i} part={x} canvasPlanId={canvasPlanId} threadId={threadId} />;
         if (x.type === "chart") return <ChartPart key={i} chart={x.chart} canvasPlanId={canvasPlanId} />;
-        if (x.type === "work") return <WorkPart key={x.workId} workId={x.workId} />;
+        // two or more pieces are one card, a row each; the live line says how far they are
+        if (x.type === "work") {
+          const ids = workIds(t.parts);
+          if (ids.length < 2) return <WorkPart key={x.workId} workId={x.workId} />;
+          return x.workId === ids[0] ? <WorkGroup key={x.workId} ids={ids} /> : null;
+        }
+        if (x.type === "elsewhere") return <NewProjectPill key={i} ask={x.ask} />;
         if (x.type === "image") return <MadeImage key={x.fileId} fileId={x.fileId} name={x.name} />;
         if (x.type === "file") return <MadeFile key={x.fileId} fileId={x.fileId} name={x.name} bytes={x.bytes} />;
         // the workspace's commands one after another, drawn as one terminal (design/31 G11; Jamie, 2026-12-01)
@@ -119,7 +130,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         return null;
       })}
       {t.role === "assistant" && <SourceStrip sources={t.parts.flatMap((x) => (x.type === "tool" ? x.sources : []))} />}
-      {t.role === "assistant" && !t.live && <CopyReply text={t.parts.map((x) => x.type === "text" ? x.text : "").filter(Boolean).join("\n\n")} />}
+      {t.role === "assistant" && !t.live && (() => { const words = t.parts.map((x) => x.type === "text" ? x.text : "").filter(Boolean).join("\n\n"); return words.trim() && <div className="flex items-center justify-self-start -mt-1.5 -ml-1"><CopyReply text={words} /><ReplyButton who="Studio" text={words} /></div>; })()}
     </>
   );
 }
@@ -218,13 +229,36 @@ function PreviewLink({ url, port }: { url: string; port: number }) {
   );
 }
 
+/** The box on a new conversation, filled with the member's own ask, never sent by itself (call 2026-12-07). */
+export const newProjectHref = (ask: string) => `/studio?new=1&ask=${encodeURIComponent(ask.slice(0, 500))}`;
+export function NewProjectPill({ ask }: { ask: string }) {
+  return <Link href={newProjectHref(ask)} className="tap-44 justify-self-start inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Start a new project with this <Icon name="arrow" size={13} /></Link>;
+}
+
+/** Reply to a message: the words chosen in it, or all of it, go above the box (user 2026-12-08). */
+export function ReplyButton({ who, text, className = "copy-btn" }: { who: ReplyTo["who"]; text: string; className?: string }) {
+  const at = useRef<HTMLButtonElement>(null);
+  const reply = () => {
+    const sel = window.getSelection();
+    const own = at.current?.closest("li");
+    const picked = sel && !sel.isCollapsed && own?.contains(sel.anchorNode) && own.contains(sel.focusNode) ? sel.toString().trim() : "";
+    track("studio.reply");
+    at.current?.dispatchEvent(new CustomEvent<ReplyTo>(REPLY_EVENT, { detail: { who, text: picked || text }, bubbles: true }));
+  };
+  return (
+    <button ref={at} type="button" onMouseDown={(e) => e.preventDefault()} onClick={reply} aria-label={`Reply to this ${who === "you" ? "message" : "reply"}`} title="Reply" className={className}>
+      <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+    </button>
+  );
+}
+
 /** Copy a finished reply's words, as Claude's own chat does (user 2026-11-26). */
 function CopyReply({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   if (!text.trim()) return null;
   const copy = () => { track("studio.copy"); return navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {}); };
   return (
-    <button type="button" onClick={copy} aria-label="Copy this reply" title={done ? "Copied" : "Copy"} data-done={done || undefined} className="copy-btn justify-self-start -mt-1.5 -ml-1">
+    <button type="button" onClick={copy} aria-label="Copy this reply" title={done ? "Copied" : "Copy"} data-done={done || undefined} className="copy-btn">
       <span aria-hidden className="copy-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" /><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5" /></svg></span>
       <span aria-hidden className="copy-tick"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
       <span className="copy-word" role="status">{done ? "Copied" : ""}</span>

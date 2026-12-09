@@ -17,11 +17,12 @@ export function stepsOf(text: string): { lead: string; steps: string[] } {
 /** What the screen says while a tool runs (loop.ts), and the words each kind rotates through (client call 2026-11-13: not one fixed word). */
 export const WORKING_LINES = { cut: "Drawing a cut", edit: "Changing the plan", ai: "Asking Pantara AI", switch: "Switching who makes it", post: "Drawing the post", job: "Writing the job", draft: "Writing the draft" } as const;
 const TASKS = new Set<string>([WORKING_LINES.edit, WORKING_LINES.ai, WORKING_LINES.switch, WORKING_LINES.post, WORKING_LINES.job, WORKING_LINES.draft]);
-const CUT_WORDS = ["Scoping", "Weighing", "Sequencing", "Pricing", "Cogitating", "Sketching the jobs"];
-const TASK_WORDS = ["Tinkering", "Crafting", "Assembling", "Polishing", "Fine-tuning"];
-const TALK_WORDS = ["Thinking", "Mulling", "Pondering", "Cogitating", "Musing", "Ruminating"];
+// plain words only, no jargon (call 2026-12-07)
+const CUT_WORDS = ["Reading what you asked", "Breaking it into jobs", "Putting them in order", "Pricing the jobs"];
+const TASK_WORDS = ["Working on it", "Making it", "Checking it"];
+const TALK_WORDS = ["Thinking", "Reading your words", "Working out an answer", "Putting it together"];
 
-/** The line's own words first, then playful verbs of its kind; a task (an edit, Pantara AI's work, a post) is drawn apart from a cut. */
+/** The line's own words first, then plain words of its kind; a task (an edit, Pantara AI's work, a post) is drawn apart from a cut. */
 export function workWords(status: string | null): { words: string[]; task: boolean } {
   const task = !!status && TASKS.has(status);
   const more = task ? TASK_WORDS : status === WORKING_LINES.cut ? CUT_WORDS : TALK_WORDS;

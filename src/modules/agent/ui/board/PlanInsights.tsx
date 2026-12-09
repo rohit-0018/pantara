@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { BoardData, PlanCard } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
+import { halfWeeks } from "@/core/when";
 import { Icon } from "@/ui/icons";
 import { Fold } from "@/ui/PageTabs";
 import { readingsFor, type Readings } from "@/modules/studio/insights";
@@ -78,7 +79,7 @@ function Cards({ bricks, inHouse, insights, r }: { bricks: PlanCard[]; inHouse: 
             {faster.map((b) => (
               <li key={b.seq} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-[12.5px] text-ink-2">
                 <JobLink seq={b.seq} className="text-left truncate hover:text-ink">{b.seq}. {b.title}</JobLink>
-                <span className="font-mono text-[11.5px] whitespace-nowrap tabular-nums"><s className="text-ink-3">≈ {b.ai!.marketWeeks} wk</s> → <b className="text-ink">≈ {aiMinutes(b.ai!.mode)} min</b></span>
+                <span className="font-mono text-[11.5px] whitespace-nowrap tabular-nums"><s className="text-ink-3">≈ {halfWeeks(b.ai!.marketWeeks)} wk</s> → <b className="text-ink">≈ {aiMinutes(b.ai!.mode)} min</b></span>
               </li>
             ))}
           </ul>

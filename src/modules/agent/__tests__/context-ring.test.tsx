@@ -24,6 +24,7 @@ describe("the context meter's parts (client chat 2026-12-02)", () => {
   it("is a focusable button described by its words, not a title", () => {
     const h = renderToStaticMarkup(<ContextRing meter={{ used: 20_000, window: 200_000, share: 0.1, earlier: 0 }} />);
     expect(h).toMatch(/^<button type="button" aria-label="About 10% of Pantara AI&#x27;s context used \(20k of 200k tokens\)\."/);
+    expect(h).toContain(">10%</span>"); // the share shows beside the ring, not only past 70%
     expect(h).not.toContain("title=");
   });
   it("shows the share, the picked model's window and only the parts that hold something, largest first", () => {

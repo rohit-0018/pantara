@@ -75,7 +75,7 @@ export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; model
   );
 }
 
-export function ContextRing({ meter, modelLabel }: { meter: ContextMeter; modelLabel?: string }) {
+export function ContextRing({ meter, modelLabel, words }: { meter: ContextMeter; modelLabel?: string; /** the share said in words beside the ring on wide screens */ words?: boolean }) {
   const p = Math.max(0.02, Math.min(1, meter.share));
   const pct = Math.round(meter.share * 100);
   const tone = meter.share >= 0.9 ? "text-disputed-deep" : meter.share >= 0.7 ? "text-[#b7791f]" : "text-ink-3";
@@ -107,7 +107,9 @@ export function ContextRing({ meter, modelLabel }: { meter: ContextMeter; modelL
           <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.25" />
           <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - p)} style={{ transition: "stroke-dashoffset 400ms ease" }} />
         </svg>
-        {meter.share >= 0.7 && <span aria-hidden className="text-[11.5px] font-semibold tabular-nums">{pct}%</span>}
+        {/* the share always in words: a bare ring read as a spinner (UX walk 2026-12-08) */}
+        <span aria-hidden className="text-[11.5px] font-semibold tabular-nums">{Math.max(1, pct)}%</span>
+        {words && <span aria-hidden className="hidden md:inline text-[12px] font-medium text-ink-2">of memory used</span>}
       </button>
       {s.open && at && createPortal(
         <div ref={pop} id={tip} role="tooltip" onMouseEnter={() => on("enter")} onMouseLeave={leave} style={{ right: at.right, bottom: at.bottom }}
