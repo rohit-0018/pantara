@@ -58,7 +58,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
       ) : <p className="text-[13px] text-ink-2">Nothing written yet.</p>}
       {canEdit && (
         // the form shows only on Edit: the brief once, not twice (client call 2026-12-07, 36:34)
-        <details className="group grid gap-3">{/* closed even when empty: the form was ~500px of clutter (UX walk 2026-12-08) */}
+        <details data-fold-action className="group grid gap-3">{/* closed even when empty: the form was ~500px of clutter (UX walk 2026-12-08) */}
         <summary className="tap-44 inline-flex w-fit items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <span className="group-open:hidden">{written.length + brief.decisions.length ? "Edit brief" : "Write the brief"}</span><span className="hidden group-open:inline">Close editing</span>
         </summary>

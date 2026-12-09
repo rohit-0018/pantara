@@ -11,6 +11,17 @@ export function Fold({ title, line, short, bar, action, openOn, open: startOpen 
 }) {
   const [open, setOpen] = useState(startOpen);
   const id = useId();
+  // the row's action opens the section and its form together, the cursor in the first field (user 2026-12-09: one press, not two)
+  const act = () => {
+    setOpen(true);
+    requestAnimationFrame(() => {
+      const form = document.getElementById(`${id}-p`)?.querySelector<HTMLDetailsElement>("details[data-fold-action]");
+      if (!form) return;
+      form.open = true;
+      form.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select")?.focus({ preventScroll: true });
+      form.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  };
   useEffect(() => { if (!openOn) return; const f = () => setOpen(true); window.addEventListener(openOn, f); return () => window.removeEventListener(openOn, f); }, [openOn]);
   return (
     <div className="border-b border-line">
@@ -24,7 +35,7 @@ export function Fold({ title, line, short, bar, action, openOn, open: startOpen 
         </button>
         {action && (action.href
           ? <Link href={action.href} className="tap-44 inline-flex items-center min-h-11 px-2 text-[13.5px] font-semibold text-brand-ink hover:underline underline-offset-2 whitespace-nowrap justify-self-end max-md:hidden focus-visible:outline-2 focus-visible:outline-ink">{action.label}</Link>
-          : <button type="button" onClick={() => setOpen(true)} className="tap-44 inline-flex items-center min-h-11 px-2 text-[13.5px] font-semibold text-brand-ink hover:underline underline-offset-2 whitespace-nowrap justify-self-end max-md:hidden focus-visible:outline-2 focus-visible:outline-ink">{action.label}</button>)}
+          : <button type="button" onClick={act} className="tap-44 inline-flex items-center min-h-11 px-2 text-[13.5px] font-semibold text-brand-ink hover:underline underline-offset-2 whitespace-nowrap justify-self-end max-md:hidden focus-visible:outline-2 focus-visible:outline-ink">{action.label}</button>)}
         {!action && <span aria-hidden className="max-md:hidden" />}
       </div>
       <div id={`${id}-p`} role="region" aria-labelledby={`${id}-b`} hidden={!open} className="pb-5 [&>section]:border-0 [&>section]:p-0 [&>section]:bg-transparent [&>section>div:first-child]:hidden">{children}</div>
