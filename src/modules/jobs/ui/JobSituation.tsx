@@ -19,7 +19,7 @@ const SIGN: Record<string, React.ReactNode> = {
   ended: <path {...stroke} d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8" />,
 };
 
-type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
+type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; /** cancelled after it was taken (Take-Rate §5.9; 0129) */ cancelled_by?: string | null; paymentTerms: { hold: string } };
 type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null; /** the poster took it back undelivered (27 S-2) */ takenBack?: boolean };
 
@@ -126,7 +126,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? (hold!.rail_release_ref ? `${fmt(hold!.amount, hold!.currency)} was returned to you.` : `${fmt(hold!.amount, hold!.currency)} is owed back to you; an operator sends it and you are told.`) : lateSent ? "No money had arrived when it ended." : "No money was held, so nothing is owed back."} Re-post it if you still need the work.</>;
       break;
     case "withdrawn":
-      text = <>Withdrawn{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason.replace(/[.!?]+$/, "")}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;
+      text = <>{job.cancelled_by ? `Cancelled after it was taken, ${job.cancelled_by === "both" ? "by both sides" : "by the poster"}` : "Withdrawn"}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason.replace(/[.!?]+$/, "")}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;
       break;
     case "expired":
       text = <>Expired{job.deadline && ` on ${fmtDate(job.deadline, tz)}`} with nobody holding it. {job.viewerIsPoster ? "Re-post it with a new deadline, or leave it." : "Nothing to do."}</>;

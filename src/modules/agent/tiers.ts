@@ -76,7 +76,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "jobs.deliver": "commit", "jobs.tickCriterion": "commit",
   "jobs.proposeHandOn": "commit", "jobs.respondToHandOn": "commit", "jobs.decideHandOn": "commit", "jobs.withdrawHandOn": "commit",
   "jobs.accept": "money", "jobs.pickWinner": "money", "jobs.enter": "commit", "jobs.withdrawEntry": "commit", "jobs.decideCounterOffer": "money", "jobs.confirm": "money", "jobs.dispute": "money",
-  "jobs.handBack": "money", "jobs.takeBack": "money", "jobs.withdraw": "money",
+  "jobs.handBack": "money", "jobs.takeBack": "money", "jobs.cancel": "money", "jobs.cancelTogether": "money", "jobs.withdraw": "money",
   "jobs.deleteDraft": "money", "jobs.deleteSearch": "money", "jobs.deleteTemplate": "money",
 
   "messages.read": "draft", "messages.archive": "draft", "messages.mute": "draft",

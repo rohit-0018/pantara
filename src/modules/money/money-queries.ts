@@ -109,12 +109,16 @@ export type StatementLine = { at: Date; amount: bigint; currency: string; other:
 export async function statementOf(companyId: string): Promise<StatementLine[]> {
   const rows = await db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id")
     .leftJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
-    .select(["h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.released_at", "h.updated_at", "h.payer_company_id", "j.code", "j.title", "payer.name as payer_name", "payee.name as payee_name"])
+    .select(["h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.released_at", "h.updated_at", "h.payer_company_id", "j.code", "j.title", "j.cancelled_by", "payer.name as payer_name", "payee.name as payee_name"])
     .where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)]))
     .where("h.state", "in", ["released", "split", "refunded"]).orderBy("h.updated_at", "desc").limit(5000).execute();
   return rows.flatMap((r): StatementLine[] => {
     const mine = r.payer_company_id === companyId, at = r.released_at ?? r.updated_at, fee = BigInt(r.fee_minor ?? 0);
     if (r.state === "refunded") return mine ? [{ at, amount: BigInt(r.amount), currency: r.currency, other: r.payee_name ?? "", description: `Refund: ${r.title}`, reference: r.code, fee: 0n }] : [];
+    if (r.cancelled_by && r.state === "split") { // a cancelled job (Take-Rate §5.9): the buyer paid the fee kept; the worker got its half (review of #67)
+      if (mine) return [{ at, amount: -(BigInt(r.payee_minor ?? 0) + fee), currency: r.currency, other: "Pantara", description: `Fee kept on cancelling ${r.title}${BigInt(r.payee_minor ?? 0) > 0n ? " (half to the holder)" : ""}`, reference: r.code, fee }];
+      return BigInt(r.payee_minor ?? 0) > 0n ? [{ at, amount: BigInt(r.payee_minor ?? 0), currency: r.currency, other: r.payer_name ?? "", description: `Half of Pantara's fee: ${r.title} was cancelled`, reference: r.code, fee: 0n }] : [];
+    }
     if (mine) return [{ at, amount: -BigInt(r.state === "split" ? BigInt(r.payee_minor ?? 0) + fee : BigInt(r.amount)), currency: r.currency, other: r.payee_name ?? "", description: `Paid for ${r.title} (includes Pantara's fee)`, reference: r.code, fee }];
     return [{ at, amount: BigInt(r.payee_minor ?? 0), currency: r.currency, other: r.payer_name ?? "", description: `Paid to you for ${r.title}`, reference: r.code, fee: 0n }];
   });
