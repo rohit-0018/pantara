@@ -98,11 +98,18 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
       <button type="button" disabled={disabled} onClick={(e) => { setBelow(e.currentTarget.getBoundingClientRect().top < 400); setSoon(null); setOpen((o) => !o); }} aria-expanded={open} aria-controls={`${id}-menu`}
         aria-label={`Model: ${on.label}. Change the model`} title="The model the Studio answers, breaks plans down and makes pieces with; credits are weighed per model"
         className="sc-model tap-44 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink cursor-pointer disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-        <span className="truncate">{short(on.label)}</span>{of > 1 && <Use n={use(on.times)} of={of} />}
+        <span className="truncate">{short(on.label)}</span>{hi && <span className="@sm:hidden shrink-0 text-brand-ink">· Best</span>}{of > 1 && <span className="@max-sm:hidden inline-flex"><Use n={use(on.times)} of={of} /></span>}
         <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className={`sc-chev transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><path d="M6 15l6-6 6 6" /></svg>
       </button>
       {open && (
         <div id={`${id}-menu`} className={`arrive absolute left-0 z-30 ${below ? "top-full mt-2" : "bottom-full mb-2"} w-[min(320px,calc(100vw-48px))] max-h-[min(460px,70dvh)] overflow-y-auto overscroll-contain rounded-[18px] border border-line bg-paper p-1.5 shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)]`} style={{ "--rise": below ? "-6px" : "6px" } as React.CSSProperties}>
+          {/* a narrow composer has no room for the switch beside the picker, so it sits here (user 2026-12-09) */}
+          {hi !== undefined && (
+            <button type="button" role="switch" aria-checked={hi} onClick={() => { setHi(!hi); keepBest(!hi); }} className={`@sm:hidden ${row} mb-1 border-b border-line rounded-b-none`}>
+              <span className="grid"><span className="text-[13.5px] font-semibold text-ink">Best quality</span><span className="text-[12px] text-ink-2">Websites and designs made with their recommended model</span></span>
+              <span aria-hidden className={`relative h-3.5 w-6 rounded-full transition-colors duration-200 motion-reduce:transition-none ${hi ? "bg-brand" : "bg-line"}`}><span className={`switch-knob absolute top-0.5 left-0.5 size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${hi ? "translate-x-2.5" : ""}`} /></span>
+            </button>
+          )}
           <p className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-ink-3">{list.length > 1 ? "Model, by credit use" : "Model"}</p>
           <div role="radiogroup" aria-label="Model" className="grid gap-0.5">
             {list.length === 0 && (
@@ -153,7 +160,7 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
       <button type="button" role="switch" aria-checked={hi} disabled={disabled} onClick={() => { setHi(!hi); keepBest(!hi); }}
         title="On: websites and designs are made with their recommended model, whatever model the chat uses. Off: with the model picked here."
         aria-label="Best quality for websites and designs"
-        className={`sc-model tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold cursor-pointer hover:bg-sunk disabled:cursor-default disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${hi ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
+        className={`sc-model tap-44 @max-sm:hidden inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold cursor-pointer hover:bg-sunk disabled:cursor-default disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${hi ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
         {/* a quiet switch, not a filled button: Send stays the one persimmon control (owner 2026-12-05) */}
         <span aria-hidden className={`relative h-3.5 w-6 rounded-full transition-colors duration-200 motion-reduce:transition-none ${hi ? "bg-brand" : "bg-line"}`}>
           <span className={`switch-knob absolute top-0.5 left-0.5 size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${hi ? "translate-x-2.5" : ""}`} />

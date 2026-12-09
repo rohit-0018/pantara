@@ -509,11 +509,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={col && !p.column?.projectId ? "Ask anything, or type / for what I can do" : empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
-        {/* the Studio's order kept; narrow, the model and Best quality take their own row above the actions (user 2026-12-09) */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        {/* one row in the Studio's order; narrow, Best quality moves into the model's menu (user 2026-12-09) */}
+        <div className="flex items-center gap-1 @sm:gap-3">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
-          <div className="min-w-0 flex-1 flex items-center gap-1.5 @max-sm:basis-full">{p.gate.ok ? (p.models && <span className="min-w-0 flex items-center gap-1.5"><ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} /></span>) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="min-w-0 flex-1 flex items-center gap-1.5">{p.gate.ok ? (p.models && <span className="min-w-0 flex items-center gap-1.5"><ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} /></span>) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
+          <div className="flex items-center gap-0.5 @sm:gap-2 shrink-0 ml-auto">
           {/* a project's chat holds its plan from the first word, so its meter shows from the start (Kirill, Telegram 2026-12-07) */}
           {(turns.length > 0 || files.length > 0 || !!inProject) && <ContextRing words meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
