@@ -52,6 +52,15 @@ describe("code by type code and scope", () => {
     expect(isCodeRow("PR", "Coin spec", { typeCode: "PROTO.SOL.CORE" })).toBe(false);
     expect(isCodeRow("IN", "Node back end", { typeCode: "INFRA.NODE" })).toBe(false);
     expect(aiMode("TK", "Token launch", { typeCode: "TOKEN.LAUNCH" })).not.toBe("full");
+    // the type decides even when the short title reads like desk work or a design (2026-12-09)
+    expect(aiMode("TK", "Distribution plan", { typeCode: "TOKEN.LAUNCH" })).toBeNull();
+    expect(aiMode("GR", "Creator videos script", { typeCode: "GRO.UGC" })).toBeNull();
+    expect(aiMode("TK", "Distribution plan")).toBe("full");
+    // Other work: hiring, a till and payroll need a person, not Pantara AI (starter template count, 2026-12-09)
+    for (const t of ["Baristas hired and trained", "Till and card payments set up", "Payroll set-up", "Point-of-sale system set up"]) expect(aiMode("GN", t), t).toBeNull();
+    expect(aiMode("FE", "Website with card payments")).toBe("preview"); // a site that takes payments is still a developer's build with a preview
+    expect(aiMode("GN", "Staff training guide")).toBe("full"); // a written guide stays desk work
+    expect(aiMode("FE", "Payroll software website")).toBe("full"); // a site for a payroll product is a website, not payroll work
   });
 
   it("the cut keeps the model's own code marking when the scope names code, and drops it when nothing says code", () => {

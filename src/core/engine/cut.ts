@@ -37,7 +37,7 @@ const DESK = /\b(plans?|strateg(y|ies)|spec(ification)?s?|requirements|architect
 /** A plan that is a licensed product, not a document: an insurance plan, a pension plan. */
 const LICENSED = /\b(insurance|pension|licen[cs]es?|permits?|tax returns?|lease)\b/i;
 /** Work that needs hands, a site, a licence or a person's relationships, which Pantara AI never takes (client call 2026-11-07). */
-const HUMAN = /\b(events?|launch(es)?|venues?|catering|photo ?shoots?|photography|filming|video (shoot|production)|printing|delivery|deliveries|moving|removals?|hiring|recruit\w*|staff\w*|cleaning|shipping|stock|inventory|equipment|machines?|purchase|(goods|food|stock|beans?|ingredients?|products?) supply|supply of|outreach|partnerships?|negotiat\w*|introductions?|sales calls?|influencers?|accountan\w*|bookkeeping|tax|insurance|licen[cs]es?|permits?|registration|incorporat\w*|company set-?up|bank account|notar\w*|lease|premises|install\w*|fit-?outs?|kitchens?)\b/i;
+const HUMAN = /\b(events?|launch(es)?|venues?|catering|photo ?shoots?|photography|filming|video (shoot|production)|printing|delivery|deliveries|moving|removals?|hiring|recruit\w*|staff\w*|cleaning|shipping|stock|inventory|equipment|machines?|purchase|(goods|food|stock|beans?|ingredients?|products?) supply|supply of|outreach|partnerships?|negotiat\w*|introductions?|sales calls?|influencers?|accountan\w*|bookkeeping|tax|insurance|licen[cs]es?|permits?|registration|incorporat\w*|company set-?up|bank account|notar\w*|lease|premises|install\w*|fit-?outs?|kitchens?|hired|hires?|payroll(?![- ](?:software|apps?|platforms?|tools?|products?|saas)\b)|tills?|card (?:readers?|machines?|terminals?)|payment terminals?|point[- ]of[- ]sale)\b/i; // hiring, a till and payroll in Other work were read as AI work (counted 2026-12-09)
 /** Code Pantara AI writes itself, with its tests (client 2026-11-30: "creation of the coin contract can be done via AI"): a contract, a back
  *  end, an API, a script, a bot or an indexer in Protocol Engineering or Front End. Deploying, launching, hosting and auditing it stay the market's. */
 const CODE_FIELDS = new Set(["PR", "FE"]);
@@ -49,6 +49,9 @@ const CODE_TYPES = new Set(["PROTO.SOL.CORE", "PROTO.SOL.PERIPH", "PROTO.RUST.CL
 /** What a row says besides its title: its type code, and whether the cut marked it code (the model's own marking, kept when its scope names
  *  code). The title still rules out what it names (an audit, a deployment, a spec). */
 export type RowFacts = { typeCode?: string | null; code?: boolean };
+/** Types whose work is a person's whatever the title says: a token's launch and distribution, creators filming the product (2026-12-09:
+ *  eligibility follows the type, not only the short title). */
+const HUMAN_TYPES = new Set(["TOKEN.LAUNCH", "GRO.UGC"]);
 export const isCodeRow = (field: string, title: string, also?: RowFacts) => CODE_FIELDS.has(field) && !NOT_CODE.test(title) && !DESK.test(title)
   && (CODE.test(title) || CODE_TYPES.has(also?.typeCode ?? "") || !!also?.code);
 /** Real builds Pantara AI never touches, not even with a preview. */
@@ -83,6 +86,7 @@ export const sellsOnline = (title: string) => COMMERCE.test(withoutBusinessShop(
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
 export function aiMode(field: string, title: string, also?: RowFacts): "full" | "preview" | null {
   if (DRAFT_POLICY.test(title) && !/\b(review|sign\w*|advice|filing)\b/i.test(title)) return "full"; // a site's own policies are drafts Pantara AI writes (call 2026-11-26, 25:53)
+  if (HUMAN_TYPES.has(also?.typeCode ?? "")) return null;
   if (isCodeRow(field, title, also)) return "full";
   if (MARKET_FIELDS.has(field)) return null;
   if (DESK_SEARCH.test(title) && !ON_SITE.test(title)) return "full"; // finding and shortlisting premises is research (call 2026-11-26, 07:41)
