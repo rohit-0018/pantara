@@ -65,7 +65,7 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 - 2026-12-08 (same PR): ten more pages in that look, no explainer text (help behind an "i"), title-only empty states, the motion
   inside a page (`PageMotion`), charts that play once seen, the Pantara mark in shared moments, the job page's price card redrawn,
   the person profile finished with samples, Studio failures in one line with Try again, four Standard card animals (migration
-  0127). Rules in 11 "The rounds of 2026-12-07 and 2026-12-08"; five DEVIATIONS rows dated 2026-12-08.
+  0128). Rules in 11 "The rounds of 2026-12-07 and 2026-12-08"; five DEVIATIONS rows dated 2026-12-08.
 
 ## Conventions in this folder
 
@@ -79,3 +79,4 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
   `legacy/` in this repo, see 03).
 - [19 · The cut format](19-cut-format.md) — one shape for templates, the model and the plan; the template bar; what the model is given.
 - [20 · QA round of 2026-10-16](20-qa-2026-10-16.md) — the team's sheet verified row by row, with the cause and the fix for each.
+- [42 · Contacts, the umbrella CRM](42-contacts-crm.md) — Kirill's chat of 2026-12-03 as ten requirements, what is built for each and what waits on whom.

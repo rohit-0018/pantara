@@ -77,9 +77,9 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // a made page goes back to the model with its photographs as short tokens and gets them back after (owner 2026-12-02)
     const seen = from?.html ? forModel(from.html) : null;
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: seen?.html ?? from.html } : undefined;
-    const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
+    const req = { objective: p.objective, title: row.workTitle, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.workTitle), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
       ...(w.model ? { model: w.model } : w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), ...(w.kind === "site" ? { look: (await memoriesOf({ personId: w.person_id, companyId: w.company_id }).catch(() => ({ rows: [] }))).rows.map((r) => r.body) } : {}), change, ...(w.versions ? { versions: w.versions } : {}),
-      ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}), ...(code ? { code: true } : {}) };
+      ...(w.kind === "visual" && !isPicture(row.workTitle) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}), ...(code ? { code: true } : {}) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
     const onText = (sofar: string) => { if (Date.now() - wrote < LIVE_MS) return; wrote = Date.now();

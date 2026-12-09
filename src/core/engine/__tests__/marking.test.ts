@@ -1,6 +1,6 @@
 // AI-able and capital rows in a cut (client call 2026-11-07, P12/P13). Pure: no database, no network.
 import { describe, it, expect } from "vitest";
-import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees, withoutBusinessShop, sellsOnline } from "../cut";
+import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees, withoutBusinessShop, sellsOnline, isCodeRow, rowFacts } from "../cut";
 import { pieceOf } from "@/modules/studio/acts/piece";
 import { covers, cutFromTemplates } from "../rules";
 import { scopeByRules, workSystem, splitCode } from "../work";
@@ -39,6 +39,65 @@ describe("AI marking", () => {
     expect(r!.ai).toBeUndefined();
     const [s] = normaliseCut([gap(1, "DS", "Brand identity", { aiKind: "brand identity", aiHours: 9000, marketWeeks: -1 })], registry);
     expect(s!.ai).toMatchObject({ aiHours: 2, marketWeeks: null }); // near-instant (client call 2026-11-21, 01:16:30)
+  });
+});
+
+// client chat 2026-12-07: eligibility from the type code and scope, not only the short title; infrastructure, audits and a launch never
+describe("the full working title decides; the short one shows (call 2026-12-07, Jamie 05:22)", () => {
+  it("the cut keeps a working title that differs from the short one, and the rules read it", () => {
+    const rows = normaliseCut([
+      gap(1, "PR", "The coin", { workTitle: "Coin smart contract with minting, burning, pause and freeze, with tests" }),
+      gap(2, "FE", "Brand website", { workTitle: "Brand website with an online shop, cart and checkout" }),
+      gap(3, "DS", "Logo", { workTitle: "logo" }),
+    ], registry);
+    expect(rows.map((r) => r.title)).toEqual(["The coin", "Brand website", "Logo"]);
+    expect(rows[0]).toMatchObject({ workTitle: "Coin smart contract with minting, burning, pause and freeze, with tests", ai: { kind: "code" } });
+    expect(rows[1]!.ai?.kind).toBe("website preview"); // the short title alone would make the whole site; the working one sells online
+    expect(rows[2]!.workTitle).toBeUndefined(); // the same words are not kept twice
+    expect(aiMode("FE", "Brand website")).toBe("full");
+    expect(aiMode("FE", "Brand website", rowFacts({ workTitle: "Brand website with an online shop, cart and checkout" }))).toBe("preview");
+    expect(aiMode("FE", "Brand website", rowFacts({ workTitle: "  " }))).toBe("full"); // an empty working title falls back to the short one
+    expect(FORMAT_RULES).toContain("workTitle");
+  });
+});
+
+describe("code by type code and scope", () => {
+  it("a short title is code by its type code; the title still rules out an audit or a deployment; infrastructure never", () => {
+    expect(isCodeRow("PR", "The coin")).toBe(false);
+    expect(isCodeRow("PR", "The coin", { typeCode: "PROTO.SOL.CORE" })).toBe(true);
+    expect(aiMode("PR", "Price feed keeper", { typeCode: "PROTO.KEEPER" })).toBe("full");
+    expect(isCodeRow("PR", "Deploy the coin", { typeCode: "PROTO.SOL.CORE" })).toBe(false);
+    expect(isCodeRow("PR", "Coin spec", { typeCode: "PROTO.SOL.CORE" })).toBe(false);
+    expect(isCodeRow("IN", "Node back end", { typeCode: "INFRA.NODE" })).toBe(false);
+    expect(aiMode("TK", "Token launch", { typeCode: "TOKEN.LAUNCH" })).not.toBe("full");
+    // the type decides even when the short title reads like desk work or a design (2026-12-09)
+    expect(aiMode("TK", "Distribution plan", { typeCode: "TOKEN.LAUNCH" })).toBeNull();
+    expect(aiMode("GR", "Creator videos script", { typeCode: "GRO.UGC" })).toBeNull();
+    expect(aiMode("TK", "Distribution plan")).toBe("full");
+    // Other work: hiring, a till and payroll need a person, not Pantara AI (starter template count, 2026-12-09)
+    for (const t of ["Baristas hired and trained", "Till and card payments set up", "Payroll set-up", "Point-of-sale system set up"]) expect(aiMode("GN", t), t).toBeNull();
+    expect(aiMode("FE", "Website with card payments")).toBe("preview"); // a site that takes payments is still a developer's build with a preview
+    expect(aiMode("GN", "Staff training guide")).toBe("full"); // a written guide stays desk work
+    expect(aiMode("FE", "Payroll software website")).toBe("full"); // a site for a payroll product is a website, not payroll work
+    // the hands words are Other work only: a front end for a till or a payroll product keeps its Pantara AI help (review of #61)
+    expect(aiMode("FE", "Payroll website")).toBe("full");
+    expect(aiMode("FE", "Point-of-sale web app")).toBe("preview");
+    expect(aiMode("GR", "Terms and conditions for creators", { typeCode: "GRO.UGC" })).toBeNull(); // the type comes before a policy draft
+    // a stored "code" marking counts only while the scope names code; a legal contract in the scope is not code
+    expect(rowFacts({ typeCode: null, ai: { kind: "code" }, scope: "Agree the contract with the agency, then build" }).code).toBe(false);
+    expect(rowFacts({ typeCode: null, ai: { kind: "code" }, scope: "Back end API for orders" }).code).toBe(true);
+    expect(aiMode("FE", "Brand video", rowFacts({ ai: { kind: "code" }, scope: "A 30-second brand film" }))).toBeNull();
+  });
+
+  it("the cut keeps the model's own code marking when the scope names code, and drops it when nothing says code", () => {
+    const rows = normaliseCut([
+      { seq: 1, typeCode: "PROTO.SOL.CORE", field: "PR", title: "The coin", dependsOn: [], aiKind: "code" },
+      gap(2, "PR", "Holder rewards", { aiKind: "code", scope: "The staking contract and its tests; deployment is out." }),
+      gap(3, "PR", "Holder payouts", { aiKind: "code", scope: "How rewards are shared out." }),
+      gap(4, "PR", "Holder bonuses", { aiKind: "code", scope: "The contract, then deploy and audit it." }),
+    ], registry);
+    expect(rows.map((r) => r.ai?.kind ?? null)).toEqual(["code", "code", null, "code"]);
+    expect(aiKindOf("The coin", "PR", { typeCode: "PROTO.SOL.CORE" })).toBe("code");
   });
 });
 

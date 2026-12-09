@@ -28,7 +28,7 @@ import { acyclic, dropRow } from "../reshape";
 import { gateWhy } from "../gates";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow, rowFacts } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { planCost, madeByAi } from "../board";
@@ -241,7 +241,7 @@ export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | nu
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
 function planRows(cut: CutRow[], actor: Actor, raise?: number): PlanRow[] {
-  return cut.map((r) => ({ seq: r.seq, ...(r.gate && { gate: r.gate }), title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: aiMode(r.field, r.title) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
+  return cut.map((r) => ({ seq: r.seq, ...(r.gate && { gate: r.gate }), title: r.title, ...(r.workTitle && { workTitle: r.workTitle }), fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: aiMode(r.field, r.title, rowFacts({ typeCode: r.gap ? null : r.typeCode, ai: r.ai, scope: r.scope, workTitle: r.workTitle })) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
 }
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
 const doneChecks = (title: string) => [`Done: ${title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"];
@@ -314,14 +314,14 @@ async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownP
   const plan = await planFor(tx, actor.companyId!);
   if (o.cap && input.length > plan.caps.studio_jobs) throw new Refused(`${plan.name} breaks a brief into at most ${capWord(plan.caps.studio_jobs)} jobs and this plan has ${input.length}. Take out ${input.length - plan.caps.studio_jobs}, or move to ${await biggerPlan(tx, "studio_jobs", plan.caps.studio_jobs)} on Plans.`, "cap");
   // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
-  const stored = p.rows as { seq: number; title: string; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
+  const stored = p.rows as { seq: number; title: string; workTitle?: string | null; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
   const postedBySeq = new Map(stored.map((r) => [r.seq, r]));
   const nth = (rows: { title: string }[]) => { const k = new Map<string, number>(); return rows.map((r) => { const n = k.get(r.title) ?? 0; k.set(r.title, n + 1); return `${n}|${r.title}`; }); };
   const byTitle = new Map(nth(stored).map((key, i) => [key, stored[i]!])); // a job keeps its reasons wherever it moves; a renamed or new one has none (QA 2026-11-14)
   const keyOf = nth(input);
   for (const [seq, stored] of postedBySeq) if (stored.postedJobId && !input.some((r) => r.seq === seq && r.title === stored.title)) throw new Refused(`Row ${seq} is posted already; it cannot be removed, renamed or renumbered here. Edit the job itself.`, "posted-row");
   // an editor that does not know the AI marking keeps it as stored (client call 2026-11-07)
-  const rows = input.map((r, i) => { const was = postedBySeq.get(r.seq); return { ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...(r.from === undefined && byTitle.get(keyOf[i]!)?.from ? { from: byTitle.get(keyOf[i]!)!.from } : {}), ...priceMark(r.price, was) }; });
+  const rows = input.map((r, i) => { const was = postedBySeq.get(r.seq); return { ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.workTitle === undefined && was?.workTitle && was.title === r.title ? { workTitle: was.workTitle } : {}) /* a board save keeps the cut's working title on rows it did not rename (review of #62) */, ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...(r.from === undefined && byTitle.get(keyOf[i]!)?.from ? { from: byTitle.get(keyOf[i]!)!.from } : {}), ...priceMark(r.price, was) }; });
   const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
   for (const r of input) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
   const est = await estimate(rows, actor, !o.exact, false); // an estimate becomes settled only when the member takes the suggestion (clears the price)
@@ -395,9 +395,9 @@ export const editRows = defineAct({
       if (s.currency && s.currency !== r.currency && price === undefined && r.price) throw new Refused(`Row ${r.seq}: give the price with the new currency; ${fmt(r.price, r.currency)} is in ${r.currency}.`, "bad-price");
       if (s.raise !== undefined && r.fieldId !== CAPITAL_FIELD && s.fieldId !== CAPITAL_FIELD) throw new Refused(`Row ${r.seq} is not a capital job, so it has no amount to raise; give it a price instead.`, "not-capital");
       const raise = s.raise === undefined ? undefined : s.raise === null ? null : String(typedMinor(s.raise, r.seq, r.currency));
-      const { seq: _seq, price: _price, gap, raise: _raise, ...rest } = s;
+      const { seq: _seq, price: _price, gap, raise: _raise, workTitle, ...rest } = s;
       const moved = s.fieldId !== undefined && s.fieldId !== r.fieldId; // a row moved to another field is a general job there: its old type would price and post it wrongly
-      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(raise !== undefined ? { raise } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined && input.__exact ? { gap: gap ?? undefined } : {}) }; // gap is Undo's alone: anyone else sending it changes nothing
+      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(raise !== undefined ? { raise } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined && input.__exact ? { gap: gap ?? undefined } : {}), ...(input.__exact ? (workTitle !== undefined ? { workTitle } : {}) : s.title !== undefined && s.title !== r.title ? { workTitle: null } : {}) }; // gap and workTitle are Undo's alone; a member's own title replaces the cut's working one: anyone else sending it changes nothing
     });
     for (const seq of input.drop) {
       const out = dropRow(rows, seq);
@@ -425,7 +425,7 @@ export const editRows = defineAct({
     const before = changes.map((s) => {
       const was = bySeq.get(s.seq)! as Record<string, unknown>;
       const keys = Object.keys(s).filter((k) => k !== "seq" && (s as Record<string, unknown>)[k] !== undefined);
-      return { seq: s.seq, ...Object.fromEntries((s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys).map((k) => [k, k === "price" ? (was.price == null ? null : toDecimalString(was.price as bigint)) : was[k] ?? null])) };
+      return { seq: s.seq, ...Object.fromEntries([...(s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys), ...(s.title !== undefined ? ["workTitle"] : [])].map((k) => [k, k === "price" ? (was.price == null ? null : toDecimalString(was.price as bigint)) : was[k] ?? null])) };
     });
     await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed, added, dropped: input.drop, skipped, ...(ordered ? { order: ordered } : {}) } });
     const done = [ordered ? `the order is now ${ordered.map((s) => `#${s}`).join(", ")}` : "", changed.length ? `${rowWord(changed)} changed` : "", added.length ? `${rowWord(added)} added` : "", input.drop.length ? `${rowWord(input.drop)} taken out` : ""].filter(Boolean).join("; ");
@@ -438,7 +438,7 @@ export const editRows = defineAct({
 });
 
 type NewRow = { title: string; fieldId: string; typeCode?: string | null; price?: number | string | null; currency?: PlanRow["currency"]; scope?: string | null; phase?: PlanRow["phase"] | null; criteria?: string[]; dependsOn?: number[] };
-const newRow = (a: NewRow, seq: number, actor: Actor): PlanRow => ({ seq, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [], ...aiMarkOf(a.title, a.fieldId) } as PlanRow);
+const newRow = (a: NewRow, seq: number, actor: Actor): PlanRow => ({ seq, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [], ...aiMarkOf(a.title, a.fieldId, a.typeCode) } as PlanRow);
 
 export const addBrick = defineAct({
   name: "studio.addBrick",
@@ -499,7 +499,7 @@ export const postPlan = defineAct({
     if (p.state === "posted") throw new Refused("Already posted.", "posted");
     const all = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const named = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
-    const byAi = named.filter((r) => r.by === "ai" && !r.postedJobId && aiMode(r.fieldId, r.title) !== "preview"); // a preview rides beside its market build
+    const byAi = named.filter((r) => r.by === "ai" && !r.postedJobId && aiMode(r.fieldId, r.title, factsOf(r)) === "full"); // a preview rides beside its market build; a row the rules no longer give Pantara AI goes to the market (review of #61)
     if (input.seqs?.length && byAi.length) throw new Refused(`${RowWord(byAi.map((r) => r.seq))} ${they(byAi.map((r) => r.seq), "is", "are")} set to Pantara AI, so ${they(byAi.map((r) => r.seq), "it is", "they are")} not posted; switch ${they(byAi.map((r) => r.seq), "it", "them")} to Market first.`, "by-ai");
     // a row Pantara AI makes is not put on the market. A capital job is a raise: it is listed at the amount it seeks and holds nothing (writeJob
     // sets no hold, so investors' money never passes through Pantara); Pantara's charge is the flat raise fee, invoiced at posting (Capital Tab)
@@ -548,7 +548,7 @@ export const postPlan = defineAct({
       await dependOn(tx, project.id, allPosted, bySeq);
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
     }
-    const everyRowPosted = rowsAfter.every((r) => r.postedJobId || (r.by === "ai" && aiMode(r.fieldId, r.title) === "full"));
+    const everyRowPosted = rowsAfter.every((r) => r.postedJobId || (r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full"));
     // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
     const kept = input.keep ? await keepAsTemplate(tx, actor, { objective: p.objective, rows: rowsAfter.filter((r) => r.postedJobId) }, (input.title ?? headline(p.objective)).slice(0, 160)).catch((e) => { if (e instanceof Refused) return null; throw e; }) : null;
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rowsAfter), state: everyRowPosted ? "posted" : p.state, project_id: project?.id ?? p.project_id ?? null }).where("id", "=", p.id).execute();
@@ -566,8 +566,10 @@ export async function capitalLock(q: Tx | Db, companyId: string): Promise<string
   return (await trustOf(q, null, companyId)).raiserPassed ? null : "Capital jobs are posted only by an accepted raiser: pass the raiser check for your company first (Settings → Verification).";
 }
 
+/** What a stored row says besides its title, for the AI rules (core/engine/cut.ts RowFacts): its type code and whether it is marked code. */
+const factsOf = (r: { typeCode?: string | null; ai?: { kind?: string } | null; scope?: string | null; workTitle?: string | null }) => rowFacts(r);
 // a job added by hand is offered to Pantara AI by the same rule as a cut's (client call 2026-11-07)
-const aiMarkOf = (title: string, fieldId: string) => { const kind = aiKindOf(title, fieldId); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: aiMode(fieldId, title) === "full" ? "ai" as const : "market" as const } : {}; };
+const aiMarkOf = (title: string, fieldId: string, typeCode?: string | null) => { const kind = aiKindOf(title, fieldId, { typeCode }); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: aiMode(fieldId, title, { typeCode }) === "full" ? "ai" as const : "market" as const } : {}; };
 
 /** studio.setBy — one row done by a supplier on the market or by Pantara AI (client call 2026-11-07, Path A / Path B). */
 export const setBy = defineAct({
@@ -581,9 +583,9 @@ export const setBy = defineAct({
     const r = rows.find((x) => x.seq === input.seq);
     if (!r) throw new Refused(`There is no row ${input.seq} in this plan.`, "not-found");
     if (r.postedJobId) throw new Refused(`Row ${r.seq} is posted already, so it stays with the market.`, "posted-row");
-    if (input.by === "ai" && r.ai && aiMode(r.fieldId, r.title) === "preview") throw new Refused(`Row ${r.seq} is built on the market; ask Pantara AI for a preview of it for your developer instead.`, "preview-only");
-    const code = !r.ai && isCodeRow(r.fieldId, r.title); // a code row cut before Pantara AI wrote code (client 2026-11-30)
-    if (input.by === "ai" && ((!r.ai && !code) || !aiAllowed(r.fieldId, r.title))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
+    if (input.by === "ai" && r.ai && aiMode(r.fieldId, r.title, factsOf(r)) === "preview") throw new Refused(`Row ${r.seq} is built on the market; ask Pantara AI for a preview of it for your developer instead.`, "preview-only");
+    const code = !r.ai && isCodeRow(r.fieldId, r.title, factsOf(r)); // a code row cut before Pantara AI wrote code (client 2026-11-30)
+    if (input.by === "ai" && ((!r.ai && !code) || !aiAllowed(r.fieldId, r.title, factsOf(r)))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
     if ((r.by ?? "market") === input.by) throw new Refused(`Row ${r.seq} is set to ${input.by === "ai" ? "Pantara AI" : "Market"} already.`, "empty");
     if (input.by === "market" && await tx.selectFrom("studio_ai_works").select("id").where("plan_id", "=", p.id).where("seq", "=", r.seq).where("state", "=", "running").executeTakeFirst()) throw new Refused(`Pantara AI is making row ${r.seq} now; switch it once that is done.`, "ai-running");
     const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined, ...(code && input.by === "ai" ? { ai: { kind: "code", what: null, aiHours: null, marketWeeks: null } } : {}) } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();

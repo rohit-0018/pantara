@@ -2,6 +2,7 @@
 // Structured output through one tool; rows whose job type is not in the registry are dropped; nothing invented survives.
 import { assessWithClaude } from "./assess";
 import { suggestPromptsWithClaude } from "./suggest-prompts";
+import { draftOutreachWithClaude } from "./draft-outreach";
 import { z } from "zod";
 import { env } from "../env";
 import { forModel } from "../ports/engine";
@@ -39,6 +40,7 @@ const SCHEMA = {
           seq: { type: "integer" },
           typeCode: { type: "string" },
           title: { type: "string", description: `What is delivered in at most ${SIMPLE.titleWords} everyday words, no jargon` },
+          workTitle: { type: "string", description: "The full working title: the deliverable first, with the specifics the short title leaves out, up to 20 words" },
           phase: { type: "string", enum: [...PHASES] },
           scope: { type: "string" },
           criteria: { type: "array", items: { type: "string" } },
@@ -307,6 +309,7 @@ export const claudeEngine: DecisionEngine = {
   observe: observeWithClaude,
   assess: assessWithClaude,
   suggestPrompts: suggestPromptsWithClaude,
+  draftOutreach: draftOutreachWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {

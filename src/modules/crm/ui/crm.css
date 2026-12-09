@@ -1,0 +1,67 @@
+/* Contacts (design/42). Tokens only, so night and light both hold. The one loud thing is the Engage deck: index cards with a persimmon tab
+   that names why each person is worth a message now; the rest is hairline lists. */
+.crm-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 9999px; background: var(--color-sunk); width: fit-content; max-width: 100%; overflow-x: auto; }
+.crm-tab { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 9999px; font-size: 13.5px; font-weight: 600; color: var(--color-ink-2); white-space: nowrap; transition: background .26s cubic-bezier(.16,1,.3,1), color .26s; }
+.crm-tab:hover { color: var(--color-ink); }
+.crm-tab[aria-current="page"] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-line); }
+.crm-tab:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+.crm-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border-radius: 18px; overflow: hidden; background: var(--color-line); box-shadow: 0 0 0 1px var(--color-line); }
+@media (min-width: 900px) { .crm-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.crm-strip > * { background: var(--color-surface); padding: 14px 18px; display: grid; gap: 4px; min-width: 0; }
+
+/* the deck */
+.crm-deck { border-radius: 40px; padding: 28px 22px 26px; background: color-mix(in srgb, var(--color-brand) 9%, var(--color-surface)); }
+@media (min-width: 768px) { .crm-deck { padding: 34px 34px 32px; } }
+.crm-cards { display: grid; gap: 22px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); padding-top: 14px; }
+.crm-card { position: relative; display: grid; gap: 12px; align-content: start; border-radius: 4px 20px 20px 20px; background: var(--color-surface); padding: 18px 18px 16px; box-shadow: 0 0 0 1px var(--color-line);
+  transform-origin: 30% 100%; animation: crm-deal .54s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.crm-card:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand) 55%, var(--color-line)); }
+.crm-tab-ear { position: absolute; left: -1px; top: -24px; height: 25px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 1px; border-radius: 10px 10px 0 0;
+  background: var(--color-brand); color: #1b1420; font-size: 12px; font-weight: 700; letter-spacing: -0.005em; }
+.crm-tab-ear[data-tone="quiet"] { background: var(--color-sunk); color: var(--color-ink-2); box-shadow: inset 0 0 0 1px var(--color-line); }
+@keyframes crm-deal { from { transform: translateY(12px) rotate(-1.2deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .crm-card { animation: none; } }
+
+/* a person's face: their initials on a colour picked from their name, never a field's hue */
+.crm-face { display: grid; place-items: center; flex-shrink: 0; border-radius: 9999px; font-weight: 700; letter-spacing: -0.02em; color: #1b1420; background: var(--face, var(--color-sunk)); }
+
+.crm-list { display: grid; }
+.crm-row { display: flex; gap: 12px; align-items: flex-start; padding: 13px 4px; border-top: 1px solid var(--color-line); min-width: 0; }
+.crm-row:first-child { border-top: 0; }
+a.crm-row:hover, .crm-row a.crm-hit:hover { background: color-mix(in srgb, var(--color-ink) 3%, transparent); }
+a.crm-row { border-radius: 14px; padding-left: 10px; padding-right: 10px; }
+a.crm-row + a.crm-row { border-top-color: transparent; box-shadow: 0 -1px 0 var(--color-line); border-radius: 0 0 14px 14px; }
+
+.crm-block { display: grid; gap: 12px; align-content: start; min-width: 0; border-radius: 20px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); padding: 18px 18px 10px; }
+.crm-block > h2 { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: -0.03em; line-height: 1; }
+.crm-block > h2 small { font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--color-ink-3); }
+.crm-life { background: color-mix(in srgb, var(--color-brand) 7%, var(--color-surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand) 30%, var(--color-line)); }
+
+.crm-chan { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 7px; background: var(--color-sunk); color: var(--color-ink-2); }
+.crm-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 6px; border-radius: 9999px; background: var(--color-sunk); font-size: 13px; font-weight: 600; color: var(--color-ink); max-width: 100%; }
+.crm-chip:hover { background: color-mix(in srgb, var(--color-ink) 9%, var(--color-sunk)); }
+.crm-mark { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9999px; font-size: 13px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-ink-2); cursor: pointer; }
+.crm-mark[aria-pressed="true"] { background: var(--color-brand); color: #1b1420; box-shadow: none; }
+.crm-mark:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+.crm-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-ink-2); min-width: 0; }
+.crm-input { height: 42px; width: 100%; border-radius: 10px; padding: 0 12px; background: var(--color-sunk); color: var(--color-ink); font-size: 14.5px; font-weight: 500; border: 1px solid transparent; }
+textarea.crm-input { height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.crm-input:focus { outline: none; border-color: var(--color-ink-3); background: var(--color-surface); }
+
+.crm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 18px; border-radius: 9999px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.crm-btn-brand { background: var(--color-brand); color: #1b1420; }
+.crm-btn-brand:hover { background: var(--color-brand-lo); }
+.crm-btn-line { box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-ink); }
+.crm-btn-line:hover { background: var(--color-sunk); }
+.crm-btn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.crm-btn[disabled] { opacity: .55; cursor: default; }
+
+.crm-dialog { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); border-radius: 20px; padding: 0; background: var(--color-surface); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-line); }
+.crm-dialog::backdrop { background: color-mix(in srgb, #0c0614 55%, transparent); }
+.crm-dialog[open] { animation: crm-rise .26s cubic-bezier(.16,1,.3,1); }
+@keyframes crm-rise { from { transform: translateY(12px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .crm-dialog[open] { animation: none; } }
+.crm-mark[aria-current="true"] { background: var(--color-brand); color: #1b1420; box-shadow: none; }
+.crm-mark[aria-checked="true"] { background: var(--color-brand); color: #1b1420; box-shadow: none; }

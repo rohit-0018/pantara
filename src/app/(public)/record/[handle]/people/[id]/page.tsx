@@ -15,6 +15,11 @@ import { synergiesOf } from "@/modules/records/ui/person/synergy";
 import { clientsOf, fieldMix } from "@/modules/records/ui/person/work";
 import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_SKILLS, SAMPLE_WORK } from "@/modules/records/ui/person/sample";
 import { personLook } from "@/modules/records/ui/person/look";
+import { fitsWith } from "@/modules/crm/today";
+import { Fits } from "@/modules/crm/ui/Fits";
+import { ActForm } from "@/ui/ActForm";
+import { addContactAction } from "@/app/_actions/crm";
+import { isHidden } from "@/ui/nav-places";
 import { Gallery } from "@/modules/records/ui/record/Gallery";
 
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... clean and animated with info displayed in consumable manners ...
@@ -59,9 +64,10 @@ export default async function PersonProfile({ params }: P) {
   if (counted && !actor) void noteRecordView(c.id, r.viewerKind, country);
   // another company's viewer: what both of you worked with, and your own fields to match theirs against
   const other = !!actor?.companyId && actor.companyId !== c.id;
-  const [mutuals, mine] = await Promise.all([
+  const [mutuals, mine, fit] = await Promise.all([
     other ? mutualsWith(actor!.companyId!, c.id) : null,
     other && actor!.companyHandle ? recordFor(actor!.companyHandle, actor) : null,
+    other && !isHidden("/contacts") ? fitsWith(actor!.companyId, c.id, c.name) : null, // where you fit (design/42 C9): read from both companies and who they worked with
   ]);
   const tz = actor?.settings ?? DEFAULT_FMT;
   const name = p.name ?? "A member";
@@ -103,8 +109,14 @@ export default async function PersonProfile({ params }: P) {
           <Skills fields={r.fields} skills={SAMPLE_SKILLS} />
           <WorkedWith clients={clients} />
           <Vouches vouches={r.vouches} />
-          {/* what you could do together and who you both know: only for another company's reader */}
-          {other && <Synergies items={syn.items} sample={syn.sample} />}
+          {/* what you could do together and who you both know: only for another company's reader; where you fit (design/42 C9) when it is found */}
+          {other && (fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : <Synergies items={syn.items} sample={syn.sample} />)}
+          {other && p.name && !isHidden("/contacts") && ( // a member with no name is not saved as "A member"
+            <ActForm action={addContactAction} submit={`Add ${name} to your contacts`} tone="line" className="[&>div]:mt-0">
+              <input type="hidden" name="name" value={name} /><input type="hidden" name="linkedCompanyId" value={c.id} /><input type="hidden" name="linkedPersonId" value={p.id} />
+              {p.headline && <input type="hidden" name="headline" value={p.headline.slice(0, 200)} />}<input type="hidden" name="org" value={c.name} />
+            </ActForm>
+          )}
           {mutuals && <MutualsBlock companies={mutuals.named} unlisted={mutuals.unlisted} people={SAMPLE_PEOPLE} />}
         </div>
       </div>

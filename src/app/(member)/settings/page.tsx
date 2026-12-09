@@ -20,6 +20,7 @@ import * as A from "@/app/_actions/settings";
 import { TwoFactor } from "./two-factor";
 import { ConnectedLogins } from "./connected-logins";
 import { GoogleSettings } from "@/modules/connectors/ui/GoogleSettings";
+import { disconnectGoogleAction } from "@/app/_actions/connectors";
 import { googleConnectionOf } from "@/modules/connectors/queries";
 import { googlePort } from "@/core/ports/google";
 import { MemoryRoom, StyleRoom } from "./memory-room";
@@ -305,6 +306,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           {/* with the Studio's Google on, Google's sign-in lives in its one row below (owner 2026-12-05) */}
           {(() => { const g = !!googlePort(), offered = offeredProviders().filter((x) => !(g && x === "google")), links = logins.filter((l) => !(g && l.provider === "google"));
             return (offered.length > 0 || links.length > 0) && <div className="px-5 py-4 md:px-6"><ConnectedLogins offered={offered} links={links} hasPassword={me.has_password} note={sp.provider === "google" && g ? null : loginSays(sp.login, sp.provider ?? "")} fmt={actor.settings} /></div>; })()}
+          {!googlePort() && await (async () => { const c = await googleConnectionOf(actor); return c && ( // hidden connector: a grant made before stays revocable
+            <div className="px-5 py-4 md:px-6 flex flex-wrap items-center gap-3"><span className="grid min-w-0 flex-1"><b className="text-[15px] font-[650]">Gmail in the Studio</b><span className="text-[13px] text-ink-2 truncate">{c.email} is still connected. Turn it off to remove Pantara&rsquo;s access.</span></span>
+              <ActForm action={disconnectGoogleAction} submit="Turn off" tone="line" confirm={`Press again: Pantara stops having access to ${c.email}'s mail.`}>{null}</ActForm></div>); })()}
           {googlePort() && <GoogleSettings c={await googleConnectionOf(actor)} word={sp.google}
             signIn={{ offered: offeredProviders().includes("google"), email: logins.find((l) => l.provider === "google")?.email ?? null, linked: logins.some((l) => l.provider === "google"), note: sp.provider === "google" ? loginSays(sp.login, "google") : null }} />}
         </Rows>

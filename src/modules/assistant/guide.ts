@@ -1,6 +1,7 @@
 // What every screen is for, in the words of the person on it: the assistant's `screen_help` tool and the "Ask about this page" door
 // read from here. A screen with no entry fails `assistant.test.ts` ("every screen has a guide"), so a new page brings its lines.
 export type Guide = { path: string; name: string; what: string; can: string[]; states?: Record<string, string>; next?: string[] };
+import { isHidden } from "@/ui/nav-places";
 
 const G: Guide[] = [
   { path: "/", name: "Home", what: "Your day on Pantara: your account at a glance, what needs you now (late work first), your projects as they stand, and charts of your work and standing.", can: ["Open anything that waits on you", "Go to your work, inbox or record"], next: ["/work", "/inbox", "/money"] },
@@ -12,6 +13,11 @@ const G: Guide[] = [
   { path: "/jobs/:code", name: "Job", what: "One job: its brief, price, criteria, road from posted to settled, who holds it and what happens next.", can: ["Apply, counter-offer or invite", "Answer questions", "Accept or refuse an offer", "Declare done, confirm, hand back, withdraw or dispute", "Open the room with the other side", "Fund the hold", "Save for later, save as a template, re-post"], next: ["/work", "/money"] },
   { path: "/jobs/:code/edit", name: "Edit a job", what: "Change an open job that nobody holds yet.", can: ["Edit the brief, price, deadline and criteria"], next: ["/work"] },
   { path: "/inbox", name: "Inbox", what: "Your conversations on the left, newest first, unread in bold with how many are new; beside them, Waiting for an answer: every decision that waits on you.", can: ["Open a room and write", "Answer a request, invitation, offer or delivery from its card", "Switch lens: People, Job rooms, Societies; show archived rooms", "Search your messages"], states: { Held: "the other side takes messages from nobody right now" }, next: ["/inbox/requests"] },
+  { path: "/contacts", name: "Contacts", what: "Your company's contacts on every channel (X, Telegram, WhatsApp, LinkedIn, Instagram, Substack, email, Granola notes) and Today: who to engage next and why, who is waiting on a reply, news from people you marked priority, close friends' life updates, reading from favourites on your topics, and what your watches found.", can: ["Add or import contacts (LinkedIn's Connections.csv, a contacts CSV, a vCard)", "Mark someone priority, close friend or favourite, for you alone", "Draft a message and reply on the channel it came in on", "Watch for mutuals with a lead for 14 days"], next: ["/contacts/all", "/contacts/watches", "/contacts/channels"] },
+  { path: "/contacts/all", name: "All contacts", what: "Every contact your team keeps and your private ones, most recently in touch first; search by name, company or handle, filter by mark or channel.", can: ["Add a contact", "Import contacts", "Open one to see their timeline, who on your team knows them, and where you fit"], next: ["/contacts"] },
+  { path: "/contacts/:id", name: "Contact", what: "One contact: their handles on every channel, your marks, the timeline (notes, messages, updates; Pantara messages with their company join it by themselves), who on your team knows them, where their company fits yours, and a reply box that opens the right channel.", can: ["Log a note: emails, phones and profile links in it are added to them", "Reply on the channel they wrote on", "Draft a message with Pantara AI", "Watch for mutuals", "Merge with a duplicate"], next: ["/contacts"] },
+  { path: "/contacts/watches", name: "Watches", what: "Your 14-day watches for mutuals: each looks every day for companies that worked with you and with them, teammates who know them, and your contacts at their company.", can: ["Stop a watch"], next: ["/contacts"] },
+  { path: "/contacts/channels", name: "Channels", what: "Each channel, how many of your contacts are on it, and whether it is connected; ask for one to be connected.", can: ["Ask for a channel to be connected"], next: ["/contacts"] },
   { path: "/inbox/:id", name: "Room", what: "One conversation as a chat: theirs on the left, yours on the right, the composer at the bottom. Messages held by the other side's contact rule say so.", can: ["Write and attach a file", "Mute, archive or report under More", "Cut a job from this (Post it)"], next: ["/inbox"] },
   { path: "/inbox/requests", name: "Requests", what: "What others ask of you: jobs offered to you directly, vouches offered, society invitations, offers on your posts, introductions (yours to pass on, or made to you). Below them, Sent by you: what you asked of others and whether they answered.", can: ["Accept or decline each one; the decision is written", "See the requests you sent and where each stands", "Accept a job offered to you, or decline it", "Decline a society invitation, or open the society and apply"], next: ["/inbox"] },
   { path: "/call/:id", name: "A call", what: "One call between your company and another: who it is with, the conversation it came from, the time in your zone and theirs with a clock to it, where you meet and its note. Only the two companies can open it.", can: ["Accept the time", "Decline it, suggesting another time", "Call it off", "Open the conversation it came from"], next: ["/inbox"] },
@@ -85,10 +91,16 @@ const G: Guide[] = [
   { path: "/ops/platform", name: "Platform", what: "The last 24 hours, the queue, schedules, backups and the restore drill.", can: ["Run a backup", "Read the queue"], next: ["/ops/faults"] },
 ];
 
-export const GUIDE: readonly Guide[] = G;
+// a hidden place (ui/nav-places HIDDEN_PLACES) is no screen the assistant names or sends anyone to
+export const GUIDE: readonly Guide[] = G.filter((g) => !isHidden(g.path));
 
 /** The guide for a path like `/jobs/J-PR2K3M9` or `/search?q=x`; null when no screen answers to it. */
 export function guideFor(path: string): Guide | null {
+  const g = anyGuideFor(path);
+  return g && !isHidden(g.path) ? g : null; // a hidden place is no screen the assistant describes or links
+}
+/** The guide entry for a path, hidden places included: only for the check that every page has one. */
+export function anyGuideFor(path: string): Guide | null {
   const clean = path.split("?")[0]!.replace(/\/+$/, "") || "/";
   const segs = clean.split("/");
   // the most literal match wins: /inbox/requests is its own screen, not a room called "requests"
@@ -99,7 +111,7 @@ export function guideFor(path: string): Guide | null {
 /** A screen named in words ("the money page", "my work") → its guide. */
 export function guideByName(words: string): Guide | null {
   const w = words.trim().toLowerCase().replace(/^(the|my)\s+/, "");
-  return G.find((g) => g.name.toLowerCase() === w) ?? G.find((g) => g.path === `/${w.replace(/\s+/g, "-")}`) ?? G.find((g) => g.name.toLowerCase().includes(w) && w.length >= 4) ?? null;
+  return GUIDE.find((g) => g.name.toLowerCase() === w) ?? GUIDE.find((g) => g.path === `/${w.replace(/\s+/g, "-")}`) ?? GUIDE.find((g) => g.name.toLowerCase().includes(w) && w.length >= 4) ?? null;
 }
 
 const STOP = new Set(["a", "an", "the", "my", "to", "i", "do", "can", "how", "on", "in", "of", "for", "and", "or", "it", "this", "that", "page", "screen", "with", "me", "is", "what"]);
@@ -111,7 +123,7 @@ export function guideByTask(words: string): { g: Guide; line: string } | null {
   if (!want.size) return null;
   const verb = [...want][0]!; // "vouch for a company" is about vouching, not about companies
   let best: { g: Guide; line: string; n: number; hits: number } | null = null;
-  for (const g of G) for (const line of [...g.can, g.what]) {
+  for (const g of GUIDE) for (const line of [...g.can, g.what]) {
     // a screen named for the task outranks another screen's button to it
     const have = tokens(`${line} ${g.name}`); const name = tokens(g.name);
     const hits = [...want].filter((w) => have.has(w)).length;

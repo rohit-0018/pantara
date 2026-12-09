@@ -300,7 +300,7 @@ alerts one notice a day (`searches.daily`), the others' at once (`searches.evalu
 how many are viewing a job (job page, cards, home) and the poster, terms and society filters on Operator and House, Free told
 they come with Operator; new filters `posterScore`, `paysOnTime`, `newPosters` in `marketWhere` (`plans-market.test.tsx`).
 Week 3 close QA 2026-10-26: the Settled tape (Market, Wire) reads a row against its own field and currency's median (`vsTypical`, never a thin one, never a demo row) in whole percent (`settled-tape.test.tsx`).
-Screens 2026-12-08 (PR #55): the job page's price card is `MoneyRoad` redrawn (design/11 "The rounds of 2026-12-07 and 2026-12-08"): the state and amount, five stops edge to edge with icons, the stop the money is on ringed, the facts as chips, the road running down on a phone; two explainer lines left the page. Post a job drops its CSV help, the price hint, the offer-to-one hint and the card step's subtitle, and says the competition line plainer; Saved (`/market/saved`) drops its saved searches' line. Card pictures: Standard is twelve animals with 57 to 60 (Owl, Crab, Ladybird, Snail); `schema.ts` `cardBg` takes up to 60 and migration `0127_job_card_bg_sixty` widens `jobs_card_bg_check` to 1 to 60 (nothing rewritten; the down clears 57 to 60 and restores 56). The `/bricks` board added and removed the same evening is not in the product: the brick page Kirill means is `/jobs/[code]`.
+Screens 2026-12-08 (PR #55): the job page's price card is `MoneyRoad` redrawn (design/11 "The rounds of 2026-12-07 and 2026-12-08"): the state and amount, five stops edge to edge with icons, the stop the money is on ringed, the facts as chips, the road running down on a phone; two explainer lines left the page. Post a job drops its CSV help, the price hint, the offer-to-one hint and the card step's subtitle, and says the competition line plainer; Saved (`/market/saved`) drops its saved searches' line. Card pictures: Standard is twelve animals with 57 to 60 (Owl, Crab, Ladybird, Snail); `schema.ts` `cardBg` takes up to 60 and migration `0128_job_card_bg_sixty` widens `jobs_card_bg_check` to 1 to 60 (nothing rewritten; the down clears 57 to 60 and restores 56). The `/bricks` board added and removed the same evening is not in the product: the brick page Kirill means is `/jobs/[code]`.
 
 ### Request to take (2026-11-11, Take-Rate §5.2; 0082)
 
@@ -911,6 +911,17 @@ readable posts, and Trending only readable replies. A fully private view drops w
 Migration 0060 folds a company's second shortlist into its first before the per-member copy. Tests: `premium/__tests__/caps-race.test.ts`,
 `records/__tests__/w3-close-fixes.test.ts`, `score-rules4.test.ts` (one conversation once, demo reporters, rooms, the recount),
 `directory.test.ts` (duplicate lists), `jobs/work.test.ts` (the licence rule).
+
+## 31. `crm` — Contacts, the umbrella CRM (design/42; Kirill 2026-12-03)
+
+- **Acts**: `crm.add`, `crm.edit`, `crm.remove`, `crm.addHandle`, `crm.removeHandle`, `crm.mark`, `crm.privacy`, `crm.link`, `crm.merge`, `crm.log`,
+  `crm.reply`, `crm.import`, `crm.watch`, `crm.unwatch`, `crm.addTopic`, `crm.removeTopic`, `crm.askChannel`. Every one calls `may(actor, "crm.keep")`;
+  one on a contact also `crm.contact` (its company, and its owner when private).
+- **Queries**: `contactsPage`, `contactOf`, `whoKnows`, `lookalikes`, `companyNews`, `watchesOf`, `channelsOf`, `companiesNamed`; `today`,
+  `engageNext`, `fitsWith`. Visibility in SQL (`seen`).
+- **Events**: emits `contact.*`, `contacts.imported`, `watch.started`, `watch.stopped`, `topic.*`, `channel.asked`; listens to `message.sent`.
+- **Jobs**: `crm.watch` (daily), `crm.watchOne`.
+- **Reply on Pantara** is the inbox's own `messages.open`, called from `app/_actions/crm` (the app composes; the module does not import messages).
 
 ## Cross-cutting rules every module obeys
 

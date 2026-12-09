@@ -734,7 +734,7 @@ design/06). What each screen now is lives in design/06 under its module; this se
     "To X · amount", the fee, a split's share, "On both ticks" or "Operator decision", the release's confirm window, and the rail with
     where held money sits ("Bank transfer · with Pantara"). Quiet for a wait, red for a dispute or a risk, green for what is done.
   - No gradient anywhere on it. Paid outside Pantara and a cancelled hold are one plain line.
-- **Standard card animals are twelve** (2026-12-08): see Card pictures above (57 to 60, Owl, Crab, Ladybird and Snail; migration 0127).
+- **Standard card animals are twelve** (2026-12-08): see Card pictures above (57 to 60, Owl, Crab, Ladybird and Snail; migration 0128).
 - **`Figure` thin reads "n/a"** (`ui/prim`, 2026-12-08, in the working tree when this was written): the value of a thin figure, as the AI
   answers page says it, with "too few to say" under it as before; it drew an em dash. Prices draws its own `Fig` with its source line.
 - **`PageTabs`**: the active tab's count is `text-brand-ink` on brand-soft (it was brand-deep, unread at night).
