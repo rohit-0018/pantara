@@ -52,7 +52,7 @@ export function meterOf(chars: number, model: string | undefined, earlier: numbe
 
 /** The system prompt and the tools' schemas a turn sends besides the conversation, in characters, by the kind of conversation (measured
  *  in context.test.ts): a Studio chat, one with a plan (its planning rules give way to the plan's), a project's and a job's. */
-export const INSTRUCTION_CHARS = { studio: 65_000, planned: 61_000, project: 46_000, job: 19_000 } as const;
+export const INSTRUCTION_CHARS = { studio: 70_000, planned: 66_000, project: 52_000, job: 21_000 } as const;
 /** Of those, the lines naming the plan (with what to do after a cut) and the project; the pieces' line is added on top (loop.ts piecesLine). */
 export const PLAN_LINE_CHARS = 2_250, PROJECT_LINE_CHARS = 2_400, PIECES_LINE_CHARS = 335, ID_CHARS = 38;
 /** The line that introduces the digest (loop.ts EARLIER_LINE). */
