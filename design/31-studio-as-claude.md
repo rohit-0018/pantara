@@ -193,9 +193,9 @@ Five rules hold across all of it:
   new project with this" that opens `/studio?new=1&ask=…` with the member's own words in the box (never the model's), never sent by itself.
 - Tested in `agent/__tests__/project-talk.test.ts`, `agent/__tests__/new-project.test.tsx`.
 
-### G15 · The live work line, one work card, the memory in words, the project pill — built 2026-12-09 (Studio redesign, approved mock)
+### G15 · One work card, the memory in words, the project pill — built 2026-12-09 (Studio redesign, approved mock)
 
-- `LiveLine` rises out of the composer while a reply comes or a piece is made: the step in plain words (the piece's title while one runs), "N of M made" over a run of pieces, a 3 px persimmon `scaleX` bar. It is the only place progress shows: the in-thread `Waiting` and a running piece card's own bar are gone. The counts come from `useWorkStates`, which the piece cards publish to as they poll (no second poll). Reduced motion: the line stands still and its words still update.
+- The waiting line stays in the thread (`Waiting`, its playful verbs) and a running piece card keeps its own bar; the composer's live work line of the same day was taken back (user 2026-12-09: keep the loader as it was).
 - Two or more pieces in a turn are one `WorkGroup` card, a row each: made (Open), making, failed (its sentence and `TryAgain`, the priced re-run). A single piece keeps `WorkPart`.
 - `ContextRing words` says "N% of memory used" beside the ring when the composer is at least `@2xl` wide (a container query; narrower keeps the bare share); the accessible name and the hover parts are unchanged.
 - `ProjectPill` in the composer names the project the chat is in; on the full Studio a press offers a new conversation in it, without a project, or another project (`/studio?project=`, `/studio?new=1`); a project's own column leaves it out, since its header already names the project. The composer keeps the Studio's order on one row, the model and Best quality, then the meter, attach, mic and Send; below `@sm` it stays one row: the credit dots hide and Best quality moves into the model's menu, the picker saying "· Best" while it is on (user 2026-12-09). Tool lines stay behind "Details" (`ToolTrail`). Only existing icons, `Mark` and the sidebar's `Tile`.

@@ -8,7 +8,6 @@ vi.mock("../ui/useWorkLive", () => ({ useWorkStates: () => st.states, useWorkLiv
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 vi.mock("@/app/_actions/studio-ai", () => ({ workLiveAction: async () => null, quoteAiWorkAction: async () => ({ ok: true }), runAiWorkAction: async () => ({ ok: true }), runCeilingAction: async () => null }));
 
-import { LiveLine } from "../ui/LiveLine";
 import { WorkGroup } from "../ui/WorkGroup";
 import { ProjectPill } from "../ui/ProjectPill";
 import { ContextRing } from "../ui/ContextRing";
@@ -16,33 +15,6 @@ import { workIds } from "../ui/TurnParts";
 
 const w = (id: string, state: WorkLive["state"], title = id): WorkLive => ({ id, root: id, planId: "p", seq: 1, ask: null, title, state, form: "text", href: "/studio/made", project: null, preview: null, download: "/studio/made", excerpt: null, svg: null, concepts: [], error: state === "failed" ? "It stopped before it finished." : null, startedAt: new Date().toISOString(), typical: null, versions: [], file: null, draft: null });
 const ids = ["a", "b", "c", "d", "e", "f"];
-
-describe("the live work line", () => {
-  it("says the piece being made and N of M made, with a scaleX bar", () => {
-    st.states = [w("a", "done"), w("b", "done"), w("c", "done"), w("d", "running", "the coin stickers"), w("e", "running"), w("f", "running")];
-    const h = renderToStaticMarkup(<LiveLine status={null} busy={false} ids={ids} />);
-    expect(h).toContain('role="status"');
-    expect(h).toContain("Making the coin stickers");
-    expect(h).toContain("<b class=\"text-ink\">3</b> of 6 made");
-    expect(h).toContain("scaleX(0.5)");
-  });
-  it("is the one waiting line while a reply comes: plain words, no count for a single reply", () => {
-    st.states = [];
-    const h = renderToStaticMarkup(<LiveLine status="Changing the plan" busy ids={[]} />);
-    expect(h).toContain("Changing the plan…");
-    expect(h).not.toContain(" made");
-  });
-  it("draws nothing when nothing runs", () => {
-    st.states = [w("a", "done")];
-    expect(renderToStaticMarkup(<LiveLine status={null} busy={false} ids={["a"]} />)).toBe("");
-  });
-  it("moves only for people who allow motion: its one animation is motion-safe", () => {
-    st.states = [];
-    const h = renderToStaticMarkup(<LiveLine status={null} busy ids={[]} />);
-    expect(h).not.toMatch(/(?<![:-])animate-/);
-    expect(h).toContain("motion-reduce:transition-none");
-  });
-});
 
 describe("the work card", () => {
   it("lists every piece: made opens, making says its state, failed says one sentence and Try again", () => {

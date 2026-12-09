@@ -7,7 +7,7 @@ import { Mark } from "@/ui/Mark";
 import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { WorkExpand } from "./WorkExpand";
-import { useWorkLive, OPEN_WORK, type OpenWork } from "./useWorkLive";
+import { useWorkLive, Progress, OPEN_WORK, type OpenWork } from "./useWorkLive";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 import { RunAiWorkButton } from "@/modules/studio/ui/AiWork";
 import { DirectionTiles } from "./WorkDirections";
@@ -34,7 +34,7 @@ export function useOpenWhenFresh(workId: string, w: WorkLive | null) {
 }
 
 export function WorkPart({ workId }: { workId: string }) {
-  const { w, gone } = useWorkLive(workId);
+  const { w, gone, now } = useWorkLive(workId);
   const [expanded, setExpanded] = useState(false);
   useOpenWhenFresh(workId, w);
 
@@ -48,6 +48,7 @@ export function WorkPart({ workId }: { workId: string }) {
         <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">Making {w.title}</span>
         <button type="button" className={btn} onClick={() => openWork(workId)}>Open</button>
       </div>
+      <Progress w={w} now={now} />
     </section>
   );
 

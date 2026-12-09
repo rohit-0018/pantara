@@ -10,7 +10,6 @@ import type { Part } from "@/core/agent/turns";
 import { nextTurnMeter, fileChars, withTyped, windowOf, type ContextMeter } from "../context";
 import { IMAGE_EXT } from "@/core/documents";
 import { ContextRing } from "./ContextRing";
-import { LiveLine } from "./LiveLine";
 import { ProjectPill } from "./ProjectPill";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
@@ -20,7 +19,7 @@ import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { modelOnly, Turn, workIds, AskChips, CHIP, asAsk, Versions, ReplyButton, type ChatTurn } from "./TurnParts";
+import { modelOnly, Turn, Waiting, AskChips, CHIP, asAsk, Versions, ReplyButton, type ChatTurn } from "./TurnParts";
 import { REPLY_EVENT, withReply, splitReply, type ReplyTo } from "./reply";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
@@ -477,8 +476,6 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const home = p.scope ?? p.projectHome?.project ?? null;
   // a column's header already names its project, so the pill shows only in the full Studio (user 2026-12-09)
   const pill = home && !col ? <ProjectPill id={home.id} title={home.title} others={p.projects.filter((r) => r.id !== home.id).map(({ id, title }) => ({ id, title }))} /> : null;
-  // the pieces of the newest run, which the live line counts
-  const runIds = useMemo(() => workIds([...turns].reverse().find((t) => t.parts.some((x) => x.type === "work"))?.parts ?? []), [turns]);
 
   const composer = (
     <form className="relative grid gap-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}
@@ -493,7 +490,6 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
         </div>
       )}
       {items.length > 0 && <SuggestList items={items} pick={pick} slash={text.startsWith("/")} query={text.startsWith("/") ? text.slice(1) : text} onPick={accept} onHover={setPick} />}
-      <LiveLine status={status} busy={busy} still={!!p.running && !turns.some((t) => t.live)} ids={runIds} />
       <div className="composer"><div className="@container relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
         <AttachedFiles files={files} error={fileErr} status={fileStatus} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
@@ -722,7 +718,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
                     {!t.live && <ReplyButton who="you" text={splitReply(t.body).rest} className="copy-btn -mr-1" />}
                   </span></li>
                 : <li key={t.id} className={`grid gap-3 min-w-0 ${shown[i - 1]?.role === "assistant" ? "-mt-3" : ""}`}>{shown[i - 1]?.role !== "assistant" && (!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="hit-44 justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}</li>)}
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="hit-44 justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+              {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
               {templateErr && <li role="alert" className="text-[13.5px] text-disputed-deep">{templateErr}</li>}
               {opening && <li><WaitStage line="Opening it as a project" /></li>}
