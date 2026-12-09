@@ -1,4 +1,4 @@
-// The frame: a rail with the navigation's ten places and the All door, or a thin bar when signed out (design/11 §Navigation; the places
+// The frame: a rail with the navigation's places and the All door, or a thin bar when signed out (design/11 §Navigation; the places
 // themselves, and what lives inside them, are ui/nav-places).
 import Link from "next/link";
 import { Mark } from "./Mark";
@@ -66,7 +66,7 @@ export function Shell({ actor, night = true, railHidden = false, pins = NO_PINS,
   const inCompany = !!actor.companyId;
   const places: readonly NavPlace[] = inCompany ? railPlaces(pins) : [{ label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { label: "Market", href: "/market", icon: "market", inner: NO_COMPANY_INNER }];
   const more = [...(actor.operator ? [{ label: "Operator", href: "/ops" }] : []), { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }];
-  // the phone's bar: five of the ten (ui/nav-places BAR); its sheet holds the other five, what is inside the Market, what is coming, and
+  // the phone's bar: five of the places (ui/nav-places BAR); its sheet holds the others, what is inside the Market, what is coming, and
   // the account's own doors
   const bar = inCompany ? NAV.filter((p) => BAR.includes(p.href)) : places;
   const soon = { group: "Coming soon", hue: "var(--color-ink-3)", ink: "var(--color-ink-2)", items: SOON.map((s) => ({ href: s.path, name: s.label, badge: 0, why: "Coming soon", soon: true })) };

@@ -313,3 +313,12 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
 | A13 | Google verification for `gmail.send` and `drive.file` | Sensitive scopes: before public launch the OAuth consent screen needs Google's verification (privacy policy, homepage, demo video) | Rohit |
 | A14 | Yearly CASA security assessment for `gmail.readonly` | A restricted scope: past 100 users Google requires an independent CASA assessment every year, at the company's cost | Kirill + Rohit |
 | A15 | Google Drive and Docs APIs on the production Google project | The Studio's Drive save needs the Drive API; changing a saved Doc needs the Docs API (both on for the local host's project 2026-12-05). Off on a host: saving or editing says Google did not take it (error 403), nothing else breaks | Rohit |
+
+## Contacts, the umbrella CRM (Kirill, chat 2026-12-03; built 2026-12-04, design/42)
+
+| # | What | State | Who |
+|---|---|---|---|
+| C-1 | Live connections: X API (paid tier to read posts and DMs), Telegram (a bot, or a user client the member signs into), WhatsApp Business Cloud API (Meta business verification; only business numbers), Instagram Graph (business accounts only), LinkedIn (no general messaging or feed API; partner programme), Substack (no API; RSS per publication), Granola (export or API access), Gmail / Outlook (Google and Microsoft OAuth apps with verification), Plaid (keys; money, not contacts) | Not built. Each needs an account, keys and for several a review; members can ask for a channel today and the asks are counted per channel on /contacts/channels | Kirill (which first, and the accounts) + Rohit (keys) |
+| C-2 | What "verticals" match on beyond fields: parts made, volumes, regions, stage, ownership ("you own part of a company which makes x parts") | Built on fields, confirmed work and newcomers; richer matching needs those facts on a record | Kirill (the list of facts) |
+| C-3 | A price in credits for Draft a message (`credit_prices` kind `crm_draft`) | Metered, free until a row is set | Rohit + Kirill (the number) |
+| C-4 | Which plans get Contacts (all of it is open on every plan today) | Open on every plan | Kirill |
