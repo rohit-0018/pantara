@@ -77,7 +77,6 @@ export const escrowTerms = defineAct({
     may(actor, "job.poster", { companyId: h.payer_company_id });
     if (h.rail !== "usdc") throw new Refused("This job is not paid in USDC.", "not-usdc");
     if (h.state !== "pending") throw new Refused(h.state === "held" ? "It is already funded." : `That hold is ${h.state}.`, "not-pending");
-    await payerChecked(tx, actor.personId);
     const id = dealId(h.id);
     // already paid in from a tab that closed before it said so: taken as held now, never funded twice
     const onChain = await chain.deal(id);
@@ -86,6 +85,7 @@ export const escrowTerms = defineAct({
       const m = await markHeld(tx, h.id, escrowRef(h.id), emit, actor.personId);
       return did(m.already ? "It is already funded." : "It was already paid into the escrow; it now shows as held.", { href: "/money" });
     }
+    await payerChecked(tx, actor.personId); // making new terms only: a deposit already on chain is recorded above whoever presses (review of #68)
     const payeeCompany = h.payee_company_id ?? h.holder_company_id;
     if (!payeeCompany) throw new Refused("It can be paid in once somebody takes the job: the escrow pays one named wallet.", "no-payee");
     const payee = await companyWallet(tx, payeeCompany);

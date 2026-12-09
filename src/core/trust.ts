@@ -3,6 +3,7 @@ import { sql, type Kysely } from "kysely";
 import type { DB } from "./db/types";
 import { settledSql, countsForSql } from "./settled";
 import { env } from "./env";
+import { Refused } from "./errors";
 
 export type Trust = { identityPassed: boolean; entityPassed: boolean; investorPassed: boolean; /** an accepted raiser: posts raises (0090) */ raiserPassed: boolean; licences: string[] };
 
@@ -74,4 +75,11 @@ export async function trustOf(q: Kysely<DB>, personId: string | null, companyId:
     raiserPassed: !!companyId && rows.some((r) => r.kind === "raiser" && r.company_id === companyId),
     licences: [...new Set(licences.map((l) => l.kind))], // only confirmed ones count; a declared licence proves nothing yet
   };
+}
+
+/** Take-Rate §8 ("Open a second account to start fresh" → "one verified identity per person before money moves"): the person paying money
+ *  in has passed the identity check, as the person taking work has (job.accept). Said before any payment page, details or escrow terms. */
+export const NEED_IDENTITY = "Pass the identity check before paying money in (Settings → Verification): one verified identity per person before money moves.";
+export async function payerChecked(q: Kysely<DB>, personId: string | null) {
+  if (!(await trustOf(q, personId, null)).identityPassed) throw new Refused(NEED_IDENTITY, "identity");
 }

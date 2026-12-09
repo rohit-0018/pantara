@@ -20,9 +20,15 @@ describe("the payer's identity check (Take-Rate §8)", () => {
     expect((await acceptNow({ jobId }, { actor: holder })).ok).toBe(true);
     const hold = (await holdForJob(jobId))!;
     expect(await fundHold({ holdId: hold.id }, { actor: poster })).toMatchObject({ ok: false, code: "identity", says: NEED_IDENTITY });
-    expect(await markSent({ holdId: hold.id }, { actor: poster })).toMatchObject({ ok: false, code: "identity" });
+    expect(await markSent({ holdId: hold.id }, { actor: poster })).toMatchObject({ ok: false, code: "no-reference" }); // saying it is sent is a claim, not a gate (review of #68)
     expect((await holdForJob(jobId))!.rail_ref).toBeNull(); // no payment details were made
+    // money paid in at posting: a job held from posting, or a competition's prize, is refused before it goes live (review of #68)
+    const onPost = { title: "Prize pot", description: "", fieldId: "PR", price: "50000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_post" as const, kinds: ["fiat" as const], upfrontPct: 0 }, visibility: "public" as const };
+    expect(await post(onPost as never, { actor: poster })).toMatchObject({ ok: false, code: "identity" });
+    expect(await post({ ...onPost, paymentTerms: { ...onPost.paymentTerms, hold: "on_accept" }, competition: true } as never, { actor: poster })).toMatchObject({ ok: false, code: "identity" });
+    expect(await db().selectFrom("jobs").select("id").where("title", "=", "Prize pot").executeTakeFirst()).toBeUndefined();
     await pass(p.id);
     expect(await fundHold({ holdId: hold.id }, { actor: poster })).toMatchObject({ ok: true });
+    expect(await post(onPost as never, { actor: poster })).toMatchObject({ ok: true });
   });
 });

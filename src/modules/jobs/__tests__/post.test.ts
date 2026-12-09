@@ -74,6 +74,7 @@ describe("posting", () => {
     const mapped = bodyFrom(fd);
     expect(mapped.price).toBe("125050");
     expect(mapped.criteria).toEqual([{ text: "Done" }]);
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: actor.personId, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute(); // pays in at posting (Take-Rate §8)
     const out = await post({ ...mapped, draftId }, { actor });
     expect(out.ok).toBe(true);
     expect(await draftsOf(co.id)).toEqual([]);

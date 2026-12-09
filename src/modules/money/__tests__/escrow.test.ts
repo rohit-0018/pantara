@@ -84,6 +84,21 @@ const payoutsFor = (holdId: string) => db().selectFrom("payouts").innerJoin("pay
 
 afterEach(() => setChainForTests(null));
 
+describe("the payer's identity check on the escrow (Take-Rate §8; review of #68)", () => {
+  it("no new terms for a person who has not passed it; a deposit already on chain is still recorded whoever presses", async () => {
+    // @spec §Money · Take-Rate 8 one verified identity per person before money moves
+    const f = fakeEscrow(); setChainForTests({ escrow: f.chain });
+    const { poster, jobId, hold } = await usdcJob();
+    const q = await makePerson();
+    const colleague = await actorFor(q.id, poster.co.id, "manager");
+    expect(await escrowTerms({ holdId: hold.id, payer: PAYER_WALLET }, { actor: colleague })).toMatchObject({ ok: false, code: "identity" });
+    const t = shows(await escrowTerms({ holdId: hold.id, payer: PAYER_WALLET }, { actor: poster.actor })) as EscrowShows;
+    f.fund(t.terms); // paid in from a tab that closed before it said so
+    expect(await escrowTerms({ holdId: hold.id, payer: PAYER_WALLET }, { actor: colleague })).toMatchObject({ ok: true, says: "It was already paid into the escrow; it now shows as held." });
+    expect((await holdForJob(jobId))!.state).toBe("held");
+  });
+});
+
 describe("the USDC escrow in the money flow (ADR-016)", () => {
   it("funded from the payer's wallet on terms naming both wallets; the hash is checked on chain; both ticks settle to the holder's wallet, recorded as a payout", async () => {
     // SCOPE p4 "Held funds", "Crypto payments"; design/08 §The USDC escrow contract
