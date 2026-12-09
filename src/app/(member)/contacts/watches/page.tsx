@@ -1,4 +1,4 @@
-// Watches (design/42 C4; Kirill: "when I search for a lead, scavenge across platforms to find me mutuals on a continuous basis for the next
+// Watches (design/42 C4; the client: "when I search for a lead, scavenge across platforms to find me mutuals on a continuous basis for the next
 // 2 weeks"): each watch, the days it has left, and every way in it found; a company can be watched from here by name.
 import Link from "next/link";
 import { redirect } from "next/navigation";

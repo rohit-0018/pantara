@@ -1,4 +1,4 @@
-// Engage next (design/42 C7, Kirill's "CPQ engine for CRM"): as a quote engine weighs a customer's past purchases, this weighs each
+// Engage next (design/42 C7, the client's "CPQ engine for CRM"): as a quote engine weighs a customer's past purchases, this weighs each
 // contact by what is known of them and says, in words, why they are worth a message now. Computed from rows every time; nothing stored.
 import type { Mark } from "./schema";
 

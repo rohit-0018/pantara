@@ -1,4 +1,4 @@
--- 0124_crm · Contacts, the umbrella CRM (Kirill 2026-12-03; design/42). A company's contacts, seen by every member of it unless one is kept
+-- 0127_crm · Contacts, the umbrella CRM (client chat 2026-12-03; design/42). A company's contacts, seen by every member of it unless one is kept
 -- private (its owner's alone); each with handles on any channel, a person's own marks, a timeline, and 14-day watches for mutuals.
 create table crm_contacts (
   id uuid primary key,

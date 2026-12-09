@@ -35,11 +35,12 @@ export async function keepHandle(tx: Tx, c: { id: string; company_id: string; pr
 // a mailbox at one of these says nothing about where someone works
 const FREE_MAIL = new Set(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "yandex.com", "mail.com", "hotmail.co.uk", "yahoo.co.uk", "btinternet.com"]);
 
-/** The active Pantara company whose website is this email's domain (never a free mailbox), or null. */
+/** The active Pantara company in the directory whose website is this email's domain (never a free mailbox, never a company that keeps out of
+ *  the directory), or null. */
 export async function companyByEmail(tx: Tx, email: string | undefined): Promise<string | null> {
   const domain = email?.split("@")[1];
   if (!domain || FREE_MAIL.has(domain)) return null;
-  const c = await tx.selectFrom("companies").select("id").where("state", "=", "active")
+  const c = await tx.selectFrom("companies").select("id").where("state", "=", "active").where("in_directory", "=", true)
     .where(sql<boolean>`lower(regexp_replace(regexp_replace(coalesce(website, ''), '^https?://(www\\.)?', ''), '/.*$', '')) = ${domain}`).executeTakeFirst();
   return c?.id ?? null;
 }

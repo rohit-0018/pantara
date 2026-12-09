@@ -111,7 +111,10 @@ export async function watchesOf(v: Viewer) {
   if (!v.companyId) return [];
   const ws = await db().selectFrom("crm_watches as w").leftJoin("companies as tc", "tc.id", "w.target_company_id")
     .select(["w.id", "w.label", "w.contact_id", "w.target_company_id", "w.started_at", "w.ends_at", "w.stopped_at", "w.last_run_at", "w.runs", "tc.handle as target_handle"])
-    .where("w.person_id", "=", v.personId).where("w.company_id", "=", v.companyId).orderBy(sql`(w.stopped_at is null and w.ends_at > now())`, "desc").orderBy("w.started_at", "desc").limit(60).execute();
+    .where("w.person_id", "=", v.personId).where("w.company_id", "=", v.companyId)
+    // a watch on a contact the viewer can no longer see (made private by its owner) is not theirs to read
+    .where(sql<boolean>`w.contact_id is null or exists (select 1 from crm_contacts c where c.id = w.contact_id and (not c.private or c.owner_person_id = ${v.personId}))`)
+    .orderBy(sql`(w.stopped_at is null and w.ends_at > now())`, "desc").orderBy("w.started_at", "desc").limit(60).execute();
   const finds = ws.length ? await db().selectFrom("crm_finds").select(["id", "watch_id", "kind", "line", "href", "found_at"]).where("watch_id", "in", ws.map((w) => w.id)).orderBy("found_at", "desc").execute() : [];
   const now = Date.now();
   return ws.map((w) => ({ ...w, live: !w.stopped_at && +new Date(w.ends_at) > now, left: Math.max(0, Math.ceil((+new Date(w.ends_at) - now) / 86_400_000)), finds: finds.filter((f) => f.watch_id === w.id) }));
@@ -128,10 +131,10 @@ export async function channelsOf(v: Viewer) {
   return { counts: Object.fromEntries(counts.map((c) => [c.channel, c.n])), asked: new Set(mine.map((m) => m.channel)), team: Object.fromEntries(team.map((t) => [t.channel, t.n])) };
 }
 
-/** Active companies by name, for linking a contact (at most 8). */
+/** Active companies in the directory by name, for linking a contact (at most 8); one that keeps out of the directory is never offered. */
 export async function companiesNamed(q: string, exceptId: string | null) {
   const s = q.trim().toLowerCase().slice(0, 60);
   if (s.length < 2) return [];
-  return db().selectFrom("companies").select(["id", "name", "handle"]).where("state", "=", "active").where(sql`lower(name)`, "like", `%${s}%`)
+  return db().selectFrom("companies").select(["id", "name", "handle"]).where("state", "=", "active").where("in_directory", "=", true).where(sql`lower(name)`, "like", `%${s}%`)
     .$if(!!exceptId, (qq) => qq.where("id", "<>", exceptId!)).orderBy("name").limit(8).execute();
 }

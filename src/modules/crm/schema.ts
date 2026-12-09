@@ -1,7 +1,7 @@
 // Contacts, the umbrella CRM (design/42): the inputs every act reads.
 import { z } from "zod";
 
-/** The channels a contact can be reached on, in the order Kirill named them (chat 2026-12-03), then the rest. */
+/** The channels a contact can be reached on, in the order the client named them (chat 2026-12-03), then the rest. */
 export const CHANNELS = ["x", "telegram", "granola", "whatsapp", "instagram", "linkedin", "substack", "email", "phone", "web"] as const;
 export type Channel = (typeof CHANNELS)[number];
 /** Where an event on the timeline came from: a channel, Pantara's own inbox, or a meeting. */
@@ -28,6 +28,8 @@ export const AddContactInput = z.object({
   handles: z.array(HandleInput).max(12).default([]),
   marks: z.array(z.enum(MARKS)).max(3).default([]),
   linkedCompanyId: id.optional(),
+  /** the Pantara member this contact is, when added from their profile */
+  linkedPersonId: id.optional(),
 });
 export type AddContact = z.infer<typeof AddContactInput>;
 

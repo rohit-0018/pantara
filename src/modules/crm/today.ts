@@ -1,4 +1,4 @@
-// Today, the daily view (design/42 C3; Kirill's "central nerve portal"): what changed for the people the viewer tracks, their close friends'
+// Today, the daily view (design/42 C3; the client's "central nerve portal"): what changed for the people the viewer tracks, their close friends'
 // news, reading from favourites on the viewer's topics, who is waiting on a reply, who to engage next and what the watches found.
 // Read from rows every time; nothing is generated or stored.
 import { sql } from "kysely";
@@ -63,12 +63,14 @@ export async function today(v: Viewer) {
       sql<string>`(select e.body from crm_events e where e.contact_id = c.id and e.kind in ('message', 'reply') order by e.at desc limit 1)`.as("body"),
       sql<EventChannel>`(select e.channel from crm_events e where e.contact_id = c.id and e.kind in ('message', 'reply') order by e.at desc limit 1)`.as("channel"),
       sql<Date>`(select e.at from crm_events e where e.contact_id = c.id and e.kind in ('message', 'reply') order by e.at desc limit 1)`.as("at")])
-      .where(seen(v)).where(sql<boolean>`(select e.direction from crm_events e where e.contact_id = c.id and e.kind in ('message', 'reply') order by e.at desc limit 1) = 'in'`).orderBy(sql`4`, "desc").limit(8).execute(),
+      .where(seen(v)).where(sql<boolean>`(select e.direction from crm_events e where e.contact_id = c.id and e.kind in ('message', 'reply') order by e.at desc limit 1) = 'in'`).orderBy(sql`6`, "desc").limit(8).execute(), // the 6th column, `at`: the most recent first
     engageNext(v, 6),
     db().selectFrom("crm_finds as f").innerJoin("crm_watches as w", "w.id", "f.watch_id").select(["f.id", "f.line", "f.href", "f.found_at", "w.label", "w.id as watch_id"])
       .where("w.person_id", "=", v.personId).where("w.company_id", "=", v.companyId).where("f.found_at", ">", new Date(Date.now() - 7 * DAY)).orderBy("f.found_at", "desc").limit(8).execute(),
     db().selectFrom("crm_contacts as c").select([sql<number>`count(*)::int`.as("all"),
       sql<number>`count(*) filter (where c.last_touch_at > now() - interval '7 days')::int`.as("week"),
+      // every contact whose last message was to you, not only the eight listed
+      sql<number>`count(*) filter (where (select e.direction from crm_events e where e.contact_id = c.id and e.kind in ('message', 'reply') order by e.at desc limit 1) = 'in')::int`.as("waiting"),
       sql<number>`(select count(*)::int from crm_watches w where w.person_id = ${v.personId} and w.company_id = ${v.companyId} and w.stopped_at is null and w.ends_at > now())`.as("watches")]).where(seen(v)).executeTakeFirstOrThrow(),
   ]);
   const byCompany = new Map<string, { id: string; name: string }>();

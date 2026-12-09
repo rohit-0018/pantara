@@ -1,4 +1,4 @@
-// A first message to a contact, drafted by the cheap model (design/42 C7, Kirill's "draft customised DM to slip in"): from what the member
+// A first message to a contact, drafted by the cheap model (design/42 C7, the client's "draft customised DM to slip in"): from what the member
 // knows of them, the reason they are worth writing to now, and the channel's manners. A draft only: the member reads, changes and sends it.
 import { env } from "../env";
 import { anthropic, billedInput } from "./anthropic";

@@ -1,4 +1,4 @@
-// Contacts, the umbrella CRM (design/42; Kirill's chat 2026-12-03). Acts, refusals, visibility, the import, the inbox listener and the watch.
+// Contacts, the umbrella CRM (design/42; the client's chat 2026-12-03). Acts, refusals, visibility, the import, the inbox listener and the watch.
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
@@ -10,7 +10,8 @@ import { addContact, editContact, removeContact, addHandle, markContact, setPriv
 import { logEvent, logReply } from "../acts/timeline";
 import { importContacts } from "../acts/import";
 import { startWatch, stopWatch, addTopic, askChannel } from "../acts/watch";
-import { contactsPage, contactOf, watchesOf, channelsOf } from "../queries";
+import { contactsPage, contactOf, watchesOf, channelsOf, companiesNamed } from "../queries";
+import { release } from "@/modules/messages/acts/held";
 import { today, engageNext, fitsWith } from "../today";
 import { runWatch } from "../jobs";
 import "@/registry/jobs";
@@ -272,5 +273,66 @@ describe("Today, Engage next, Where you fit (C3, C7, C9)", () => {
     const a = await company("Link Co");
     const c = await addContact({ name: "L" }, { actor: a.actor });
     expect((await linkContact({ contactId: idOf(c.ok ? c.href : undefined), companyId: uuidv7() }, { actor: a.actor })).ok).toBe(false);
+  });
+});
+
+// review of PR #57
+describe("review fixes (PR #57)", () => {
+  it("a held message reaches the timeline when it is released, once", async () => {
+    // @spec design/42 C5
+    const a = await company("Held A"); const b = await company("Held B");
+    const id = await added(addContact({ name: "Bo at B", linkedCompanyId: b.co.id }, { actor: a.actor }));
+    shows(await openConversation({ toCompanyId: a.co.id, body: "First" }, { actor: b.actor }));
+    const conv = await db().selectFrom("conversation_members").select("conversation_id").where("company_id", "=", a.co.id).executeTakeFirstOrThrow();
+    const mid = uuidv7();
+    await db().insertInto("messages").values({ id: mid, conversation_id: conv.conversation_id, company_id: b.co.id, person_id: b.p.id, body: "Held then let in", state: "held", created_at: new Date(Date.now() + 1000) }).execute();
+    shows(await release({ messageId: mid }, { actor: a.actor }));
+    const tl = (await contactOf(a.actor, id))!.timeline.map((e) => e.body);
+    expect(tl).toEqual(expect.arrayContaining(["First", "Held then let in"])); expect(tl).toHaveLength(2);
+  });
+
+  it("Today's waiting list is the most recent first and the figure counts all of them, past the eight shown", async () => {
+    // @spec design/42 C3
+    const a = await company("Busy Co");
+    const ids: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const id = await added(addContact({ name: `Lead ${i}` }, { actor: a.actor })); ids.push(id);
+      await logEvent({ contactId: id, kind: "message", channel: "whatsapp", direction: "in", body: i === 9 ? "A newest" : `Z old ${i}` }, { actor: a.actor });
+      await db().updateTable("crm_events").set({ at: new Date(Date.now() - (10 - i) * 3600_000) }).where("contact_id", "=", id).execute();
+    }
+    const t = (await today(a.actor))!;
+    expect(t.awaiting[0]!.id).toBe(ids[9]); expect(t.awaiting).toHaveLength(8);
+    expect(t.counts.waiting).toBe(10);
+  });
+
+  it("a company that keeps out of the directory is never offered, linked or linked by email", async () => {
+    // @spec design/42 C1
+    const a = await company("Seeker Co"); const h = await company("Hiddenhaus");
+    await db().updateTable("companies").set({ in_directory: false, website: "https://hiddenhaus.example" }).where("id", "=", h.co.id).execute();
+    expect(await companiesNamed("hiddenh", null)).toEqual([]);
+    const id = await added(addContact({ name: "Hal", handles: [{ channel: "email", value: "hal@hiddenhaus.example" }] }, { actor: a.actor }));
+    expect((await db().selectFrom("crm_contacts").select("linked_company_id").where("id", "=", id).executeTakeFirstOrThrow()).linked_company_id).toBeNull();
+    expect((await linkContact({ contactId: id, companyId: h.co.id }, { actor: a.actor })).ok).toBe(false);
+  });
+
+  it("making a contact private stops a teammate's watch on them and takes it off their list", async () => {
+    // @spec design/42 C4
+    const a = await company("Private Co"); const mate = await teammate(a.co.id, "manager");
+    const id = await added(addContact({ name: "Maya" }, { actor: a.actor }));
+    expect((await startWatch({ contactId: id }, { actor: mate.actor })).ok).toBe(true);
+    expect(await watchesOf(mate.actor)).toHaveLength(1);
+    expect((await setPrivacy({ contactId: id, private: true }, { actor: a.actor })).ok).toBe(true);
+    expect(await watchesOf(mate.actor)).toEqual([]);
+    const w = await db().selectFrom("crm_watches").select("stopped_at").where("contact_id", "=", id).executeTakeFirstOrThrow();
+    expect(w.stopped_at).not.toBeNull();
+  });
+
+  it("adding a member from their profile twice keeps one contact", async () => {
+    // @spec design/42 C9
+    const a = await company("Twice Co"); const m = await makePerson();
+    const one = await addContact({ name: "Jane Doe", linkedPersonId: m.id }, { actor: a.actor });
+    const two = await addContact({ name: "Jane Doe", linkedPersonId: m.id }, { actor: a.actor });
+    expect(one.ok && two.ok && two.href).toBe(one.ok ? one.href : "x");
+    expect((await contactsPage(a.actor, {})).total).toBe(1);
   });
 });

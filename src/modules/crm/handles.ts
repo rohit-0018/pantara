@@ -4,10 +4,14 @@ import type { Channel, EventChannel } from "./schema";
 
 const SLUG = /^[a-z0-9_.-]{1,60}$/;
 
-/** A handle in its one stored shape, or null when it cannot be one on that channel. */
+/** A handle in its one stored shape, or null when it cannot be one on that channel, or is longer than a stored handle may be (200). */
 export function normalise(channel: Channel, raw: string): string | null {
   const v = raw.trim();
-  if (!v) return null;
+  if (!v || v.length > 2000) return null;
+  const s = shape(channel, v);
+  return s && s.length <= 200 ? s : null; // crm_handles.value: length 1 to 200; one long cell never fails a whole import
+}
+function shape(channel: Channel, v: string): string | null {
   switch (channel) {
     case "email": { const e = v.replace(/^mailto:/i, "").toLowerCase(); return /^[^@\s,;<>]+@[^@\s,;<>]+\.[a-z]{2,}$/.test(e) ? e : null; }
     case "phone": case "whatsapp": {
@@ -17,7 +21,7 @@ export function normalise(channel: Channel, raw: string): string | null {
     }
     case "linkedin": {
       const m = /linkedin\.com\/(?:in|company)\/([^/?#\s]+)/i.exec(v);
-      const s = decodeURIComponent((m ? m[1]! : v).replace(/^@/, "")).toLowerCase();
+      let s: string; try { s = decodeURIComponent((m ? m[1]! : v).replace(/^@/, "")).toLowerCase(); } catch { return null; } // a bad %-escape is no handle
       return SLUG.test(s) ? s : null;
     }
     case "x": case "telegram": case "instagram": {
@@ -134,7 +138,7 @@ function fromLines(text: string): ImportRow[] {
   const out: ImportRow[] = [];
   for (const line of text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
     const handles = handlesIn(line.replace(/(^|[\s,;<(])(\+?\d[\d\s().-]{6,18}\d)/g, "$1phone $2"));
-    const name = line.replace(/<[^>]*>|\S+@\S+|https?:\/\/\S+|\+?\d[\d\s().-]{6,18}\d|phone/gi, "").replace(/[,;|]+/g, " ").replace(/\s+/g, " ").trim();
+    const name = line.replace(/<[^>]*>|\S+@\S+|https?:\/\/\S+|\+?\d[\d\s().-]{6,18}\d|\bphone\b:?/gi, "").replace(/[,;|]+/g, " ").replace(/\s+/g, " ").trim();
     if (!name && !handles.length) continue;
     out.push({ name: (name || handles[0]!.value).slice(0, 120), handles });
   }

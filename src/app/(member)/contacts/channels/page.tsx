@@ -1,4 +1,4 @@
-// Channels (design/42 C1; Kirill: "an umbrella CRM that connects to X, Telegram, Granola/Plaid, WhatsApp, Instagram, LinkedIn, Substack"):
+// Channels (design/42 C1; the client: "an umbrella CRM that connects to X, Telegram, Granola/Plaid, WhatsApp, Instagram, LinkedIn, Substack"):
 // each channel, how many of your contacts are on it, what works with it today, and asking for its live connection, which waits on each
 // platform's API access (OPEN-ASKS C-1). Said plainly: nothing here reads your accounts yet.
 import { redirect } from "next/navigation";

@@ -47,6 +47,16 @@ describe("handles", () => {
   });
 });
 
+// review of PR #57: one bad cell never fails a whole import, and a name holding "phone" is kept whole
+describe("handles that cannot be stored", () => {
+  it("refuses a handle over 200 characters and a bad %-escape, and keeps 'Persephone' whole", () => {
+    expect(normalise("email", `${"a".repeat(250)}@x.com`)).toBeNull();
+    expect(normalise("linkedin", "https://www.linkedin.com/in/jos%E9")).toBeNull();
+    expect(normalise("linkedin", "linkedin.com/in/100%")).toBeNull();
+    expect(parseImport("Persephone Black, persephone@x.com").rows[0]!.name).toBe("Persephone Black");
+  });
+});
+
 describe("Engage next and Where you fit", () => {
   it("waiting on you outranks a quiet contact; a fresh conversation rests", () => {
     // @spec design/42 C7

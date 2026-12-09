@@ -1,4 +1,4 @@
-// Where you fit (design/42 C9; Kirill 2026-12-03: "when you click on someone's profile it instantly highlights where applicable the verticals:
+// Where you fit (design/42 C9; client chat 2026-12-03: "when you click on someone's profile it instantly highlights where applicable the verticals:
 // user A runs this company, you own a part of a company which makes x parts, this can fit into user A's supply chain ... user A knows someone
 // who has built this company 2 months ago, your company could be a client for them"). Read from the fields each company works in and looks
 // for, the companies they confirmed work with, and companies new on Pantara. Computed every time from rows; nothing stored.

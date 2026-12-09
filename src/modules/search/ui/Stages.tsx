@@ -1,5 +1,5 @@
 // Everywhere you can get to (the rail's All, ⌘K), as the prototype's switcher draws it (legacy/src/components/Switcher.tsx, user 2026-11-25:
-// "simple tabs with icons, title and a one-line description"): the navigation's places (ui/nav-places, Kirill's call 2026-11-26) in three
+// "simple tabs with icons, title and a one-line description"): the navigation's places (ui/nav-places, the client's call 2026-11-26) in three
 // plain groups, Work, Money and People (./places; user 2026-11-27: the stages by what unlocks when "don't make sense, we need to categorize
 // it more cleanly"), each in the rail's order, then what is coming, greyed, then the account's own doors (client 2026-11-30: coming soon above the
 // account; it was last, user 2026-11-27). A place not open yet keeps its dashed tile saying how it opens (../unlock), and while any place waits, one line on top says what

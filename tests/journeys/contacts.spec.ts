@@ -1,4 +1,4 @@
-// Contacts, the umbrella CRM (design/42; Kirill's chat 2026-12-03): an empty Today that says how to start, adding a contact with a mark, a
+// Contacts, the umbrella CRM (design/42; the client's chat 2026-12-03): an empty Today that says how to start, adding a contact with a mark, a
 // note whose email and profile link join them by themselves, a draft put into the reply box, an import that joins rather than duplicates,
 // search by handle, and a watch. Asserts on what the next render shows.
 import { test, expect } from "@playwright/test";

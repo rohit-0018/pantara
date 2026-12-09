@@ -1,5 +1,5 @@
 "use client";
-// One place to answer on any channel (design/42 C6; Kirill: "type a response in the portal, and the agent copies it to the channel it came
+// One place to answer on any channel (design/42 C6; the client: "type a response in the portal, and the agent copies it to the channel it came
 // in on"). The channel the last message came in on is picked first. Pantara sends through the inbox; another channel opens with the words in
 // it (or, where a link cannot carry words, with them copied), and the reply is kept on the timeline. Pantara never sends outside itself.
 import { useEffect, useState, useTransition } from "react";

@@ -20,7 +20,7 @@ const on = (d: FormData, k: string) => d.get(k) === "1" || d.get(k) === "on";
 export async function addContactAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const handles = CHANNELS.map((channel) => ({ channel, value: opt(d, `h_${channel}`) })).filter((h): h is { channel: (typeof CHANNELS)[number]; value: string } => !!h.value);
   const marks = (["priority", "close", "favourite"] as const).filter((m) => on(d, `m_${m}`));
-  return addContact({ name: str(d, "name"), headline: opt(d, "headline"), org: opt(d, "org"), private: on(d, "private"), handles, marks, linkedCompanyId: opt(d, "linkedCompanyId") });
+  return addContact({ name: str(d, "name"), headline: opt(d, "headline"), org: opt(d, "org"), private: on(d, "private"), handles, marks, linkedCompanyId: opt(d, "linkedCompanyId"), linkedPersonId: opt(d, "linkedPersonId") });
 }
 export async function editContactAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return editContact({ contactId: str(d, "contactId"), name: str(d, "name"), headline: opt(d, "headline"), org: opt(d, "org"), topics: (str(d, "topics") ?? "").split(",").map((t) => t.trim()).filter((t) => t.length >= 2) });

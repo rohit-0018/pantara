@@ -1,4 +1,4 @@
-// Today (design/42 C3; Kirill 2026-12-03: "a daily dashboard view of the central nerve portal"): who to write to and why, who waits on you,
+// Today (design/42 C3; client chat 2026-12-03: "a daily dashboard view of the central nerve portal"): who to write to and why, who waits on you,
 // news from the people you track, close friends' life news, reading on your topics, and the ways in your watches found.
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -20,7 +20,7 @@ export default async function Today() {
   const figs = [
     { n: t.counts.all, label: t.counts.all === 1 ? "contact" : "contacts" },
     { n: t.counts.week, label: "in touch this week" },
-    { n: t.awaiting.length, label: "waiting on you" },
+    { n: t.counts.waiting, label: "waiting on you" },
     { n: t.counts.watches, label: t.counts.watches === 1 ? "watch running" : "watches running" },
   ];
   const add = <Link href="/contacts/all?add=1" className="crm-btn crm-btn-brand">Add a contact</Link>;

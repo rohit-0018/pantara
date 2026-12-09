@@ -100,9 +100,9 @@ export default async function PersonProfile({ params }: P) {
         </div>
         <div className="grid gap-5 min-w-0 lg:sticky lg:top-[88px]">
           {fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : <Synergies items={syn.items} sample={syn.sample} name={c.name} />}
-          {other && (
+          {other && p.name && ( // a member with no name is not saved as "A member"
             <ActForm action={addContactAction} submit={`Add ${name} to your contacts`} tone="line" className="[&>div]:mt-0">
-              <input type="hidden" name="name" value={name} /><input type="hidden" name="linkedCompanyId" value={c.id} />
+              <input type="hidden" name="name" value={name} /><input type="hidden" name="linkedCompanyId" value={c.id} /><input type="hidden" name="linkedPersonId" value={p.id} />
               {p.headline && <input type="hidden" name="headline" value={p.headline.slice(0, 200)} />}<input type="hidden" name="org" value={c.name} />
             </ActForm>
           )}

@@ -4,8 +4,10 @@
 import { sql } from "kysely";
 import { onEvent } from "@/core/events";
 import { uuidv7 } from "@/core/ids";
+import type { Tx } from "@/core/db/client";
 
-onEvent("message.sent", "crm.timeline", async (e, tx) => {
+// a held message reaches the timeline when it is released, as it reaches the inbox (unique on contact and message: never twice)
+const toTimeline = async (e: { data?: unknown }, tx: Tx) => {
   const messageId = (e.data as { messageId?: string } | undefined)?.messageId;
   if (!messageId) return;
   const m = await tx.selectFrom("messages as m").innerJoin("conversations as c", "c.id", "m.conversation_id")
@@ -24,4 +26,6 @@ onEvent("message.sent", "crm.timeline", async (e, tx) => {
       .onConflict((oc) => oc.doNothing()).execute();
     await tx.updateTable("crm_contacts").set({ last_touch_at: m.created_at }).where("id", "=", r.id).where((eb) => eb.or([eb("last_touch_at", "is", null), eb("last_touch_at", "<", m.created_at)])).execute();
   }
-});
+};
+onEvent("message.sent", "crm.timeline", toTimeline);
+onEvent("message.released", "crm.timelineReleased", toTimeline);

@@ -17,7 +17,7 @@ const actor = { personId: "p", email: "a@example.test", personName: "Ada", verif
   companyState: "active", companyStateReason: null, role: "owner", settings: { timezone: "UTC", currency: "GBP", dateFormat: "dmy" }, termsAcceptedVersionId: "t" } as Actor;
 const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!);
 
-describe("the navigation is the places Kirill named, in his order, with Contacts after Inbox (design/42)", () => {
+describe("the navigation is the places the client named, in their order, with Contacts after Inbox (design/42)", () => {
   it("Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital markets; five on the phone's bar; the Market holds four", () => {
     // @spec Navigation (call 2026-11-26, 2:34 to 5:28)
     expect(NAV.map((p) => p.label)).toEqual(["Home", "My Work", "Wire", "Market", "Studio", "Inbox", "Contacts", "Societies", "Money", "Plans", "Capital markets"]);

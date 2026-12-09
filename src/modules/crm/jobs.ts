@@ -56,13 +56,13 @@ export async function runWatch(watchId: string): Promise<number> {
   if (!w) return 0;
   const finds = await findsFor(w);
   return tx(async (t) => {
-    let fresh = 0;
+    let fresh = 0; let first: string | null = null;
     for (const f of finds) {
       const r = await t.insertInto("crm_finds").values({ id: uuidv7(), watch_id: w.id, kind: f.kind, key: f.key, line: f.line, href: f.href }).onConflict((oc) => oc.columns(["watch_id", "key"]).doNothing()).executeTakeFirst();
-      fresh += Number(r.numInsertedOrUpdatedRows ?? 0);
+      const n = Number(r.numInsertedOrUpdatedRows ?? 0); fresh += n; if (n && !first) first = f.line; // the notice quotes a new find, never one told before
     }
     await t.updateTable("crm_watches").set({ last_run_at: new Date(), runs: sql`runs + 1` }).where("id", "=", w.id).execute();
-    if (fresh) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "messages", kind: "watch.found", title: `${fresh} new ${fresh === 1 ? "way" : "ways"} to ${w.label}`, body: finds[0]?.line ?? null, href: "/contacts/watches", names: [w.label] });
+    if (fresh) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "messages", kind: "watch.found", title: `${fresh} new ${fresh === 1 ? "way" : "ways"} to ${w.label}`, body: first, href: "/contacts/watches", names: [w.label] });
     return fresh;
   });
 }

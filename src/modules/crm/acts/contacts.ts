@@ -21,6 +21,12 @@ export const addContact = defineAct({
     const handles = input.handles.map((h) => ({ channel: h.channel, value: normalise(h.channel, h.value) }));
     const bad = handles.findIndex((h) => !h.value);
     if (bad >= 0) throw new Refused(`That does not read as ${CHANNEL_NAME[input.handles[bad]!.channel]}: check it and try again.`, "bad-handle");
+    // a member added from their profile is one contact however often the button is pressed
+    if (input.linkedPersonId) {
+      const had = await tx.selectFrom("crm_contacts").select("id").where("company_id", "=", companyId).where("linked_person_id", "=", input.linkedPersonId)
+        .where((eb) => (input.private ? eb("owner_person_id", "=", actor.personId).and("private", "=", true) : eb("private", "=", false))).executeTakeFirst();
+      if (had) return did(`${input.name} is already in your contacts.`, { href: `/contacts/${had.id}` });
+    }
     for (const h of handles) {
       const at = await holderOf(tx, companyId, scope, h.channel, h.value!);
       if (at) return did(`${input.name} is already in your contacts, by that ${CHANNEL_NAME[h.channel]}.`, { href: `/contacts/${at}` });
@@ -28,10 +34,10 @@ export const addContact = defineAct({
     const n = await tx.selectFrom("crm_contacts").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId).executeTakeFirstOrThrow();
     if (Number(n.n) >= CAP) throw new Refused(`${CAP.toLocaleString("en-GB")} contacts is the ceiling for a company; remove some first.`, "too-many");
     const linked = input.linkedCompanyId
-      ? (await tx.selectFrom("companies").select("id").where("id", "=", input.linkedCompanyId).where("state", "=", "active").executeTakeFirst())?.id ?? null
+      ? (await tx.selectFrom("companies").select("id").where("id", "=", input.linkedCompanyId).where("state", "=", "active").where("in_directory", "=", true).executeTakeFirst())?.id ?? null
       : await companyByEmail(tx, handles.find((h) => h.channel === "email")?.value ?? undefined);
     const id = uuidv7();
-    await tx.insertInto("crm_contacts").values({ id, company_id: companyId, owner_person_id: actor.personId, private: input.private, name: input.name, headline: input.headline ?? null, org: input.org ?? null, linked_company_id: linked }).execute();
+    await tx.insertInto("crm_contacts").values({ id, company_id: companyId, owner_person_id: actor.personId, private: input.private, name: input.name, headline: input.headline ?? null, org: input.org ?? null, linked_company_id: linked, linked_person_id: input.linkedPersonId ?? null }).execute();
     const c = { id, company_id: companyId, private: input.private, owner_person_id: actor.personId };
     for (const h of handles) await keepHandle(tx, c, h.channel, h.value!, "manual");
     for (const m of input.marks) await tx.insertInto("crm_marks").values({ contact_id: id, person_id: actor.personId, mark: m }).onConflict((oc) => oc.doNothing()).execute();
@@ -131,6 +137,8 @@ export const setPrivacy = defineAct({
     if (clash.rows[0]) throw new Refused(input.private ? "You already keep a private contact with one of these handles: merge the two first." : "Your team already has a contact with one of these handles: merge into it instead.", "taken", { href: `/contacts/${clash.rows[0].id}` });
     await tx.updateTable("crm_handles").set({ scope }).where("contact_id", "=", c.id).execute();
     await tx.updateTable("crm_contacts").set({ private: input.private, updated_at: new Date() }).where("id", "=", c.id).execute();
+    // made private: a teammate's watch on them stops, so no notice names them to someone who can no longer open them
+    if (input.private) await tx.updateTable("crm_watches").set({ stopped_at: new Date() }).where("contact_id", "=", c.id).where("person_id", "<>", actor.personId).where("stopped_at", "is", null).execute();
     await emit({ name: "contact.privacyChanged", subjectType: "crm_contact", subjectId: c.id, data: { private: input.private } });
     return did(input.private ? `${c.name} is private: only you see them.` : `${c.name} is shared with your team.`, { href: `/contacts/${c.id}` });
   },
@@ -145,7 +153,7 @@ export const linkContact = defineAct({
     const c = await contactFor(tx, actor, input.contactId);
     let name: string | null = null;
     if (input.companyId) {
-      const co = await tx.selectFrom("companies").select(["id", "name"]).where("id", "=", input.companyId).where("state", "=", "active").executeTakeFirst();
+      const co = await tx.selectFrom("companies").select(["id", "name"]).where("id", "=", input.companyId).where("state", "=", "active").where("in_directory", "=", true).executeTakeFirst();
       if (!co) throw new Refused("No such company on Pantara.", "not-found");
       name = co.name;
     }

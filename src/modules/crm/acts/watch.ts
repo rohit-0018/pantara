@@ -1,4 +1,4 @@
-// Watching for mutuals (design/42 C4; Kirill: "when I search for a lead, scavenge across platforms to find me mutuals on a continuous basis
+// Watching for mutuals (design/42 C4; the client: "when I search for a lead, scavenge across platforms to find me mutuals on a continuous basis
 // for the next 2 weeks"): a watch runs once now and then every day for 14 days (crm.watch job). Also your topics and the channels you asked for.
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";

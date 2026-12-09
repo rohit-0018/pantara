@@ -39,7 +39,7 @@ export const INSIDE: Readonly<Record<string, readonly NavInner[]>> = {
   "/settings": [{ label: "Your record", href: "/record" }],
 };
 
-/** The places, in the order the rail draws them: Kirill's ten (2026-11-26) and Contacts after Inbox (2026-12-04, design/42). */
+/** The places, in the order the rail draws them: the client's ten (2026-11-26) and Contacts after Inbox (2026-12-04, design/42). */
 export const NAV: readonly NavPlace[] = [
   { label: "Home", href: "/", icon: "home" },
   { label: "My Work", href: "/work", icon: "work" },
@@ -47,7 +47,7 @@ export const NAV: readonly NavPlace[] = [
   { label: "Market", href: "/market", icon: "market", inner: MARKET_INNER },
   { label: "Studio", href: "/studio", icon: "bolt" },
   { label: "Inbox", href: "/inbox", icon: "inbox" },
-  { label: "Contacts", href: "/contacts", icon: "contacts" }, // the umbrella CRM and its daily view (Kirill 2026-12-03, design/42)
+  { label: "Contacts", href: "/contacts", icon: "contacts" }, // the umbrella CRM and its daily view (client chat 2026-12-03, design/42)
   { label: "Societies", href: "/societies", icon: "people" },
   { label: "Money", href: "/money", icon: "money" },
   { label: "Plans", href: "/premium", icon: "crown" },
