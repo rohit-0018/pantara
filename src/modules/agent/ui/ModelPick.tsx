@@ -158,7 +158,7 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
         <span aria-hidden className={`relative h-3.5 w-6 rounded-full transition-colors duration-200 motion-reduce:transition-none ${hi ? "bg-brand" : "bg-line"}`}>
           <span className={`switch-knob absolute top-0.5 left-0.5 size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${hi ? "translate-x-2.5" : ""}`} />
         </span>
-        <span className="sm:hidden">Best</span><span className="max-sm:hidden">Best quality</span>
+        <span className="@md:hidden">Best</span><span className="@max-md:hidden">Best quality</span>
       </button>
     )}
   </>);

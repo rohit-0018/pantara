@@ -109,7 +109,7 @@ export function ContextRing({ meter, modelLabel, words }: { meter: ContextMeter;
         </svg>
         {/* the share always in words: a bare ring read as a spinner (UX walk 2026-12-08) */}
         <span aria-hidden className="text-[11.5px] font-semibold tabular-nums">{Math.max(1, pct)}%</span>
-        {words && <span aria-hidden className="hidden md:inline text-[12px] font-medium text-ink-2">of memory used</span>}
+        {words && <span aria-hidden className="hidden @2xl:inline text-[12px] font-medium text-ink-2">of memory used</span>}
       </button>
       {s.open && at && createPortal(
         <div ref={pop} id={tip} role="tooltip" onMouseEnter={() => on("enter")} onMouseLeave={leave} style={{ right: at.right, bottom: at.bottom }}

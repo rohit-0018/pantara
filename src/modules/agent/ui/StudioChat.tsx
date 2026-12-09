@@ -475,8 +475,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
 
   // the project this chat is in; the full Studio can move it, a project's own column cannot
   const home = p.scope ?? p.projectHome?.project ?? null;
-  const pill = home ? <ProjectPill wide={col} id={home.id} title={home.title} others={col ? undefined : p.projects.filter((r) => r.id !== home.id).map(({ id, title }) => ({ id, title }))} />
-    : p.column?.projectId ? <ProjectPill wide id={p.column.projectId} title={p.column.title} /> : null;
+  // a column's header already names its project, so the pill shows only in the full Studio (user 2026-12-09)
+  const pill = home && !col ? <ProjectPill id={home.id} title={home.title} others={p.projects.filter((r) => r.id !== home.id).map(({ id, title }) => ({ id, title }))} /> : null;
   // the pieces of the newest run, which the live line counts
   const runIds = useMemo(() => workIds([...turns].reverse().find((t) => t.parts.some((x) => x.type === "work"))?.parts ?? []), [turns]);
 
@@ -494,9 +494,10 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       )}
       {items.length > 0 && <SuggestList items={items} pick={pick} slash={text.startsWith("/")} query={text.startsWith("/") ? text.slice(1) : text} onPick={accept} onHover={setPick} />}
       <LiveLine status={status} busy={busy} still={!!p.running && !turns.some((t) => t.live)} ids={runIds} />
-      <div className="composer"><div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
+      <div className="composer"><div className="@container relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
         <AttachedFiles files={files} error={fileErr} status={fileStatus} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
+        {pill && <div className="flex min-w-0">{pill}</div>}
         {replyTo && (
           <div className="flex items-start gap-2 min-w-0 rounded-[12px] bg-sunk pl-3 pr-1 py-1.5 border-l-[3px] border-brand">
             <span className="min-w-0 flex-1 grid"><b className="text-[12px] font-semibold text-ink-2">Replying to {replyTo.who === "you" ? "your message" : "the Studio"}</b><span className="text-[12.5px] text-ink-3 line-clamp-2 break-words">{replyTo.text}</span></span>
@@ -508,13 +509,14 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={col && !p.column?.projectId ? "Ask anything, or type / for what I can do" : empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {/* narrow: the model and Best quality get their own row above the actions, never squeezed (user 2026-12-09) */}
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
+          <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
-          <div className="min-w-0 flex flex-wrap items-center gap-1.5">{pill}{p.gate.ok ? (p.models && <span className="shrink-0"><ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} /></span>) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
-          <div className="flex items-center gap-2 shrink-0 ml-auto">{/* client 2026-12-01: in a narrow column the controls wrap, never squeeze the model pill */}
+          <div className="min-w-0 flex-1 flex items-center gap-1.5 @max-sm:basis-full @max-sm:order-first">{p.gate.ok ? (p.models && <span className="min-w-0 flex items-center gap-1.5"><ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} /></span>) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
+          <div className="flex items-center gap-1 shrink-0 ml-auto">
           {/* a project's chat holds its plan from the first word, so its meter shows from the start (Kirill, Telegram 2026-12-07) */}
           {(turns.length > 0 || files.length > 0 || !!inProject) && <ContextRing words meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} />}
-          <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy && text.trim().length >= 2 && <button type="submit" aria-label="Send, it goes when this reply ends" title="Queue it: it goes when this reply ends" className="hit-44 group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="arrow" size={17} /></button>}
           {busy
