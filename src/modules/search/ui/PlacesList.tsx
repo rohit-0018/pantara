@@ -13,7 +13,7 @@ import "./search.css";
 
 /** Each place's icon, shared with the quick find's stages (./Stages). */
 export const PLACE_ICON: Record<string, IconName> = {
-  "/": "home", "/work": "work", "/wire": "wire", "/market": "market", "/studio": "bolt", "/inbox": "inbox", "/societies": "people",
+  "/": "home", "/work": "work", "/wire": "wire", "/market": "market", "/studio": "bolt", "/inbox": "inbox", "/contacts": "contacts", "/societies": "people",
   "/money": "money", "/premium": "crown", "/capital": "chart", "/network": "sprout", "/race": "flame",
   "/notifications": "bell", "/settings": "sliders", "/help": "help", "/trust": "shield", "/promises": "doc",
 };
@@ -24,7 +24,7 @@ const d = (t: string) => ({ solid: `var(--color-d-${t})`, room: `var(--color-d-$
  *  share one quiet slate. */
 export const PLACE_HUE: Record<string, { solid: string; room: string; deep: string }> = {
   "/": { solid: "var(--color-brand)", room: "var(--color-brand-soft)", deep: "var(--color-brand-ink)" },
-  "/work": d("tk"), "/wire": d("sc"), "/market": d("pr"), "/studio": d("fe"), "/inbox": d("in"), "/societies": d("rs"),
+  "/work": d("tk"), "/wire": d("sc"), "/market": d("pr"), "/studio": d("fe"), "/inbox": d("in"), "/contacts": d("it"), "/societies": d("rs"),
   "/money": d("gr"), "/premium": d("le"), "/capital": d("cp"),
   "/notifications": d("cm"), "/settings": d("cm"), "/help": d("cm"), "/trust": d("cm"), "/promises": d("cm"),
 };

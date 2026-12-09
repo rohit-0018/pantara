@@ -14,6 +14,10 @@ import { TrackRecord, PastWork, Synergies, MutualsBlock } from "@/modules/record
 import { synergiesOf } from "@/modules/records/ui/person/synergy";
 import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_WORK } from "@/modules/records/ui/person/sample";
 import { personLook } from "@/modules/records/ui/person/look";
+import { fitsWith } from "@/modules/crm/today";
+import { Fits } from "@/modules/crm/ui/Fits";
+import { ActForm } from "@/ui/ActForm";
+import { addContactAction } from "@/app/_actions/crm";
 import { Gallery } from "@/modules/records/ui/record/Gallery";
 
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... clean and animated with info displayed in consumable manners ...
@@ -56,9 +60,10 @@ export default async function PersonProfile({ params }: P) {
   if (counted && !actor) void noteRecordView(c.id, r.viewerKind, country);
   // another company's viewer: what both of you worked with, and your own fields to match theirs against
   const other = !!actor?.companyId && actor.companyId !== c.id;
-  const [mutuals, mine] = await Promise.all([
+  const [mutuals, mine, fit] = await Promise.all([
     other ? mutualsWith(actor!.companyId!, c.id) : null,
     other && actor!.companyHandle ? recordFor(actor!.companyHandle, actor) : null,
+    other ? fitsWith(actor!.companyId, c.id, c.name) : null, // where you fit (design/42 C9): read from both companies and who they worked with
   ]);
   const tz = actor?.settings ?? DEFAULT_FMT;
   const name = p.name ?? "A member";
@@ -94,7 +99,13 @@ export default async function PersonProfile({ params }: P) {
           <PastWork rows={rows} sample={rows.length ? null : SAMPLE_WORK} total={r.deliveriesTotal} company={{ name: c.name, href: companyHref }} />
         </div>
         <div className="grid gap-5 min-w-0 lg:sticky lg:top-[88px]">
-          <Synergies items={syn.items} sample={syn.sample} name={c.name} />
+          {fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : <Synergies items={syn.items} sample={syn.sample} name={c.name} />}
+          {other && p.name && ( // a member with no name is not saved as "A member"
+            <ActForm action={addContactAction} submit={`Add ${name} to your contacts`} tone="line" className="[&>div]:mt-0">
+              <input type="hidden" name="name" value={name} /><input type="hidden" name="linkedCompanyId" value={c.id} /><input type="hidden" name="linkedPersonId" value={p.id} />
+              {p.headline && <input type="hidden" name="headline" value={p.headline.slice(0, 200)} />}<input type="hidden" name="org" value={c.name} />
+            </ActForm>
+          )}
           <MutualsBlock companies={mutuals ? mutuals.named : null} unlisted={mutuals?.unlisted ?? 0} people={SAMPLE_PEOPLE} />
         </div>
       </div>

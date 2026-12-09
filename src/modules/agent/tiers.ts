@@ -121,6 +121,12 @@ export const TIERS: Record<string, Tier | Never> = {
   "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money", "societies.setRole": "money", // who may run the room, as companies.changeRole
 
   // the Studio: a plan is the company's own until posted
+  // Contacts (design/42): Pantara's own records, seen by the company (a private one by its owner); nothing leaves Pantara from an act, a
+  // reply is only logged. Linking names another company, a reply and a channel ask are said to someone, privacy changes who sees a contact:
+  // the member confirms those. A delete or a merge cannot be taken back.
+  "crm.add": "draft", "crm.edit": "draft", "crm.addHandle": "draft", "crm.mark": "draft", "crm.import": "draft", "crm.log": "draft",
+  "crm.watch": "draft", "crm.unwatch": "draft", "crm.addTopic": "draft", "crm.removeTopic": "draft",
+  "crm.link": "commit", "crm.reply": "commit", "crm.askChannel": "commit", "crm.privacy": "commit", "crm.remove": "money", "crm.removeHandle": "money", "crm.merge": "money",
   "studio.savePlan": "draft", "studio.editRows": "draft", "studio.addBrick": "draft", "studio.planFromDeals": "draft", "studio.makePiece": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
   "studio.decompose": "commit", // metered: asked before credits are spent; answering its questions is that ask (user 2026-11-26) (the card no longer names them, client 2026-11-04)
   "studio.postPlan": "commit", "studio.decideGate": "commit", // a test result opens or keeps closed the rows after it

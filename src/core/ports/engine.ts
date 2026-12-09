@@ -138,6 +138,8 @@ export interface DecisionEngine {
   assess?(req: AssessRequest): Promise<AssessResult>;
   /** Customer questions to track, suggested (GEO G9); without it nothing is suggested. */
   suggestPrompts?(req: { business: string; site: string | null; facts: string | null; market: string | null; competitors: string[]; existing: string[]; signal?: AbortSignal }): Promise<{ ok: true; ideas: { text: string; topic: string; funnel: string; branded: boolean }[]; usage: Usage } | { ok: false; reason: string }>;
+  /** A first message to a contact (design/42 C7); without it the rules write a plain one. */
+  draftOutreach?(req: import("../engine/draft-outreach").OutreachRequest): Promise<import("../engine/draft-outreach").OutreachResult>;
 }
 
 let override: DecisionEngine | null = null;
