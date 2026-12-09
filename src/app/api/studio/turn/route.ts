@@ -19,7 +19,8 @@ import { readDocuments, attachedLine } from "@/core/documents";
 import { keepThreadFiles } from "@/core/agent/thread-files";
 import { startRun, endRun, recordEvent } from "@/core/agent/running";
 import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
-import { EFFORT_COOKIE, effortOf } from "@/core/engine/model-pick";
+import { EFFORT_COOKIE } from "@/core/engine/model-pick";
+import { effortToSend } from "@/core/engine/efforts";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
   const raw = new RegExp(`(?:^|;\\s*)${MODEL_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1] ?? "";
   const pick = pickModel((() => { try { return decodeURIComponent(raw); } catch { return ""; } })()); // a malformed cookie is no pick, not a 500 (review 2026-11-17)
   const best = actor.settings.bestQuality !== false;
-  const effort = effortOf(new RegExp(`(?:^|;\\s*)${EFFORT_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1]);
+  const effort = await effortToSend(new RegExp(`(?:^|;\\s*)${EFFORT_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1], pick?.id);
   const enc = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({

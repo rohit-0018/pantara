@@ -1,7 +1,8 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
 import { splitReply } from "@/modules/agent/ui/reply";
-import { modelChoices, pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
+import { pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
+import { pickerChoices } from "@/core/engine/efforts";
 import { env } from "@/core/env";
 import { contextFor } from "@/modules/agent/loop";
 import { ownKeyInUse } from "@/modules/companies/queries";
@@ -93,7 +94,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
       goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2}
-      models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */, best: bestSwitch(actor.settings.bestQuality) }}
+      models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: await pickerChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */, best: bestSwitch(actor.settings.bestQuality) }}
       planProject={plan?.project_id ?? null}
       meter={convo ? await contextFor(convo.id, actor, pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null}
       connector={<StudioGoogle actor={actor} to={convo ? `/studio?c=${convo.id}` : "/studio"} />}

@@ -264,7 +264,7 @@ every turn and piece takes no credits on it: `quote` → 0, `ownKeyPays`), but o
 only while Pantara's key pays, now ends with "Use your own model key" → Settings → Company details → Your own model key
 (`ModelPick` `OWN_KEY_HREF`; `agent/__tests__/model-pick.test.tsx` checks the room and its tab exist).
 
-### G16 · Effort, Low / Medium / High — built 2026-12-09 (user)
-- The model menu opens with Effort: Low, Medium or High, kept per browser (`pantara_effort` cookie, `core/engine/model-pick`); pressed again it clears to the model's own default. The turn route reads it and `converse` sends it as `output_config.effort`, which OpenRouter maps to `reasoning.effort`; a 400 for it drops it for that turn, which still answers.
-- Checked live 2026-12-09 on all seven chat models through OpenRouter: every one accepts it (200); Haiku 5.5, Kimi K2.5, Kimi K3.1 Pro and GLM 5.3 Flash reason more at High on the same question. It applies to Studio chat only; pieces, cuts and checks keep their own effort.
-
+### G16 · Effort per model, under its arrow — built 2026-12-09 (user, as Claude's picker)
+- Each model row in the menu with reasoning levels has an arrow; it opens that model's own levels (Max, Extra high, High, Medium, Low as OpenRouter lists them, highest first), its default marked. Picking one selects the model too, and the picker reads "Haiku 5.5 · High". A model OpenRouter lists no levels for (Kimi K2.5) has no arrow.
+- The levels come from OpenRouter's public model list (`reasoning.supported_efforts`, `core/engine/efforts.ts`), read at most every six hours. The choice is kept per browser as "model~effort" (`pantara_effort`); the default keeps nothing. The turn sends it as `output_config.effort` only when the picked model takes it; a 400 for it drops it for that turn.
+- Credits are unchanged by effort: a turn costs the answer price times the model's weight, whatever the effort.

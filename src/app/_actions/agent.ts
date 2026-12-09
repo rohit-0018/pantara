@@ -2,6 +2,7 @@
 // The member's press on one of the agent's cards (design/29 §A proposal): Confirm runs the act as drawn; Not now closes the card.
 import { cookies } from "next/headers";
 import { modelChoices, pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
+import { pickerChoices } from "@/core/engine/efforts";
 import { setBestQuality } from "@/modules/accounts/acts/preferences";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { quote } from "@/modules/assistant/queries";
@@ -71,7 +72,7 @@ export async function dockStudioAction(): Promise<{ models?: { choices: ReturnTy
   const actor = await viewer();
   if (!actor?.companyId) return null;
   const [jar, q, ownPays] = await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]);
-  return { models: ownPays ? undefined : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", best: bestSwitch(actor.settings.bestQuality) }, cost: { turn: q.credits, doc: q.doc, cut: q.cut } };
+  return { models: ownPays ? undefined : { choices: await pickerChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", best: bestSwitch(actor.settings.bestQuality) }, cost: { turn: q.credits, doc: q.doc, cut: q.cut } };
 }
 /** Another version of a message, from its ‹ › (design/31 G9, branching). */
 export async function switchBranchAction(threadId: string, branchId: string): Promise<Outcome> { return switchBranch({ threadId: String(threadId), branchId: String(branchId) }); }
