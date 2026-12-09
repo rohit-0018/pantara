@@ -47,7 +47,7 @@ export function mapNodes(jobs: MapJob[], deps: { job_id: string; depends_on_job_
     const work = b.ai?.by === "ai" ? b.ai.work : null;
     out.push({
       id: key(b), kind: "brick", title: b.title, code: `#${b.seq}`, field: { name: b.fieldName, solid: b.hue.solid, deep: b.hue.deep },
-      state: work?.state === "done" ? "done" : "draft", label: b.ai?.by === "ai" ? "Pantara AI makes it" : "Not posted yet", after: b.after.map((a) => nodeOf(b.planId, a.seq)).filter((x): x is string => !!x),
+      state: work?.state === "done" ? "done" : "draft", label: b.ai?.by === "ai" ? "Not started" : "Not posted yet", after: b.after.map((a) => nodeOf(b.planId, a.seq)).filter((x): x is string => !!x),
       mine: false, ai: b.ai?.by === "ai" ? { state: work?.state ?? "idle", href: work?.href ?? null, what: b.ai.what } : null,
       price: b.price, holder: null, due: null, href: `/studio/${b.planId}`, waitsOn: [], blockedBy: [], unseenBlockers: 0,
       frees: bricks.filter((x) => !x.postedJobId && x.planId === b.planId && x.after.some((a) => a.seq === b.seq)).length, planId: b.planId, seq: b.seq,

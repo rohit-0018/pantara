@@ -27,7 +27,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
   return (
     <section id="venture-brief" aria-labelledby="vb-h" className="grid gap-4 scroll-mt-20">
       <div className="grid gap-1">
-        <h3 id="vb-h" className="text-[15px] font-semibold text-ink">Venture brief</h3>
+        <h3 id="vb-h" className="font-display font-[800] text-[17.5px] tracking-[-0.02em] leading-none text-ink">Venture brief</h3>
         <p className="text-[12.5px] text-ink-2 leading-[1.5]">What the venture is, for whom, and what is decided. Pantara AI reads it in every piece and conversation here; a company that takes one of these jobs sees the parts you share. Nobody else sees it.</p>
       </div>
       {proposals.length > 0 && (
@@ -55,9 +55,14 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
           {written.map((f) => <div key={f.key} className="grid gap-1"><dt className={label}>{LABEL[f.key]}</dt><dd className="leading-[1.55] whitespace-pre-line break-words">{valueOf(brief, f.key)}</dd></div>)}
           {brief.decisions.length > 0 && <div className="grid gap-1"><dt className={label}>{LABEL.decisions}</dt><dd><ul className="grid gap-1 list-disc pl-5">{brief.decisions.map((d) => <li key={d.text}>{d.text}</li>)}</ul></dd></div>}
         </dl>
-      ) : <p className="text-[13px] text-ink-2">Nothing written yet.{canEdit ? " Start below; the objective is filled in for you." : ""}</p>}
+      ) : <p className="text-[13px] text-ink-2">Nothing written yet.</p>}
       {canEdit && (
-        <ActForm gate={gate()} action={editVentureBriefAction} submit="Save brief" tone="dark" follow={false} className="grid gap-3 rounded-[16px] border border-line p-4">
+        // the form shows only on Edit: the brief once, not twice (client call 2026-12-07, 36:34)
+        <details className="group grid gap-3">{/* closed even when empty: the form was ~500px of clutter (UX walk 2026-12-08) */}
+        <summary className="tap-44 inline-flex w-fit items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          <span className="group-open:hidden">{written.length + brief.decisions.length ? "Edit brief" : "Write the brief"}</span><span className="hidden group-open:inline">Close editing</span>
+        </summary>
+        <ActForm gate={gate()} action={editVentureBriefAction} submit="Save brief" tone="dark" follow={false} className="grid gap-3 rounded-[16px] border border-line p-4 mt-3">
           <input type="hidden" name="projectId" value={projectId} />
           {FIELDS.map((f) => (
             <label key={f.key} className="grid gap-1.5">
@@ -77,6 +82,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
             </div>
           </fieldset>
         </ActForm>
+        </details>
       )}
     </section>
   );

@@ -19,7 +19,7 @@ export async function briefOf(p: { id: string; existing_business: boolean; busin
 }
 
 export type Brick = PlanCard & { jobState: string | null; jobCode: string | null; /** companies waiting on the poster's yes for the posted job (asks and offers) */ asks?: number; /** why a failed Pantara AI piece did not finish, as its row says (shown inline under Pantara AI results) */ workSays?: string | null };
-export type Workspace = { planId: string; at: string; done: Brick[]; market: Brick[]; /** every brick in the plan's own order, for the project map (client call 2026-11-13) */ bricks?: Brick[]; planState?: string; fields?: { id: string; name: string }[]; insights?: NonNullable<BoardData["insights"]> };
+export type Workspace = { planId: string; at: string; /** the day each unposted row is due, by seq, as set in the confirm-before-post sheet */ dues?: Record<number, string>; done: Brick[]; market: Brick[]; /** every brick in the plan's own order, for the project map (client call 2026-11-13) */ bricks?: Brick[]; planState?: string; fields?: { id: string; name: string }[]; insights?: NonNullable<BoardData["insights"]> };
 
 /** The owner's plan(s) behind this project: bricks Pantara does (ai.by "ai") apart from those that go to the market, each with the state of the job it became. */
 export async function workspaceOf(projectId: string, actor: Actor): Promise<Workspace[]> {
@@ -38,7 +38,8 @@ export async function workspaceOf(projectId: string, actor: Actor): Promise<Work
       failed.length ? db().selectFrom("studio_ai_works").select(["id", "error"]).where("id", "in", failed).execute() : [],
     ]);
     const bricks = board.bricks.map((b): Brick => { const j = jobs.find((x) => x.id === b.postedJobId); return { ...b, workSays: whys.find((x) => x.id === b.ai?.work?.id)?.error ?? null, jobState: j?.state ?? null, jobCode: j?.code ?? null, asks: new Set(asking.filter((a) => a.job_id === b.postedJobId).map((a) => a.by_company_id)).size }; });
-    return { planId: id, at: board.at, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai"), bricks, planState: board.state, fields: board.fields, insights: board.insights };
+    const dues = Object.fromEntries(((Array.isArray(p.rows) ? p.rows : []) as { seq: number; due?: string | null }[]).flatMap((r) => (r.due ? [[r.seq, r.due]] : [])));
+    return { planId: id, at: board.at, dues, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai"), bricks, planState: board.state, fields: board.fields, insights: board.insights };
   };
   return (await Promise.all(plans.map(({ id }) => one(id)))).filter((w): w is Workspace => !!w);
 }

@@ -1,0 +1,129 @@
+"use client";
+// The confirm-before-post sheet (design/35, 2026-12-09): "Review and run" opens it, and nothing posts or starts without its one button. A side sheet
+// on a desktop, a bottom sheet under 768px; the native <dialog> carries the focus trap, Esc and the backdrop, as the Edit details drawer does.
+// Each Market brick folds open to what the company hands over, what done means, its due date and its price, all editable; only changed lines are sent.
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
+import { fmt, toInputString, toMinor } from "@/core/money";
+
+export type SheetRow = { seq: number; title: string; field: string; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; waits: boolean };
+export type SheetEdit = { seq: number; price?: string; due?: string; criteria?: string[] };
+type Line = { price: string; due: string; criteria: string[] };
+
+const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+const day = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)) : "No date");
+export const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+const field = "w-full min-h-11 px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
+
+function lineOf(r: SheetRow): Line { return { price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
+function problem(l: Line): string | null {
+  const m = toMinor(l.price.replace(/[£$€,\s]/g, ""));
+  if (m === null || m <= 0n) return "Write the price as a number, like 1200 or 1,200.50.";
+  if (l.due && l.due < tomorrow()) return "The due date must be in the future.";
+  return null;
+}
+
+export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onConfirm }: {
+  open: boolean; onClose: () => void; market: SheetRow[]; unpriced: { seq: number; title: string; field: string; hue: string }[];
+  ai: { titles: string[]; credits: number; /** the model line of the first quote, said once so the price is explained */ model?: string }; busy: boolean; says: string | null; onConfirm: (edits: SheetEdit[]) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [lines, setLines] = useState<Record<number, Line>>({});
+  const line = (r: SheetRow) => lines[r.seq] ?? lineOf(r);
+  const set = (r: SheetRow, patch: Partial<Line>) => setLines((m) => ({ ...m, [r.seq]: { ...line(r), ...patch } }));
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) { setLines({}); d.showModal(); } else if (!open && d.open) d.close();
+  }, [open]);
+  const live = market;
+  const bad = live.filter((r) => problem(line(r)));
+  const total = live.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
+  const cur = live[0]?.currency ?? "GBP";
+  const edits = (): SheetEdit[] => live.flatMap((r) => {
+    const l = line(r), o = lineOf(r), kept = l.criteria.map((c) => c.trim()).filter(Boolean);
+    const e: SheetEdit = { seq: r.seq };
+    if (l.price !== o.price) e.price = l.price.replace(/[£$€,\s]/g, "");
+    if (l.due !== o.due) e.due = l.due;
+    if (kept.length && kept.join("\n") !== o.criteria.join("\n")) e.criteria = kept;
+    return Object.keys(e).length > 1 ? [e] : [];
+  });
+  const posting = live.length, making = ai.titles.length;
+  const label = [posting ? `Post ${n(posting, "job")} · ${fmt(total, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${making} with Pantara AI (${n(ai.credits, "credit")})` : ""].filter(Boolean).join(" ") || "Nothing to run";
+  return (
+    <dialog ref={ref} aria-labelledby="ps-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
+      className="fixed m-0 p-0 outline-none bg-surface text-ink border-line max-w-none overscroll-contain backdrop:bg-[color-mix(in_srgb,var(--color-brand-deep)_60%,transparent)] open:flex flex-col
+        inset-y-0 right-0 left-auto h-dvh max-h-dvh w-[min(620px,100vw)] border-l shadow-[var(--lift-pop)]
+        max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-[90dvh] max-md:max-h-[90dvh] max-md:w-full max-md:border-l-0 max-md:border-t max-md:rounded-t-[24px]
+        transition-[translate,opacity,overlay,display] duration-300 ease-[cubic-bezier(.16,1,.3,1)] transition-discrete starting:open:translate-x-8 max-md:starting:open:translate-x-0 max-md:starting:open:translate-y-8 starting:open:opacity-0 motion-reduce:transition-none">
+      <div className="flex items-start gap-4 px-4 md:px-7 pt-4 md:pt-6 pb-4 border-b border-line">
+        <div className="grid gap-1.5 min-w-0">
+          <h2 id="ps-title" className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.02em] leading-tight">{[posting ? `Post ${n(posting, "job")}` : "", making ? `${posting ? "start" : "Start"} ${making}` : ""].filter(Boolean).join(" and ")}</h2>
+          <p className="text-[14px] text-ink-2 max-w-[46ch]">Check what each company hands over and when. Change any line before it goes out.</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="tap-44 ml-auto grid place-items-center size-11 shrink-0 rounded-full text-ink-2 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 md:px-7 pb-6">
+        {(posting > 0 || unpriced.length > 0) && <div className="flex items-baseline gap-2.5 pt-5 pb-2"><b className="text-[15px]">On the Market</b><span className="text-[12.5px] text-ink-3">{n(posting, "job")}</span><span className="ml-auto font-semibold tabular-nums">{fmt(total, cur)}</span></div>}
+        {live.map((r, i) => {
+          const l = line(r), why = problem(l);
+          return (
+            <details key={r.seq} open={i === 0 || !!why} className="group mt-2 rounded-[12px] border border-line open:border-ink-4 bg-surface">
+              <summary className="tap-44 list-none [&::-webkit-details-marker]:hidden cursor-pointer grid grid-cols-[1fr_auto_20px] md:grid-cols-[1fr_auto_auto_20px] items-center gap-3 md:gap-3.5 min-h-[60px] py-3 pl-4 pr-3.5 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                <span className="grid gap-1 min-w-0">
+                  <span className="font-semibold text-[15px] leading-snug">{r.title}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 min-w-0"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span>{r.waits && <span className="text-brand-ink font-semibold">· after Pantara AI</span>}{why && <span className="text-disputed-deep font-semibold">· check this line</span>}</span>
+                </span>
+                <span className="max-md:hidden text-[12px] text-ink-3 tabular-nums text-right">Due {day(l.due)}</span>
+                <span className="font-bold text-[15px] tabular-nums text-right min-w-16">{fmt(toMinor(l.price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency)}</span>
+                <Icon name="chevron" size={16} className="rotate-90 text-ink-3 transition-transform motion-reduce:transition-none group-open:-rotate-90" />
+              </summary>
+              <div className="grid gap-4 px-4 pb-4">
+                {r.scope && <div><h3 className="text-[12px] font-semibold text-ink-3 mb-1.5">What they hand over</h3><p className="text-[14px] text-ink-2 max-w-[62ch]">{r.scope}</p></div>}
+                <div>
+                  <h3 className="text-[12px] font-semibold text-ink-3 mb-1.5">Done means</h3>
+                  <ul className="grid gap-1.5">
+                    {l.criteria.map((c, k) => (
+                      <li key={k} className="flex items-center gap-2.5">
+                        <span aria-hidden className="grid place-items-center size-[18px] shrink-0 rounded-[6px] bg-brand text-[#1b1420]"><Icon name="check" size={11} /></span>
+                        <input value={c} aria-label={`Check ${k + 1} for ${r.title}`} maxLength={300} onChange={(e) => set(r, { criteria: l.criteria.map((x, j) => (j === k ? e.target.value : x)) })} className="flex-1 min-w-0 min-h-11 px-2 rounded-[8px] bg-transparent border border-transparent hover:border-line text-[14px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink" />
+                        {l.criteria.length > 1 && <button type="button" aria-label={`Remove check ${k + 1}`} onClick={() => set(r, { criteria: l.criteria.filter((_, j) => j !== k) })} className="tap-44 grid place-items-center size-11 shrink-0 rounded-full text-ink-3 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={13} /></button>}
+                      </li>
+                    ))}
+                  </ul>
+                  {l.criteria.length < 20 && <button type="button" onClick={() => set(r, { criteria: [...l.criteria, ""] })} className="tap-44 mt-1 inline-flex items-center gap-1.5 min-h-11 text-[13.5px] font-semibold text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="plus" size={13} />Add a check</button>}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Due<input type="date" min={tomorrow()} value={l.due} onChange={(e) => set(r, { due: e.target.value })} className={field} /></label>
+                  <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Price ({r.currency})<input inputMode="decimal" value={l.price} onChange={(e) => set(r, { price: e.target.value })} aria-invalid={!!why} className={field} /></label>
+                </div>
+                {why && <p role="alert" className="text-[13px] text-disputed-deep">{why}</p>}
+                <p className="text-[13.5px] text-ink-2 pt-3 border-t border-dashed border-line"><b className="text-ink">If you dispute:</b> the {fmt(toMinor(l.price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency)} stays held and a Pantara operator decides against {l.criteria.filter((c) => c.trim()).length === 1 ? "this check" : `these ${l.criteria.filter((c) => c.trim()).length} checks`}.</p>
+              </div>
+            </details>
+          );
+        })}
+        {unpriced.map((u) => (
+          <div key={u.seq} className="mt-2 rounded-[12px] border border-dashed border-line px-4 py-3 min-h-[60px] grid gap-1">
+            <span className="font-semibold text-[15px] leading-snug">{u.title}</span>
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: u.hue }} />{u.field}<span className="text-delivered-deep font-semibold">· Needs a price, so it stays out of this post</span></span>
+          </div>
+        ))}
+        {making > 0 && <>
+          <div className="flex items-baseline gap-2.5 pt-6 pb-2"><b className="text-[15px]">Pantara AI</b><span className="text-[12.5px] text-ink-3">{n(making, "job")}</span><span className="ml-auto font-semibold tabular-nums">{n(ai.credits, "credit")}</span></div>
+          <div className="rounded-[12px] bg-sunk px-4 py-3.5 grid gap-1">
+            <span className="flex items-center gap-2 font-semibold text-[15px]"><Mark size={20} />Starts as soon as you post</span>
+            <p className="text-[14px] text-ink-2">{ai.titles.join(", ")}.</p>
+            {ai.model && <p className="text-[12.5px] text-ink-3">{ai.model}</p>}
+          </div>
+        </>}
+      </div>
+      <div className="border-t border-line px-4 md:px-7 pt-4 pb-5 grid gap-2.5">
+        {says && <p role="alert" className="text-[13px] text-disputed-deep">{says}</p>}
+        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making)} onClick={() => onConfirm(edits())} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
+        <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{posting ? "Each job shows on the Market as soon as it posts." : "Nothing goes to the Market in this run."}</span><button type="button" onClick={onClose} className="tap-44 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
+      </div>
+    </dialog>
+  );
+}

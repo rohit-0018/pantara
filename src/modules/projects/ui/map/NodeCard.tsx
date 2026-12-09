@@ -5,6 +5,7 @@ import { NODE, type MapNode, type Placed } from "../../map";
 import { MiniBrick, nodeState } from "../brick/BrickCard";
 import type { BrickExtra } from "../brick/extras";
 import type { AiShown } from "./marks";
+import { nodeKind } from "../map-model";
 
 /** The bricks land column by column, the way the work runs (the Market's .arrive), and a few rows down a column in turn; past the
  *  ninth column the rest land together, so a long map is never waiting on its tail. */
@@ -23,7 +24,7 @@ export function NodeCard({ n, at, ai, x, pickable, picking, pickWord = "Put it b
   // a node off the lit chain, or one a moved brick cannot go by, loses its colour, never its contrast (its words stay AA)
   // hover reads from the wrapper, whose box never moves, and only the card inside lifts (the house hover grammar, design/11)
   return (
-    <div className={`arrive group absolute transition-[filter,opacity] duration-[260ms] motion-reduce:transition-none ${dim || (picking && !pickable) ? "grayscale" : ""} ${lifted ? "opacity-40" : ""}`}
+    <div data-brick={nodeKind(n, ai)} className={`arrive group absolute transition-[filter,opacity] duration-[260ms] motion-reduce:transition-none ${dim || (picking && !pickable) ? "grayscale" : ""} ${lifted ? "opacity-40" : ""}`}
       style={{ left: at.x, top: at.y, width: NODE.w, height: NODE.h, "--delay": landsAt(at.col, Math.round((at.y - NODE.padTop) / (NODE.h + NODE.row))), "--rise": "18px" } as React.CSSProperties}>
     <button type="button" data-node={n.id} onClick={onPress} onFocus={onFocus} aria-label={name} title={n.title}
       className={`relative w-full h-full text-left rounded-[14px] border flex flex-col overflow-hidden cursor-pointer

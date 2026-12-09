@@ -9,7 +9,7 @@ export function EditDrawer({ title, label = "Edit details", compact = false, chi
   return (
     <>
       <button type="button" onClick={() => ref.current?.showModal()} aria-haspopup="dialog" aria-label={compact ? label : undefined} title={compact ? label : undefined}
-        className={compact ? "group/ed grid place-items-center size-7 rounded-full border border-line bg-surface text-ink-2 cursor-pointer hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className={compact ? "group/ed grid place-items-center size-7 max-md:size-11 rounded-full border border-line bg-surface text-ink-2 cursor-pointer hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           : "btn-depth h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer hover:bg-sunk"}>
         <svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={compact ? "transition-transform duration-200 group-hover/ed:-rotate-12 motion-reduce:transition-none" : undefined}><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg>{compact ? null : label}
       </button>

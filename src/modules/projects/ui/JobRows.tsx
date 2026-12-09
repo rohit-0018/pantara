@@ -177,7 +177,7 @@ export function AiBrickRow({ b, planId }: { b: Brick; planId?: string }) {
   return (
     <Shell accent={b.hue.solid} title={b.title} code={`#${b.seq}`} who={<Who kind="ai" />} wait={b.ai?.what ?? b.fieldName}
       field={<FieldMark id={b.fieldId} name={b.fieldName} hue={b.hue} size={30} />}
-      chip={<Badge cls={w?.cls ?? "bg-sunk text-ink-2"}>{b.ai?.work?.state === "running" && <Mark size={11} className="mark-think" />}{w?.word ?? "Waiting to start"}</Badge>}
+      chip={<Badge cls={w?.cls ?? "bg-sunk text-ink-2"}>{b.ai?.work?.state === "running" && <Mark size={11} className="mark-think" />}{w?.word ?? "Not started"}</Badge>}
       price={<span className="text-[12px] text-ink-3">{b.ai?.aiHours ? `~${b.ai.aiHours} h` : "by Pantara"}</span>}>
       <p className="text-[12.5px] text-ink-2">{b.ai?.what ?? b.fieldName}{b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}</p>
       {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}

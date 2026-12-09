@@ -53,7 +53,7 @@ Where it lands:
 
 | Place | How |
 |---|---|
-| Project page | `ui/VentureBrief.tsx` under the AI results, owner only: the brief, "Waiting for your yes" with Accept and Dismiss, and the form. An empty brief's "What it is" starts from the project's objective. |
+| Project page | `ui/VentureBrief.tsx` under the AI results, owner only: the brief, "Waiting for your yes" with Accept and Dismiss, and the form behind "Edit brief" (open only while the brief is empty), so the brief shows once (client call 2026-12-07, 36:34). An empty brief's "What it is" starts from the project's objective. |
 | Project conversation | `projectContext` → `brief.ventureBrief`, read through `studio_project`. |
 | Pantara AI pieces | `WorkRequest.venture`; `work.ts` `brief()` puts it inside `<record>` as data, after the names. |
 | Job page | "About ‹project›" above What counts as done, for the holder only (`SharedBrief`). |

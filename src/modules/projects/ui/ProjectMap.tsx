@@ -18,7 +18,8 @@ import { moveBrickAction, addBrickAction, lookBrickAction } from "@/app/_actions
 import type { Brick, Workspace } from "../workspace-queries";
 import { chainOf as nodeChain, layoutFor, type MapNode } from "../map";
 import { RunProject } from "./RunProject";
-import { moveCheck, dropLinks, workIdOf, type MoveCheck, type DropLink } from "./map-model";
+import type { Now } from "../plan-figures";
+import { moveCheck, dropLinks, workIdOf, type MoveCheck, type DropLink, OPEN_BRICK, brickState } from "./map-model";
 import { MapCanvas } from "./map/MapCanvas";
 import { NodeDetails, bringIn } from "./map/NodeDetails";
 import { useRunProgress } from "./map/useRunProgress";
@@ -63,7 +64,7 @@ function Face({ b, pos, mark, overlay, canMove, canEdit, planId, at, mv }: { b: 
   const can = !!b.ai?.can && b.ai.mode !== "preview" && !b.postedJobId;
   const btn = "w-6 h-6 grid place-items-center rounded-md text-ink-3 hover:text-ink hover:bg-sunk disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-ink";
   return (
-    <div className={`pm-node relative size-full rounded-[18px] border bg-surface p-3 pl-4 grid content-between gap-1.5 ${can ? "pm-ai" : ""} ${aiOn ? "is-on" : ""} ${making ? "is-making" : ""} ${mark === "bad" || mark === "blocker" ? "border-disputed-deep" : "border-line"} ${overlay ? "pm-lifted" : ""}`}
+    <div data-brick={brickState(b).kind} className={`pm-node relative size-full rounded-[18px] border bg-surface p-3 pl-4 grid content-between gap-1.5 ${can ? "pm-ai" : ""} ${aiOn ? "is-on" : ""} ${making ? "is-making" : ""} ${mark === "bad" || mark === "blocker" ? "border-disputed-deep" : "border-line"} ${overlay ? "pm-lifted" : ""}`}
       style={mark === "bad" || mark === "blocker" ? { boxShadow: "0 0 0 2px var(--color-disputed-deep)" } : undefined}>
       <span aria-hidden className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full" style={{ background: mark === "bad" ? "var(--color-disputed-deep)" : b.hue.solid }} />
       <div className="flex items-start gap-2 min-w-0">
@@ -268,7 +269,7 @@ export function PlanBoard({ w, canEdit }: BoardProps) {
         {editable && <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="h-9 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{adding ? "Close" : "+ Add a brick"}</button>}
       </div>
       {editable && adding && <AddBrick w={w} bricks={order.map((s) => by.get(s)!)} onDone={() => setAdding(false)} />}
-      <RunProject planId={w.planId} bricks={bricks} canEdit={canEdit} />
+      <RunProject planId={w.planId} at={w.at} dues={w.dues} bricks={bricks} canEdit={canEdit} />
       <div className="relative rounded-[24px] bg-sunk p-3 md:p-5 min-w-0 shadow-[inset_0_1px_0_var(--color-line)]">
         {/* the clash note takes the legend's row, never the bricks' (client call 2026-11-07) */}
         <div className="relative px-1 pb-2 flex items-center gap-3">
@@ -327,11 +328,11 @@ type ViewProps = {
   /** the owner's: the run itself sits above the view (RunProject) */ canRun: boolean; canAdd: boolean; initialView: ViewName; /** steps this viewer may not see: counted, never drawn */ unseen: number;
   /** each brick's look, checks, tags and finished piece (brick/extras) */ extras?: Record<string, BrickExtra>;
   /** the owner's, when it may change the project: the bricks are moved by hand (client call 2026-11-26, 14:08) */ arrange?: Arrange | null;
-  /** another company reading the project: a brick it opens is counted (0117; client call 2026-11-07, 16:18) */ lookCode?: string | null;
+  /** another company reading the project: a brick it opens is counted (0117; client call 2026-11-07, 16:18) */ lookCode?: string | null; /** the project's counts from the one source (nowOf): the Bricks line says them */ counts?: Now;
 };
 
 /** The project page's main view: its map, a brick's details beside it, or the list. */
-export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialView, unseen, extras = NO_EXTRAS, arrange = null, lookCode = null }: ViewProps) {
+export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialView, unseen, extras = NO_EXTRAS, arrange = null, lookCode = null, counts }: ViewProps) {
   const router = useRouter();
   const [chosen, setView] = useState<ViewName | null>(null);
   const phone = useSyncExternalStore(onPhone, () => window.matchMedia(PHONE).matches, () => false);
@@ -384,6 +385,17 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
     if (v === "list") u.searchParams.set("view", "list"); else u.searchParams.delete("view");
     window.history.replaceState(null, "", u);
   };
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!nodes.some((n) => n.id === id)) return;
+      show("map"); setMoving(null); setDrop(null); setSelected(id);
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setTimeout(() => wrap.current?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" }), 60); // after the map draws, if the list was showing
+    };
+    window.addEventListener(OPEN_BRICK, on);
+    return () => window.removeEventListener(OPEN_BRICK, on);
+  }, [nodes]);
   const tabKeys = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -410,12 +422,12 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
         <span className="flex items-baseline gap-x-3 flex-1 min-w-0">
           <h2 id="map-h" className="shrink-0 font-display font-[800] text-[17.5px] tracking-[-0.02em] leading-none text-ink">Bricks</h2>
           {/* the count in full from a tablet up; a phone keeps the bricks alone, never a clipped line (client call 2026-11-26, 13:16) */}
-          <span className="text-[12px] text-ink-3 min-w-0 tabular-nums">{nodes.length} brick{nodes.length === 1 ? "" : "s"}<span className="max-sm:hidden">{jobs > 0 && ` · ${jobs} job${jobs === 1 ? "" : "s"}`}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span></span>
+          <span className="text-[12px] text-ink-3 min-w-0 tabular-nums">{counts ? <>{counts.all} brick{counts.all === 1 ? "" : "s"}<span className="max-sm:hidden">{counts.ai > 0 && ` · ${counts.ai} by Pantara AI`}{counts.market > 0 && ` · ${counts.market} on the Market`}{unseen > 0 && ` · ${unseen} not visible to you`}</span></> : <>{nodes.length} brick{nodes.length === 1 ? "" : "s"}<span className="max-sm:hidden">{jobs > 0 && ` · ${jobs} job${jobs === 1 ? "" : "s"}`}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span></>}</span>
           {running.length > 0 && <AiWorking n={running.length} progress={running.reduce((t, id) => t + (share[id] ?? 0), 0) / running.length} />}
         </span>
         {canAdd && (
           <button type="button" aria-expanded={view === "map" && selected === "add"} onClick={() => { if (view === "list") show("map"); setSelected("add"); }} aria-label="Add a brick"
-            className="btn-depth shrink-0 h-9 px-3.5 max-[420px]:px-0 max-[420px]:w-9 max-[420px]:justify-center rounded-full bg-brand text-[#1b1420] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            className="btn-depth shrink-0 h-9 max-md:h-11 px-3.5 max-[420px]:px-0 max-[420px]:w-9 max-[420px]:justify-center rounded-full bg-brand text-[#1b1420] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             <span aria-hidden className="text-[16px] leading-none">+</span><span aria-hidden className="max-[420px]:hidden">Add a brick</span>
           </button>
         )}
@@ -423,7 +435,7 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
           {TABS.map((t) => (
             <button key={t.id} id={`pm-tab-${t.id}`} type="button" role="tab" aria-selected={view === t.id} aria-controls={`pm-${t.id}`} tabIndex={view === t.id ? 0 : -1}
               onClick={() => show(t.id)} onKeyDown={tabKeys}
-              className={`h-8 px-4 rounded-full text-[12.5px] font-semibold cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand ${view === t.id ? "bg-surface text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-ink-2 hover:text-ink"}`}>{t.word}</button>
+              className={`h-8 max-md:h-11 px-4 rounded-full text-[12.5px] font-semibold cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand ${view === t.id ? "bg-surface text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-ink-2 hover:text-ink"}`}>{t.word}</button>
           ))}
         </div>
       </div>
@@ -461,11 +473,12 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
   );
 }
 
+/** The map's key says the Now strip's words (design/35): Making, Made, Waiting on you, On the Market. */
 function Legend({ ai }: { ai: boolean }) {
-  const items = [["done", "Done"], ["held", "In hand"], ["open", "Open"], ["waiting", "Waiting"]] as const;
+  const items = [["making", "Making", "pm-key-making"], ["made", "Made", "pm-key-made"], ["waiting", "Waiting on you", "pm-key-waiting"], ["market", "On the Market", "pm-key-market"]] as const;
   return (
     <div className="hidden sm:flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-[12px] border border-line bg-surface px-3 py-2 text-[11.5px] text-ink-2">
-      {items.map(([s, w]) => <span key={s} className="inline-flex items-center gap-1.5"><StateKey state={s} />{w}</span>)}
+      {items.map(([k, w, c]) => <span key={k} className="inline-flex items-center gap-1.5"><span aria-hidden className={`pm-key ${c}`} />{w}</span>)}
       {ai && <span className="inline-flex items-center gap-1 text-brand-ink font-semibold"><Mark size={12} />Pantara AI</span>}
     </div>
   );

@@ -5,7 +5,8 @@
 // pencil beside its chips, and SEO & GEO is inside Business analytics, opened for this project. One quiet line says how its jobs do on the market, to its owner, and
 // the companies' average Trust Score, to anyone (client calls 2026-11-07 and 2026-11-13). The page's parent is named in the top bar (user
 // 2026-11-16), not a breadcrumb row.
-import type { PlanFigures } from "../plan-figures";
+import type { PlanFigures, Now } from "../plan-figures";
+import { NowStrip } from "./NowStrip";
 import Link from "next/link";
 import type { Fmt } from "@/core/when";
 import { Icon } from "@/ui/icons";
@@ -23,15 +24,15 @@ type Span = ReturnType<typeof projectSpan>;
 export type Market = { views: number; viewers: number; week: number; offers: number; /** companies waiting on the owner's yes */ askers: number; askedJobs: number;
   /** the site scan, where the plan includes it */ scan: string | null };
 const STATE: Record<string, { solid: string; ink: string }> = {
-  forming: { solid: "var(--color-mute)", ink: "text-ink-2" }, open: { solid: "var(--color-open)", ink: "text-open-deep" },
-  running: { solid: "var(--color-brand)", ink: "text-brand-ink" }, blocked: { solid: "var(--color-delivered)", ink: "text-delivered-deep" },
-  done: { solid: "var(--color-verified)", ink: "text-verified-deep" },
+  forming: { solid: "var(--color-mute)", ink: "text-ink-2" }, open: { solid: "var(--color-open)", ink: "text-ink-2" },
+  running: { solid: "var(--color-brand)", ink: "text-ink-2" }, blocked: { solid: "var(--color-delivered)", ink: "text-ink-2" },
+  done: { solid: "var(--color-verified)", ink: "text-ink-2" },
 };
-const pill = "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 whitespace-nowrap";
-const door = "btn-depth h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-sunk";
+const pill = "inline-flex items-center gap-1.5 h-7 max-md:min-h-11 px-2.5 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 whitespace-nowrap";
+const door = "btn-depth h-9 max-md:h-11 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-sunk";
 // Analytics and SEO & GEO (said Scan its site until Kirill's call of 2026-11-24, 38:48) are House's (user 2026-11-26: "analytics and insights should be premium buttons, marked"): drawn as House's
 // badge is (globals .house-badge, .house-row), with its crown
-const premium = "house-badge house-row h-9 px-3.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1.5";
+const premium = "house-badge house-row h-9 max-md:h-11 px-3.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1.5";
 const plural = (k: number, one: string, many: string) => `${k.toLocaleString("en-GB")} ${k === 1 ? one : many}`;
 
 function day(d: Date, tz: Fmt) {
@@ -56,23 +57,22 @@ function MarketLine({ m }: { m: Market }) {
   );
 }
 
-export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, aiWorking = false, market = null, plan }: {
+export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, aiWorking = false, market = null, plan, now }: {
   p: ProjectView; /** the owner may act here: change its details, delete it */ canAsk: boolean; score?: number | null; span?: Span; tz?: Fmt;
   /** the drawer's content: the brief, the documents and the order for whoever may change them */ edit?: React.ReactNode; aiWorking?: boolean; market?: Market | null;
-  /** the plan's bricks not posted yet and Pantara AI's pieces: the ring counts the whole work (design/35 cycle 2) */ plan?: PlanFigures;
+  /** the plan's bricks not posted yet and Pantara AI's pieces: the ring counts the whole work (design/35 cycle 2) */ plan?: PlanFigures; /** the project's counts from the one source (nowOf): the ring and the Now strip read them */ now: Now;
 }) {
   const st = STATE[p.state] ?? STATE.forming!;
-  const all = p.figures.total - p.figures.stopped + (plan?.toPost ?? 0) + (plan?.ai.total ?? 0); // stopped is not work to do (design/38 #6)
-  const pct = all ? (p.figures.closed + (plan?.ai.made ?? 0)) / all : 0;
+  const pct = now.all ? now.done / now.all : 0;
   return (
     <header className="@container grid gap-3">
       <SetUp label="Projects" href="/projects" />
       <div className="arrive rounded-[20px] border border-line bg-surface p-4 md:p-5 grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-start">{/* split by the card's own width, so a wide Studio never squeezes the title (user 2026-11-26) */}
         <div className="flex items-center gap-4 min-w-0">
-          <span className="hidden @lg:contents"><ProgressRing pct={pct} size={64} /></span>
+          <span role="img" aria-label={`${now.done} of ${now.all} jobs done`} className="hidden @lg:grid relative shrink-0 [&>span>b]:invisible"><ProgressRing pct={pct} size={64} /><b aria-hidden className="absolute inset-0 grid place-items-center font-display font-[800] text-[15px] tabular-nums text-ink">{now.done}/{now.all}</b></span>
           <div className="grid gap-1.5 min-w-0">
             <span className="flex items-center gap-2 flex-wrap text-[12px]">
-              <span className="@lg:hidden inline-flex items-center h-6 px-2.5 rounded-full bg-sunk font-semibold text-ink tabular-nums">{Math.round(pct * 100)}% done</span>
+              <span className="@lg:hidden inline-flex items-center h-6 px-2.5 rounded-full bg-sunk font-semibold text-ink tabular-nums">{now.done}/{now.all} done</span>
               <span className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold ${st.ink}`} style={{ background: `color-mix(in srgb, ${st.solid} 16%, var(--color-surface))` }}>
                 <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: st.solid }} />{stateWord("project", p.state)}
               </span>
@@ -99,7 +99,7 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
                   <Icon name="shield" size={13} className="text-[color:var(--color-gold-ink)]" />Trust <b className="text-ink tabular-nums">{score}</b><span className="text-ink-3 font-normal">/100</span>
                 </Link>
               )}
-              <span className="text-[12.5px] text-ink-3">run by <Link className="font-semibold text-ink-2 hover:underline" href={`/record/${p.company_handle}`}><Faced face={p.company_face}>{p.company_name}</Faced></Link></span>
+              <span className="text-[12.5px] text-ink-3">run by <Link className="font-semibold text-ink-2 hover:underline max-md:inline-flex max-md:items-center max-md:min-h-11" href={`/record/${p.company_handle}`}><Faced face={p.company_face}>{p.company_name}</Faced></Link></span>
             </span>
           </div>
         </div>
@@ -109,6 +109,7 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
           {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={premium} title="Part of House"><Icon name="crown" size={13} />Analytics</Link>}
         </div>
         {market && <MarketLine m={market} />}
+        {p.isOwner && plan && <NowStrip now={now} names={plan.names} asks={market?.askers ?? 0} notPosted={now.market === 0} />}
       </div>
     </header>
   );

@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/projects/P-X", useRoute
 import { ProjectHead } from "../ui/ProjectHead";
 import type { ProjectView } from "../project-queries";
 
-const head = (title: string, objective: string) => renderToStaticMarkup(<ProjectHead canAsk={false} p={{
+const head = (title: string, objective: string) => renderToStaticMarkup(<ProjectHead canAsk={false} now={{ unpriced: 0, failed: 0, ai: 0, making: 0, made: 0, waiting: 0, market: 0, readyToPost: 0, done: 0, all: 0 }} p={{
   id: "p1", code: "P-X", title, objective, state: "open", company_name: "Harbor", company_handle: "harbor", company_face: null, isOwner: false,
   figures: { total: 0, closed: 0 }, totals: { cost: {}, committed: {}, remaining: {} }, upfront: {},
 } as unknown as ProjectView} />);

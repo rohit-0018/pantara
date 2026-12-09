@@ -2,18 +2,17 @@
 // Pantara AI's results in one list at the foot of the project (client calls 2026-11-07, 16:00: "not pop up, expand, view tabs"; 2026-11-24, 01:44: open in place, download): each opens in place, downloads, runs again
 // for its credits after one confirm, and the market bricks left are posted only when the member presses for it.
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";
 import { OPEN_WORK, type OpenWork } from "@/modules/agent/ui/useWorkLive";
-import { quoteRunAction, runProjectAction, postReadyAction } from "@/app/_actions/project-map";
+import { quoteRunAction, runWithEditsAction } from "@/app/_actions/project-map";
 import type { Brick, Workspace } from "../workspace-queries";
-import { runPlan, workIdOf } from "./map-model";
+import { workIdOf } from "./map-model";
 import { WorkResult } from "./WorkResult";
 
-const WORD = { running: "Making it…", done: "Ready", failed: "Did not finish" } as const;
+const WORD = { running: "Making it…", done: "Ready", failed: "Stopped" } as const;
 const PILL = { running: "bg-brand-soft text-brand-ink", done: "bg-verified-room text-verified-deep", failed: "bg-disputed-room text-disputed-deep" } as const;
-type Ask = { planId: string; seq: number; quoteId: string; credits: number } | { planId: string; post: number[] };
+type Ask = { planId: string; seq: number; quoteId: string; credits: number };
 
 export function AiResults({ ws, canEdit, initial }: { ws: Workspace[]; canEdit: boolean; /** a piece opened from elsewhere (?open=) */ initial?: string }) {
   const router = useRouter();
@@ -26,11 +25,9 @@ export function AiResults({ ws, canEdit, initial }: { ws: Workspace[]; canEdit: 
     window.addEventListener(OPEN_WORK, show);
     return () => window.removeEventListener(OPEN_WORK, show);
   }, []);
-  const [why, setWhy] = useState<string | null>(null);
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
   const plans = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] }));
   const made = plans.flatMap(({ w, bricks }) => bricks.filter((b): b is Brick & { ai: { work: NonNullable<NonNullable<Brick["ai"]>["work"]> } } => !!b.ai?.work).map((b) => ({ planId: w.planId, b })));
-  const ready = plans.map(({ w, bricks }) => ({ planId: w.planId, post: runPlan(bricks).post.map((b) => b.seq) })).filter((r) => r.post.length);
   if (!made.length) return null;
   const again = (planId: string, seq: number) => start(async () => {
     setSays(null);
@@ -40,10 +37,10 @@ export function AiResults({ ws, canEdit, initial }: { ws: Workspace[]; canEdit: 
   });
   const confirm = () => start(async () => {
     const a = ask!;
-    const o = "quoteId" in a ? await runProjectAction({ planId: a.planId, quoteIds: [a.quoteId], post: [] }) : await postReadyAction({ planId: a.planId, seqs: a.post });
+    const o = await runWithEditsAction({ planId: a.planId, at: ws.find((w) => w.planId === a.planId)?.at ?? "", edits: [], quoteIds: [a.quoteId], post: [] });
     setAsk(null); setSays({ ok: o.ok, text: o.says }); router.refresh();
   });
-  const btn = "h-8 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold hover:border-ink/30 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  const btn = "h-8 max-md:h-11 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold hover:border-ink/30 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
   const askBox = (text: React.ReactNode) => (
     <div className="rounded-[12px] bg-brand-soft p-3 flex flex-wrap items-center gap-2 text-[13px]" role="group" aria-label="Confirm">
       <span className="flex-1 min-w-[12rem]">{text}</span>
@@ -68,25 +65,11 @@ export function AiResults({ ws, canEdit, initial }: { ws: Workspace[]; canEdit: 
                   <button type="button" aria-expanded={open === workIdOf(b.ai.work.href)} onClick={() => setOpen(open === workIdOf(b.ai.work.href) ? null : workIdOf(b.ai.work.href))} className={btn}>{open === workIdOf(b.ai.work.href) ? "Close" : "Open"}</button>
                   {open !== workIdOf(b.ai.work.href) && <a href={`${b.ai.work.href}/download`} download className={`${btn} inline-flex items-center`}>Download</a>}
                 </>}
-                {b.ai.work.state === "failed" && <button type="button" aria-expanded={why === `${planId}-${b.seq}`} onClick={() => setWhy(why === `${planId}-${b.seq}` ? null : `${planId}-${b.seq}`)} className={btn}>See why</button>}
                 {canEdit && b.ai.work.state !== "running" && <button type="button" disabled={busy} onClick={() => again(planId, b.seq)} className={btn}>Run again</button>}
               </span>
             </div>
             {open === workIdOf(b.ai.work.href) && b.ai.work.state === "done" && <WorkResult workId={open!} title={b.title} />}
-            {why === `${planId}-${b.seq}` && b.ai.work.state === "failed" && (
-              <div className="rounded-[12px] bg-disputed-room p-3 text-[13px] text-disputed-deep grid gap-1.5 tab-in">
-                <p>{b.workSays ?? "Pantara AI did not finish this one, and its credits went back."}</p>
-                <Link href={b.ai.work.href} className="font-semibold underline underline-offset-2 w-fit">Open the full page</Link>
-              </div>
-            )}
-            {ask && "quoteId" in ask && ask.planId === planId && ask.seq === b.seq && askBox(<>Make <b>{b.title}</b> again for <b>{ask.credits} credit{ask.credits === 1 ? "" : "s"}</b>; the version you have stays.</>)}
-          </li>
-        ))}
-        {canEdit && ready.map((r) => (
-          <li key={r.planId} className="flex items-center gap-x-3 gap-y-2 flex-wrap px-4 py-3 md:px-5 bg-sunk/60 text-[13px] text-ink-2">{/* the post line is the card's foot, not a stray row under it (user 2026-11-26) */}
-            <span className="flex-1 min-w-[10rem]">{r.post.length} brick{r.post.length === 1 ? " is" : "s are"} ready for the market.</span>
-            {!(ask && "post" in ask && ask.planId === r.planId) && <button type="button" disabled={busy} onClick={() => setAsk({ planId: r.planId, post: r.post })} className={btn}>Post them</button>}
-            {ask && "post" in ask && ask.planId === r.planId && <div className="w-full">{askBox(<>Post {r.post.length} brick{r.post.length === 1 ? "" : "s"} to the market now?</>)}</div>}
+            {ask && ask.planId === planId && ask.seq === b.seq && askBox(<>Make <b>{b.title}</b> again for <b>{ask.credits} credit{ask.credits === 1 ? "" : "s"}</b>; the version you have stays.</>)}
           </li>
         ))}
       </ul>

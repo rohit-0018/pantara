@@ -2,20 +2,26 @@
 // "Run project" (client calls 2026-11-07, 2026-11-13; user 2026-11-27): two ticked lists, each job can be left out; one confirm names the credits.
 // Each list says what happens to its ticked jobs, the bar at the foot says what the press does, and the press opens a review that runs
 // nothing until Run now (user 2026-11-27: "run this project needs to be intuitive").
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";
 import { Icon } from "@/ui/icons";
 import { fmt } from "@/core/money";
-import { quoteRunAction, runProjectAction, postReadyAction, type RunQuote } from "@/app/_actions/project-map";
+import { quoteRunAction, runWithEditsAction, postReadyAction, type RunQuote } from "@/app/_actions/project-map";
+import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
-import { runPlan } from "./map-model";
+import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState } from "./map-model";
+import { PostSheet, tomorrow, type SheetRow, type SheetEdit } from "./PostSheet";
 
 const POLL_MS = 4000;
 const FIRST = 6; // rows in view per lane before "Show all"
+const dueFrom = (weeks?: number) => new Date(Math.max(Date.parse(tomorrow()), Date.now() + (weeks ?? 2) * 7 * 864e5)).toISOString().slice(0, 10);
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 
-type Row = { seq: number; title: string; waits: boolean; field: string; hue: string; price: string | null; currency: string };
+type Row = { /** Pantara AI's credits for it, where it is one of its own */ credits?: number | null; seq: number; title: string; waits: boolean; field: string; hue: string; price: string | null; currency: string; /** the lane it may be moved to, null when it must stay */ to: "ai" | "market" | null };
+type Side = "ai" | "market";
+/** Set while the lanes are being edited: a brick is dragged or moved to the other lane (client call 2026-12-07, 10:56 and 01:05:50). */
+type Moving = { side: Side; drag: number | null; setDrag: (s: number | null) => void; move: (seq: number, to: Side) => void; landed: number | null };
 
 /** What the ticked rows cost, one figure per currency. */
 function totalOf(rows: Row[], off: number[]) {
@@ -32,57 +38,141 @@ function Box({ on, some = false, className = "" }: { on: boolean; some?: boolean
   );
 }
 
+const AiCan = () => <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full border border-brand/40 text-[11px] font-semibold text-brand-ink"><Mark size={10} />Pantara AI can do this</span>;
+
+/** A brick while the lanes are edited: held by its six dots and dragged across, or sent with its button; one that cannot move shows a lock. */
+function Card({ r, moving }: { r: Row; moving: Moving }) {
+  const to = r.to, dragged = moving.drag === r.seq;
+  const stays = moving.side === "ai" ? "Stays with Pantara AI until it has a Market price" : "Pantara AI cannot make this, so it stays on the Market";
+  return (
+    <div draggable={!!to} onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", r.title); moving.setDrag(r.seq); }} onDragEnd={() => moving.setDrag(null)}
+      className={`group/card flex w-full h-full items-center gap-2 rounded-[12px] border pl-1.5 pr-2 py-2 text-[13px] transition-[border-color,box-shadow,opacity,translate] duration-200 motion-reduce:transition-none ${
+        dragged ? "border-dashed border-ink/30 bg-transparent opacity-40"
+        : to ? "border-line bg-surface cursor-grab active:cursor-grabbing hover:-translate-y-px hover:border-ink/25 hover:shadow-[0_6px_18px_-8px_rgb(0_0_0/0.35)] motion-reduce:hover:translate-y-0"
+        : "border-line/60 bg-surface/50"} ${moving.landed === r.seq ? "ring-2 ring-brand ring-offset-2 ring-offset-sunk" : ""}`}>
+      <span aria-hidden title={to ? "Drag to move" : stays} className={`grid place-items-center w-6 self-stretch shrink-0 rounded-[6px] ${to ? "text-ink-3 group-hover/card:text-ink group-hover/card:bg-sunk" : "text-ink-3/60"}`}>
+        <Icon name={to ? "grip" : "lock"} size={to ? 16 : 14} />
+      </span>
+      <span className="min-w-0 flex-1 grid gap-1">
+        <span className={`line-clamp-2 leading-snug font-medium ${to ? "text-ink" : "text-ink-2"}`} title={r.title}>{r.title}</span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 text-[11.5px] text-ink-3">
+          <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span></span>
+          {to === "ai" && <AiCan />}
+          {r.price !== null && <span className="font-semibold tabular-nums text-ink-2">{fmt(BigInt(r.price), r.currency)}</span>}
+        </span>
+      </span>
+      {to ? <button type="button" onClick={() => moving.move(r.seq, to)} aria-label={`Move ${r.title} to ${to === "ai" ? "Pantara AI" : "the Market"}`} title={to === "ai" ? "Move to Pantara AI" : "Move to the Market"}
+        className="tap-44 shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 transition-colors motion-reduce:transition-none hover:text-ink hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+        {to === "ai" ? <><Mark size={12} />To Pantara AI</> : <>To Market<Icon name="arrow" size={13} /></>}
+      </button> : <span className="sr-only">{stays}</span>}
+    </div>
+  );
+}
+
 /** One lane: what happens to its ticked jobs, a select-all in its head, each job its own tick, a long lane folded after six. */
-function Lane({ id, title, sub, allName, chip, rows, off, setOff, disabled }: { id: string; title: string; sub: string; allName: string; chip: React.ReactNode; rows: Row[]; off: number[]; setOff: (f: (o: number[]) => number[]) => void; disabled: boolean }) {
+function Lane({ id, title, sub, allName, chip, rows, off, setOff, disabled, onOpen, moving }: { id: string; title: string; sub: string; allName: string; chip: React.ReactNode; rows: Row[]; off: number[]; setOff: (f: (o: number[]) => number[]) => void; disabled: boolean; /** set where a map can open the brick */ onOpen?: (seq: number) => void; moving?: Moving }) {
   const [all, setAll] = useState(false);
+  const [over, setOver] = useState(false);
+  const takes = !!moving && moving.drag !== null && !rows.some((r) => r.seq === moving.drag);
   const pick = useRef<HTMLInputElement>(null);
   const seqs = rows.map((r) => r.seq);
   const on = rows.filter((r) => !off.includes(r.seq)).length;
   const every = on === rows.length, some = on > 0 && !every;
   useEffect(() => { if (pick.current) pick.current.indeterminate = some; }, [some]); // "some ticked" has no attribute, only this property
-  const total = totalOf(rows, off);
-  const shown = all ? rows : rows.slice(0, FIRST);
+  const credits = rows.filter((r) => !off.includes(r.seq) && r.credits).reduce((t, r) => t + (r.credits ?? 0), 0);
+  const total = credits ? `${credits} credits` : totalOf(rows, off);
+  const shown = all || moving ? rows : rows.slice(0, FIRST); // while editing every brick shows, so a moved one is never folded away
   return (
-    <fieldset className="@container grid gap-2.5 content-start min-w-0 rounded-[16px] bg-sunk p-3" aria-labelledby={`${id}-h`} aria-describedby={`${id}-s`} disabled={disabled}>
+    <fieldset className={`@container grid gap-2.5 content-start min-w-0 rounded-[16px] bg-sunk p-3 outline-2 outline-offset-2 transition-[outline-color] motion-reduce:transition-none ${over ? "outline-brand" : takes ? "outline-dashed outline-ink/25" : "outline-transparent"}`} aria-labelledby={`${id}-h`} aria-describedby={`${id}-s`} disabled={disabled}
+      onDragOver={(e) => { if (!takes) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
+      onDrop={(e) => { setOver(false); if (!takes) return; e.preventDefault(); moving.move(moving.drag!, moving.side); }}>
       <div className="flex items-start gap-2.5">
         {chip}
         <div className="grid gap-0.5 min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2"><h3 id={`${id}-h`} className="text-[13.5px] text-ink">{title}</h3><span className="text-[12px] text-ink-3 tabular-nums">{`${on} of ${rows.length}${total ? ` · ${total}` : ""}`}</span></div>
           <p id={`${id}-s`} className="text-[12px] text-ink-2">{sub}</p>
         </div>
-        <label className="shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-semibold text-ink-2 cursor-pointer transition-colors motion-reduce:transition-none hover:bg-surface hover:text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+        {!moving && <label className="tap-44 shrink-0 inline-flex items-center gap-1.5 h-8 max-md:h-11 min-h-11 px-2.5 rounded-full text-[12px] font-semibold text-ink-2 cursor-pointer transition-colors motion-reduce:transition-none hover:bg-surface hover:text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
           <input ref={pick} type="checkbox" className="sr-only" aria-label={allName} checked={every} onChange={(e) => setOff((o) => (e.target.checked ? o.filter((s) => !seqs.includes(s)) : [...new Set([...o, ...seqs])]))} />
           <Box on={every} some={some} />All
-        </label>
+        </label>}
       </div>
+      {moving && (takes || !rows.length) && <p aria-hidden className={`grid place-items-center rounded-[12px] border-2 border-dashed px-3 py-4 text-center text-[12.5px] font-semibold transition-colors motion-reduce:transition-none ${over ? "border-brand bg-brand-soft text-brand-ink" : "border-line text-ink-3"}`}>{takes ? (moving.side === "ai" ? "Drop here: Pantara AI makes it" : "Drop here: it goes to the Market") : (moving.side === "ai" ? "Drag a card Pantara AI can do here" : "Drag a card here to post it to the Market")}</p>}
       <ul className="grid gap-1.5 w-full @xl:grid-cols-2 @4xl:grid-cols-3">{/* a fieldset sizes its children to their content: the list and each row span the lane */}
         {shown.map((r) => {
           const ticked = !off.includes(r.seq);
+          if (moving) return <li key={r.seq} className="min-w-0"><Card r={r} moving={moving} /></li>;
           return (
             <li key={r.seq} className="min-w-0">
-              <label className={`flex w-full h-full items-start gap-2.5 rounded-[12px] border px-3 py-2.5 cursor-pointer text-[13px] transition-colors motion-reduce:transition-none hover:border-ink/25 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${ticked ? "bg-surface border-line" : "bg-transparent border-dashed border-line"}`}>
-                <input type="checkbox" className="sr-only" checked={ticked} onChange={(e) => setOff((o) => (e.target.checked ? o.filter((s) => s !== r.seq) : [...o, r.seq]))} />
-                <Box on={ticked} className="mt-0.5" />
-                <span className="min-w-0 flex-1 grid gap-1">
+              {/* the tick selects, the brick's name opens it (client call 2026-12-07, 01:06:12) */}
+              <div className={`flex w-full h-full max-md:min-h-11 items-start gap-2.5 rounded-[12px] border px-3 py-2.5 text-[13px] transition-colors motion-reduce:transition-none hover:border-ink/25 ${ticked ? "bg-surface border-line" : "bg-transparent border-dashed border-line"}`}>
+                <label className="tap-44 shrink-0 -my-1.5 -ml-1.5 p-1.5 max-md:min-h-11 max-md:min-w-11 max-md:grid max-md:place-items-center cursor-pointer rounded-[6px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+                  <input type="checkbox" className="sr-only" aria-label={`Include ${r.title}`} checked={ticked} onChange={(e) => setOff((o) => (e.target.checked ? o.filter((s) => s !== r.seq) : [...o, r.seq]))} />
+                  <Box on={ticked} />
+                </label>
+                {(() => { const words = (<>
                   <span className={`line-clamp-2 leading-snug ${ticked ? "text-ink font-medium" : "text-ink-3"}`} title={r.title}>{r.title}</span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 text-[11.5px] text-ink-3">
                     <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span></span>
+                    {r.to === "ai" && <AiCan />}
                     {r.waits && <span title="Posted once the Pantara AI job it waits on is done" className={`inline-flex items-center h-[18px] px-1.5 rounded-full text-[11px] font-semibold ${ticked ? "bg-brand-soft text-brand-ink" : "border border-dashed border-line"}`}>Waits for Pantara AI</span>}
                   </span>
-                </span>
-                {r.price !== null && <span className={`shrink-0 text-[12.5px] font-semibold tabular-nums ${ticked ? "text-ink" : "text-ink-3"}`}>{fmt(BigInt(r.price), r.currency)}</span>}
-              </label>
+                  </>);
+                  return onOpen ? <button type="button" onClick={() => onOpen(r.seq)} title="Open this brick" className="min-w-0 flex-1 max-md:min-h-11 grid gap-1 text-left rounded-[6px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{words}</button>
+                    : <span className="min-w-0 flex-1 grid gap-1">{words}</span>; })()}
+                {r.price !== null ? <span className={`shrink-0 text-[12.5px] font-semibold tabular-nums ${ticked ? "text-ink" : "text-ink-3"}`}>{fmt(BigInt(r.price), r.currency)}</span> : r.credits ? <span className={`shrink-0 text-[12.5px] font-semibold tabular-nums ${ticked ? "text-ink-2" : "text-ink-3"}`}>{r.credits} credits</span> : null}
+              </div>
             </li>
           );
         })}
       </ul>
-      {rows.length > FIRST && <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="justify-self-start text-[12px] font-semibold text-ink-2 hover:text-ink underline underline-offset-2">{all ? "Show fewer" : `Show all ${rows.length}`}</button>}
+      {rows.length > FIRST && !moving && <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="tap-44 justify-self-start min-h-11 md:min-h-0 text-[12px] font-semibold text-ink-2 hover:text-ink underline underline-offset-2">{all ? "Show fewer" : `Show all ${rows.length}`}</button>}
     </fieldset>
   );
 }
 
-export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks: Brick[]; canEdit: boolean }) {
+const KIND_INK = { making: "text-brand-ink", made: "text-verified-deep", waiting: "text-delivered-deep", market: "text-ink-2", next: "text-ink-3" } as const;
+/** After the run: every brick on its lane with one state word (design/35). A failure is said once, in Made for this project; here it is only "Stopped". */
+function Ran({ id, bricks }: { id: string; bricks: Brick[] }) {
+  const [all, setAll] = useState(false);
+  const lanes = [
+    { key: "ai", title: "Pantara AI makes these", chip: <Mark size={20} />, rows: bricks.filter((b) => b.ai?.by === "ai" && b.ai.mode !== "preview") },
+    { key: "mk", title: "On the Market", chip: <Icon name="market" size={18} className="text-ink" />, rows: bricks.filter((b) => b.ai?.by !== "ai" && b.postedJobId) },
+  ].filter((l) => l.rows.length > 0);
+  return (
+    <div className={`grid gap-3 ${lanes.length > 1 ? "md:grid-cols-2" : ""}`}>
+      {lanes.map((l) => {
+        const made = l.rows.filter((b) => brickState(b).kind === "made").length;
+        return (
+          <section key={l.key} aria-labelledby={`${id}-${l.key}`} className="rounded-[16px] bg-sunk p-3 grid gap-1.5 content-start min-w-0">
+            <div className="flex items-baseline gap-2 px-1 pb-1.5">{l.chip}<h3 id={`${id}-${l.key}`} className="text-[15px] text-ink">{l.title}</h3><span className="text-[12px] text-ink-3 tabular-nums">{l.key === "ai" ? `${made} of ${l.rows.length} made` : l.rows.length}</span></div>
+            <ul className="grid gap-1.5">
+              {(all ? l.rows : l.rows.slice(0, FIRST)).map((b) => { const st = brickState(b); return (
+                <li key={b.seq} className="flex items-center gap-3 rounded-[12px] border border-line bg-surface px-3 py-2.5 min-h-[52px] text-[13px]">
+                  <span className="min-w-0 flex-1 grid gap-0.5"><span className="line-clamp-2 leading-snug font-medium text-ink" title={b.title}>{b.title}</span><span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 min-w-0"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: b.hue.solid }} /><span className="truncate">{b.fieldName}</span></span></span>
+                  <span className="shrink-0 grid text-right">{l.key === "mk" && b.price !== null && <span className="font-semibold tabular-nums text-ink">{fmt(BigInt(b.price), b.currency)}</span>}<span className={`text-[12px] font-semibold ${KIND_INK[st.kind]}`}>{st.word}</span></span>
+                </li>); })}
+            </ul>
+            {l.rows.length > FIRST && <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="tap-44 justify-self-start min-h-11 px-1 text-[12.5px] font-semibold text-ink-2 hover:text-ink underline underline-offset-2">{all ? "Show fewer" : `Show all ${l.rows.length}`}</button>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Where a brick may be moved: Pantara AI's go to the Market; a Market one to Pantara AI only where it can make the whole piece. */
+export const moveTo = (b: Brick): Side | null => (b.ai?.by === "ai" ? (b.ai.work?.state === "running" || !b.price || BigInt(b.price) <= 0n ? null : "market") : b.ai?.can && b.ai.mode === "full" && !b.postedJobId ? "ai" : null);
+
+export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, openable = false }: { planId: string; /** the plan as the page drew it, for the sheet's edits */ at: string; dues?: Record<number, string>; bricks: Brick[]; canEdit: boolean; /** the page has the project map */ openable?: boolean }) {
+  const openBrick = !openable ? undefined : (seq: number) => window.dispatchEvent(new CustomEvent(OPEN_BRICK, { detail: `${planId}:${seq}` }));
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [landed, setLanded] = useState<number | null>(null); // the card just moved, lit for a moment where it lands
+  useEffect(() => { if (landed === null) return; const t = setTimeout(() => setLanded(null), 1600); return () => clearTimeout(t); }, [landed]);
+  const [moved, setMoved] = useState<{ of: Brick[]; by: Record<number, Side> }>({ of: given, by: {} }); // shown at once, dropped when the refreshed bricks arrive
+  const bricks = useMemo(() => (moved.of !== given ? given : given.map((b): Brick => { const by = moved.by[b.seq]; return by && b.ai ? { ...b, ai: { ...b.ai, by } } : b; })), [moved, given]);
   const run = runPlan(bricks);
   const [busy, start] = useTransition();
   const [off, setOff] = useState<number[]>([]); // the jobs left out; every job is in until unticked
@@ -90,7 +180,8 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
   const [queue, setQueue] = useState<number[]>([]); // human bricks held for AI work, posted when it lands
   const sending = useRef(false);
-  const review = useRef<HTMLButtonElement>(null), check = useRef<HTMLHeadingElement>(null), opened = useRef(false);
+  const review = useRef<HTMLButtonElement>(null), opened = useRef(false);
+  const [fail, setFail] = useState<string | null>(null);
   const making = run.running.length;
   useEffect(() => {
     if (!making) return;
@@ -109,8 +200,8 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
       router.refresh();
     }).catch(() => { setQueue((q) => q.filter((s) => !seqs.includes(s))); setSays({ ok: false, text: "Those jobs were not posted; post them from here." }); }).finally(() => { sending.current = false; });
   }, [dueKey, planId, router]);
-  useEffect(() => { // focus follows the swap: to the review's title (never Run now, so a second press cannot run it), then back to the button
-    if (quotes) { opened.current = true; check.current?.focus(); }
+  useEffect(() => { // the sheet's dialog holds focus while open; closing returns it to the button
+    if (quotes) opened.current = true;
     else if (opened.current) { opened.current = false; review.current?.focus(); }
   }, [quotes]);
   const keep = (bs: { seq: number }[]) => bs.map((b) => b.seq).filter((s) => !off.includes(s));
@@ -122,73 +213,73 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
     if (!q.ok) { setSays({ ok: false, text: q.says }); return; }
     setQuotes({ list: q.quotes, total: q.total, skipped: q.skipped, later: q.later, post: plan.post, hold: plan.hold });
   });
-  const go = () => start(async () => {
-    const o = await runProjectAction({ planId, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post });
-    setSays({ ok: o.ok, text: o.says });
-    if (o.ok) { setQueue(quotes!.hold); setOff([]); }
+  const go = (edits: SheetEdit[]) => start(async () => {
+    setFail(null);
+    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post });
+    if (!o.ok) { setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
+    setSays({ ok: true, text: o.says });
+    setQueue(quotes!.hold); setOff([]);
     setQuotes(null);
     router.refresh();
   });
+  const latest = useRef({ can: false, ask: () => {} });
+  useEffect(() => { latest.current = { can: canEdit && !busy && !quotes && anything, ask }; });
+  useEffect(() => { const on = () => { if (latest.current.can) latest.current.ask(); }; window.addEventListener(REVIEW_RUN, on); return () => window.removeEventListener(REVIEW_RUN, on); }, []);
   const title = (seq: number) => bricks.find((b) => b.seq === seq)?.title ?? `Brick ${seq}`;
-  const row = (b: Brick, waits = false): Row => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price, currency: b.currency, waits });
-  const aiRows: Row[] = run.start.map((b) => ({ ...row(b), price: null })); // Pantara AI's are paid in credits, quoted at the review
+  const move = (seq: number, to: Side) => {
+    setDrag(null);
+    const b = bricks.find((x) => x.seq === seq);
+    if (busy || !b || moveTo(b) !== to) return;
+    setMoved((m) => ({ of: given, by: { ...(m.of === given ? m.by : {}), [seq]: to } })); setSays(null); setLanded(seq);
+    const undo = (text: string) => { setMoved((m) => ({ ...m, by: Object.fromEntries(Object.entries(m.by).filter(([s]) => Number(s) !== seq)) })); setSays({ ok: false, text }); };
+    start(async () => {
+      const o = await setByAction({ planId, seq, by: to }).catch(() => ({ ok: false as const, says: "That move was not saved; try again." }));
+      if (!o.ok) { undo(o.says); return; }
+      router.refresh();
+    });
+  };
+  const moving = (side: Side): Moving | undefined => (editing ? { side, drag, setDrag, move, landed } : undefined);
+  const row = (b: Brick, waits = false): Row => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price, currency: b.currency, waits, to: moveTo(b) });
+  const aiRows: Row[] = run.start.map((b) => ({ ...row(b), price: null, credits: b.ai?.credits ?? null })); // Pantara AI's are paid in credits, quoted at the review
   const marketRows: Row[] = [...run.post.map((b) => row(b)), ...run.held.map((b) => row(b, true))];
   const both = aiRows.length > 0 && marketRows.length > 0;
   const going = plan.post.length + plan.hold.length, cost = totalOf(marketRows, off);
   const summary = [plan.start.length ? `Pantara AI makes ${n(plan.start.length, "job")}` : "", going ? `${plan.start.length ? going : n(going, "job")} ${going === 1 ? "goes" : "go"} to the Market${cost ? ` (${cost})` : ""}` : ""].filter(Boolean).join(" · ") || "Nothing ticked yet";
-  const does = both ? "Pantara AI starts its jobs now; the others go to the Market." : aiRows.length ? "Pantara AI starts its jobs now." : marketRows.length ? "The jobs go to the Market for people to take." : making ? null : "Nothing is ready to run.";
+  const posted = bricks.filter((b) => b.postedJobId).length, started = bricks.filter((b) => b.ai?.by === "ai" && b.ai.work).length;
+  const ranSays = posted + started > 0 ? `${posted ? `Posted ${n(posted, "job")}` : ""}${posted && started ? " and started " : started ? "Started " : ""}${started ? started : ""}${started ? " with Pantara AI" : ""}` : "Nothing is ready to run.";
+  const does = both ? "Pantara AI starts its jobs now; the others go to the Market." : aiRows.length ? "Pantara AI starts its jobs now." : marketRows.length ? "The jobs go to the Market for people to take." : making ? null : ranSays;
   const can = !!quotes && quotes.list.length + quotes.post.length + quotes.hold.length > 0;
   const id = `run-${planId}`;
-  const btn = "h-10 inline-flex items-center justify-center rounded-full font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  const btn = "h-10 max-md:h-11 inline-flex items-center justify-center rounded-full font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
   const dark = `btn-depth btn-dark px-5 bg-ink text-paper text-[14px] disabled:opacity-50 ${btn}`;
 
   return (
-    <section aria-labelledby={`${id}-h`} className="@container rounded-[20px] border border-line bg-surface p-4 md:p-5 grid gap-4">
-      <div className="grid gap-1">
-        <h2 id={`${id}-h`} className="text-[15px] text-ink">Run this project</h2>
-        {does && <p className="text-[13px] text-ink-2">{does}</p>}
-        {making > 0 && <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink"><Mark size={14} className="mark-think" />Pantara AI is making {n(making, "job")} now.</p>}
+    <section id="run" aria-labelledby={`${id}-h`} className="@container scroll-mt-4 rounded-[20px] border border-line bg-surface p-4 md:p-5 grid gap-4">
+      <div className="flex items-start gap-3">
+        <div className="grid gap-1 flex-1 min-w-0">
+          <h2 id={`${id}-h`} className="text-[15px] text-ink">Run this project</h2>
+          {does && <p className="text-[13px] text-ink-2">{does}</p>}
+          {making > 0 && <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink"><Mark size={14} className="mark-think" />Pantara AI is making {n(making, "job")} now.</p>}
+        </div>
+        {canEdit && !quotes && (aiRows.length > 0 || marketRows.length > 0) && <button type="button" onClick={() => { setEditing((e) => !e); setDrag(null); }} className={`shrink-0 px-4 text-[13px] ${editing ? "btn-depth btn-dark bg-ink text-paper" : "border border-line bg-surface text-ink transition-colors motion-reduce:transition-none hover:border-ink/30"} ${btn}`}>{editing ? "Done" : "Edit"}</button>}
       </div>
       {canEdit && !quotes && (aiRows.length > 0 || marketRows.length > 0) && <>
-        <div className={`grid gap-3 ${both ? "@3xl:grid-cols-2" : ""}`}>
-          {aiRows.length > 0 && <Lane id={`ai-${planId}`} title="Pantara AI makes these" sub="Starts now, paid in credits" allName="Select all jobs Pantara AI makes" chip={<Mark size={32} />} rows={aiRows} off={off} setOff={setOff} disabled={busy} />}
-          {marketRows.length > 0 && <Lane id={`mk-${planId}`} title="Posted to the Market" sub="People can take them once posted" allName="Select all jobs posted to the Market" chip={<span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] border border-line bg-surface text-ink"><Icon name="market" /></span>} rows={marketRows} off={off} setOff={setOff} disabled={busy} />}
+        {editing && <p role="status" className="rounded-[12px] border border-line bg-sunk px-3 py-2 text-[12.5px] leading-relaxed text-ink-2">Hold a card by <Icon name="grip" size={14} className="inline align-[-2px] text-ink" /> and drag it to the other side, or press its button. Cards with <Icon name="lock" size={13} className="inline align-[-2px] text-ink" /> stay where they are.</p>}
+        <div className={`grid gap-3 ${both || editing ? "@3xl:grid-cols-2" : ""}`}>
+          {(aiRows.length > 0 || editing) && <Lane id={`ai-${planId}`} title="Pantara AI makes these" sub="Starts now, paid in credits" allName="Select all jobs Pantara AI makes" chip={<Mark size={32} />} rows={aiRows} off={off} setOff={setOff} disabled={busy} onOpen={openBrick} moving={moving("ai")} />}
+          {(marketRows.length > 0 || editing) && <Lane id={`mk-${planId}`} title="Posted to the Market" sub="People can take them once posted" allName="Select all jobs posted to the Market" chip={<span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] border border-line bg-surface text-ink"><Icon name="market" /></span>} rows={marketRows} off={off} setOff={setOff} disabled={busy} onOpen={openBrick} moving={moving("market")} />}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-4">
           <p id={`${id}-sum`} className={`flex-1 min-w-[min(100%,14rem)] text-[13.5px] ${anything ? "font-medium text-ink" : "text-ink-3"}`}>{summary}</p>
           <button ref={review} type="button" disabled={busy || !anything} onClick={ask} aria-describedby={`${id}-sum`} className={`w-full @md:w-auto ${dark}`}>{busy ? "Checking…" : "Review and run"}</button>
         </div>
       </>}
-      {quotes && (
-        <div className="rounded-[16px] bg-brand-soft p-4 grid gap-3" role="group" aria-labelledby={`${id}-c`}>
-          <h3 ref={check} id={`${id}-c`} tabIndex={-1} className="justify-self-start text-[14px] text-ink">Check and run</h3>
-          {quotes.list.length > 0 && (
-            <div className="grid gap-2">
-              <p className="flex items-center gap-2 text-[13px] font-semibold text-ink"><Mark size={20} />Pantara AI makes {n(quotes.list.length, "job")}</p>
-              <ul className="grid divide-y divide-line rounded-[12px] bg-surface text-[13px]">
-                {quotes.list.map((q) => <li key={q.quoteId} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2"><span className="flex-1 min-w-0 truncate" title={title(q.seq)}>{title(q.seq)}</span><span className="shrink-0 tabular-nums text-ink-2">{n(q.credits, "credit")}</span>{q.model && <span className="basis-full text-[12px] text-ink-2">{q.model}</span>}</li>)}
-                <li className="flex items-baseline gap-3 px-3 py-2"><span className="flex-1 font-semibold">Total</span><b className="shrink-0 tabular-nums">{n(quotes.total, "credit")}</b></li>
-              </ul>
-              <p className="text-[12.5px] text-ink-2">{quotes.list.length > 1 ? "They run at the same time; any that fails gives its credits back." : "Its credits come back if it fails."}</p>
-            </div>
-          )}
-          {(quotes.post.length > 0 || quotes.hold.length > 0) && (
-            <ul className="grid gap-1.5 text-[13px] text-ink">
-              {quotes.post.length > 0 && <li className="flex items-start gap-2"><Icon name="market" size={16} className="mt-px shrink-0 text-ink-2" /><span>{n(quotes.post.length, "job")} {quotes.post.length === 1 ? "goes" : "go"} to the Market now.{quotes.list.length ? " Pantara AI's work starts even if posting fails." : ""}</span></li>}
-              {quotes.hold.length > 0 && <li className="flex items-start gap-2"><Icon name="market" size={16} className="mt-px shrink-0 text-ink-2" /><span>{n(quotes.hold.length, "job")} {quotes.hold.length === 1 ? "goes" : "go"} to the Market once the Pantara AI work {quotes.hold.length === 1 ? "it waits" : "they wait"} on is done.</span></li>}
-            </ul>
-          )}
-          {(quotes.later > 0 || quotes.skipped.length > 0) && <ul className="grid gap-1 text-[12.5px] text-ink-2">{quotes.later > 0 && <li>{n(quotes.later, "more Pantara AI job", "more Pantara AI jobs")} {quotes.later === 1 ? "starts" : "start"} on your next run.</li>}{quotes.skipped.map((s) => <li key={s.seq}>{title(s.seq)}: {s.says}</li>)}</ul>}
-          {!can && <p className="text-[13px] text-ink-2">Nothing here can run yet.</p>}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !can} onClick={go} className={dark}>{busy ? "Starting…" : "Run now"}</button>
-            <button type="button" disabled={busy} onClick={() => setQuotes(null)} className={`px-4 border border-line bg-surface text-ink text-[13.5px] transition-colors motion-reduce:transition-none hover:border-ink/30 disabled:opacity-50 ${btn}`}>Back</button>
-          </div>
-        </div>
-      )}
+      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: dues[seq] ?? dueFrom(b.weeks), waits: quotes.hold.includes(seq) }] : []; })}
+        unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} busy={busy} says={fail} onConfirm={go} />}
+      {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}
       {queue.length > 0 && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.map(title).join(", ")} will be posted when it is done, if this page stays open.</p>}
-      {says && <p role={says.ok ? "status" : "alert"} className={`text-[12.5px] ${says.ok ? "text-verified-deep" : "text-disputed-deep"}`}>{says.text}</p>}
+      {says && <p role={says.ok ? "status" : "alert"} className={`text-[13px] ${says.ok ? "text-ink-2" : "text-disputed-deep"}`}>{says.text}</p>}
     </section>
   );
 }

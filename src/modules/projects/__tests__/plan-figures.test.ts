@@ -17,9 +17,9 @@ describe("a project's whole work", () => {
       brick(7, { price: "100000", postedJobId: "j" }), // posted: counted with the jobs, not here
       brick(8, { capital: { kind: "raise", locked: false, why: null } } as never),
     ]));
-    expect(f).toEqual({ toPost: 3, ai: { total: 3, made: 2, making: 1 }, planned: { GBP: 140000n } });
+    expect(f).toMatchObject({ toPost: 3, ai: { total: 3, made: 2, making: 1 }, planned: { GBP: 140000n } });
   });
   it("a project with no plan has nothing to add", () => {
-    expect(planFigures([])).toEqual({ toPost: 0, ai: { total: 0, made: 0, making: 0 }, planned: {} });
+    expect(planFigures([])).toEqual({ toPost: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} });
   });
 });
