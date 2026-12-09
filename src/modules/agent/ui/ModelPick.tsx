@@ -63,7 +63,6 @@ function keepEffort(model: string, e: Effort | undefined) {
 }
 // a section's name reads as a label, never as an option (user 2026-12-09)
 const HEAD = "flex items-baseline justify-between gap-3 px-2.5 pt-1.5 pb-2 mb-1 border-b border-line text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3";
-const EFFORT_WHAT: Record<Effort, string> = { max: "Most thorough, slowest", xhigh: "Very thorough, slower", high: "Thorough", medium: "Balanced", low: "Fastest, lightest" };
 const keepBest = (on: boolean) => void bestQualityAction(on).catch(() => {}); // on the account, so a shared login shares it (owner 2026-12-05)
 
 function Use({ n, of }: { n: number; of: number }) {
@@ -116,13 +115,13 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
   const eff = effortFor(kept, on.id);
   const subModel = sub ? choices.find((c) => c.id === sub && c.efforts?.length) : undefined;
   const chooseEffort = (c: ModelChoice, e: Effort) => { keepEffort(c.id, e === c.effortDefault ? undefined : e); if (c.id !== on.id) pick(c); else setOpen(false); setSub(null); setFly(null); };
-  const FLY_W = 248;
+  const FLY_W = 212;
   const flyFor = (c: ModelChoice, rowEl: HTMLElement, focus = false) => {
     clearTimeout(shut.current);
     if (!c.efforts?.length) { setFly(null); return; }
     const r = rowEl.getBoundingClientRect(), m = menuRef.current?.getBoundingClientRect() ?? r;
     const right = m.right + 6 + FLY_W <= window.innerWidth - 8;
-    const height = 48 + c.efforts.length * 52;
+    const height = 48 + c.efforts.length * 38;
     setFly({ id: c.id, top: Math.max(8, Math.min(r.top - 6, window.innerHeight - height - 8)), left: right ? m.right + 6 : m.left - 6 - FLY_W });
     if (focus) requestAnimationFrame(() => flyRef.current?.querySelector<HTMLButtonElement>("[aria-checked=true]")?.focus());
   };
@@ -156,7 +155,6 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
                     <button key={e} type="button" role="radio" aria-checked={chosen} onClick={() => chooseEffort(subModel, e)} className={`${row} ${chosen ? "bg-sunk" : ""}`}>
                       <span className="flex items-center gap-2 min-w-0"><span className="text-[13.5px] font-semibold text-ink">{EFFORT_SAID[e]}</span>{e === subModel.effortDefault && <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10.5px] font-semibold text-ink-2">Default</span>}</span>
                       {chosen ? <Icon name="check" size={14} className="text-ink" /> : <span />}
-                      <span className="col-span-2 text-[12px] text-ink-2">{EFFORT_WHAT[e]}</span>
                     </button>
                   );
                 })}
@@ -238,11 +236,10 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
             const chosen = (effortFor(kept, flyModel.id) ?? flyModel.effortDefault) === e;
             return (
               <button key={e} type="button" role="radio" aria-checked={chosen} onClick={() => chooseEffort(flyModel, e)}
-                className={`grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 rounded-[10px] px-2.5 py-1.5 text-left cursor-pointer hover:bg-sunk/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${chosen ? "bg-sunk" : ""}`}>
+                className={`grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-[10px] px-2.5 h-9 text-left cursor-pointer hover:bg-sunk/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${chosen ? "bg-sunk" : ""}`}>
                 <span aria-hidden className={`size-3.5 rounded-full border-2 ${chosen ? "border-brand bg-brand shadow-[inset_0_0_0_2px_var(--color-paper)]" : "border-line"}`} />
                 <span className={`text-[13.5px] ${chosen ? "font-semibold text-ink" : "text-ink-2"}`}>{EFFORT_SAID[e]}</span>
                 {e === flyModel.effortDefault ? <span className="rounded-full border border-line px-1.5 py-px text-[10.5px] font-semibold text-ink-3">Default</span> : <span />}
-                <span className="col-start-2 col-span-2 text-[11.5px] leading-snug text-ink-3">{EFFORT_WHAT[e]}</span>
               </button>
             );
           })}
