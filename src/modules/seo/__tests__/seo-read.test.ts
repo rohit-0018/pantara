@@ -28,7 +28,7 @@ describe("seo_checks", () => {
     ] as never).execute();
     const one = (await callTool("seo_checks", {}, ctx)) as { kind: string; result: { text: string; sources: { href: string }[] } };
     expect(one.kind).toBe("read");
-    expect(one.result.text).toContain("cafe.example, checked 2026-12-01: score 54/100; 2 of 3 checks fail.");
+    expect(one.result.text).toContain("cafe.example, checked 2026-12-01 (UTC): score 54/100; 2 of 3 checks fail.");
     expect(one.result.text).toContain("Fails: No meta description Fix: Fix no meta description");
     expect(one.result.text).toContain("Jobs proposed: Fix the page head.");
     expect(one.result.text).not.toContain("Old failure");
@@ -36,5 +36,13 @@ describe("seo_checks", () => {
     expect(one.result.sources[0]!.href).toBe("/seo");
     const again = (await callTool("seo_checks", {}, { ...ctx, threadId: uuidv7() })) as typeof one; // a new conversation, as after a reset
     expect(again.result.text).toBe(one.result.text);
+    // a long history after the check (failed and running scans) never hides it, and a scan with no site is left out (review of #66)
+    await db().insertInto("visibility_scans").values(Array.from({ length: 12 }, (_, i) => ({ id: uuidv7(), company_id: co.id, requested_by: p.id, site: i % 2 ? "cafe.example" : null, state: "failed", created_at: new Date(`2026-12-05T10:${String(i).padStart(2, "0")}:00Z`) })) as never).execute();
+    await db().insertInto("visibility_scans").values(scan(co.id, p.id, "shop.example", 70, "2026-11-01T10:00:00Z", Array.from({ length: 10 }, (_, i) => `Failure ${i}`)) as never).execute();
+    const late = (await callTool("seo_checks", {}, ctx)) as typeof one;
+    expect(late.result.text).toContain("cafe.example, checked 2026-12-01");
+    expect(late.result.text).toContain("shop.example, checked 2026-11-01 (UTC): score 70/100; 10 of 11 checks fail.");
+    expect(late.result.text).toContain("…and 2 more failing checks at /seo.");
+    expect(late.result.text).not.toContain("the site,");
   });
 });

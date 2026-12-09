@@ -2,7 +2,7 @@
 // proposal draws. A tool's schema is its act's own zod input, so the model fills exactly what the form would; the company is the actor's,
 // never chosen. Every call above read carries the member's words that asked for it, checked before anything runs or is proposed.
 import { brandProjectsOf, aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
-import { scansOf } from "@/modules/seo/queries";
+import { latestChecksOf } from "@/modules/seo/queries";
 import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
@@ -441,21 +441,19 @@ const SEO_READ: ReadTool = {
   description: "The member's SEO checks of their own sites, as stored by Pantara (the same as the SEO & GEO page): each site's latest score out of 100, the checks that fail with the fix for each, and the jobs the check proposed, with the date and a link. Read it whenever the member asks about their site's SEO, score or fixes, and say the figures exactly as given, never from an earlier answer. Free.",
   input_schema: { type: "object", properties: {} },
   async run(_i, actor) {
-    const scans = (await scansOf(actor.companyId!)).filter((x) => x.findings);
+    const scans = await latestChecksOf(actor.companyId!, 3);
     if (!scans.length) return { rows: 0, thin: true, sources: [{ table: "visibility_scans", id: "none", label: "SEO & GEO", href: "/seo" }], text: "No SEO check has finished yet: run one at /seo with the site's address." };
-    const lines: string[] = []; const sources = []; const seen = new Set<string>();
+    const lines: string[] = []; const sources = [];
+    const more = (n: number, shown: number, what: string) => (n > shown ? [`  …and ${n - shown} more ${what} at /seo.`] : []);
     for (const x of scans) {
-      const site = x.site ?? "the site";
-      if (seen.has(site) || seen.size >= 3) continue;
-      seen.add(site);
-      const f = x.findings!; const checks = f.findings.filter((c) => !c.note); const failing = checks.filter((c) => !c.ok);
-      lines.push(`${site}, checked ${new Date(x.created_at).toISOString().slice(0, 10)}: score ${f.score}/100; ${failing.length} of ${checks.length} checks fail.`);
-      for (const c of failing.slice(0, 6)) lines.push(`  Fails: ${c.says}${c.fix ? ` Fix: ${c.fix}` : ""}`);
-      const jobs = Array.isArray(x.proposed) ? (x.proposed as { title: string }[]) : [];
-      if (jobs.length) lines.push(`  Jobs proposed: ${jobs.slice(0, 5).map((j) => j.title).join("; ")}.`);
-      sources.push({ table: "visibility_scans", id: x.id, label: `SEO check: ${site}`, href: "/seo" });
+      const f = x.findings; const checks = f.findings.filter((c) => !c.note); const failing = checks.filter((c) => !c.ok);
+      lines.push(`${x.site}, checked ${new Date(x.created_at).toISOString().slice(0, 10)} (UTC): score ${f.score}/100; ${failing.length} of ${checks.length} checks fail.`);
+      for (const c of failing.slice(0, 8)) lines.push(`  Fails: ${c.says}${c.fix ? ` Fix: ${c.fix}` : ""}`);
+      lines.push(...more(failing.length, 8, "failing checks"));
+      if (x.proposed.length) lines.push(`  Jobs proposed: ${x.proposed.slice(0, 5).map((j) => j.title).join("; ")}.`, ...more(x.proposed.length, 5, "proposed jobs"));
+      sources.push({ table: "visibility_scans", id: x.id, label: `SEO check: ${x.site}`, href: "/seo" });
     }
-    return { rows: lines.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure as given here; a new check is run at /seo.` };
+    return { rows: scans.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure as given here; a new check is run at /seo.` };
   },
 };
 /** Profit and break-even from the member's figures, worked out in code (core/breakeven.ts), so the Studio answers with numbers it never
