@@ -244,6 +244,35 @@ describe("budget and capital (2026-11-08)", () => {
     expect(await overBudget(s.id, s.actor, thread)).toBeNull();
   });
 
+  it("a row keeps the cut's working title for Pantara AI's brief until the member renames it (call 2026-12-07, 05:22)", async () => {
+    // @spec §The Studio · rename, re-scope, re-price
+    const s = await setUp([row(1, { title: "Brand guide", workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop", ai: AI, by: "ai", dependsOn: [] })]);
+    const stored = await s.stored();
+    expect(aiRowOf(stored, 1)).toMatchObject({ title: "Brand guide", workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop" });
+    const at = new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", s.id).executeTakeFirstOrThrow()).updated_at).toISOString();
+    const renamed = await editRows({ planId: s.id, at, set: [{ seq: 1, title: "Brand book" }] }, { actor: s.actor });
+    expect(renamed).toMatchObject({ ok: true });
+    const after = await s.stored();
+    expect(after[0]).toMatchObject({ title: "Brand book", workTitle: null });
+    expect(aiRowOf(after, 1)).toMatchObject({ workTitle: "Brand book" });
+    // Undo puts the working title back with the old title (review of #62)
+    const shown = (renamed as { shows: { before: Record<string, unknown>[]; at: string } }).shows;
+    expect(shown.before[0]).toMatchObject({ title: "Brand guide", workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop" });
+    expect(await editRows({ planId: s.id, at: shown.at, __exact: true, set: shown.before as never }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await s.stored())[0]).toMatchObject({ title: "Brand guide", workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop" });
+    // a board save keeps it on rows it did not rename; a member cannot set it outside Undo
+    expect(await savePlan({ planId: s.id, rows: (await s.stored()).map((r) => { const { workTitle: _w, ...rest } = r as Record<string, unknown>; return { ...rest, price: "60000" }; }) as never }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await s.stored())[0]).toMatchObject({ workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop" });
+    const at2 = new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", s.id).executeTakeFirstOrThrow()).updated_at).toISOString();
+    expect(await editRows({ planId: s.id, at: at2, set: [{ seq: 1, workTitle: "Something else entirely" }] }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await s.stored())[0]).toMatchObject({ workTitle: "Brand guide with logo rules, colours, type and tone of voice for the coffee shop" });
+  });
+
+  it("a stale preview marking on a row the rules now make whole is read as the kind the title names (review of #62)", () => {
+    const rows = [row(1, { title: "Brand website", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null }, by: "market" })];
+    expect(aiRowOf(rows, 1)!.ai).toMatchObject({ mode: "full", kind: "website" });
+  });
+
   it("a raise target is edited on a capital row only; a capital job is listed at its target, holds nothing, and Pantara invoices the flat raise fee", async () => {
     const s = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, dependsOn: [] }), row(2, { dependsOn: [] })], { raiser: true });
     const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", s.id).executeTakeFirstOrThrow()).updated_at).toISOString();

@@ -40,6 +40,7 @@ const SCHEMA = {
           seq: { type: "integer" },
           typeCode: { type: "string" },
           title: { type: "string", description: `What is delivered in at most ${SIMPLE.titleWords} everyday words, no jargon` },
+          workTitle: { type: "string", description: "The full working title: the deliverable first, with the specifics the short title leaves out, up to 20 words" },
           phase: { type: "string", enum: [...PHASES] },
           scope: { type: "string" },
           criteria: { type: "array", items: { type: "string" } },

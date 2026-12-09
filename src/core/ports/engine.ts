@@ -15,7 +15,7 @@ import { companyKey, withKey, hasOwnKey, modelKey } from "../engine/keys";
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
 /** A test the rows after it wait on (client feedback 2026-11-29, "kill gates"): what is counted, and the figure that says go. */
 export type Gate = { measure: string; pass: string };
-export type CutRow = { seq: number; /** a cheap test of demand the costly rows after it wait on */ gate?: Gate; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship";
+export type CutRow = { seq: number; /** a cheap test of demand the costly rows after it wait on */ gate?: Gate; typeCode: string; field: string; title: string; /** the full working title the rules and Pantara AI read; title is the short one shown (call 2026-12-07) */ workTitle?: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship";
   /** Pantara AI could make it (design/19 §AI and capital rows); hours and weeks are the model's estimate, null when unsaid */ ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null }; capital?: "equity" | "raise"; /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional?: boolean;
   /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null };
   /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[] };
