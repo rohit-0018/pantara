@@ -1,4 +1,5 @@
 // The person's own Gmail for the Studio, on the sign-in OAuth client; plain fetch (client chat 2026-12-02: Notion-style integrations).
+import { shown } from "@/core/features";
 import { randomUUID } from "node:crypto";
 import { Google, decodeIdToken, OAuth2RequestError } from "arctic";
 import { env } from "../env";
@@ -482,5 +483,7 @@ export function googlePort(): GooglePort | null {
   if (override) return override;
   const e = env();
   if (e.LOGIN_TEST_PROVIDER) return (localFake ??= new FakeGoogle());
+  // the Studio's connector is a new feature, hidden until switched on (core/features.ts); Google sign-in is core/ports/login.ts, unaffected
+  if (!shown("google")) return null;
   return e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET ? real(e.GOOGLE_CLIENT_ID, e.GOOGLE_CLIENT_SECRET) : null;
 }

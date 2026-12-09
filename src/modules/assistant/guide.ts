@@ -1,6 +1,7 @@
 // What every screen is for, in the words of the person on it: the assistant's `screen_help` tool and the "Ask about this page" door
 // read from here. A screen with no entry fails `assistant.test.ts` ("every screen has a guide"), so a new page brings its lines.
 export type Guide = { path: string; name: string; what: string; can: string[]; states?: Record<string, string>; next?: string[] };
+import { isHidden } from "@/ui/nav-places";
 
 const G: Guide[] = [
   { path: "/", name: "Home", what: "Your day on Pantara: your account at a glance, what needs you now (late work first), your projects as they stand, and charts of your work and standing.", can: ["Open anything that waits on you", "Go to your work, inbox or record"], next: ["/work", "/inbox", "/money"] },
@@ -90,7 +91,8 @@ const G: Guide[] = [
   { path: "/ops/platform", name: "Platform", what: "The last 24 hours, the queue, schedules, backups and the restore drill.", can: ["Run a backup", "Read the queue"], next: ["/ops/faults"] },
 ];
 
-export const GUIDE: readonly Guide[] = G;
+// a hidden place (ui/nav-places HIDDEN_PLACES) is no screen the assistant names or sends anyone to
+export const GUIDE: readonly Guide[] = G.filter((g) => !isHidden(g.path));
 
 /** The guide for a path like `/jobs/J-PR2K3M9` or `/search?q=x`; null when no screen answers to it. */
 export function guideFor(path: string): Guide | null {
@@ -104,7 +106,7 @@ export function guideFor(path: string): Guide | null {
 /** A screen named in words ("the money page", "my work") → its guide. */
 export function guideByName(words: string): Guide | null {
   const w = words.trim().toLowerCase().replace(/^(the|my)\s+/, "");
-  return G.find((g) => g.name.toLowerCase() === w) ?? G.find((g) => g.path === `/${w.replace(/\s+/g, "-")}`) ?? G.find((g) => g.name.toLowerCase().includes(w) && w.length >= 4) ?? null;
+  return GUIDE.find((g) => g.name.toLowerCase() === w) ?? GUIDE.find((g) => g.path === `/${w.replace(/\s+/g, "-")}`) ?? GUIDE.find((g) => g.name.toLowerCase().includes(w) && w.length >= 4) ?? null;
 }
 
 const STOP = new Set(["a", "an", "the", "my", "to", "i", "do", "can", "how", "on", "in", "of", "for", "and", "or", "it", "this", "that", "page", "screen", "with", "me", "is", "what"]);
@@ -116,7 +118,7 @@ export function guideByTask(words: string): { g: Guide; line: string } | null {
   if (!want.size) return null;
   const verb = [...want][0]!; // "vouch for a company" is about vouching, not about companies
   let best: { g: Guide; line: string; n: number; hits: number } | null = null;
-  for (const g of G) for (const line of [...g.can, g.what]) {
+  for (const g of GUIDE) for (const line of [...g.can, g.what]) {
     // a screen named for the task outranks another screen's button to it
     const have = tokens(`${line} ${g.name}`); const name = tokens(g.name);
     const hits = [...want].filter((w) => have.has(w)).length;
