@@ -1,6 +1,6 @@
 // AI-able and capital rows in a cut (client call 2026-11-07, P12/P13). Pure: no database, no network.
 import { describe, it, expect } from "vitest";
-import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees, withoutBusinessShop, sellsOnline, isCodeRow } from "../cut";
+import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees, withoutBusinessShop, sellsOnline, isCodeRow, rowFacts } from "../cut";
 import { pieceOf } from "@/modules/studio/acts/piece";
 import { covers, cutFromTemplates } from "../rules";
 import { scopeByRules, workSystem, splitCode } from "../work";
@@ -61,6 +61,14 @@ describe("code by type code and scope", () => {
     expect(aiMode("FE", "Website with card payments")).toBe("preview"); // a site that takes payments is still a developer's build with a preview
     expect(aiMode("GN", "Staff training guide")).toBe("full"); // a written guide stays desk work
     expect(aiMode("FE", "Payroll software website")).toBe("full"); // a site for a payroll product is a website, not payroll work
+    // the hands words are Other work only: a front end for a till or a payroll product keeps its Pantara AI help (review of #61)
+    expect(aiMode("FE", "Payroll website")).toBe("full");
+    expect(aiMode("FE", "Point-of-sale web app")).toBe("preview");
+    expect(aiMode("GR", "Terms and conditions for creators", { typeCode: "GRO.UGC" })).toBeNull(); // the type comes before a policy draft
+    // a stored "code" marking counts only while the scope names code; a legal contract in the scope is not code
+    expect(rowFacts({ typeCode: null, ai: { kind: "code" }, scope: "Agree the contract with the agency, then build" }).code).toBe(false);
+    expect(rowFacts({ typeCode: null, ai: { kind: "code" }, scope: "Back end API for orders" }).code).toBe(true);
+    expect(aiMode("FE", "Brand video", rowFacts({ ai: { kind: "code" }, scope: "A 30-second brand film" }))).toBeNull();
   });
 
   it("the cut keeps the model's own code marking when the scope names code, and drops it when nothing says code", () => {

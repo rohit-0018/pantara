@@ -37,7 +37,10 @@ const DESK = /\b(plans?|strateg(y|ies)|spec(ification)?s?|requirements|architect
 /** A plan that is a licensed product, not a document: an insurance plan, a pension plan. */
 const LICENSED = /\b(insurance|pension|licen[cs]es?|permits?|tax returns?|lease)\b/i;
 /** Work that needs hands, a site, a licence or a person's relationships, which Pantara AI never takes (client call 2026-11-07). */
-const HUMAN = /\b(events?|launch(es)?|venues?|catering|photo ?shoots?|photography|filming|video (shoot|production)|printing|delivery|deliveries|moving|removals?|hiring|recruit\w*|staff\w*|cleaning|shipping|stock|inventory|equipment|machines?|purchase|(goods|food|stock|beans?|ingredients?|products?) supply|supply of|outreach|partnerships?|negotiat\w*|introductions?|sales calls?|influencers?|accountan\w*|bookkeeping|tax|insurance|licen[cs]es?|permits?|registration|incorporat\w*|company set-?up|bank account|notar\w*|lease|premises|install\w*|fit-?outs?|kitchens?|hired|hires?|payroll(?![- ](?:software|apps?|platforms?|tools?|products?|saas)\b)|tills?|card (?:readers?|machines?|terminals?)|payment terminals?|point[- ]of[- ]sale)\b/i; // hiring, a till and payroll in Other work were read as AI work (counted 2026-12-09)
+const HUMAN = /\b(events?|launch(es)?|venues?|catering|photo ?shoots?|photography|filming|video (shoot|production)|printing|delivery|deliveries|moving|removals?|hiring|recruit\w*|staff\w*|cleaning|shipping|stock|inventory|equipment|machines?|purchase|(goods|food|stock|beans?|ingredients?|products?) supply|supply of|outreach|partnerships?|negotiat\w*|introductions?|sales calls?|influencers?|accountan\w*|bookkeeping|tax|insurance|licen[cs]es?|permits?|registration|incorporat\w*|company set-?up|bank account|notar\w*|lease|premises|install\w*|fit-?outs?|kitchens?)\b/i;
+/** Other work that needs a person: hiring, a till or card reader, payroll (2026-12-09: read as AI work in the starter-template count). Only in
+ *  GN, so a front end for a till or a payroll product keeps its preview. */
+const GN_HANDS = /\b(hired|hires?|payroll|tills?|card (?:readers?|machines?|terminals?)|payment terminals?|point[- ]of[- ]sale)\b/i;
 /** Code Pantara AI writes itself, with its tests (client 2026-11-30: "creation of the coin contract can be done via AI"): a contract, a back
  *  end, an API, a script, a bot or an indexer in Protocol Engineering or Front End. Deploying, launching, hosting and auditing it stay the market's. */
 const CODE_FIELDS = new Set(["PR", "FE"]);
@@ -49,6 +52,15 @@ const CODE_TYPES = new Set(["PROTO.SOL.CORE", "PROTO.SOL.PERIPH", "PROTO.RUST.CL
 /** What a row says besides its title: its type code, and whether the cut marked it code (the model's own marking, kept when its scope names
  *  code). The title still rules out what it names (an audit, a deployment, a spec). */
 export type RowFacts = { typeCode?: string | null; code?: boolean };
+/** Names code in a scope: not a bare "contract", which may be a legal one (review of #61). */
+const CODE_SCOPE = /\b(smart contracts?|contract code|back[- ]?ends?|apis?|scripts?|bots?|indexers?|programs?|code|solidity|rust|typescript|python)\b/i;
+/** "The contract and its tests" is code; "agree the contract with the agency" is a legal one. */
+const LEGAL_SCOPE = /\b(agree\w*|agreements?|legal|lawyers?|solicitors?|sign\w*|employment|suppliers?|agency|lease|terms)\b/i;
+const scopeNamesCode = (scope: string) => CODE_SCOPE.test(scope) || (/\bcontracts?\b/i.test(scope) && !LEGAL_SCOPE.test(scope));
+/** The facts a stored row carries: its type code, and a "code" marking only while its scope still names code, so a row renamed by hand to
+ *  other work is not run as code from a stale marking (review of #61). The cut reads the same rule (aiOf). */
+export const rowFacts = (r: { typeCode?: string | null; ai?: { kind?: unknown } | null; scope?: string | null }): RowFacts =>
+  ({ typeCode: r.typeCode ?? null, code: r.ai?.kind === "code" && scopeNamesCode(r.scope ?? "") });
 /** Types whose work is a person's whatever the title says: a token's launch and distribution, creators filming the product (2026-12-09:
  *  eligibility follows the type, not only the short title). */
 const HUMAN_TYPES = new Set(["TOKEN.LAUNCH", "GRO.UGC"]);
@@ -85,8 +97,8 @@ export const sellsOnline = (title: string) => COMMERCE.test(withoutBusinessShop(
 /** How Pantara AI can help with a row: "full" makes the row itself, "preview" makes a clickable preview beside a market build, null never.
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
 export function aiMode(field: string, title: string, also?: RowFacts): "full" | "preview" | null {
-  if (DRAFT_POLICY.test(title) && !/\b(review|sign\w*|advice|filing)\b/i.test(title)) return "full"; // a site's own policies are drafts Pantara AI writes (call 2026-11-26, 25:53)
   if (HUMAN_TYPES.has(also?.typeCode ?? "")) return null;
+  if (DRAFT_POLICY.test(title) && !/\b(review|sign\w*|advice|filing)\b/i.test(title)) return "full"; // a site's own policies are drafts Pantara AI writes (call 2026-11-26, 25:53)
   if (isCodeRow(field, title, also)) return "full";
   if (MARKET_FIELDS.has(field)) return null;
   if (DESK_SEARCH.test(title) && !ON_SITE.test(title)) return "full"; // finding and shortlisting premises is research (call 2026-11-26, 07:41)
@@ -94,7 +106,7 @@ export function aiMode(field: string, title: string, also?: RowFacts): "full" | 
   if (AI_FIELDS.has(field) && ART.test(title) && /\b(distribut\w*|hand(ing|ed)? ?outs?|hire|hiring|rental|delivery|deliveries|costumes?|shipping)\b/i.test(title)) return null; // handing flyers out, a costume, a delivery need hands (review of #38)
   if (AI_FIELDS.has(field) && ART.test(title) && !/\b(print(ed|ing|s)?|install\w*|fitted|painted|mural)\b/i.test(title)) return "full"; // a poster for an event is a design, its printing the market's
   if (AI_FIELDS.has(field) && isPhotoTitle(title)) return "full";
-  if (HUMAN.test(title) || HARD_BUILDS.test(title)) return null;
+  if (HUMAN.test(title) || HARD_BUILDS.test(title) || (field === "GN" && GN_HANDS.test(title))) return null;
   if (AI_FIELDS.has(field) && /\b(logos?|brand(ing)?|visual identity|artwork)\b/i.test(title) && !SCREENS.test(title.replace(/\bshop name\b/i, ""))) return "full"; // "Shop name, logo and brand look" is a brand job, not a web page
   if (SCREENS.test(title)) return !SCREEN_FIELDS.has(field) || /\b(signs?|signage|shopfront|native|ios|android|mobile app|games?)\b/i.test(title) ? null // a sign, a native app or a game is not a web page (QA 2026-11-14)
     : sellsOnline(title) ? "preview" : "full"; // a site that only shows Pantara AI makes whole; checkout, bookings or accounts need a developer (client call 2026-11-24, 01:51:27)
@@ -188,7 +200,7 @@ const hours = (v: unknown, max: number) => (typeof v === "number" && Number.isFi
 /** A model's marking when it gave one (aiKind present, even ""), else the title's keywords; never on capital, legal or licensed work. */
 function aiOf(raw: Loose, title: string, field: string, typeCode?: string, scope?: string): CutRow["ai"] | undefined {
   // the model's own "code" marking stands when the scope names code, though the short title does not (client chat 2026-12-07)
-  const also: RowFacts = { typeCode, code: raw.aiKind === "code" && CODE.test(scope ?? "") };
+  const also = rowFacts({ typeCode, ai: { kind: raw.aiKind }, scope });
   const mode = aiMode(field, title, also);
   if (!mode) return undefined;
   if (mode === "preview" && raw.aiKind === "") return undefined; // the model said it is not AI work: a keyword does not say otherwise (QA 2026-11-14)

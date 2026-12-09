@@ -49,6 +49,15 @@ describe("a market pick is kept (user 2026-11-27)", () => {
 });
 
 describe("studio.setBy", () => {
+  it("a row saved to Pantara AI that the rules no longer give it is posted to the market, not stuck (review of #61)", async () => {
+    // @spec §The Studio · post the whole set as a project
+    const s = await setUp([row(1, { title: "Baristas hired and trained", fieldId: "GN", ai: { kind: "document", what: null, aiHours: null, marketWeeks: null }, by: "ai" }), row(2)]);
+    expect(await postPlan({ planId: s.id }, { actor: s.actor })).toMatchObject({ ok: true });
+    const rows = await s.stored();
+    expect(rows[0]!.postedJobId).toBeTruthy();
+    expect(rows[1]!.postedJobId).toBeTruthy();
+  });
+
   it("switches an AI-able row to Pantara AI and back, and postPlan leaves an AI row off the market", async () => {
     const s = await setUp([row(1, { ai: AI }), row(2)]);
     expect(await setBy({ planId: s.id, seq: 1, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: true });
