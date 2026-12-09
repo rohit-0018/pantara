@@ -650,7 +650,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
 
       {left && !col && <ResizeGrip label="Drag to widen the conversations" value={lw} min={240} max={420} edge="right" onChange={setLw} onDrag={dragLeft} className="hidden md:block" style={{ left: lw }} />}
 
-      <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
+      <section aria-label="The conversation" className="relative flex flex-col flex-1 min-h-0 min-w-0">{/* fills a column, so its box sits at the foot even before the first message (user 2026-12-09) */}
         {!col && <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
           {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
