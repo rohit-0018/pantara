@@ -152,7 +152,8 @@ typecheck · lint · `migrate up` · `migrate verify` · `seed:system` · `backu
 ## Deploy
 
 - As built: `scripts/deploy-render.sh` deploys `main` to the Render web service and the tick cron (the repo is private;
-  the script opens it only for Render's clone). Render runs `npm ci && npm run build`, then `npm run release`
+  the script opens it only for Render's clone; it counts the repo closed only when a separate read, twice, ten seconds apart,
+  says private: on 2026-12-09 the close request answered private and the repo stayed public). Render runs `npm ci && npm run build`, then `npm run release`
   (migrations, then the system seed) before traffic moves.
 - Rollback: redeploy the previous Render deploy + `migrate down 1` if the schema changed (the down files make
   this honest).

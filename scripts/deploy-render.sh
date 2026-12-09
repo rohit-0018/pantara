@@ -23,7 +23,9 @@ for s in "${SERVICES[@]}"; do
 done
 
 # retried for about five minutes (a network drop on 2026-11-29 left it public after three quick tries)
-private() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ "$(gh api -X PATCH repos/$REPO -f visibility=private -q .visibility 2>/dev/null)" = private ] && { echo "repo: private"; return 0; }; sleep $(( i < 4 ? 3 : 15 )); done; echo "!! repo could NOT be made private, do it by hand: gh api -X PATCH repos/$REPO -f visibility=private" >&2; return 1; }
+# the PATCH's own answer is not proof: on 2026-12-09 it said private and the repo stayed public, so a separate read, after a pause, decides
+is_private() { [ "$(gh api repos/$REPO -q .visibility 2>/dev/null)" = private ]; }
+private() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do gh api -X PATCH repos/$REPO -f visibility=private >/dev/null 2>&1; sleep 5; is_private && { sleep 10; is_private && { echo "repo: private (read back)"; return 0; }; }; sleep $(( i < 4 ? 3 : 15 )); done; echo "!! repo could NOT be made private, do it by hand: gh api -X PATCH repos/$REPO -f visibility=private" >&2; return 1; }
 trap private EXIT INT TERM
 [ "$(gh api -X PATCH repos/$REPO -f visibility=public -q .visibility)" = public ] || die "could not make the repo public"
 echo "repo: public (for the clone only)"
