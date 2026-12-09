@@ -65,6 +65,12 @@ export const EXPORTED: Part[] = [
   { table: "studio_pins", col: "person_id", group: "assistant", says: "What you pinned in the Studio's side list" },
   { table: "studio_ai_works", col: "person_id", group: "assistant", says: "Pieces Pantara AI made for your plans" },
   { table: "engine_calls", col: "person_id", group: "assistant", says: "Each time an AI model worked for you: which one, its size and cost (not your words again)" },
+  { table: "crm_contacts", col: "owner_person_id", group: "work", says: "Contacts you added to your company's Contacts, and the ones you kept private (design/42)" },
+  { table: "crm_events", col: "person_id", group: "talk", says: "What you logged on a contact's timeline: notes, updates, articles and replies" },
+  { table: "crm_marks", col: "person_id", group: "you", says: "Who you marked priority, close friend or favourite (only you ever see these)" },
+  { table: "crm_topics", col: "person_id", group: "you", says: "The topics you gave Contacts for Reading" },
+  { table: "crm_watches", col: "person_id", group: "work", says: "The 14-day watches for mutuals you started" },
+  { table: "crm_channel_asks", col: "person_id", group: "you", says: "Which channels you asked Pantara to connect" },
   { table: "activity", col: "person_id", group: "you", says: "How you used Pantara: each Studio turn (the tools it used, how long, what it cost) and, if you allowed analytics, the screens you opened and a few clicks (design/41)" },
   { table: "support_tickets", col: "person_id", group: "help", says: "What you asked support" },
   { table: "reports", col: "by_person_id", group: "help", says: "Reports you made" },
@@ -81,6 +87,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   "admin_actions.actor_person_id": "What Pantara staff did as staff, kept for audit",
   "reports.owner_person_id": "The member of Pantara staff who handled a report",
   "appeals.owner_person_id": "The member of Pantara staff who decided an appeal",
+  "crm_contacts.linked_person_id": "That someone else kept you as a contact and linked you to your Pantara profile: their company's notes, not yours",
   "company_model_keys.set_by_person_id": "Which owner saved the company's own model key; the key is the company's secret and never leaves sealed",
 };
 

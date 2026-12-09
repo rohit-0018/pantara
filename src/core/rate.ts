@@ -28,6 +28,8 @@ export const LIMITS = {
   "messages.send.hour": [120, "1h"],
   "messages.send.minute": [10, "1m"],
   "feed.post": [20, "1h"],
+  "crm.import": [20, "1h"], // a contacts import reads up to 2,000 people (design/42)
+  "crm.draft": [60, "1h"], // a drafted message calls the model (design/42 C7)
   "invites": [50, "1d"],
   "vouches.offer": [10, "30d"],
   "assistant.ask": [60, "1h"],

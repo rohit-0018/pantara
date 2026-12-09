@@ -527,6 +527,94 @@ export interface CriterionTicks {
   job_id: string;
 }
 
+export interface CrmChannelAsks {
+  asked_at: Generated<Timestamp>;
+  channel: string;
+  company_id: string;
+  person_id: string;
+}
+
+export interface CrmContacts {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  demo: Generated<boolean>;
+  headline: string | null;
+  id: string;
+  last_touch_at: Timestamp | null;
+  linked_company_id: string | null;
+  linked_person_id: string | null;
+  name: string;
+  org: string | null;
+  owner_person_id: string;
+  private: Generated<boolean>;
+  topics: Generated<string[]>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface CrmEvents {
+  at: Generated<Timestamp>;
+  body: Generated<string>;
+  channel: string;
+  company_id: string;
+  contact_id: string;
+  demo: Generated<boolean>;
+  direction: Generated<string>;
+  id: string;
+  kind: string;
+  message_id: string | null;
+  person_id: string | null;
+  title: string | null;
+  url: string | null;
+}
+
+export interface CrmFinds {
+  found_at: Generated<Timestamp>;
+  href: string | null;
+  id: string;
+  key: string;
+  kind: string;
+  line: string;
+  watch_id: string;
+}
+
+export interface CrmHandles {
+  channel: string;
+  company_id: string;
+  contact_id: string;
+  created_at: Generated<Timestamp>;
+  scope: string;
+  source: Generated<string>;
+  value: string;
+}
+
+export interface CrmMarks {
+  contact_id: string;
+  created_at: Generated<Timestamp>;
+  mark: string;
+  person_id: string;
+}
+
+export interface CrmTopics {
+  created_at: Generated<Timestamp>;
+  person_id: string;
+  topic: string;
+}
+
+export interface CrmWatches {
+  company_id: string;
+  contact_id: string | null;
+  demo: Generated<boolean>;
+  ends_at: Timestamp;
+  id: string;
+  label: string;
+  last_run_at: Timestamp | null;
+  person_id: string;
+  runs: Generated<number>;
+  started_at: Generated<Timestamp>;
+  stopped_at: Timestamp | null;
+  target_company_id: string | null;
+}
+
 export interface CutTemplates {
   company_id: string | null;
   confidence: Generated<Numeric>;
@@ -1870,6 +1958,14 @@ export interface DB {
   credit_ledger: CreditLedger;
   credit_prices: CreditPrices;
   criterion_ticks: CriterionTicks;
+  crm_channel_asks: CrmChannelAsks;
+  crm_contacts: CrmContacts;
+  crm_events: CrmEvents;
+  crm_finds: CrmFinds;
+  crm_handles: CrmHandles;
+  crm_marks: CrmMarks;
+  crm_topics: CrmTopics;
+  crm_watches: CrmWatches;
   cut_templates: CutTemplates;
   data_exports: DataExports;
   deletion_requests: DeletionRequests;

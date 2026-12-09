@@ -27,3 +27,5 @@ import "@/modules/studio/jobs";
 import "@/modules/feed/jobs";
 import "@/modules/verification/jobs";
 import "@/modules/verification/events";
+import "@/modules/crm/jobs";
+import "@/modules/crm/events";

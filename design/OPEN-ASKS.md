@@ -309,3 +309,12 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
 | A9 | A separate user-content origin for scripted websites | Would let a piece carry real Motion, Lenis and WebGL; today only the code workspace can | Rohit |
 | A10 | More bundled OFL fonts for website pieces | Inter is built in (design/14 ADR-020); a serif, a rounded and a condensed face need subsetting tooling (none in the repo) to stay under the page budget. Model-written `@font-face` data is still turned to `none` by `cleanCss`; `cleanCss` turns `url(data:font/woff2…)` into `none` (IMG allows only data images), so it needs a sanitiser change; system stacks mapped by character until then | Rohit |
 | A11 | Pexels or Unsplash for website photographs | Larger, better-curated libraries than Openverse's CC0/PDM set (design/14 ADR-022); each needs the client's API key and its attribution terms, a second adapter on `src/core/ports/stock.ts` | Rohit |
+
+## Contacts, the umbrella CRM (Kirill, chat 2026-12-03; built 2026-12-04, design/42)
+
+| # | What | State | Who |
+|---|---|---|---|
+| C-1 | Live connections: X API (paid tier to read posts and DMs), Telegram (a bot, or a user client the member signs into), WhatsApp Business Cloud API (Meta business verification; only business numbers), Instagram Graph (business accounts only), LinkedIn (no general messaging or feed API; partner programme), Substack (no API; RSS per publication), Granola (export or API access), Gmail / Outlook (Google and Microsoft OAuth apps with verification), Plaid (keys; money, not contacts) | Not built. Each needs an account, keys and for several a review; members can ask for a channel today and the asks are counted per channel on /contacts/channels | Kirill (which first, and the accounts) + Rohit (keys) |
+| C-2 | What "verticals" match on beyond fields: parts made, volumes, regions, stage, ownership ("you own part of a company which makes x parts") | Built on fields, confirmed work and newcomers; richer matching needs those facts on a record | Kirill (the list of facts) |
+| C-3 | A price in credits for Draft a message (`credit_prices` kind `crm_draft`) | Metered, free until a row is set | Rohit + Kirill (the number) |
+| C-4 | Which plans get Contacts (all of it is open on every plan today) | Open on every plan | Kirill |

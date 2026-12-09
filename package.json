@@ -23,6 +23,7 @@
     "seed:features": "tsx scripts/seed-features.ts",
     "seed:market": "tsx scripts/seed-market.ts",
     "seed:cards": "tsx scripts/seed-card-showcase.ts",
+    "seed:contacts": "tsx scripts/seed-contacts.ts",
     "seed:me": "tsx scripts/seed-me.ts",
     "seed:typical": "tsx scripts/seed-typical.ts",
     "reset:local": "tsx scripts/reset-local.ts",

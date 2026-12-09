@@ -1,5 +1,5 @@
 // Everywhere you can get to (the rail's All, ⌘K), as the prototype's switcher draws it (legacy/src/components/Switcher.tsx, user 2026-11-25:
-// "simple tabs with icons, title and a one-line description"): the navigation's ten places (ui/nav-places, Kirill's call 2026-11-26) in three
+// "simple tabs with icons, title and a one-line description"): the navigation's places (ui/nav-places, Kirill's call 2026-11-26) in three
 // plain groups, Work, Money and People (./places; user 2026-11-27: the stages by what unlocks when "don't make sense, we need to categorize
 // it more cleanly"), each in the rail's order, then what is coming, greyed, then the account's own doors (client 2026-11-30: coming soon above the
 // account; it was last, user 2026-11-27). A place not open yet keeps its dashed tile saying how it opens (../unlock), and while any place waits, one line on top says what
@@ -21,7 +21,7 @@ const GROUP_HUE: Record<string, PlaceGroup["hue"]> = Object.fromEntries(PLACE_GR
 /** One line a tile says, a few words long (the prototype's notes; the guide's longer line stays for /search and the assistant). */
 const NOTE: Record<string, string> = {
   "/": "what waits on you today", "/work": "take a job, or issue one", "/wire": "what just happened", "/market": "read every open job",
-  "/studio": "one sentence, cut into jobs", "/inbox": "people, rooms and messages", "/societies": "rooms that decide who gets in",
+  "/studio": "one sentence, cut into jobs", "/inbox": "people, rooms and messages", "/contacts": "everyone you know, on every channel", "/societies": "rooms that decide who gets in",
   "/money": "held, owed and settled", "/premium": "what each plan allows", "/capital": "raises, for checked investors",
   "/notifications": "everything that needs you", "/settings": "you, your company, sign-in", "/help": "answers, or a person", "/trust": "report, or follow a disagreement",
   "/promises": "the terms you accepted",
