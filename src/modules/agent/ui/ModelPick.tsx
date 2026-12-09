@@ -189,7 +189,7 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
                     <span className="col-span-2 text-[12px] text-ink-2">{sealed(c) ? `${PRIVATE} · ` : what ? `${what} · ` : ""}{credits(c.times)}</span>
                   </button>
                   {has ? (
-                    <button type="button" aria-haspopup="true" aria-expanded={fly?.id === c.id || sub === c.id} aria-label={`Thinking effort for ${c.label}${mine && eff ? `: ${EFFORT_SAID[eff]}` : ""}`}
+                    <button type="button" aria-haspopup="true" aria-expanded={fly?.id === c.id || sub === c.id} aria-label={`Effort for ${c.label}${mine && eff ? `: ${EFFORT_SAID[eff]}` : ""}`}
                       onClick={(e) => { if (window.matchMedia("(min-width: 640px)").matches) flyFor(c, e.currentTarget.parentElement!, true); else setSub(c.id); }}
                       className="tap-44 grid place-items-center rounded-[12px] text-ink-3 cursor-pointer hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
                       <Icon name="chevron" size={14} />
@@ -221,10 +221,10 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
         </div>
       )}
       {open && flyModel && fly && createPortal(
-        <div ref={flyRef} role="radiogroup" aria-label={`Thinking effort for ${flyModel.label}`} onMouseEnter={() => clearTimeout(shut.current)} onMouseLeave={leaveSoon}
+        <div ref={flyRef} role="radiogroup" aria-label={`Effort for ${flyModel.label}`} onMouseEnter={() => clearTimeout(shut.current)} onMouseLeave={leaveSoon}
           onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "Escape") { e.stopPropagation(); setFly(null); menuRef.current?.querySelector<HTMLButtonElement>("[aria-checked=true]")?.focus(); } }}
           style={{ top: fly.top, left: fly.left, width: FLY_W }} className="arrive fixed z-[70] grid gap-0.5 rounded-[16px] border border-line bg-paper p-1.5 shadow-[0_12px_40px_-12px_rgba(29,19,32,0.45)]">
-          <p className="px-2.5 pt-1 pb-1 text-[12px] font-semibold text-ink-3">Thinking effort</p>
+          <p className="px-2.5 pt-1 pb-1 text-[12px] font-semibold text-ink-3">Effort</p>
           {[...flyModel.efforts!].reverse().map((e) => {
             const chosen = (effortFor(kept, flyModel.id) ?? flyModel.effortDefault) === e;
             return (
