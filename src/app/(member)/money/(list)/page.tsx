@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { accountingExport, moneyBoard, moneyList, fieldsFor, type FieldHue } from "@/modules/money/money-queries";
+import { accountingExport, moneyBoard, moneyList, fieldsFor, payerGate, type FieldHue } from "@/modules/money/money-queries";
 import { PostFace } from "@/modules/jobs/ui/market/PostFace";
 import { Money } from "@/ui/proto";
 import { fmtDate } from "@/core/when";
@@ -54,7 +54,8 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page, at the first form in reading order
-  const fundGates = d.toFund.map(() => gate());
+  const payer = d.toFund.length ? await payerGate(actor.personId) : { ok: true as const };
+  const fundGates = d.toFund.map((_, i) => (payer.ok ? gate() : i === 0 ? payer : { ok: false as const, why: "" })); // the identity check said once, at the first card (Take-Rate §8)
   const payoutGates = tab !== "payouts" ? null : canManage.ok ? { remove: d.destinations.map(() => gate()), add: gate(), request: gate() } : { remove: [], add: canAct, request: canAct }; // an owner-only section: not drawn, so it says nothing
   const nothing = d.n.all === 0 && d.invoices.length === 0 && s.outside.length === 0 && owed.length === 0;
   const seeAll = (l: List) => (d.n[l] > MONEY_LIST ? { href: `/money?list=${l}#${LISTS[l].id}`, label: `See all ${d.n[l]}` } : null);

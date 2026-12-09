@@ -15,7 +15,7 @@ import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms, CANNOT_TAKE_WORK } from "../schema";
 import { refuseWhileClosing } from "@/modules/accounts/closing";
-import { trustOf } from "@/core/trust";
+import { trustOf, payerChecked } from "@/core/trust";
 import { RAISE_FIELD } from "../raise-fee";
 import { chargeRaise } from "./raise";
 
@@ -61,6 +61,9 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
     body = { ...body, paymentTerms: { ...body.paymentTerms, hold: "on_post", upfrontPct: 0 } };
   }
   await refuseOverHeld(body.price, body.paymentTerms.hold, extra.competition);
+  // money paid in at posting (a competition's prize, a job held from posting) needs the poster's identity check first, so nothing goes live
+  // that its poster can never fund (Take-Rate §8; review of #68)
+  if (body.paymentTerms.hold === "on_post" && BigInt(body.price) > 0n) await payerChecked(tx, actor.personId);
   await refuseCardDesign(tx, actor.companyId!, body.cardBg);
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
   const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });

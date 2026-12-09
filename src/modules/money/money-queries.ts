@@ -124,3 +124,9 @@ export async function statementOf(companyId: string): Promise<StatementLine[]> {
   });
 }
 
+
+/** Whether this person may pay money in (Take-Rate §8): the funding forms on Money give way to the reason before the press (review of #68). */
+export async function payerGate(personId: string): Promise<{ ok: true } | { ok: false; why: string }> {
+  const { trustOf, NEED_IDENTITY } = await import("@/core/trust");
+  return (await trustOf(db(), personId, null)).identityPassed ? { ok: true } : { ok: false, why: NEED_IDENTITY };
+}

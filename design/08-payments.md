@@ -303,3 +303,15 @@ either side's press asks, `jobs.cancel_asked_by`; the other side's press cancels
 - **Not yet:** flagging repeated mutual cancellations between the same two members, and a line on the poster's public record; the job's
   history says "Cancelled after it was taken".
 - Tests: `jobs/__tests__/cancel.test.ts`.
+
+## The payer's identity check (Take-Rate §8, built 2026-12-09)
+
+"One verified identity per person before money moves": the person who pays a hold in has passed the identity check (a `person`
+`identity_checks` row, not lapsed), as the person taking work must (`job.accept`). `payerChecked` (`core/trust.ts`) refuses with
+`NEED_IDENTITY` (code `identity`): `money.fundHold` before any payment page or transfer details; `money.escrowTerms` before new terms (a
+deposit already on chain is recorded whoever presses); and posting a job whose money is paid in at posting (held from posting, or a
+competition's prize), so nothing goes live that its poster cannot fund. "I have sent it" (`money.markSent`) is not gated: the details are
+already out and the press only records a claim. Money arriving by a webhook or an operator's receipt is not gated either. Money's funding
+cards say the reason before the press (`payerGate`); the job's work panel says it on the press. Plan purchases (`premium.subscribe`, the
+investor plans) are not gated on purpose: they pay Pantara, not another member, so the introduction §8 protects is not at stake.
+Tests: `money/__tests__/payer-identity.test.ts`, `escrow.test.ts` (the identity case).

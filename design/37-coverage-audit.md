@@ -50,7 +50,7 @@ Status words: **Built**, **Partial**, **Missing**, **Waiting** (a client decisio
 | 11 | ✅ Back was already off with nowhere to go (user 2026-11-24); the rail's logo now folds it (2026-11-29) | call 24 Nov |
 | 12 | ✅ Built 2026-11-30 · A brick opened on a project's map by another company is counted once a day (0117; a posted one as a look at its job); Insights' Interest shows it | call 7 Nov 16:18 |
 | 13 | ✅ Built 2026-11-29 · An overdue owed invoice pauses the work acts, with "paused" and "open again" notices (0114; narrowed, see DEVIATIONS) | Take-Rate §5.5 |
-| 14 | Buyer identity check before a first funding | Take-Rate §8 |
+| 14 | ✅ Built 2026-12-09 · The person paying a hold in has passed the identity check (`payerChecked` in `money/acts/fund.ts`, on Fund, I have sent it and the escrow's terms), refused before any payment page or details are made | Take-Rate §8 |
 | 15 | Buyer cancels alone after approval (fee kept, half to the worker); both agree (fee kept) | Take-Rate §5.9 |
 | 16 | ✅ Drafted 2026-11-29 · `design/terms-draft-take-rate.md`, for counsel (not published) | Take-Rate §9 |
 | 17 | ✅ Built: raise alerts (instant on Investor Pro, weekly on Investor), and the monthly Capital report (a notice on the 1st, plus a last-30-days line on Capital) | Capital tab |

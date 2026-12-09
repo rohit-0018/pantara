@@ -12,6 +12,7 @@ describe("funded jobs", () => {
   it("are marked and filtered once their hold is paid in, and keep their place in the list", async () => {
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const actor = await actorFor(p.id, co.id, "owner");
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute(); // pays in at posting (Take-Rate §8)
     const tag = `fund${Date.now().toString(36)}`;
     const body = (title: string, hold: string) => ({ title: `${tag} ${title}`, description: "x", fieldId: "PR", price: "50000", currency: "GBP", deadline: new Date(Date.now() + 7 * 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold, kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" });
     const paid = shows(await post(body("paid in", "on_post"), { actor }));

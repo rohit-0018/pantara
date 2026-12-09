@@ -9,13 +9,15 @@ const poster = member("poster");
 const holder = member("holder");
 let code = "";
 
-test("two companies join; the holder passes an identity check", async ({ browser }) => {
+test("two companies join; both pass an identity check (the holder to take work, the poster to pay in: Take-Rate §8)", async ({ browser }) => {
   const a = await browser.newContext(); const b = await browser.newContext(); const o = await browser.newContext();
   const pa = await a.newPage(); const pb = await b.newPage(); const po = await o.newPage();
   await join(pa, poster);
   await join(pb, holder);
   await passIdentity(pb, po, holder.email);
-  await a.close(); await b.close(); await o.close();
+  const o2 = await browser.newContext(); // a fresh operator page: signing in twice on one is not a journey anyone takes
+  await passIdentity(pa, await o2.newPage(), poster.email);
+  await a.close(); await b.close(); await o.close(); await o2.close();
 });
 
 test("post a job with criteria and held funds; it is on the market at once", async ({ page }) => {
