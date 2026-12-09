@@ -18,7 +18,7 @@ export const FIELDS = [
   { id: "GN", name: "Other work", gloss: "Any work the other fields do not cover: a shop, a kitchen, an event, a video, a move", open: true, requires: null, solid: "#6b6158", room: "#efece9", deep: "#3f3933" },
 ] as const;
 
-// Registry job types (44 real + 8 construction + 2 flagged gaps the prototype refuses to post). Loaded once the jobs migration exists.
+// Registry job types (53 real + 8 construction + 2 flagged gaps the prototype refuses to post). Loaded once the jobs migration exists.
 export const JOB_TYPES: { code: string; field: string; name: string; gap?: boolean }[] = [
   { code: "PROTO.SOL.CORE", field: "PR", name: "Solidity core contract" },
   { code: "PROTO.SOL.PERIPH", field: "PR", name: "Solidity periphery contract" },
@@ -72,6 +72,14 @@ export const JOB_TYPES: { code: string; field: string; name: string; gap?: boole
   { code: "CT.FINISH", field: "CT", name: "Finishing and tiling" },
   { code: "CT.LANDSCAPE", field: "CT", name: "Landscaping" },
   { code: "CT.HANDOVER", field: "CT", name: "Inspection and handover" },
+  { code: "LEG.EW.EMPLOY", field: "LE", name: "Employment contracts and HR policies" }, // everyday business work beyond crypto (client call 2026-12-07, 14:58)
+  { code: "LEG.EW.LEASE", field: "LE", name: "Commercial lease review" },
+  { code: "GEN.TAX", field: "GN", name: "Tax registration and returns" }, // Other work: Compliance needs an FCA licence an accountant has not (review 2026-12-08)
+  { code: "GEN.PAYROLL", field: "GN", name: "Payroll set-up and running" },
+  { code: "GEN.BOOKS", field: "GN", name: "Bookkeeping and accounts" },
+  { code: "GEN.TRANSLATE", field: "GN", name: "Translation and localisation" },
+  { code: "GEN.HIRE", field: "GN", name: "Recruitment and hiring" },
+  { code: "GEN.PROPERTY", field: "GN", name: "Property search and letting" },
   { code: "GEN.JOB", field: "GN", name: "A job of any other kind" },
   { code: "GAP.MEV.POLICY", field: "PR", name: "MEV policy authoring for an appchain", gap: true },
   { code: "GAP.DAO.PAYROLL", field: "CM", name: "Multi-jurisdiction contributor payroll", gap: true },
