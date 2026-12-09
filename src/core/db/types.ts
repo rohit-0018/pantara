@@ -960,6 +960,9 @@ export interface JobQuestions {
 export interface Jobs {
   accepted_at: Timestamp | null;
   approval: Generated<boolean>;
+  cancel_asked_at: Timestamp | null;
+  cancel_asked_by: string | null;
+  cancelled_by: string | null;
   card_bg: number | null;
   code: string;
   company_id: string;

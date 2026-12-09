@@ -10,7 +10,7 @@ import { takeBackRefusal, OVERDUE_GRACE_DAYS } from "../schema";
 
 export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null; poster_name?: string; direct?: boolean; /** the holder company's state: suspended or removed opens Take it back at once (27 S-2) */ holder_state?: string | null;
   /** the poster said the transfer for this job is sent, and nothing arrived yet (0055): ending it now is said before the press */ sentSaid?: boolean;
-  /** taken by request, approved by the poster (Take-Rate §5.2; 0082) */ approval?: boolean; /** this company's standing ask, its offer id */ myAsk?: string | null };
+  /** taken by request, approved by the poster (Take-Rate §5.2; 0082) */ approval?: boolean; /** this company's standing ask, its offer id */ myAsk?: string | null; /** the side that asked to cancel together (0129) */ cancel_asked_by?: string | null };
 
 
 /** In a row, the less frequent moves fold under "More moves" rather than vanish: every move a job allows is reachable from the list (SPEC §The work list · 5). */
@@ -25,6 +25,8 @@ const FOLD_SIGN: Record<string, React.ReactNode> = {
   "Hand it on": <><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></>,
   "Take it back": <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>,
   "It is not what I asked for": <><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>,
+  "Cancel the job": <><circle cx="12" cy="12" r="8.5" /><path d="M8 12h8" /></>,
+  "Cancel together": <><circle cx="9" cy="12" r="5.5" /><circle cx="15" cy="12" r="5.5" /></>,
   "Withdraw it": <><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></>,
   "Save it as a template": <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 10h16M10 10v10" /></>,
   "If you do not agree": <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16.2v.3" /></>,
@@ -112,6 +114,19 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
         // overdue past the grace, or the holder can no longer act: the poster's remedy (27 S-2)
         <ActForm action={A.takeBackAction} submit="Take it back" tone="line" confirm={`Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it.${job.sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} />
           <Field label={job.holder_state === "suspended" || job.holder_state === "removed" ? "Why (recorded; the holder can no longer act on Pantara)" : `Why (recorded; not delivered ${OVERDUE_GRACE_DAYS} days after its deadline, it counts as not delivered on their record)`}><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
+      {job.state === "accepted" && party && (() => { // cancelling after approval (Take-Rate §5.9): the poster alone, or both sides; the fee is kept either way
+        const asked = job.cancel_asked_by ?? null;
+        const theyAsked = !!asked && asked !== actor.companyId;
+        const why = <Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field>;
+        return (
+          <>
+            {theyAsked && <p className="text-[12.5px] text-ink-2 basis-full">The {poster ? "holder" : "poster"} asks to cancel this job together. Agree below to cancel it; what was paid in goes back to the poster and Pantara&apos;s fee on it is kept.</p>}
+            {poster && own("Cancel the job", <ActForm action={A.cancelJobAction} submit="Cancel the job" tone="line" confirm="Cancel this job before it is delivered? What you paid in comes back to your balance, but Pantara's fee on it is kept and half of it goes to the holder, because the introduction was made." className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><p className="text-[12.5px] text-ink-2">Pantara&apos;s fee is kept, half of it to the holder. Cancelling together keeps the fee too, with nothing to the holder.</p>{why}</ActForm>)}
+            {asked === actor.companyId ? <p className="text-[12.5px] text-ink-2 min-w-[260px]">You asked to cancel together; it waits for the {poster ? "holder" : "poster"}.</p>
+              : own("Cancel together", <ActForm action={A.cancelTogetherAction} submit={theyAsked ? "Agree to cancel" : "Ask to cancel together"} tone={theyAsked ? "dark" : "line"} className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><p className="text-[12.5px] text-ink-2">{theyAsked ? "It is cancelled at once." : "The other side is asked; if they agree, it is cancelled."} What was paid in goes back to the poster; Pantara&apos;s fee on it is kept.</p>{why}</ActForm>)}
+          </>
+        );
+      })()}
       {(() => { // overdue but inside the grace: the remedy is drawn, shut, with the minute it opens, so the poster knows it is coming (walkthrough 2026-10-24 J19)
         const no = job.state === "accepted" && poster && job.deadline && new Date(job.deadline) < new Date() ? takeBackRefusal(job, job.holder_state ?? null) : null;
         return no?.code === "not-overdue" && no.from ? (

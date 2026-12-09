@@ -46,6 +46,7 @@ export async function postFromTemplateAction(_: Outcome | null, d: FormData): Pr
 // ── the moves a job allows; the same actions serve /jobs/[code] and /work (SPEC §The work list · 5, U2) ──
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "@/modules/jobs/acts/accept";
 import { ask, answer } from "@/modules/jobs/acts/questions";
+import { cancelJob, cancelTogether } from "@/modules/jobs/acts/cancel";
 import { handBack, takeBack, proposeHandOn, decideHandOn, respondToHandOn, withdrawHandOn, deliver, confirm, dispute, tickCriterion } from "@/modules/jobs/acts/move";
 import { saveJob, unsaveJob, saveSearch, deleteSearch } from "@/modules/jobs/acts/saved";
 import { reportRaise } from "@/modules/jobs/acts/report-raise";
@@ -64,6 +65,8 @@ export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outc
 export async function respondInvitationAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return respondToInvitation({ invitationId: str(d, "invitationId"), decision: str(d, "decision") }); }
 export async function askAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return ask({ jobId: str(d, "jobId"), body: str(d, "body") }); }
 export async function answerAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return answer({ questionId: str(d, "questionId"), answer: str(d, "answer") }); }
+export async function cancelJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return cancelJob({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
+export async function cancelTogetherAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return cancelTogether({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
 export async function takeBackAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return takeBack({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
 export async function handBackAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return handBack({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
 export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); { const toCompanyId = await companyIdOf(str(d, "toCompanyId")); return toCompanyId ? proposeHandOn({ jobId: str(d, "jobId"), toCompanyId, reason: str(d, "reason") }) : NO_COMPANY; } }
