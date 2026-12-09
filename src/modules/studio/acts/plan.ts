@@ -44,16 +44,18 @@ export function settledPrice(r: PlanRow, p50: bigint | null, n: number, settle: 
   return { ...r, price: p50, priceFrom: "settled", priceSource: `settled work, ${n} job${n === 1 ? "" : "s"}` };
 }
 
-/** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
-/** The cut card's key figures in one sentence (client call 2026-11-26, 06:45: "we don't have key data here"): how many jobs Pantara AI makes,
- *  what the Market work comes to and how long the plan runs, by the same sums the board's head shows (planCost, planWeeks). Empty when none is known. */
-export function keyFigures(est: { rows: PlanRow[]; estimate: Estimate }, total: bigint, currency: string, unpriced: boolean): string {
+/** The cut card's key figures in one sentence after "Key figures:" (client call 2026-11-26, 06:45: "we don't have key data here"): how many jobs
+ *  Pantara AI makes, what the Market work comes to (in whole units, against the budget when it is over) and how long the plan runs, by the
+ *  board's own sums (planCost, planWeeks). Empty when none is known. */
+export function keyFigures(est: { rows: PlanRow[]; estimate: Estimate }, total: bigint, currency: string, unpriced: boolean, overBudget?: bigint | null): string {
   const ai = est.rows.filter(madeByAi).length;
   const { weeks, rough } = planWeeks(est);
-  const bits = [ai ? `Pantara AI makes ${ai} of them` : "", total > 0n ? `the Market work comes to about ${fmt(total, currency).replace(/\.00$/, "")}${unpriced ? " so far" : ""}` : "", weeks ? `about ${weeks} week${weeks === 1 ? "" : "s"}${rough ? " (rough)" : ""} end to end` : ""].filter(Boolean);
-  return bits.length ? ` ${bits.join(", ").replace(/^./, (c) => c.toUpperCase())}.` : "";
+  const whole = fmt((total + 50n) / 100n * 100n, currency);
+  const bits = [ai ? `Pantara AI makes ${ai} of them` : "", total > 0n ? `the Market work comes to about ${whole}${unpriced ? " so far" : ""}${overBudget ? `, more than your budget of ${fmt(overBudget, currency)}` : ""}` : "", weeks ? `about ${weeks} week${weeks === 1 ? "" : "s"}${rough ? " (rough)" : ""} end to end` : ""].filter(Boolean);
+  return bits.length ? ` Key figures: ${bits.join(", ")}.` : "";
 }
 
+/** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
 export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = true, /** replace a model's estimate with settled work: on a write only, so a read shows what posting sends */ settle = true): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
   const priced: Estimate["priced"] = {};
   const weeksOf: Record<number, number | null> = {};
@@ -206,9 +208,9 @@ export const decompose = defineAct({
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(budgetMinor ? { budget_minor: String(budgetMinor), budget_currency: currency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
     const unpriced = est.rows.some((r) => r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && !r.price);
-    const over = budgetMinor && total > budgetMinor ? `The jobs come to ${fmt(total, currency)}${unpriced ? " so far" : ""}, more than your budget of ${fmt(budgetMinor, currency)}; ask me to fit the plan to it.` : "";
+    const over = budgetMinor && total > budgetMinor ? "Ask me to fit the plan to your budget." : ""; // the sum against the budget is in the key figures, on the card too (review of #65)
     // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)
-    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${keyFigures(est, over ? 0n : total, currency, unpriced)}${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
+    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${keyFigures(est, total, currency, unpriced, over ? budgetMinor : null)}${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
   },
 });
 
