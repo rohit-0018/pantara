@@ -136,8 +136,8 @@ describe("the assistant", () => {
     const pages: string[] = [];
     const walk = (dir: string, url: string) => { for (const e of readdirSync(dir)) { const f = join(dir, e); if (statSync(f).isDirectory()) walk(f, /^\(.*\)$/.test(e) ? url : `${url}/${e.replace(/^\[(\w+)\]$/, ":$1")}`); else if (e === "page.tsx") pages.push(url || "/"); } };
     walk(join(process.cwd(), "src/app"), "");
-    const { guideFor } = await import("../guide");
-    expect(pages.filter((p) => !guideFor(p.replace(/:\w+/g, "x")))).toEqual([]);
+    const { anyGuideFor } = await import("../guide");
+    expect(pages.filter((p) => !anyGuideFor(p.replace(/:\w+/g, "x")))).toEqual([]);
     const before = (await quote(me.co.id)).balance;
     // "this page" is the page it was asked from, not a page called "this" (the panel's first suggestion, 2026-10-26)
     const onThis = await ask({ question: "What can I do on this page?", screen: "/market" }, { actor: me.actor });

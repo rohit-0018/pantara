@@ -7,7 +7,7 @@ let path = "/market";
 vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({ push: () => {}, refresh: () => {}, back: () => {} }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 
-import { NAV, BAR, SOON, MARKET_INNER, placeOf } from "../nav-places";
+import { NAV, BAR, SOON, MARKET_INNER, placeOf, HIDDEN_PLACES, isHidden } from "../nav-places";
 import { RailNav, Inside } from "../RailNav";
 import { Shell } from "../Shell";
 import type { Actor } from "@/core/session";
@@ -17,10 +17,11 @@ const actor = { personId: "p", email: "a@example.test", personName: "Ada", verif
   companyState: "active", companyStateReason: null, role: "owner", settings: { timezone: "UTC", currency: "GBP", dateFormat: "dmy" }, termsAcceptedVersionId: "t" } as Actor;
 const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!);
 
-describe("the navigation is the places the client named, in their order, with Contacts after Inbox (design/42)", () => {
+describe("the navigation is the places the client named, in their order; Contacts is built but hidden (design/42, Rohit 2026-12-09)", () => {
   it("Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital markets; five on the phone's bar; the Market holds four", () => {
     // @spec Navigation (call 2026-11-26, 2:34 to 5:28)
-    expect(NAV.map((p) => p.label)).toEqual(["Home", "My Work", "Wire", "Market", "Studio", "Inbox", "Contacts", "Societies", "Money", "Plans", "Capital markets"]);
+    expect(NAV.map((p) => p.label)).toEqual(["Home", "My Work", "Wire", "Market", "Studio", "Inbox", "Societies", "Money", "Plans", "Capital markets"]);
+    expect(HIDDEN_PLACES).toEqual(["/contacts"]); expect(isHidden("/contacts/all")).toBe(true); expect(isHidden("/inbox")).toBe(false);
     expect(BAR).toHaveLength(5);
     for (const b of BAR) expect(NAV.some((p) => p.href === b), b).toBe(true);
     expect(MARKET_INNER.map((x) => x.label)).toEqual(["Saved", "Companies", "Shortlist", "Post a job"]);
