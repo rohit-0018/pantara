@@ -5,9 +5,8 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
-import { HISTORY } from "./acts/say";
+import { HISTORY, earlierDigest } from "./context"; // not via acts/say, which imports this file back
 import { bookmarksOf } from "./bookmarks";
-import { earlierDigest } from "./context";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
