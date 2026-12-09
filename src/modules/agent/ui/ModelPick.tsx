@@ -230,7 +230,7 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
           {[...flyModel.efforts!].reverse().map((e) => {
             const chosen = (effortFor(kept, flyModel.id) ?? flyModel.effortDefault) === e;
             return (
-              <button key={e} type="button" role="radio" aria-checked={chosen} title={EFFORT_WHAT[e]} onClick={() => chooseEffort(flyModel, e)}
+              <button key={e} type="button" role="radio" aria-checked={chosen} onClick={() => chooseEffort(flyModel, e)}
                 className={`grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 rounded-[10px] px-2.5 py-1.5 text-left cursor-pointer hover:bg-sunk/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${chosen ? "bg-sunk" : ""}`}>
                 <span aria-hidden className={`size-3.5 rounded-full border-2 ${chosen ? "border-brand bg-brand shadow-[inset_0_0_0_2px_var(--color-paper)]" : "border-line"}`} />
                 <span className={`text-[13.5px] ${chosen ? "font-semibold text-ink" : "text-ink-2"}`}>{EFFORT_SAID[e]}</span>
