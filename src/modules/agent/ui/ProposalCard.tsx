@@ -39,7 +39,8 @@ export function afterPress(o: Outcome | null, yes: boolean, was: CardState): Car
 /** A card that did not run and can be pressed again: its press came back without an answer, or never came back. */
 export const failed = (s: CardState) => s.state === "pending" && !!s.says;
 // a cut's answer is its first line; the reasons are on the canvas (client 2026-11-07), the credits on the ring (user 2026-11-26: "remove credits")
-const cutSays = (s: string) => /^Cut into [^.]*\./.exec(s)?.[0] ?? s;
+/** A done cut says its count and its key figures (client call 2026-11-26, 06:45), the rest is the plan's (a "." inside a sum is not an end). */
+export const cutSays = (s: string) => /^Cut into (?:[^.]|\.(?!\s|$))*\.(?: (?:Pantara AI makes|The Market work|About \d+ weeks?)(?:[^.]|\.(?!\s|$))*\.)?/.exec(s)?.[0] ?? s;
 // a Pantara AI card says what it makes, and once made, that it is being made (user 2026-11-26: "too much unwanted text"): how long it takes,
 // the balance and the refund promise go; the live card under it shows the making, the ring the credits
 const AI_WORK = new Set(["studio.runAiWork", "studio.changeAiWork"]);

@@ -31,7 +31,7 @@ import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanIn
 import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow, rowFacts } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
-import { planCost, madeByAi } from "../board";
+import { planCost, planWeeks, madeByAi } from "../board";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
@@ -45,6 +45,15 @@ export function settledPrice(r: PlanRow, p50: bigint | null, n: number, settle: 
 }
 
 /** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
+/** The cut card's key figures in one sentence (client call 2026-11-26, 06:45: "we don't have key data here"): how many jobs Pantara AI makes,
+ *  what the Market work comes to and how long the plan runs, by the same sums the board's head shows (planCost, planWeeks). Empty when none is known. */
+export function keyFigures(est: { rows: PlanRow[]; estimate: Estimate }, total: bigint, currency: string, unpriced: boolean): string {
+  const ai = est.rows.filter(madeByAi).length;
+  const { weeks, rough } = planWeeks(est);
+  const bits = [ai ? `Pantara AI makes ${ai} of them` : "", total > 0n ? `the Market work comes to about ${fmt(total, currency).replace(/\.00$/, "")}${unpriced ? " so far" : ""}` : "", weeks ? `about ${weeks} week${weeks === 1 ? "" : "s"}${rough ? " (rough)" : ""} end to end` : ""].filter(Boolean);
+  return bits.length ? ` ${bits.join(", ").replace(/^./, (c) => c.toUpperCase())}.` : "";
+}
+
 export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = true, /** replace a model's estimate with settled work: on a write only, so a read shows what posting sends */ settle = true): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
   const priced: Estimate["priced"] = {};
   const weeksOf: Record<number, number | null> = {};
@@ -199,7 +208,7 @@ export const decompose = defineAct({
     const unpriced = est.rows.some((r) => r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && !r.price);
     const over = budgetMinor && total > budgetMinor ? `The jobs come to ${fmt(total, currency)}${unpriced ? " so far" : ""}, more than your budget of ${fmt(budgetMinor, currency)}; ask me to fit the plan to it.` : "";
     // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)
-    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
+    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${keyFigures(est, over ? 0n : total, currency, unpriced)}${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
   },
 });
 

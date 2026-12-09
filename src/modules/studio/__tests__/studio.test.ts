@@ -359,7 +359,7 @@ describe("the Studio", () => {
     try {
       const out = await decompose({ objective: "Audit our contracts", budget: 100, __brief: brief }, { actor: me.actor });
       expect(asked).toEqual({ brief, budget: { amount: 100, currency: "GBP" }, currency: "GBP", maxRows: 9 }); // the answers and the budget reach the engine as the member gave them
-      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. An audit of your Ethereum contracts before release. The jobs come to £5,000, more than your budget of £100; ask me to fit the plan to it.");
+      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. About 3 weeks (rough) end to end. An audit of your Ethereum contracts before release. The jobs come to £5,000, more than your budget of £100; ask me to fit the plan to it.");
       const planId = shows(out).planId as string;
       const kept = await planById(planId, me.co.id);
       expect(kept).toMatchObject({ why: basis.summary, assumed: "Never audited before, so a full audit.", basis: { ...basis, brief, budget: { amount: 100, currency: "GBP" } } });

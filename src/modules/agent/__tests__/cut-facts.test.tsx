@@ -46,3 +46,22 @@ describe("the cut card's facts", () => {
     expect(renderToStaticMarkup(<CutFacts lines={["Paint a shop"]} />)).not.toContain("Pantara AI notes");
   });
 });
+
+describe("the done cut card's key figures (client call 2026-11-26, 06:45)", () => {
+  it("keeps the count and the figures sentence, even with a sum in pence, and drops the plan's reasons", async () => {
+    const { cutSays } = await import("../ui/ProposalCard");
+    expect(cutSays("Cut into 12 jobs from the model. Pantara AI makes 4 of them, the Market work comes to about £12,400.50, about 9 weeks end to end. A café needs a fit-out first."))
+      .toBe("Cut into 12 jobs from the model. Pantara AI makes 4 of them, the Market work comes to about £12,400.50, about 9 weeks end to end.");
+    expect(cutSays("Cut into 2 jobs from the model. A café needs a fit-out first.")).toBe("Cut into 2 jobs from the model.");
+    expect(cutSays("Cut into 1 job from jev 0.1. About 3 weeks (rough) end to end. An audit.")).toBe("Cut into 1 job from jev 0.1. About 3 weeks (rough) end to end.");
+  });
+
+  it("keyFigures sums as the board does: Pantara AI's rows apart, weeks along the chain", async () => {
+    const { keyFigures } = await import("@/modules/studio/acts/plan");
+    const row = (seq: number, o: Record<string, unknown>) => ({ seq, title: `Job ${seq}`, fieldId: "FE", currency: "GBP", price: null, dependsOn: [], weeks: 2, ...o }) as never;
+    const est = { rows: [row(1, { price: 400000n }), row(2, { by: "ai", ai: { kind: "website", what: null, aiHours: null, marketWeeks: 3 }, dependsOn: [1] })], estimate: { cost: {}, weeks: null, thinRows: [], priced: {} } };
+    const s = keyFigures(est, 400000n, "GBP", false);
+    expect(s).toMatch(/^ Pantara AI makes 1 of them, the Market work comes to about £4,000, about \d+ weeks? .*end to end\.$/);
+    expect(keyFigures({ rows: [], estimate: est.estimate }, 0n, "GBP", false)).toBe("");
+  });
+});
