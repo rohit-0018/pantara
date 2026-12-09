@@ -21,6 +21,9 @@ export const rules = {
   "person.self": (({ actor }) => actor.personId ? true : "You are not signed in.") as Rule<unknown>,
   "session.own": (({ actor }) => actor.sessionId ? true : "You are not signed in.") as Rule<unknown>,
   "company.act": (({ actor }) => !actor.companyId ? "Pick a company first." : roleAtLeast(actor, "manager") ? true : "A viewer reads; ask an owner or a manager to act for the company.") as Rule<unknown>,
+  // Contacts (design/42): a member of a company keeps them, any role; a private contact is its owner's alone
+  "crm.keep": (({ actor }) => actor.companyId ? true : "Pick a company first: contacts are kept by a company.") as Rule<unknown>,
+  "crm.contact": (({ actor, subject }) => subject.companyId !== actor.companyId ? "That contact is not your company's." : subject.private && subject.ownerId !== actor.personId ? "That contact is private to the teammate who keeps it." : true) as Rule<{ companyId: string; ownerId: string; private: boolean }>,
   // the company a verified-tier act writes for must be live: a suspended, removed or closed one acts for nothing (24 A-1)
   "company.live": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.companyState === "active" || actor.companyState === "restricted" ? true : `${actor.companyName ?? "This company"} is ${actor.companyState}: ${stateReason(actor)}. Nothing can be done as it until that changes.`) as Rule<unknown>,
   "company.edit": (({ actor }) => roleAtLeast(actor, "manager") ? true : "Only an owner or a manager can change the company.") as Rule<unknown>,

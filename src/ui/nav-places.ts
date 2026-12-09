@@ -30,6 +30,7 @@ export const INSIDE: Readonly<Record<string, readonly NavInner[]>> = {
   "/studio": [{ label: "Projects", href: "/projects" }, { label: "Business analytics", href: "/seo" }, { label: "Insights", href: "/studio/insights" },
     { label: "Made by Pantara AI", href: "/studio/made" }, { label: "Templates", href: "/studio/templates" }],
   "/inbox": [{ label: "Requests", href: "/inbox/requests" }, { label: "From outside", href: "/inbox?view=outside" }],
+  "/contacts": [{ label: "All contacts", href: "/contacts/all" }, { label: "Watches", href: "/contacts/watches" }, { label: "Channels", href: "/contacts/channels" }],
   "/societies": [{ label: "New society", href: "/societies/new" }],
   "/money": [{ label: "Owed to you", href: "/money/owed" }, { label: "You owe", href: "/money/owing" }, { label: "Held", href: "/money/held" },
     { label: "Settled", href: "/money/settled" }, { label: "Still to come", href: "/money/pending" }],
@@ -38,7 +39,7 @@ export const INSIDE: Readonly<Record<string, readonly NavInner[]>> = {
   "/settings": [{ label: "Your record", href: "/record" }],
 };
 
-/** The ten places, in the order the rail draws them. */
+/** The places, in the order the rail draws them: the client's ten (2026-11-26) and Contacts after Inbox (2026-12-04, design/42). */
 export const NAV: readonly NavPlace[] = [
   { label: "Home", href: "/", icon: "home" },
   { label: "My Work", href: "/work", icon: "work" },
@@ -46,13 +47,14 @@ export const NAV: readonly NavPlace[] = [
   { label: "Market", href: "/market", icon: "market", inner: MARKET_INNER },
   { label: "Studio", href: "/studio", icon: "bolt" },
   { label: "Inbox", href: "/inbox", icon: "inbox" },
+  { label: "Contacts", href: "/contacts", icon: "contacts" }, // the umbrella CRM and its daily view (client chat 2026-12-03, design/42)
   { label: "Societies", href: "/societies", icon: "people" },
   { label: "Money", href: "/money", icon: "money" },
   { label: "Plans", href: "/premium", icon: "crown" },
   { label: "Capital markets", href: "/capital", icon: "chart" }, // "rename to Capital markets" (the user, 2026-12-03)
 ];
 
-/** The phone's bar holds five (the ones with something waiting among them); the other five are on its More sheet. */
+/** The phone's bar holds five (the ones with something waiting among them); the rest are on its More sheet. */
 export const BAR: readonly string[] = ["/", "/work", "/market", "/studio", "/inbox"];
 
 /** Shown in the lists, greyed, and never a link: "Network. Coming soon". */

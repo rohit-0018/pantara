@@ -14,7 +14,7 @@ const hue = (t: string) => ({ solid: `var(--color-${t})`, room: `var(--color-${t
 const GREY = { solid: "var(--color-ink-3)", room: "var(--color-sunk)", deep: "var(--color-ink-2)" };
 
 /** A line for a place the front door's list never had (the guide's own is a paragraph). */
-const LINE: Record<string, string> = { "/capital": "Raises, as capital bricks, for checked investors." };
+const LINE: Record<string, string> = { "/capital": "Raises, as capital bricks, for checked investors.", "/contacts": "Everyone you know, on every channel, and who to write to today." };
 export const lineOf = (path: string) => LINE[path] ?? PLACE_LINE[path] ?? GUIDE.find((g) => g.path === path)?.what ?? "";
 
 // the places in three plain groups, each in the rail's order (user 2026-11-27: the stages "from the first day, once you have a job ... don't
@@ -23,7 +23,7 @@ export const lineOf = (path: string) => LINE[path] ?? PLACE_LINE[path] ?? GUIDE.
 const GROUPS: { id: string; name: string; how: string; hue: PlaceGroup["hue"]; paths: readonly string[] }[] = [
   { id: "work", name: "Work", how: "Find work and do it.", hue: hue("d-pr"), paths: ["/", "/work", "/market", "/studio"] },
   { id: "money", name: "Money", how: "What is held, owed and paid, your plan, and raising.", hue: hue("verified"), paths: ["/money", "/premium", "/capital"] },
-  { id: "people", name: "People", how: "What companies say, your conversations, and the rooms they keep.", hue: hue("d-fe"), paths: ["/wire", "/inbox", "/societies"] },
+  { id: "people", name: "People", how: "What companies say, your conversations, and the rooms they keep.", hue: hue("d-fe"), paths: ["/wire", "/inbox", "/contacts", "/societies"] },
   // what is coming, above the account (client 2026-11-30; it was last of all, user 2026-11-27: "put under at the last")
   { id: "soon", name: "Coming soon", how: "Shown, not open yet.", hue: GREY, paths: SOON.map((s) => s.path) },
   // not places: the doors to your own account, kept in the menu and out of the places grids

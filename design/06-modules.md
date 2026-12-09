@@ -811,6 +811,17 @@ Migration 0060 folds a company's second shortlist into its first before the per-
 `records/__tests__/w3-close-fixes.test.ts`, `score-rules4.test.ts` (one conversation once, demo reporters, rooms, the recount),
 `directory.test.ts` (duplicate lists), `jobs/work.test.ts` (the licence rule).
 
+## 31. `crm` — Contacts, the umbrella CRM (design/42; Kirill 2026-12-03)
+
+- **Acts**: `crm.add`, `crm.edit`, `crm.remove`, `crm.addHandle`, `crm.removeHandle`, `crm.mark`, `crm.privacy`, `crm.link`, `crm.merge`, `crm.log`,
+  `crm.reply`, `crm.import`, `crm.watch`, `crm.unwatch`, `crm.addTopic`, `crm.removeTopic`, `crm.askChannel`. Every one calls `may(actor, "crm.keep")`;
+  one on a contact also `crm.contact` (its company, and its owner when private).
+- **Queries**: `contactsPage`, `contactOf`, `whoKnows`, `lookalikes`, `companyNews`, `watchesOf`, `channelsOf`, `companiesNamed`; `today`,
+  `engageNext`, `fitsWith`. Visibility in SQL (`seen`).
+- **Events**: emits `contact.*`, `contacts.imported`, `watch.started`, `watch.stopped`, `topic.*`, `channel.asked`; listens to `message.sent`.
+- **Jobs**: `crm.watch` (daily), `crm.watchOne`.
+- **Reply on Pantara** is the inbox's own `messages.open`, called from `app/_actions/crm` (the app composes; the module does not import messages).
+
 ## Cross-cutting rules every module obeys
 
 1. Reads in `queries.ts`, writes in `acts/`, nothing else touches the DB.

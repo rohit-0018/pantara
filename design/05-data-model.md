@@ -426,6 +426,18 @@ description), `societies` (name, purpose), `messages` (body). Triggers keep them
 insert/update (SPEC §Search · U3). One query unions the four with visibility predicates and
 `ts_rank`, grouped by kind.
 
+## Contacts (0124, design/42)
+
+| Table | What | Key rules |
+|---|---|---|
+| `crm_contacts` | A person a company keeps | company, owner person, `private`, name ≤120, headline ≤200, org ≤120, `linked_company_id`, `linked_person_id`, `topics text[]`, `last_touch_at`, `demo`; cascade with the company |
+| `crm_handles` | Where a contact is reached | channel in (email phone x telegram whatsapp linkedin instagram substack granola web), value normalised, `scope` = 'team' or the owner's id; unique (company, scope, channel, value) so an import joins, never duplicates |
+| `crm_marks` | A person's own marks | (contact, person, mark in priority/close/favourite); never read by anyone else |
+| `crm_events` | The timeline | kind note/message/update/life/article/reply, channel (the handles' plus pantara and meeting), direction in/out/none, body ≤8000, `message_id` unique per contact (the inbox listener adds a message once) |
+| `crm_watches`, `crm_finds` | 14-day mutuals watches and what each found | a watch names a contact or a company; a find is unique per (watch, key) |
+| `crm_topics` | A person's topics for Reading | (person, topic) |
+| `crm_channel_asks` | Who asked for which channel to be connected | (person, channel) |
+
 ## Roles at the database level
 
 Two Postgres roles: `pantara_app` (DML only; no `UPDATE`/`DELETE` on `events`,
