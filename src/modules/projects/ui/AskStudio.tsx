@@ -28,5 +28,5 @@ export type { ChatTurn };
 
 /** The project's Studio column: the shared side panel (agent/ui/SidePanel) under the name "Studio", kept as it always was. */
 export function StudioFrame({ title, children }: { title: string; children: ReactNode }) {
-  return <SidePanel title={title}>{children}</SidePanel>;
+  return <SidePanel title={title} studio>{children}</SidePanel>;
 }

@@ -19,7 +19,7 @@ const iconBtn = "shrink-0 size-8 grid place-items-center rounded-full text-ink-2
  *  right hand side of the feed, it does not scroll down"): it spans the grid's second row, which the project page lays over the page's own
  *  bottom padding (lg:grid-rows-[auto_4.75rem] and lg:-mb-24 there, 4.75rem plus the 1.25rem gap being main's 6rem), so the column it
  *  sticks within reaches the foot of the page and never pushes it up. */
-export function SidePanel({ title, children, heading = "Studio", storageKey = "project.studio", icon, height = "lg:h-[calc(100dvh-80px)]" }: { title: string; children: ReactNode;
+export function SidePanel({ title, children, heading = "Studio", storageKey = "project.studio", icon, height = "lg:h-[calc(100dvh-80px)]", studio }: { title: string; children: ReactNode; /** drawn as the Studio is: the page colour inside a silver edge, so its box stands out (user 2026-12-09) */ studio?: boolean;
   /** its height beside the page: the full window under the bar by default; a page with a row above it says less, so its foot stays on screen */ height?: string;
   /** the panel's name, said beside its mark and read by screen readers */ heading?: string; /** where its width and mode are kept, per page kind */ storageKey?: string; icon?: ReactNode }) {
   const KEY = storageKey;
@@ -51,7 +51,7 @@ export function SidePanel({ title, children, heading = "Studio", storageKey = "p
   };
   const rail = mode === "rail";
   return (
-    <aside ref={box} aria-label={heading} className={`arrive relative rounded-[20px] border border-line bg-surface gap-3 min-w-0 max-lg:order-1 lg:col-start-2 lg:row-[1/3] flex flex-col min-h-0 lg:sticky lg:top-16 ${rail ? "p-3 lg:p-2 lg:items-center lg:self-start" : `p-4 max-h-[78dvh] lg:max-h-none ${height}`}`} style={{ "--delay": "100ms" } as React.CSSProperties}>
+    <aside ref={box} aria-label={heading} className={`arrive relative rounded-[20px] border gap-3 ${studio ? "studio-panel" : "border-line bg-surface"} min-w-0 max-lg:order-1 lg:col-start-2 lg:row-[1/3] flex flex-col min-h-0 lg:sticky lg:top-16 ${rail ? "p-3 lg:p-2 lg:items-center lg:self-start" : `p-4 max-h-[78dvh] lg:max-h-none ${height}`}`} style={{ "--delay": "100ms" } as React.CSSProperties}>
       {/* the grip on the card's left line, centred on it, so it never sits over the box (user 2026-11-28: "the drag icon is colliding with
           describe, put it in the centre of the Studio's left line") */}
       {!rail && <ResizeGrip label={`Drag to widen the ${heading}`} value={width} min={MIN_W} max={max} edge="left" onChange={(v) => { setMode("open"); setW(v); }} onDrag={drag} className="hidden lg:block left-0" />}
