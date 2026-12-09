@@ -98,7 +98,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // a dispute an operator decided closes the job, not two ticks: it must never read "both confirmed" (design/22 E6)
   const decided = history.filter((e) => e.name === "dispute.decided").at(-1) ?? null;
   const disputedEv = history.filter((e) => e.name === "job.disputed").at(-1) ?? null;
-  const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired"].includes(e.name)).at(-1)?.at ?? null;
+  const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired", "job.cancelled"].includes(e.name)).at(-1)?.at ?? null;
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
@@ -712,6 +712,7 @@ function describe(name: string, data: Record<string, unknown>, between: boolean)
   if (name === "job.disputed" && data.reason && between) return ` · ${String(data.reason)}`; // the poster's reason is the two sides' business
   if (name === "job.edited" && data.changed && typeof data.changed === "object") return ` · changed ${Object.keys(data.changed as object).join(", ")}`;
   if (name === "job.withdrawn" && data.reason) return ` · ${String(data.reason)}`;
+  if (name === "job.cancelled") return ` · ${data.by === "both" ? "by both sides" : "by the poster"}${data.reason ? ` · ${String(data.reason)}` : ""}`;
   if (name === "job.reposted" && data.from) return ` · from ${String(data.from)}`;
   if (name === "job.handed_back" && data.reason) return `${data.takenBack ? " · taken back by the poster" : ""} · ${String(data.reason)}`;
   return "";

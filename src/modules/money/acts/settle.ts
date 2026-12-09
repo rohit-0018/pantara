@@ -89,7 +89,8 @@ export async function cancelKeepFee(tx: Tx, holdId: string, emit: Emit, alone: b
   const payee = h.payee_company_id ?? h.holder_company_id;
   const toWorker = alone && payee ? fee / 2n : 0n;
   const kept = fee - toWorker, back = amount - fee;
-  await tx.updateTable("holds").set({ state: "split", fee_minor: kept, payee_minor: toWorker, payee_company_id: payee, released_at: new Date(), decision_reason: why }).where("id", "=", h.id).execute();
+  // nothing to the worker (both cancelled): no payee and no rail transfer, settled at once below (review of #67: a £0 transfer never settles)
+  await tx.updateTable("holds").set({ state: "split", fee_minor: kept, payee_minor: toWorker, payee_company_id: toWorker > 0n ? payee : null, released_at: new Date(), decision_reason: why }).where("id", "=", h.id).execute();
   await book(tx, `cancel:${h.id}`, h.currency, [
     { account: ACCOUNT.custody(h.rail), amount: -amount, kind: "split" },
     ...(toWorker > 0n ? [{ account: ACCOUNT.company(payee!), companyId: payee!, amount: toWorker, kind: "split" as const }] : []),
@@ -97,7 +98,8 @@ export async function cancelKeepFee(tx: Tx, holdId: string, emit: Emit, alone: b
     ...(back > 0n ? [{ account: ACCOUNT.company(h.payer_company_id), companyId: h.payer_company_id, amount: back, kind: "split" as const }] : []),
   ], { jobId: h.job_id, holdId: h.id });
   await emit({ name: "hold.release_requested", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, payeeMinor: toWorker.toString(), feeMinor: kept.toString(), back: back.toString(), rail: h.rail, cancelled: alone ? "poster" : "both" } });
-  await enqueue("money.release", { holdId: h.id }, { tx });
+  if (toWorker > 0n) await enqueue("money.release", { holdId: h.id }, { tx });
+  else await finaliseRelease(tx, h.id, `no-transfer:${h.id}`, null); // the buyer's price and the fee move between balances only
   return { ...h, toWorker, kept, back };
 }
 
@@ -112,6 +114,11 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
   if (h.job_state === "withdrawn") { // a cancelled job's split (cancelKeepFee): settled, never "paid" work on anyone's record
     const ev = await emitEvent(tx, null, { name: "hold.cancel_settled", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, railRef, payeeMinor: h.payee_minor?.toString(), feeMinor: h.fee_minor?.toString() } });
     const back = BigInt(h.amount) - BigInt(h.payee_minor ?? 0) - BigInt(h.fee_minor ?? 0);
+    if (BigInt(h.fee_minor ?? 0) > 0n) { // the fee kept is invoiced to the buyer as any fee is (review of #67); the worker's half is the hold's payee share
+      const year = now.getUTCFullYear();
+      const feeNo = `INV-F-${year}-${String(await nextSequence(tx, `invoices-fee:${year}`)).padStart(5, "0")}`;
+      await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: h.payer_company_id, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
+    }
     if (h.payee_company_id && BigInt(h.payee_minor ?? 0) > 0n) await notifyCompany(tx, h.payee_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours · ${h.title.slice(0, 30)}`, body: "Half of Pantara's fee, because the poster cancelled after taking you on (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
     await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(back, h.currency)} is back on your balance`, body: "Pantara's fee on it is kept: the introduction was made (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
     return h;

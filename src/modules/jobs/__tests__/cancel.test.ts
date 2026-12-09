@@ -2,10 +2,11 @@
 // agreeing keep it all; the worker handing back returns everything; nothing paid in keeps nothing; an escrow job goes to an operator.
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
+import { sql } from "kysely";
 import { runOnce } from "@/core/jobs";
 import "@/modules/money/jobs";
 import { post } from "../acts/post";
-import { deliver } from "../acts/move";
+import { deliver, proposeHandOn, decideHandOn, respondToHandOn } from "../acts/move";
 import { cancelJob, cancelTogether, ESCROW_CANCEL } from "../acts/cancel";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { recordRelease } from "@/modules/money/acts/settle";
@@ -60,6 +61,9 @@ describe("cancelling a taken job (Take-Rate §5.9)", () => {
     expect((await recordRelease({ holdId: hold.id, reference: "TRF-C1" }, { actor: s.op })).ok).toBe(true);
     expect((await db().selectFrom("jobs").select("state").where("id", "=", s.jobId).executeTakeFirstOrThrow()).state).toBe("withdrawn"); // never "paid"
     expect(await db().selectFrom("events").select("id").where("name", "=", "job.paid").where("subject_id", "=", s.jobId).executeTakeFirst()).toBeUndefined();
+    const { statementOf } = await import("@/modules/money/money-queries");
+    expect((await statementOf(s.holder.co.id)).map((l) => [l.amount, l.description])).toEqual([[6000n, "Half of Pantara's fee: Index the bridge was cancelled"]]); // never "paid for" work (review of #67)
+    expect((await statementOf(s.poster.co.id)).map((l) => [l.amount, l.description])).toEqual([[-12000n, "Fee kept on cancelling Index the bridge (half to the holder)"]]);
     const told = await db().selectFrom("notifications").select("kind").where("person_id", "=", s.holder.p.id).execute();
     expect(told.map((n) => n.kind)).toEqual(expect.arrayContaining(["job.cancelled", "hold.cancel_settled"]));
   });
@@ -68,20 +72,28 @@ describe("cancelling a taken job (Take-Rate §5.9)", () => {
     // @spec §Money · Take-Rate 5.9 both agree to cancel
     const s = await taken(true);
     expect(await cancelTogether({ jobId: s.jobId, reason }, { actor: s.holder.actor })).toMatchObject({ ok: true });
-    expect(await cancelTogether({ jobId: s.jobId, reason }, { actor: s.holder.actor })).toMatchObject({ ok: false, code: "already-asked" });
+    expect(await cancelTogether({ jobId: s.jobId, reason }, { actor: s.holder.actor })).toMatchObject({ ok: true, says: "Your ask to cancel is withdrawn; the job carries on." }); // pressed again: withdrawn (review of #67)
+    expect((await db().selectFrom("jobs").select("cancel_asked_by").where("id", "=", s.jobId).executeTakeFirstOrThrow()).cancel_asked_by).toBeNull();
+    expect(await cancelTogether({ jobId: s.jobId, reason }, { actor: s.holder.actor })).toMatchObject({ ok: true });
     expect((await db().selectFrom("jobs").select(["state", "cancel_asked_by"]).where("id", "=", s.jobId).executeTakeFirstOrThrow())).toEqual({ state: "accepted", cancel_asked_by: s.holder.co.id });
     expect(await cancelTogether({ jobId: s.jobId, reason }, { actor: s.poster.actor })).toMatchObject({ ok: true });
     expect((await db().selectFrom("jobs").select(["state", "cancelled_by", "cancel_asked_by"]).where("id", "=", s.jobId).executeTakeFirstOrThrow())).toEqual({ state: "withdrawn", cancelled_by: "both", cancel_asked_by: null });
     const hold = (await holdForJob(s.jobId))!;
     expect(BigInt(hold.payee_minor!)).toBe(0n);
     expect(BigInt(hold.fee_minor!)).toBe(12000n);
+    // nothing to the worker: no payee, no £0 transfer, settled at once with the fee invoiced to the buyer (review of #67)
+    expect(hold).toMatchObject({ payee_company_id: null, rail_release_ref: `no-transfer:${hold.id}` });
+    expect(await db().selectFrom("jobs_queue").select("id").where("kind", "=", "money.release").where(sql<boolean>`payload->>'holdId' = ${hold.id}`).executeTakeFirst()).toBeUndefined();
+    expect(await db().selectFrom("invoices").select(["kind", "amount", "to_company_id"]).where("hold_id", "=", hold.id).execute()).toEqual([{ kind: "fee", amount: "12000", to_company_id: s.poster.co.id }]);
     expect((await entries(hold.id)).some((x) => x.company_id === s.holder.co.id)).toBe(false);
     await balanced();
   });
 
-  it("nothing paid in: the hold is cancelled and no fee is kept; a delivered job cannot be cancelled", async () => {
+  it("nothing paid in: the hold is cancelled, no fee is kept and nobody is told of a fee share; a delivered job cannot be cancelled", async () => {
+    // @spec §Money · Take-Rate 5.9 money that goes back takes its fee with it
     const s = await taken(false);
-    expect(await cancelJob({ jobId: s.jobId, reason }, { actor: s.poster.actor })).toMatchObject({ ok: true });
+    expect(await cancelJob({ jobId: s.jobId, reason }, { actor: s.poster.actor })).toMatchObject({ ok: true, says: expect.stringContaining("nothing is kept") });
+    expect((await db().selectFrom("notifications").select("body").where("person_id", "=", s.holder.p.id).where("kind", "=", "job.cancelled").executeTakeFirstOrThrow()).body).not.toContain("Half");
     expect((await holdForJob(s.jobId))!.state).toBe("cancelled");
     const d = await taken(true);
     await deliver({ jobId: d.jobId }, { actor: d.holder.actor });
@@ -89,8 +101,23 @@ describe("cancelling a taken job (Take-Rate §5.9)", () => {
   });
 
   it("a job held in the USDC escrow is refused and left to an operator", async () => {
+    // @spec §Money · Take-Rate 5.9 (escrow: DEVIATIONS 2026-12-09)
     const s = await taken(true);
     await db().updateTable("holds").set({ rail: "usdc", rail_ref: "escrow:0xabc" }).where("job_id", "=", s.jobId).execute();
     expect(await cancelJob({ jobId: s.jobId, reason }, { actor: s.poster.actor })).toMatchObject({ ok: false, code: "escrow", says: ESCROW_CANCEL });
+  });
+});
+
+describe("an ask to cancel together is put to one holder (review of #67)", () => {
+  it("a hand-on to another company clears it, so the new holder is never asked what the old one was", async () => {
+    // @spec §Money · Take-Rate 5.9 both agree to cancel
+    const s = await taken(true);
+    expect(await cancelTogether({ jobId: s.jobId, reason }, { actor: s.poster.actor })).toMatchObject({ ok: true });
+    const next = await company();
+    const h = shows(await proposeHandOn({ jobId: s.jobId, toCompanyId: next.co.id, reason: "We are out of hands" }, { actor: s.holder.actor })) as { handOnId: string };
+    expect((await decideHandOn({ handOnId: h.handOnId, decision: "agree" }, { actor: s.poster.actor })).ok).toBe(true);
+    expect((await respondToHandOn({ handOnId: h.handOnId, decision: "accept" }, { actor: next.actor })).ok).toBe(true);
+    expect((await db().selectFrom("jobs").select(["holder_company_id", "cancel_asked_by"]).where("id", "=", s.jobId).executeTakeFirstOrThrow())).toEqual({ holder_company_id: next.co.id, cancel_asked_by: null });
+    expect(await cancelTogether({ jobId: s.jobId, reason }, { actor: next.actor })).toMatchObject({ ok: true, says: expect.stringMatching(/^Asked/) }); // an ask, not a cancel
   });
 });

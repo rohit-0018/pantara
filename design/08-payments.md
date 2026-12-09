@@ -292,8 +292,12 @@ either side's press asks, `jobs.cancel_asked_by`; the other side's press cancels
 `both` (0129) and the event `job.cancelled`; the worker cancelling stays `jobs.handBack` (§5.10, everything back).
 - **Money** (`money/events.ts` → `cancelKeepFee` in `acts/settle.ts`): a funded hold under the take rate is booked as a split under
   `cancel:<hold>`: the price to the buyer's balance, the fee held on top kept, half of it to the worker's balance when the buyer cancelled
-  alone. The rail pays it as any split; `finaliseRelease` on a withdrawn job emits `hold.cancel_settled`, never `job.paid`, and tells
-  both sides. A hold not yet funded is cancelled (nothing was paid in, nothing kept); an old-model hold (no fee on top) is refunded whole.
+  alone. With a half for the worker the rail pays it as any split; with nothing for the worker (both cancelled) there is no payee and no
+  transfer, settled at once (`no-transfer:<hold>`). `finaliseRelease` on a withdrawn job emits `hold.cancel_settled`, never `job.paid`,
+  invoices the fee kept to the buyer (`INV-F-…`) and tells both sides; statements read "Fee kept on cancelling…" and "Half of Pantara's
+  fee: … was cancelled". A hold not yet funded is cancelled (nothing was paid in, nothing kept); an old-model hold, which every USDC hold
+  is (no fee on top), is refunded whole. The acts read this before they speak, so nobody is told of a fee share that is not kept.
+- **The ask to cancel together** is withdrawn by the side that asked pressing again, and cleared when the job is handed on.
 - **Escrow:** refused with `ESCROW_CANCEL` (DEVIATIONS 2026-12-09): the contract settles a payee share and a fee, not a fee kept from
   money going back.
 - **Not yet:** flagging repeated mutual cancellations between the same two members, and a line on the poster's public record; the job's
