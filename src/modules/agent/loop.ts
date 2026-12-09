@@ -273,7 +273,7 @@ export function quietCards(parts: Part[]): void {
 export const FIND_LINE = "When the member asks you to search, find, look up or list something (premises, venues, suppliers, prices, competitors, people), do it in this turn and answer with what you found: each result named, with its key figures (size, rent, price, where) and its own page's address (the listing itself, not a portal's search page); when show_results is offered, show them with it as cards instead of a list. When the results are only portals or index pages, still give them, what each one covers, and the usual range for that place and size. When a detail that changes the search a lot is missing and cannot be assumed (where, for a place), ask it once with ask_member before searching, one single-choice question with \"Anywhere usual\" as an option; once it is answered or skipped, search and list what you found, and never ask it again (call 2026-11-26, 23:54). A search they asked for is never turned into a job or a change to the plan.";
 /** Never the same reply twice (live 2026-11-26: the same two lines, word for word, to a member who asked again). */
 export const REPEAT_LINE = "Never repeat a reply you already gave in this conversation. When the member asks again, or says you did not do what they asked, the last answer did not serve them: do exactly what they asked, fully and differently, and never ask again what they already answered or chose not to answer.";
-export const BRIEF_LINE = "Lead with the answer, then give as much as the ask needs, as Claude would: a line or two for a simple question, the full results for a search, research, a comparison or a piece of writing. Name a job by its title, never by its row number or \"seq\". What you cannot do takes one short line, followed by what the member can do instead.";
+export const BRIEF_LINE = "Lead with the answer, then give as much as the ask needs, as Claude would: a line or two for a simple question, the full results for a search, research, a comparison or a piece of writing. Name a job by its title, never by its row number or \"seq\". Never open with what you cannot do and then do it (client call 2026-12-07, 01:26: \"it says no, and then it does\"): when any of the ask can be done from here (pricing, financials, analysis, research, a plan, a draft, a picture, code), do it straight away. When one part needs what you do not have (the member's own LinkedIn analytics, a live account, private figures), do the rest from public figures or stated assumptions and say in one short line at the end what is missing and how the member can give it (paste the numbers, attach the file, connect the account). Only a real limit with nothing you can do gets a plain no, followed by what the member can do instead.";
 
 /** Facts first (design/35 cycle 3): Pantara AI made an SEO report and page wording for a shop it knew nothing about ("I don't know your products
  *  or countries"), because the cards were offered before the member was asked. */
@@ -341,13 +341,28 @@ export function saidOnce(parts: Part[]): void {
   }
 }
 
+/** "I can't…" opening an answer that then does the work (client call 2026-12-07, 01:26): the opening refusal moves to the end as one line,
+ *  so the answer leads and the limit is said once, last. Left alone when the rest is short (a real no) or the refusal is the only paragraph. */
+const OPENS_CANT = /^(?:sorry,?\s*|unfortunately,?\s*)?(?:i|pantara ai)\s+(?:can(?:'|’)?t|cannot|can not|am unable to|'m unable to|am not able to|'m not able to|don(?:'|’)t have (?:access|a way)|do not have (?:access|a way))\b/i;
+export function cantLast(parts: Part[]): void {
+  const i = parts.findIndex((p) => p.type === "text");
+  if (i < 0) return;
+  const p = parts[i] as Extract<Part, { type: "text" }>;
+  const paras = p.text.split(/\n{2,}/);
+  if (paras.length < 2 || !OPENS_CANT.test(paras[0]!.trim())) return;
+  const rest = paras.slice(1).join("\n\n");
+  if (rest.split(/\s+/).filter(Boolean).length < 40) return; // a short reply after the no is the no explained, not the work done
+  const first = paras[0]!.trim().match(/^[^.!?]*[.!?]/)?.[0] ?? paras[0]!.trim();
+  parts[i] = { type: "text", text: `${rest.trim()}\n\n${first.replace(/^(?:sorry,?\s*|unfortunately,?\s*)/i, "").replace(/^./, (c) => c.toUpperCase())}` };
+}
+
 /** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
 /** The member chose operator answers in Settings: dense and exact, the reverse of PLAIN_LINE (client feedback 2026-11-29). */
 export const OPERATOR_LINE = "This member chose operator answers: write for someone who knows business and their field. Dense and exact; use the field's terms without explaining them; skip the basics and the reassurance; tables and figures over prose where they are clearer. When you ask them something, give the choices in a line each, the one that fits them best marked recommended.";
 /** Every answer to the point, in pointers, its key words picked out (owner 2026-12-05: "one-liners like other platforms… bold, italics"). */
 export const SHAPE_LINE = "Shape every answer like this. First line: the answer in one sentence, with only its key words (two to five: the figure, the name, the decision) in **bold**, never the whole sentence. Then, when the question has parts, steps or options, a short list (\"- \" bullets, or \"1.\" when the order matters), three to five items, one point each, each opening with its **bold** key words. Put one caveat or assumption in *italics*, a phrase not a paragraph. A simple question (a sum, a fact, a yes or no) gets the one line and nothing more. No preamble, no restating the question, no closing recap; about 120 words at most unless the member asks for detail, a full list, a plan or a document.";
 export const OPINION_LINE = "A one-line opinion or broad question (what do you think about X, is X a good idea, how is X doing) gets your view in at most five short sentences or four short bullets, no headings and no news round-up; then one line offering to go deeper or to look at a part of it. Facts and figures you found go in only where they carry the view.";
-export const PLAIN_LINE = "Write so anyone can follow, even someone new to business: everyday words, short sentences (most under 15 words), one idea a line. A word they may not know (escrow, VAT, equity, MVP) gets a few plain words the first time. No headings in a short answer, no jargon, no filler (\"Great question\", \"I hope this helps\"). When you ask them something, every choice is written in their words and the one that fits them best is marked recommended.";
+export const PLAIN_LINE = "Write so anyone can follow, even someone new to business: everyday words, short sentences, one idea a line. Plain is never thin (client call 2026-12-07, 02:26: concise answers \"caused a lot of issues\"): a business plan's pricing and financials come with real figures, the reasoning and the sums; the tenth answer in a conversation is as complete as the first. A word they may not know (escrow, VAT, equity, MVP) gets a few plain words the first time. No headings in a short answer, no jargon, no filler (\"Great question\", \"I hope this helps\"). When you ask them something, every choice is written in their words and the one that fits them best is marked recommended.";
 
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";
 /** The made piece's free check; refused, failed or with no plan, the member still reads a plain line, never silence (review 2026-11-23). */
@@ -637,6 +652,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   if (parts.some((p) => p.type === "ask")) parts.forEach((p, i) => { if (p.type === "text") parts[i] = { type: "text", text: belowAsk(p.text) }; });
   saidOnce(parts);
+  cantLast(parts);
   besideCards(parts);
   quietCards(parts);
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
