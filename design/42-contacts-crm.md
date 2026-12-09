@@ -1,6 +1,6 @@
 # 42 · Contacts: the umbrella CRM and the daily view (2026-12-04)
 
-> **Hidden (Rohit 2026-12-09):** built, tested and wired, but not shown while what exists is finished. `ui/nav-places` `HIDDEN_PLACES` leaves it out of the rail, the places grids, the guide and the tour; every `/contacts` page is not found (`contacts/layout.tsx`); a profile shows neither "Add to your contacts" nor "Where you fit". To show it, take `/contacts` out of `HIDDEN_PLACES` and add `contacts` to `core/features.ts` in a reviewed PR.
+> **Hidden (Rohit 2026-12-09):** built, tested and wired, but not shown while what exists is finished. `ui/nav-places` `HIDDEN_PLACES` leaves it out of the rail, the places grids, the guide and the tour; every `/contacts` page is not found (`contacts/layout.tsx`); a profile shows neither "Add to your contacts" nor "Where you fit". To show it, take `/contacts` out of `HIDDEN_PLACES` in a reviewed PR (its one switch).
 
 Source: Kirill's chat of 2026-12-03, 9:31 to 9:33 PM (pasted by the user 2026-12-04). He asks for it "within 7 days or so", as part of
 "the big push towards the automation engine", "interconnected with Pantara Life".

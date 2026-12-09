@@ -1,10 +1,13 @@
 // Contacts, the umbrella CRM (design/42; the client's chat 2026-12-03): an empty Today that says how to start, adding a contact with a mark, a
 // note whose email and profile link join them by themselves, a draft put into the reply box, an import that joins rather than duplicates,
 // search by handle, and a watch. Asserts on what the next render shows.
+import { isHidden } from "../../src/ui/nav-places";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { member, join, context, settleForAxe } from "./helpers";
 
+// Contacts is built but hidden (ui/nav-places HIDDEN_PLACES, Rohit 2026-12-09): its journey runs again once it is shown
+test.skip(isHidden("/contacts"), "Contacts is hidden until switched on");
 test("Contacts: empty Today, add, enrich from a note, draft into the reply, import, search, watch", async ({ browser }) => {
   const page = await (await context(browser)).newPage();
   const m = member("crm");

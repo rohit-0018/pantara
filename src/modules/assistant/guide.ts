@@ -96,6 +96,11 @@ export const GUIDE: readonly Guide[] = G.filter((g) => !isHidden(g.path));
 
 /** The guide for a path like `/jobs/J-PR2K3M9` or `/search?q=x`; null when no screen answers to it. */
 export function guideFor(path: string): Guide | null {
+  const g = anyGuideFor(path);
+  return g && !isHidden(g.path) ? g : null; // a hidden place is no screen the assistant describes or links
+}
+/** The guide entry for a path, hidden places included: only for the check that every page has one. */
+export function anyGuideFor(path: string): Guide | null {
   const clean = path.split("?")[0]!.replace(/\/+$/, "") || "/";
   const segs = clean.split("/");
   // the most literal match wins: /inbox/requests is its own screen, not a room called "requests"
