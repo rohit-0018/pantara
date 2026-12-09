@@ -303,3 +303,11 @@ either side's press asks, `jobs.cancel_asked_by`; the other side's press cancels
 - **Not yet:** flagging repeated mutual cancellations between the same two members, and a line on the poster's public record; the job's
   history says "Cancelled after it was taken".
 - Tests: `jobs/__tests__/cancel.test.ts`.
+
+## The payer's identity check (Take-Rate §8, built 2026-12-09)
+
+"One verified identity per person before money moves": the person who pays a hold in has passed the identity check (a `person`
+`identity_checks` row, not lapsed), as the person taking work must (`job.accept`). `payerChecked` (`money/acts/fund.ts`) refuses
+`money.fundHold`, `money.markSent` and `money.escrowTerms` with `NEED_IDENTITY` (code `identity`) before any payment page, transfer
+details or escrow terms are made. Money arriving by a webhook or an operator's receipt is not gated: it was paid through a press that was.
+Test: `money/__tests__/payer-identity.test.ts`.

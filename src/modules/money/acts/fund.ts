@@ -12,6 +12,7 @@ import type { Tx } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { sha256 } from "@/core/secret";
 import { sql } from "kysely";
+import { trustOf } from "@/core/trust";
 import { HoldIdInput, RecordRefInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
 import { releaseIntent, refundIntent } from "./settle";
@@ -61,6 +62,13 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
   return { ...h, already: false, released: confirmed, frozen: disputed };
 }
 
+/** Take-Rate §8 ("Open a second account to start fresh" → "one verified identity per person before money moves"): the person paying money
+ *  in has passed the identity check, as the person taking work has (job.accept). Said before any payment page or details are made. */
+export const NEED_IDENTITY = "Pass the identity check before paying money in (Settings → Verification): one verified identity per person before money moves.";
+export async function payerChecked(tx: Tx, personId: string | null) {
+  if (!(await trustOf(tx, personId, null)).identityPassed) throw new Refused(NEED_IDENTITY, "identity");
+}
+
 export const fundHold = defineAct({
   name: "money.fundHold",
   input: HoldIdInput,
@@ -71,6 +79,7 @@ export const fundHold = defineAct({
     if (!seen) throw new Refused("No such hold.", "not-found");
     may(actor, "job.poster", { companyId: seen.payer_company_id });
     if (seen.state !== "pending") throw new Refused(seen.state === "held" ? "It is already funded." : `That hold is ${seen.state}.`, "not-pending");
+    await payerChecked(tx, actor.personId);
     if (seen.rail === "usdc" && escrow()) throw new Refused("This job is paid into the escrow from your own wallet: use Fund from wallet.", "use-wallet"); // ADR-016
     // paying in after both sides confirmed is still owed to the holder: it is taken, and released the moment it is in (27 M-1)
     const late = seen.job_state === "confirmed" ? " Both sides already confirmed the work, so it goes to the holder as soon as it is in." : seen.job_state === "disputed" ? " The job is disputed, so it stays frozen until an operator decides." : "";
@@ -121,6 +130,7 @@ export const markSent = defineAct({
     if (!h) throw new Refused("No such hold.", "not-found");
     may(actor, "job.poster", { companyId: h.payer_company_id });
     if (h.state !== "pending") throw new Refused(h.state === "held" ? "It already arrived and is held." : `That hold is ${h.state}.`, "not-pending");
+    await payerChecked(tx, actor.personId);
     if (h.rail !== "manual" && h.rail !== "usdc") throw new Refused("A card payment is seen as it is made; there is nothing to say.", "not-transfer");
     if (h.rail === "usdc" && escrow()) throw new Refused("This job is paid into the escrow from your own wallet, and the chain shows when it lands: use Fund from wallet.", "use-wallet"); // ADR-016
     if (!h.rail_ref) throw new Refused("Get the payment details first: the transfer has to carry its reference.", "no-reference");

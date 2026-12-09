@@ -12,7 +12,7 @@ import { book, ACCOUNT } from "./ledger";
 import { escrow, dealId, toUnits, walletAddress, type Terms } from "@/core/ports/chain";
 import type { Tx } from "@/core/db/client";
 import { EscrowTermsInput, EscrowFundedInput } from "../schema";
-import { markHeld } from "./fund";
+import { markHeld, payerChecked } from "./fund";
 
 /** The contract caps the fee at 10%; a plan fee above it cannot be held there. */
 const MAX_FEE_BPS = 1000;
@@ -77,6 +77,7 @@ export const escrowTerms = defineAct({
     may(actor, "job.poster", { companyId: h.payer_company_id });
     if (h.rail !== "usdc") throw new Refused("This job is not paid in USDC.", "not-usdc");
     if (h.state !== "pending") throw new Refused(h.state === "held" ? "It is already funded." : `That hold is ${h.state}.`, "not-pending");
+    await payerChecked(tx, actor.personId);
     const id = dealId(h.id);
     // already paid in from a tab that closed before it said so: taken as held now, never funded twice
     const onChain = await chain.deal(id);
