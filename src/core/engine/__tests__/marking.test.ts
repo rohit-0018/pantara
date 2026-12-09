@@ -1,6 +1,6 @@
 // AI-able and capital rows in a cut (client call 2026-11-07, P12/P13). Pure: no database, no network.
 import { describe, it, expect } from "vitest";
-import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees, withoutBusinessShop, sellsOnline } from "../cut";
+import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees, withoutBusinessShop, sellsOnline, isCodeRow } from "../cut";
 import { pieceOf } from "@/modules/studio/acts/piece";
 import { covers, cutFromTemplates } from "../rules";
 import { scopeByRules, workSystem, splitCode } from "../work";
@@ -39,6 +39,30 @@ describe("AI marking", () => {
     expect(r!.ai).toBeUndefined();
     const [s] = normaliseCut([gap(1, "DS", "Brand identity", { aiKind: "brand identity", aiHours: 9000, marketWeeks: -1 })], registry);
     expect(s!.ai).toMatchObject({ aiHours: 2, marketWeeks: null }); // near-instant (client call 2026-11-21, 01:16:30)
+  });
+});
+
+// client chat 2026-12-07: eligibility from the type code and scope, not only the short title; infrastructure, audits and a launch never
+describe("code by type code and scope", () => {
+  it("a short title is code by its type code; the title still rules out an audit or a deployment; infrastructure never", () => {
+    expect(isCodeRow("PR", "The coin")).toBe(false);
+    expect(isCodeRow("PR", "The coin", { typeCode: "PROTO.SOL.CORE" })).toBe(true);
+    expect(aiMode("PR", "Price feed keeper", { typeCode: "PROTO.KEEPER" })).toBe("full");
+    expect(isCodeRow("PR", "Deploy the coin", { typeCode: "PROTO.SOL.CORE" })).toBe(false);
+    expect(isCodeRow("PR", "Coin spec", { typeCode: "PROTO.SOL.CORE" })).toBe(false);
+    expect(isCodeRow("IN", "Node back end", { typeCode: "INFRA.NODE" })).toBe(false);
+    expect(aiMode("TK", "Token launch", { typeCode: "TOKEN.LAUNCH" })).not.toBe("full");
+  });
+
+  it("the cut keeps the model's own code marking when the scope names code, and drops it when nothing says code", () => {
+    const rows = normaliseCut([
+      { seq: 1, typeCode: "PROTO.SOL.CORE", field: "PR", title: "The coin", dependsOn: [], aiKind: "code" },
+      gap(2, "PR", "Holder rewards", { aiKind: "code", scope: "The staking contract and its tests; deployment is out." }),
+      gap(3, "PR", "Holder payouts", { aiKind: "code", scope: "How rewards are shared out." }),
+      gap(4, "PR", "Holder bonuses", { aiKind: "code", scope: "The contract, then deploy and audit it." }),
+    ], registry);
+    expect(rows.map((r) => r.ai?.kind ?? null)).toEqual(["code", "code", null, "code"]);
+    expect(aiKindOf("The coin", "PR", { typeCode: "PROTO.SOL.CORE" })).toBe("code");
   });
 });
 

@@ -25,9 +25,10 @@ export function aiRowOf(rows: unknown, seq: number): AiRow | null {
   if (!r) return null;
   const ai = r.ai && typeof r.ai === "object" ? (r.ai as Record<string, unknown>) : null;
   const field = typeof r.fieldId === "string" ? r.fieldId : "";
-  const code = isCodeRow(field, String(r.title ?? "")); // a code row cut before Pantara AI wrote code (client 2026-11-30) is code all the same
+  const also = { typeCode: typeof r.typeCode === "string" ? r.typeCode : null, code: ai?.kind === "code" };
+  const code = isCodeRow(field, String(r.title ?? ""), also); // a code row cut before Pantara AI wrote code (client 2026-11-30) is code all the same
   const can = ai ? ai.can !== false : code; // a stored card's `can: false` says no, whatever else it carries
-  const mode = aiMode(field, String(r.title ?? ""));
+  const mode = aiMode(field, String(r.title ?? ""), also);
   return {
     seq, title: String(r.title ?? ""), scope: typeof r.scope === "string" ? r.scope : null,
     criteria: Array.isArray(r.criteria) ? r.criteria.filter((c): c is string => typeof c === "string") : [],

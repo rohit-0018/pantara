@@ -73,7 +73,7 @@ export const CAPITAL_LOCKED = "Only an accepted raiser posts capital: pass the r
 /** A row's AI marking, capital kind and settled-work suggestion, from the stored row and the plan's estimate only (client call 2026-11-07). */
 type Marked = Timed["rows"][number] & { title: string; fieldId: string; currency: string; typeCode?: string | null; ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null } | null; by?: "market" | "ai"; capital?: "equity" | "raise" | null };
 export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50: string | null; n: number; thin: boolean } | undefined> | null } }, r: Marked, x?: Pick<BoardExtras, "raiser" | "works" | "aiCredits" | "quotes">): Pick<PlanCard, "ai" | "capital" | "suggested"> {
-  const mode = r.ai ? aiMode(r.fieldId, r.title) : null; const can = !!mode;
+  const mode = r.ai ? aiMode(r.fieldId, r.title, { typeCode: r.typeCode, code: r.ai.kind === "code" }) : null; const can = !!mode;
   const w = jobWeeks(p, r);
   const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" ? "market" : r.by ?? "market", aiHours: null, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.quotes?.[r.seq] !== undefined ? { credits: x.quotes[r.seq]!, quoted: true } : x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
   const capital: PlanCard["capital"] = r.fieldId === "CP" ? { kind: r.capital ?? (r.typeCode === "CAP.EQUITY" ? "equity" : "raise"), locked: !x?.raiser, why: x?.raiser ? null : CAPITAL_LOCKED } : undefined;

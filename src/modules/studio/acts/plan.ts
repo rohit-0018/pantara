@@ -438,7 +438,7 @@ export const editRows = defineAct({
 });
 
 type NewRow = { title: string; fieldId: string; typeCode?: string | null; price?: number | string | null; currency?: PlanRow["currency"]; scope?: string | null; phase?: PlanRow["phase"] | null; criteria?: string[]; dependsOn?: number[] };
-const newRow = (a: NewRow, seq: number, actor: Actor): PlanRow => ({ seq, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [], ...aiMarkOf(a.title, a.fieldId) } as PlanRow);
+const newRow = (a: NewRow, seq: number, actor: Actor): PlanRow => ({ seq, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [], ...aiMarkOf(a.title, a.fieldId, a.typeCode) } as PlanRow);
 
 export const addBrick = defineAct({
   name: "studio.addBrick",
@@ -499,7 +499,7 @@ export const postPlan = defineAct({
     if (p.state === "posted") throw new Refused("Already posted.", "posted");
     const all = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const named = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
-    const byAi = named.filter((r) => r.by === "ai" && !r.postedJobId && aiMode(r.fieldId, r.title) !== "preview"); // a preview rides beside its market build
+    const byAi = named.filter((r) => r.by === "ai" && !r.postedJobId && aiMode(r.fieldId, r.title, factsOf(r)) !== "preview"); // a preview rides beside its market build
     if (input.seqs?.length && byAi.length) throw new Refused(`${RowWord(byAi.map((r) => r.seq))} ${they(byAi.map((r) => r.seq), "is", "are")} set to Pantara AI, so ${they(byAi.map((r) => r.seq), "it is", "they are")} not posted; switch ${they(byAi.map((r) => r.seq), "it", "them")} to Market first.`, "by-ai");
     // a row Pantara AI makes is not put on the market. A capital job is a raise: it is listed at the amount it seeks and holds nothing (writeJob
     // sets no hold, so investors' money never passes through Pantara); Pantara's charge is the flat raise fee, invoiced at posting (Capital Tab)
@@ -548,7 +548,7 @@ export const postPlan = defineAct({
       await dependOn(tx, project.id, allPosted, bySeq);
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
     }
-    const everyRowPosted = rowsAfter.every((r) => r.postedJobId || (r.by === "ai" && aiMode(r.fieldId, r.title) === "full"));
+    const everyRowPosted = rowsAfter.every((r) => r.postedJobId || (r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full"));
     // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
     const kept = input.keep ? await keepAsTemplate(tx, actor, { objective: p.objective, rows: rowsAfter.filter((r) => r.postedJobId) }, (input.title ?? headline(p.objective)).slice(0, 160)).catch((e) => { if (e instanceof Refused) return null; throw e; }) : null;
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rowsAfter), state: everyRowPosted ? "posted" : p.state, project_id: project?.id ?? p.project_id ?? null }).where("id", "=", p.id).execute();
@@ -566,8 +566,10 @@ export async function capitalLock(q: Tx | Db, companyId: string): Promise<string
   return (await trustOf(q, null, companyId)).raiserPassed ? null : "Capital jobs are posted only by an accepted raiser: pass the raiser check for your company first (Settings → Verification).";
 }
 
+/** What a stored row says besides its title, for the AI rules (core/engine/cut.ts RowFacts): its type code and whether it is marked code. */
+const factsOf = (r: { typeCode?: string | null; ai?: { kind?: string } | null }) => ({ typeCode: r.typeCode ?? null, code: r.ai?.kind === "code" });
 // a job added by hand is offered to Pantara AI by the same rule as a cut's (client call 2026-11-07)
-const aiMarkOf = (title: string, fieldId: string) => { const kind = aiKindOf(title, fieldId); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: aiMode(fieldId, title) === "full" ? "ai" as const : "market" as const } : {}; };
+const aiMarkOf = (title: string, fieldId: string, typeCode?: string | null) => { const kind = aiKindOf(title, fieldId, { typeCode }); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: aiMode(fieldId, title, { typeCode }) === "full" ? "ai" as const : "market" as const } : {}; };
 
 /** studio.setBy — one row done by a supplier on the market or by Pantara AI (client call 2026-11-07, Path A / Path B). */
 export const setBy = defineAct({
@@ -581,9 +583,9 @@ export const setBy = defineAct({
     const r = rows.find((x) => x.seq === input.seq);
     if (!r) throw new Refused(`There is no row ${input.seq} in this plan.`, "not-found");
     if (r.postedJobId) throw new Refused(`Row ${r.seq} is posted already, so it stays with the market.`, "posted-row");
-    if (input.by === "ai" && r.ai && aiMode(r.fieldId, r.title) === "preview") throw new Refused(`Row ${r.seq} is built on the market; ask Pantara AI for a preview of it for your developer instead.`, "preview-only");
-    const code = !r.ai && isCodeRow(r.fieldId, r.title); // a code row cut before Pantara AI wrote code (client 2026-11-30)
-    if (input.by === "ai" && ((!r.ai && !code) || !aiAllowed(r.fieldId, r.title))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
+    if (input.by === "ai" && r.ai && aiMode(r.fieldId, r.title, factsOf(r)) === "preview") throw new Refused(`Row ${r.seq} is built on the market; ask Pantara AI for a preview of it for your developer instead.`, "preview-only");
+    const code = !r.ai && isCodeRow(r.fieldId, r.title, factsOf(r)); // a code row cut before Pantara AI wrote code (client 2026-11-30)
+    if (input.by === "ai" && ((!r.ai && !code) || !aiAllowed(r.fieldId, r.title, factsOf(r)))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
     if ((r.by ?? "market") === input.by) throw new Refused(`Row ${r.seq} is set to ${input.by === "ai" ? "Pantara AI" : "Market"} already.`, "empty");
     if (input.by === "market" && await tx.selectFrom("studio_ai_works").select("id").where("plan_id", "=", p.id).where("seq", "=", r.seq).where("state", "=", "running").executeTakeFirst()) throw new Refused(`Pantara AI is making row ${r.seq} now; switch it once that is done.`, "ai-running");
     const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined, ...(code && input.by === "ai" ? { ai: { kind: "code", what: null, aiHours: null, marketWeeks: null } } : {}) } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
