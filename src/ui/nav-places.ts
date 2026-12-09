@@ -39,8 +39,12 @@ export const INSIDE: Readonly<Record<string, readonly NavInner[]>> = {
   "/settings": [{ label: "Your record", href: "/record" }],
 };
 
-/** The places, in the order the rail draws them: the client's ten (2026-11-26) and Contacts after Inbox (2026-12-04, design/42). */
-export const NAV: readonly NavPlace[] = [
+/** Places built but not shown yet (core/features.ts): left out of the rail, the places grids, the guide and the tour, and their pages are not
+ *  found. Contacts (design/42) waits until what exists is finished (Rohit 2026-12-09). */
+export const HIDDEN_PLACES: readonly string[] = ["/contacts"];
+export const isHidden = (path: string) => HIDDEN_PLACES.some((h) => path === h || path.startsWith(`${h}/`));
+/** The places, in the order the rail draws them: the client's ten (2026-11-26) and Contacts after Inbox (2026-12-04, design/42), less HIDDEN_PLACES. */
+const ALL_NAV: readonly NavPlace[] = [
   { label: "Home", href: "/", icon: "home" },
   { label: "My Work", href: "/work", icon: "work" },
   { label: "Wire", href: "/wire", icon: "wire" },
@@ -53,6 +57,7 @@ export const NAV: readonly NavPlace[] = [
   { label: "Plans", href: "/premium", icon: "crown" },
   { label: "Capital markets", href: "/capital", icon: "chart" }, // "rename to Capital markets" (the user, 2026-12-03)
 ];
+export const NAV: readonly NavPlace[] = ALL_NAV.filter((p) => !isHidden(p.href));
 
 /** The phone's bar holds five (the ones with something waiting among them); the rest are on its More sheet. */
 export const BAR: readonly string[] = ["/", "/work", "/market", "/studio", "/inbox"];

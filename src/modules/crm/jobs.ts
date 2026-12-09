@@ -1,6 +1,7 @@
 // The mutuals watch (design/42 C4): every live watch looked at once a day for its 14 days (crm.watch, scheduled in seed-system), and once
 // when it starts (crm.watchOne). Each find is kept once per watch (unique key) and told to the watcher once. Idempotent: a second run on
 // the same day finds the same keys and writes nothing.
+import { isHidden } from "@/ui/nav-places";
 import { sql } from "kysely";
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
@@ -67,9 +68,11 @@ export async function runWatch(watchId: string): Promise<number> {
   });
 }
 
-registerJob("crm.watchOne", async (payload) => { await runWatch(String(payload.watchId)); });
+// while Contacts is hidden (ui/nav-places) no watch runs, so no notice points at a page that is not found
+registerJob("crm.watchOne", async (payload) => { if (!isHidden("/contacts")) await runWatch(String(payload.watchId)); });
 
 registerJob("crm.watch", async (_payload, { cursor }) => {
+  if (isHidden("/contacts")) return { done: true };
   const live = await db().selectFrom("crm_watches").select("id").where("stopped_at", "is", null).where("ends_at", ">", new Date())
     .$if(typeof cursor === "string", (q) => q.where("id", ">", cursor as string)).orderBy("id").limit(50).execute();
   for (const w of live) await runWatch(w.id);

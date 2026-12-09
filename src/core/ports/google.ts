@@ -1,4 +1,5 @@
 // The person's own Gmail for the Studio, on the sign-in OAuth client; plain fetch (client chat 2026-12-02: Notion-style integrations).
+import { shown } from "@/core/features";
 import { randomUUID } from "node:crypto";
 import { Google, decodeIdToken, OAuth2RequestError } from "arctic";
 import { env } from "../env";
@@ -479,6 +480,14 @@ export function setGooglePort(p: GooglePort | null) { override = p; }
 
 /** The connector this host offers, or null when Google is not set up. LOGIN_TEST_PROVIDER (local and test only) runs the fake end to end. */
 export function googlePort(): GooglePort | null {
+  if (override) return override;
+  // the Studio's connector is a new feature, hidden until switched on (core/features.ts), on hosts and in journeys alike; Google sign-in is
+  // core/ports/login.ts, unaffected
+  if (!shown("google")) return null;
+  return googleClient();
+}
+/** The client whether or not the connector is shown: only to revoke a grant made before it was hidden, so a member can always take it back. */
+export function googleClient(): GooglePort | null {
   if (override) return override;
   const e = env();
   if (e.LOGIN_TEST_PROVIDER) return (localFake ??= new FakeGoogle());

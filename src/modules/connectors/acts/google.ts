@@ -9,7 +9,7 @@ import { log } from "@/core/log";
 import { encrypt, openSecret } from "@/core/secret";
 import { seal, unseal } from "@/core/login-flow";
 import { googleAccess, markReconnect, RECONNECT_SAYS } from "@/core/google-access";
-import { googlePort, GoogleAuthLost, GOOGLE_SCOPES, type GoogleGrant, type DriveUpload } from "@/core/ports/google";
+import { googlePort, googleClient, GoogleAuthLost, GOOGLE_SCOPES, type GoogleGrant, type DriveUpload } from "@/core/ports/google";
 import { renderOffice } from "@/core/engine/office";
 import { aiWorkById, pictureFile, siteLogo } from "@/modules/studio/ai-queries";
 import { downloadOf, officeOf } from "@/modules/studio/ai-download";
@@ -56,7 +56,7 @@ export const disconnectGoogle = defineAct({
     await tx.deleteFrom("google_connections").where("id", "=", c.id).execute();
     await emit({ name: "google.disconnected", subjectType: "person", subjectId: actor.personId });
     const token = openSecret(c.refresh_enc) ?? openSecret(c.access_enc);
-    const port = googlePort();
+    const port = googlePort() ?? googleClient(); // a grant made before the connector was hidden is revoked all the same
     if (token && port) void port.revoke(token).catch((e) => log.warn({ err: String(e) }, "google revoke failed")); // the row is gone either way
     return did(`Google (${c.email}) disconnected. Pantara no longer reads or sends your mail.`);
   },

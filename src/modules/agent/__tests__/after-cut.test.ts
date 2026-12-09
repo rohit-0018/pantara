@@ -131,6 +131,27 @@ describe("after the first cut, with a model", () => {
     expect(await db().selectFrom("studio_plans").select("id").where("company_id", "=", s.co.id).execute()).toHaveLength(1);
   });
 
+  // client chat 2026-12-07: profit and break-even with figures worked out in code, the plan's cost with Pantara's fee
+  it("money_breakEven works out margin, sales and months to break even from the member's price and the plan's total with the fee", async () => {
+    const s = await setUp();
+    let read = "", bad = "", usd = "", noPlan = "";
+    setEngineForTests(model(async (req) => {
+      read = await req.call("money_breakEven", { currency: "GBP", price: "25", unitCost: "10", monthly: "200", unitsPerMonth: 50, planId: s.planId });
+      bad = await req.call("money_breakEven", { currency: "GBP", price: "abc" });
+      usd = await req.call("money_breakEven", { currency: "USD", price: "25", planId: s.planId });
+      noPlan = await req.call("money_breakEven", { currency: "GBP", price: "25", planId: "not-a-plan" });
+      return "ok";
+    }));
+    await s.turn("when do I break even if I sell coffee bags at £25?");
+    const got = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "").split("\n")[0]!);
+    // rows 1-3 are market jobs at 500 each: 1,500 of work and 180 of fee
+    expect(got).toMatchObject({ currency: "GBP", upfront: "1680.00", marginPerSale: "15.00", marginPct: 60, salesToBreakEven: 200, profitPerMonth: "550.00", monthsToBreakEven: 4 });
+    expect(bad).toMatch(/price: give it as a plain amount/);
+    // a plan with no cost in that currency, or an id that is no plan, is said, never read as costing nothing (review of PR #58)
+    expect(usd).toMatch(/no cost in USD: its jobs are priced in GBP/); expect(noPlan).toMatch(/No plan of yours by that id/);
+    expect(FEE_LINE).toContain("money_breakEven");
+  });
+
   // @spec client chat 2026-12-07 (screenshot): "I have no figure for Pantara's fee", and £1,782 from adding Pantara AI's row in
   it("studio_plan gives each market job's fee, marks Pantara AI's rows as paid in credits, and totals the money in code", async () => {
     const s = await setUp();
