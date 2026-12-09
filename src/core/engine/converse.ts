@@ -155,16 +155,18 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   }
   // extended thinking (design/31 G3), when an operator switched it on and the model is Claude's; a 400 for it turns it off for the turn
   let thinking = (await studioTools().catch(() => ({ thinking: false }))).thinking && /claude|anthropic/i.test(ownKey()?.model ?? model);
+  let effort = req.effort;
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = ""; let unread = false; let resumes = 0; let nudged = false; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 16); round++) {
     // replies on record top out near 4,000 output tokens (p95 2,500; engine_calls to 2026-11-16); OpenRouter pre-authorises the whole ceiling against the balance
-    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, tools, ...(searching && viaOpenRouter() && !sealed ? OPENROUTER_SEARCH : {}), ...(viaOpenRouter() ? providerOf(model) : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }, ...(tail.trim() ? [{ type: "text", text: tail }] : [])] }, req.signal);
+    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, ...(effort && { output_config: { effort } }), tools, ...(searching && viaOpenRouter() && !sealed ? OPENROUTER_SEARCH : {}), ...(viaOpenRouter() ? providerOf(model) : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }, ...(tail.trim() ? [{ type: "text", text: tail }] : [])] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       if (nudged) return nudgeFailed(e, said, usage);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
       // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
+      if (effort && res.status === 400 && !isUnavailable(e)) { effort = undefined; log.warn({ err: e.message }, "effort refused by the API; answering at the model's default"); round--; continue; }
       if (thinking && res.status === 400 && !isUnavailable(e)) { thinking = false; log.warn({ err: e.message }, "thinking refused by the API; answering without it"); round--; continue; }
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
       // a picked model rate-limited at its provider (prod 2026-12-01: GLM 5.3 Flash 429 after a tool round, read as "No answer came back"):

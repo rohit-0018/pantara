@@ -1,5 +1,10 @@
 // The model pick's cookie and credit weighing, free of env so the Studio's client code can share them (review 2026-11-17).
 export const MODEL_COOKIE = "pantara_model";
+/** How hard the chat model reasons, picked in the model menu; unset, the model's own default (user 2026-12-09) */
+export const EFFORT_COOKIE = "pantara_effort";
+export const EFFORTS = ["low", "medium", "high"] as const;
+export type Effort = (typeof EFFORTS)[number];
+export const effortOf = (raw: string | null | undefined): Effort | undefined => EFFORTS.find((e) => e === raw);
 
 /** A price weighed by the picked model, rounded as metered() charges it: 10 × 1.1 is 11, and 0 stays 0. */
 export const weighed = (price: number, times = 1): number => Math.ceil(Math.round(price * times * 1e6) / 1e6);

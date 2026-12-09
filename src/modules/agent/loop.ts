@@ -549,7 +549,7 @@ export async function contextFor(threadId: string, actor: Actor, model: string |
   return meterFrom({ system: got.system.length, tools: JSON.stringify(got.tools).length, messages: recent.reduce((n, t) => n + t.body.length, 0), ...got.sizes }, model, digest.turns);
 }
 
-export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; best?: boolean; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
+export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; effort?: ConverseRequest["effort"]; best?: boolean; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
   // "what is this page?" from the Dock: its own guide answers at once, free and with no model, as the help always did (design/34 cycle 3)
   if (a.page && GENERIC_PAGE.test(a.message) && a.message.length <= 120) {
     const said = pageAnswer(a.message, a.page.path);
@@ -595,7 +595,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     let looked = false; let held = false;
     try {
     const req: ConverseRequest = {
-      system, staticChars, history: a.history, message: a.message, documents: a.documents, model: a.model, tools, signal: a.signal,
+      system, staticChars, history: a.history, message: a.message, documents: a.documents, model: a.model, effort: a.effort, tools, signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),

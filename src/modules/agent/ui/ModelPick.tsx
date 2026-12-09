@@ -10,7 +10,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import "./attach.css"; // the pill's hover (sc-model), shared with the box's other controls
 import type { ModelChoice } from "@/core/engine/models";
-import { MODEL_COOKIE, modelMenu } from "@/core/engine/model-pick";
+import { MODEL_COOKIE, EFFORT_COOKIE, EFFORTS, effortOf, modelMenu, type Effort } from "@/core/engine/model-pick";
 import { bestQualityAction } from "@/app/_actions/agent";
 
 /** What each family is for, said under its name; a model the list names but this does not know shows its credits only. */
@@ -51,6 +51,8 @@ export function nameOf(id: string): string {
 function keep(id: string) {
   document.cookie = `${MODEL_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
 }
+const keepEffort = (e: Effort | undefined) => { document.cookie = `${EFFORT_COOKIE}=${e ?? ""}; path=/; max-age=${e ? 31536000 : 0}; samesite=lax`; };
+const EFFORT_SAID: Record<Effort, string> = { low: "Low", medium: "Medium", high: "High" };
 const keepBest = (on: boolean) => void bestQualityAction(on).catch(() => {}); // on the account, so a shared login shares it (owner 2026-12-05)
 
 function Use({ n, of }: { n: number; of: number }) {
@@ -70,6 +72,7 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
   const [v, setV] = useState(initial);
   const [hi, setHi] = useState(best);
   const [open, setOpen] = useState(false);
+  const [effort, setEffort] = useState<Effort | undefined>(undefined);
   const [soon, setSoon] = useState<string | null>(null); // a model still to come, pressed: it says so where it was pressed
   const [below, setBelow] = useState(false); // opens downwards when the box sits too near the top of the screen for the menu above it
   const wrap = useRef<HTMLDivElement>(null);
@@ -95,7 +98,7 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
   const row = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] px-2.5 py-2 text-left cursor-pointer hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
   return (<>
     <div ref={wrap} className="relative min-w-0">
-      <button type="button" disabled={disabled} onClick={(e) => { setBelow(e.currentTarget.getBoundingClientRect().top < 400); setSoon(null); setOpen((o) => !o); }} aria-expanded={open} aria-controls={`${id}-menu`}
+      <button type="button" disabled={disabled} onClick={(e) => { setBelow(e.currentTarget.getBoundingClientRect().top < 400); setSoon(null); setEffort(effortOf(new RegExp(`(?:^|;\\s*)${EFFORT_COOKIE}=([^;]*)`).exec(document.cookie)?.[1])); setOpen((o) => !o); }} aria-expanded={open} aria-controls={`${id}-menu`}
         aria-label={`Model: ${on.label}. Change the model`} title="The model the Studio answers, breaks plans down and makes pieces with; credits are weighed per model"
         className="sc-model tap-44 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink cursor-pointer disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <span className="truncate">{short(on.label)}</span>{hi && <span className="@sm:hidden shrink-0 text-brand-ink">· Best</span>}{of > 1 && <span className="@max-sm:hidden inline-flex"><Use n={use(on.times)} of={of} /></span>}
@@ -110,6 +113,16 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
               <span aria-hidden className={`relative h-3.5 w-6 rounded-full transition-colors duration-200 motion-reduce:transition-none ${hi ? "bg-brand" : "bg-line"}`}><span className={`switch-knob absolute top-0.5 left-0.5 size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${hi ? "translate-x-2.5" : ""}`} /></span>
             </button>
           )}
+          <div className="grid gap-1.5 px-2.5 pb-2.5 pt-1.5 mb-1 border-b border-line">
+            <p id={`${id}-effort`} className="text-[12px] font-semibold text-ink-3">Effort</p>
+            <div role="radiogroup" aria-labelledby={`${id}-effort`} className="grid grid-cols-3 gap-1 rounded-full bg-sunk p-1">
+              {EFFORTS.map((e) => (
+                <button key={e} type="button" role="radio" aria-checked={effort === e} onClick={() => { const next = effort === e ? undefined : e; setEffort(next); keepEffort(next); }}
+                  className={`tap-44 rounded-full py-1 text-[12.5px] font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand ${effort === e ? "bg-ink text-paper" : "text-ink-2 hover:text-ink"}`}>{EFFORT_SAID[e]}</button>
+              ))}
+            </div>
+            <p className="text-[12px] text-ink-2">{effort ? `${EFFORT_SAID[effort]}: ${effort === "low" ? "quicker answers, less reasoning" : effort === "high" ? "reasons longest, slower and uses more tokens" : "balanced"}. Press it again for the model's default.` : "Not set: each model uses its own default. Models that cannot reason ignore it."}</p>
+          </div>
           <p className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-ink-3">{list.length > 1 ? "Model, by credit use" : "Model"}</p>
           <div role="radiogroup" aria-label="Model" className="grid gap-0.5">
             {list.length === 0 && (
