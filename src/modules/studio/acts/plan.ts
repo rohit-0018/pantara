@@ -314,14 +314,14 @@ async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownP
   const plan = await planFor(tx, actor.companyId!);
   if (o.cap && input.length > plan.caps.studio_jobs) throw new Refused(`${plan.name} breaks a brief into at most ${capWord(plan.caps.studio_jobs)} jobs and this plan has ${input.length}. Take out ${input.length - plan.caps.studio_jobs}, or move to ${await biggerPlan(tx, "studio_jobs", plan.caps.studio_jobs)} on Plans.`, "cap");
   // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
-  const stored = p.rows as { seq: number; title: string; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
+  const stored = p.rows as { seq: number; title: string; workTitle?: string | null; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
   const postedBySeq = new Map(stored.map((r) => [r.seq, r]));
   const nth = (rows: { title: string }[]) => { const k = new Map<string, number>(); return rows.map((r) => { const n = k.get(r.title) ?? 0; k.set(r.title, n + 1); return `${n}|${r.title}`; }); };
   const byTitle = new Map(nth(stored).map((key, i) => [key, stored[i]!])); // a job keeps its reasons wherever it moves; a renamed or new one has none (QA 2026-11-14)
   const keyOf = nth(input);
   for (const [seq, stored] of postedBySeq) if (stored.postedJobId && !input.some((r) => r.seq === seq && r.title === stored.title)) throw new Refused(`Row ${seq} is posted already; it cannot be removed, renamed or renumbered here. Edit the job itself.`, "posted-row");
   // an editor that does not know the AI marking keeps it as stored (client call 2026-11-07)
-  const rows = input.map((r, i) => { const was = postedBySeq.get(r.seq); return { ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...(r.from === undefined && byTitle.get(keyOf[i]!)?.from ? { from: byTitle.get(keyOf[i]!)!.from } : {}), ...priceMark(r.price, was) }; });
+  const rows = input.map((r, i) => { const was = postedBySeq.get(r.seq); return { ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.workTitle === undefined && was?.workTitle && was.title === r.title ? { workTitle: was.workTitle } : {}) /* a board save keeps the cut's working title on rows it did not rename (review of #62) */, ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...(r.from === undefined && byTitle.get(keyOf[i]!)?.from ? { from: byTitle.get(keyOf[i]!)!.from } : {}), ...priceMark(r.price, was) }; });
   const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
   for (const r of input) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
   const est = await estimate(rows, actor, !o.exact, false); // an estimate becomes settled only when the member takes the suggestion (clears the price)
@@ -395,9 +395,9 @@ export const editRows = defineAct({
       if (s.currency && s.currency !== r.currency && price === undefined && r.price) throw new Refused(`Row ${r.seq}: give the price with the new currency; ${fmt(r.price, r.currency)} is in ${r.currency}.`, "bad-price");
       if (s.raise !== undefined && r.fieldId !== CAPITAL_FIELD && s.fieldId !== CAPITAL_FIELD) throw new Refused(`Row ${r.seq} is not a capital job, so it has no amount to raise; give it a price instead.`, "not-capital");
       const raise = s.raise === undefined ? undefined : s.raise === null ? null : String(typedMinor(s.raise, r.seq, r.currency));
-      const { seq: _seq, price: _price, gap, raise: _raise, ...rest } = s;
+      const { seq: _seq, price: _price, gap, raise: _raise, workTitle, ...rest } = s;
       const moved = s.fieldId !== undefined && s.fieldId !== r.fieldId; // a row moved to another field is a general job there: its old type would price and post it wrongly
-      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(raise !== undefined ? { raise } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined && input.__exact ? { gap: gap ?? undefined } : {}), ...(s.title !== undefined && s.title !== r.title ? { workTitle: null } : {}) }; // gap is Undo's alone; a member's own title replaces the cut's working one: anyone else sending it changes nothing
+      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(raise !== undefined ? { raise } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined && input.__exact ? { gap: gap ?? undefined } : {}), ...(input.__exact ? (workTitle !== undefined ? { workTitle } : {}) : s.title !== undefined && s.title !== r.title ? { workTitle: null } : {}) }; // gap and workTitle are Undo's alone; a member's own title replaces the cut's working one: anyone else sending it changes nothing
     });
     for (const seq of input.drop) {
       const out = dropRow(rows, seq);
@@ -425,7 +425,7 @@ export const editRows = defineAct({
     const before = changes.map((s) => {
       const was = bySeq.get(s.seq)! as Record<string, unknown>;
       const keys = Object.keys(s).filter((k) => k !== "seq" && (s as Record<string, unknown>)[k] !== undefined);
-      return { seq: s.seq, ...Object.fromEntries((s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys).map((k) => [k, k === "price" ? (was.price == null ? null : toDecimalString(was.price as bigint)) : was[k] ?? null])) };
+      return { seq: s.seq, ...Object.fromEntries([...(s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys), ...(s.title !== undefined ? ["workTitle"] : [])].map((k) => [k, k === "price" ? (was.price == null ? null : toDecimalString(was.price as bigint)) : was[k] ?? null])) };
     });
     await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed, added, dropped: input.drop, skipped, ...(ordered ? { order: ordered } : {}) } });
     const done = [ordered ? `the order is now ${ordered.map((s) => `#${s}`).join(", ")}` : "", changed.length ? `${rowWord(changed)} changed` : "", added.length ? `${rowWord(added)} added` : "", input.drop.length ? `${rowWord(input.drop)} taken out` : ""].filter(Boolean).join("; ");

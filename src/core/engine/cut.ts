@@ -258,7 +258,7 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
     const dependsOn = Array.isArray(raw.dependsOn) ? [...new Set(raw.dependsOn.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d !== seq))] : [];
     // a trade filed under Other work goes to Construction & Trades, whether the model named Other work's field or one of its types (QA: kitchen
     // extraction still landed in GN when it came with a GN type code)
-    const tradeInOther = (known ? known.field : raw.field) === "GN" && fields.has("CT") && TRADES.test(title);
+    const tradeInOther = (known ? known.field : raw.field) === "GN" && fields.has("CT") && (TRADES.test(title) || TRADES.test(workTitle ?? ""));
     const field = tradeInOther ? "CT" : known ? known.field : (raw.field as string);
     const ai = aiOf(raw, title, field, typeCode, scope, workTitle); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
     const gate = gateOf(raw);

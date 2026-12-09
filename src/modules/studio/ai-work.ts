@@ -2,7 +2,7 @@ import { allowed } from "@/core/authz";
 import type { Actor } from "@/core/session";
 
 // What a plan row needs for Pantara AI to make it (client call 2026-11-07, P12): read from the row as stored, shared by the act, the job and the page.
-import { aiMode, isCodeRow, rowFacts, isPhotoTitle, photoFirst } from "@/core/engine/cut";
+import { aiMode, aiKindOf, isCodeRow, rowFacts, isPhotoTitle, photoFirst } from "@/core/engine/cut";
 
 export const AI_WORK_KIND = "ai_work";
 /** The engine call is recorded under its own kind: the credits were spent by the act, so metered() must charge nothing again. */
@@ -34,17 +34,19 @@ export function aiRowOf(rows: unknown, seq: number): AiRow | null {
     criteria: Array.isArray(r.criteria) ? r.criteria.filter((c): c is string => typeof c === "string") : [],
     postedJobId: typeof r.postedJobId === "string" ? r.postedJobId : null,
     by: r.by === "ai" ? "ai" : "market",
-    ai: can && mode ? { kind: mode === "preview" ? "website preview" : code ? "code" : typeof ai?.kind === "string" ? ai.kind : null, what: typeof ai?.what === "string" ? ai.what : null, mode } : null,
+    ai: can && mode ? { kind: mode === "preview" ? "website preview" : code ? "code" : typeof ai?.kind === "string" && ai.kind !== "website preview" ? ai.kind : aiKindOf(String(r.title ?? ""), field, also) /* a preview marking left from an old working title, on a row the rules now make whole (review of #62) */, what: typeof ai?.what === "string" ? ai.what : null, mode } : null,
   };
 }
 
 const VISUAL = /\b(logo|mark|icon|signage|sign|badge|emblem|token (?:image|picture|art)|picture|illustration|brand identity|visual identity|design concept|poster|banner|flyer|infographic|artwork|thumbnail|sticker|mascot|mock-?up)\b/i;
 /** A picture (a poster, a banner, an illustration) rather than a mark: drawn whole, with its words. */
 export const isPicture = (title: string) => /\b(posters?|flyers?|banners?|illustrations?|infographics?|thumbnails?|stickers?|pictures?|artwork)\b/i.test(title) && !/\b(logos?|brand(ing)?|identity)\b/i.test(title);
+/** The title the form is chosen from: the working one when the row has it (review of #62). */
+const formTitle = (r: { title: string; workTitle?: string }) => r.workTitle || r.title;
 /** A raster picture (a hero image, a social post, a product render) made by the image model, not drawn as SVG (Studio as Claude, 2026-11-26). */
-export const isPhoto = (r: Pick<AiRow, "title" | "ai">) => isPhotoTitle(r.title); // the title alone, as aiMode reads it (review 2026-11-26)
+export const isPhoto = (r: Pick<AiRow, "title" | "ai"> & { workTitle?: string }) => isPhotoTitle(formTitle(r)); // the title, as aiMode reads it (review 2026-11-26)
 /** A drawing comes with the text when the piece is something to look at. */
-export const isVisual = (r: Pick<AiRow, "title" | "ai">) => VISUAL.test(`${r.ai?.kind ?? ""} ${r.ai?.what ?? ""} ${r.title}`);
+export const isVisual = (r: Pick<AiRow, "title" | "ai"> & { workTitle?: string }) => VISUAL.test(`${r.ai?.kind ?? ""} ${r.ai?.what ?? ""} ${formTitle(r)}`);
 
 export const workHref = (planId: string, workId: string) => `/studio/${planId}/ai/${workId}`;
 export const projectWorkHref = (code: string, workId: string) => `/projects/${code}?open=${workId}`;
@@ -65,4 +67,4 @@ export const RUN_KIND = { small: "ai_work_small", standard: "ai_work_std", large
 /** Rows written before credit_kind was kept: a change by its size, a first run at the flat price. */
 export const creditKindOf = (size: string | null): string => (size === "small" || size === "big" || size === "remake" ? CHANGE_KIND[size] : AI_WORK_KIND);
 /** The deliverable's form: a website preview, a picture, a drawing with its guide, or text. */
-export const formOf = (r: Pick<AiRow, "title" | "ai">): "text" | "visual" | "site" | "photo" => (r.ai?.mode !== "preview" && photoFirst(r.title) ? "photo" : r.ai?.mode === "preview" || r.ai?.kind === "website preview" || r.ai?.kind === "web prototype" || r.ai?.kind === "website" ? "site" : isPhoto(r) ? "photo" : isVisual(r) ? "visual" : "text");
+export const formOf = (r: Pick<AiRow, "title" | "ai"> & { workTitle?: string }): "text" | "visual" | "site" | "photo" => (r.ai?.mode !== "preview" && photoFirst(formTitle(r)) ? "photo" : r.ai?.mode === "preview" || r.ai?.kind === "website preview" || r.ai?.kind === "web prototype" || r.ai?.kind === "website" ? "site" : isPhoto(r) ? "photo" : isVisual(r) ? "visual" : "text");
