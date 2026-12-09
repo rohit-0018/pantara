@@ -247,7 +247,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   const summary = [plan.start.length ? `Pantara AI makes ${n(plan.start.length, "job")}` : "", going ? `${plan.start.length ? going : n(going, "job")} ${going === 1 ? "goes" : "go"} to the Market${cost ? ` (${cost})` : ""}` : ""].filter(Boolean).join(" · ") || "Nothing ticked yet";
   const posted = bricks.filter((b) => b.postedJobId).length, started = bricks.filter((b) => b.ai?.by === "ai" && b.ai.work).length;
   const ranSays = posted + started > 0 ? `${posted ? `Posted ${n(posted, "job")}` : ""}${posted && started ? " and started " : started ? "Started " : ""}${started ? started : ""}${started ? " with Pantara AI" : ""}` : "Nothing is ready to run.";
-  const does = both ? "Pantara AI starts its jobs now; the others go to the Market." : aiRows.length ? "Pantara AI starts its jobs now." : marketRows.length ? "The jobs go to the Market for people to take." : making ? null : ranSays;
+  const does = both || aiRows.length || marketRows.length || making ? null : ranSays;
   const can = !!quotes && quotes.list.length + quotes.post.length + quotes.hold.length > 0;
   const id = `run-${planId}`;
   const btn = "h-10 max-md:h-11 inline-flex items-center justify-center rounded-full font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";

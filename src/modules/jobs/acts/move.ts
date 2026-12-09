@@ -195,7 +195,7 @@ export const withdrawHandOn = defineAct({
 /** The holder changes: the job room follows it, and the previous holder's ticks go with it (review C4). The new holder reads the room
  *  only from now: the earlier talk between the poster and the previous holder, and its attachments, stay theirs (24 E-4). */
 async function handOver(tx: Tx, jobId: string, h: { from_company_id: string; to_company_id: string }, now: Date) {
-  await tx.updateTable("jobs").set({ holder_company_id: h.to_company_id, accepted_at: now, handed_on_at: now }).where("id", "=", jobId).execute(); // the take-back clock starts again (28 K-6)
+  await tx.updateTable("jobs").set({ holder_company_id: h.to_company_id, accepted_at: now, handed_on_at: now, cancel_asked_by: null, cancel_asked_at: null }) /* an ask to cancel was put to the old holder, not the new one (review of #67) */.where("id", "=", jobId).execute(); // the take-back clock starts again (28 K-6)
   const room = await tx.selectFrom("conversations").select("id").where("kind", "=", "job").where("job_id", "=", jobId).executeTakeFirst();
   if (room) {
     await tx.updateTable("conversation_members").set({ left_at: now }).where("conversation_id", "=", room.id).where("company_id", "=", h.from_company_id).execute();

@@ -1,33 +1,27 @@
-/* The plan page (client call 2026-11-07, redesign 2026-11-15): hero tiles, job rows that open in place, the save bar. Unlayered on purpose: the save bar must beat the form's own `flex` utility. Motion is transform and
-   a grid-row ease only, 150-300ms on --ease-out, and none of it under prefers-reduced-motion.
-   Flat (2026-11-23, Kirill's review: no decorative gradients): a tile is a thin tint of its colour with a hairline, an open row a thin tint of
-   its spine, the rail the surface with its brand rule; no glows, no white top highlights (they drew a bright line on the night's dark rows),
-   no glow behind the title. Hover changes a ring or a shadow and never moves the hovered element (the hover rule, 2026-10-29). */
-  .pp-tile { position: relative; border-radius: 14px; padding: 9px 8px 9px 12px; display: grid; gap: 2px; min-width: 0; --pp-hue: var(--color-gold-lit);
-    background: color-mix(in srgb, var(--pp-hue) 14%, transparent); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-    transition: box-shadow 200ms var(--ease-out); animation: rise 420ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 55ms); --rise: 10px; }
-  .pp-tile:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-hue) 55%, transparent); }
-  @media (min-width: 640px) { .pp-tile { border-radius: 16px; padding: 12px 14px 12px 16px; } }
-  .pp-tile.pp-wide { display: none; }
-  @media (min-width: 640px) { .pp-tile.pp-wide { display: grid; } }
-  .pp-tile::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--pp-hue); }
-  .pp-tile[data-hue="jobs"] { --pp-hue: var(--color-brand); }
-  .pp-tile[data-hue="steps"] { --pp-hue: var(--color-d-in); }
-  .pp-tile[data-hue="weeks"] { --pp-hue: var(--color-d-fe); }
-  .pp-title { width: 100%; resize: none; overflow: hidden; background: transparent; color: #fff; border-radius: 12px; padding: 4px 10px; margin-left: -10px; display: block;
-    box-shadow: inset 0 0 0 1px transparent; }
-  .pp-title:hover { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
-  .pp-title:focus { outline: none; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
-  .pp-title::placeholder { color: var(--color-oink-3); }
+/* The plan page (client call 2026-11-07, redesign 2026-11-15; restyled 2026-12-08 in the language of Money and Societies of 2026-12-07):
+   a light head with the title, its figures in one hairline strip, ringed job cards that open in place, ringed side cards, the save bar.
+   Unlayered on purpose: the save bar must beat the form's own `flex` utility. Flat (Kirill's review 2026-11-23: no decorative gradients):
+   a card is the surface with a hairline ring that darkens under the pointer and never moves (the hover rule, 2026-10-29). Motion is
+   transform, a ring or a grid-row ease only, 150-300ms on --ease-out, and none of it under prefers-reduced-motion. */
+  .pp-title { width: 100%; resize: none; overflow: hidden; background: transparent; color: var(--color-ink); border-radius: 12px; padding: 2px 10px; margin-left: -10px; display: block;
+    box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 180ms var(--ease-out), background-color 180ms var(--ease-out); }
+  .pp-title:hover { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .pp-title:focus { outline: none; background: var(--color-surface); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .pp-title::placeholder { color: var(--color-ink-3); }
 
-  .pj-row { box-shadow: var(--lift-1); }
-  .pj-row[data-open="true"] { box-shadow: var(--lift-2); }
-  .pj-row[data-open] { position: relative; background: color-mix(in srgb, var(--spine, transparent) 5%, var(--color-surface)); box-shadow: var(--lift-1); transition: box-shadow 200ms var(--ease-out); }
-  .pj-row[data-open]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--spine, transparent); pointer-events: none; }
-  .pj-row[data-open="false"]:hover { box-shadow: var(--lift-2); }
-  .pp-in { --rise: 8px; animation: rise 400ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
-  .pj-row[data-edited] { box-shadow: var(--lift-1), inset 3px 0 0 var(--color-brand); }
-  .pj-row[data-open="true"][data-edited] { box-shadow: var(--lift-2), inset 3px 0 0 var(--color-brand); }
+  /* a ringed card (Money's .m-card, Societies' .soc-card): the job rows, the Insights cards, the Post panels */
+  .pp-card { box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 200ms var(--ease-out); }
+  .pp-card:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent); }
+  /* the side column's quiet cards (Money's .m-side-card): a ringed surface under a small display heading */
+  .pp-side { display: grid; gap: 14px; align-content: start; padding: 16px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); min-width: 0; }
+  .pp-side-h { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.02em; line-height: 1.2; }
+
+  .pj-row { position: relative; box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 200ms var(--ease-out), background-color 200ms var(--ease-out); }
+  .pj-row[data-open="false"]:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent); }
+  .pj-row[data-open="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent); }
+  .pj-row[data-edited] { box-shadow: inset 0 0 0 1.5px var(--color-brand); }
+  .pj-row[data-edited][data-open="true"] { background: var(--tint-brand); }
+  .pp-in { --rise: 8px; animation: rise 360ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
   .pj-toggle:active { transform: scale(.995); }
   .pj-chev { transition: transform 200ms var(--ease-out); }
   .pj-row[data-open="true"] .pj-chev { transform: rotate(180deg); }
@@ -43,16 +37,17 @@
   .pj-form:not([data-dirty]) > div:last-child { display: none; }
   .pj-form[data-dirty] > div:last-child { animation: pj-pop 240ms var(--ease-out); }
 
-  .pj-seg { box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 180ms var(--ease-out); }
-  .pj-seg:hover { box-shadow: var(--lift-1), inset 0 0 0 1px var(--color-line); }
+  /* a way to cut the plan, as the New society page's tiles (DoorPick): ringed, the one in force on the brand's tint with its ring */
+  .pj-seg { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 180ms var(--ease-out), background-color 180ms var(--ease-out); }
+  .pj-seg:hover { background: var(--color-sunk); }
   .pj-seg:active { transform: scale(.99); }
-  .pj-seg[data-current="true"] { background: var(--color-surface); box-shadow: var(--lift-2), inset 0 0 0 1.5px var(--color-ink); }
+  .pj-seg[data-current="true"] { background: var(--tint-brand); box-shadow: inset 0 0 0 1.5px var(--color-brand); }
 
-  .pp-rail { background: var(--color-surface); box-shadow: var(--lift-2), inset 0 0 0 1px var(--color-line), inset 0 3px 0 var(--color-brand); }
-  @keyframes pp-fill { from { transform: scaleX(.4); } }
-  .pp-fill { transform-origin: left center; animation: pp-fill 800ms var(--ease-out) 150ms backwards; }
+  /* a meter draws in from its start */
+  @keyframes pp-fill { from { transform: scaleX(0); } }
+  .pp-fill { transform-origin: left center; animation: pp-fill 600ms var(--ease-out) 150ms backwards; }
   @media (prefers-reduced-motion: reduce) {
-    .pj-chev, .pj-body, .pj-seg, .pp-tile, .pj-row[data-open] { transition: none; }
-    .pj-row[data-open="true"] .pj-body > div > div, .pj-form[data-dirty] > div:last-child, .pp-in, .pp-fill, .pp-tile { animation: none; }
+    .pj-chev, .pj-body, .pj-seg, .pj-row, .pp-card, .pp-title { transition: none; }
+    .pj-row[data-open="true"] .pj-body > div > div, .pj-form[data-dirty] > div:last-child, .pp-in, .pp-fill { animation: none; }
     .pj-toggle:active, .pj-seg:active { transform: none; }
   }

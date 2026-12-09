@@ -3,32 +3,30 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { accountingExport, moneyBoard, moneyList } from "@/modules/money/money-queries";
+import { accountingExport, moneyBoard, moneyList, fieldsFor, payerGate, type FieldHue } from "@/modules/money/money-queries";
+import { PostFace } from "@/modules/jobs/ui/market/PostFace";
+import { Money } from "@/ui/proto";
+import { fmtDate } from "@/core/when";
 import { moneyStates } from "@/modules/money/state-queries";
-import { WhereItIs } from "@/modules/money/ui/money/WhereItIs";
-import { WhenItMoves } from "@/modules/money/ui/money/WhenItMoves";
-import { StateRows } from "@/modules/money/ui/money/StateRows";
-import { Stands } from "@/modules/money/ui/money/Stands";
-import { Breakdown } from "@/modules/money/ui/money/Breakdown";
 import { isHoldList, MONEY_LIST, type HoldList as List } from "@/modules/money/queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { HoldList, paidPick } from "@/modules/money/ui/HoldList";
 import { Door, ListDoors } from "@/modules/money/ui/money/Door";
 import { Coming, comingOf } from "@/modules/money/ui/money/Coming";
-import { Owe, oweOf } from "@/modules/money/ui/money/Owe";
-import { InOut } from "@/modules/money/ui/money/InOut";
+import { Owe, oweOf, type Faces } from "@/modules/money/ui/money/Owe";
+import { InOut, InOutChart } from "@/modules/money/ui/money/InOut";
+import { Held, Refunds, Wallet } from "@/modules/money/ui/money/Side";
 import { Tabs, isTab } from "@/modules/money/ui/money/Tabs";
 import { PaidInWhat } from "@/modules/money/ui/money/PaidInWhat";
 import { Cascade } from "@/modules/money/ui/money/Cascade";
 import { WherePaid } from "@/modules/money/ui/money/WherePaid";
 import { Ledger } from "@/modules/money/ui/money/Ledger";
-import { Closing } from "@/modules/money/ui/money/Closing";
+import { Journey } from "@/modules/money/ui/money/Journey";
 import { TONE } from "@/modules/money/ui/money/tones";
 import { readParams } from "@/core/params";
+import { env } from "@/core/env";
 import { owedOf } from "@/modules/money/owed";
 import { platformText } from "@/modules/admin/queries";
-import { roomFor } from "@/modules/money/room";
-import { Room } from "@/modules/money/ui/money/Room";
 
 export const metadata = { title: "Money" };
 
@@ -48,13 +46,16 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;
   const tab = isTab(sp.tab) ? sp.tab : "now";
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
-  const [d, s, paged, owed, bank, room] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId), platformText("bank_details"), roomFor(actor.companyId)]);
+  const [d, s, paged, owed, bank] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId), platformText("bank_details")]);
+  // where a USDC transfer is sent, as fundHold says it (acts/fund): the host's own address, else the one an operator published
+  const usdcTo = tab === "now" && d.toFund.some((h) => h.rail === "usdc") ? env().USDC_TREASURY_ADDRESS || await platformText("usdc_address") : null;
   const canManage = allowed(actor, "company.money", null);
   const accounting = await accountingExport(actor.companyId); // House (Plans "Data")
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page, at the first form in reading order
-  const fundGates = d.toFund.map(() => gate());
+  const payer = d.toFund.length ? await payerGate(actor.personId) : { ok: true as const };
+  const fundGates = d.toFund.map((_, i) => (payer.ok ? gate() : i === 0 ? payer : { ok: false as const, why: "" })); // the identity check said once, at the first card (Take-Rate §8)
   const payoutGates = tab !== "payouts" ? null : canManage.ok ? { remove: d.destinations.map(() => gate()), add: gate(), request: gate() } : { remove: [], add: canAct, request: canAct }; // an owner-only section: not drawn, so it says nothing
   const nothing = d.n.all === 0 && d.invoices.length === 0 && s.outside.length === 0 && owed.length === 0;
   const seeAll = (l: List) => (d.n[l] > MONEY_LIST ? { href: `/money?list=${l}#${LISTS[l].id}`, label: `See all ${d.n[l]}` } : null);
@@ -67,6 +68,24 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
     { href: "/money#fund", by: oweOf(d, s, owed).total, label: "you owe", tone: "var(--color-brand-ink)", room: "var(--color-brand-soft)" },
     { href: "/money#history", by: d.direction.received, label: "paid to you", tone: "var(--house-ink)", room: "var(--house-room)" },
   ];
+  // each job's own card face for the cards about it (the owner 2026-12-07: "use the actual job card ... that way it's understood it's a job
+  // card"): the jobs module's picture face, as the Market and My Work draw it, composed here because Money does not draw another module's card
+  const faces: Faces = {};
+  if (tab === "now" && !list) {
+    const outside = oweOf(d, s, owed).outside;
+    const fields: Record<string, FieldHue> = { ...d.fields, ...(await fieldsFor(outside.map((o) => o.job_id))) };
+    const draw = (jobId: string, j: { code: string; title: string; price: bigint; currency: string; deadline?: Date | null }) => {
+      const f = fields[jobId];
+      if (!f) return;
+      faces[jobId] = (
+        <PostFace compact wide cardBg={f.cardBg} code={j.code} hue={f.hue} fieldId={f.id} fieldName={f.name} title={j.title}
+          corner={j.deadline ? <span className="rounded-full px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md whitespace-nowrap" style={{ background: "rgba(10,6,20,.42)" }}>due {fmtDate(j.deadline, tz)}</span> : undefined}
+          money={<Money minor={j.price} currency={j.currency} size={22} weight={800} tone="var(--face-ink)" className="font-display leading-none" />} />
+      );
+    };
+    for (const h of [...d.toFund, ...d.toTick]) draw(h.job_id, { code: h.code, title: h.title, price: h.priceMinor, currency: h.currency, deadline: h.deadline });
+    for (const o of outside) draw(o.job_id, { code: o.code, title: o.title, price: o.price, currency: o.currency });
+  }
   return (
     // the page walks in (design/11 motion): the head, then the tabs, then whichever reading is open; travel only
     <div className="grid gap-8 pt-2 min-w-0">
@@ -87,28 +106,34 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
       })()}
       {tab === "now" && !list && (nothing
         ? <EmptyState title="Nothing has moved yet" what="When a job you posted is taken, you pay it in here. When work you did is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
-        : <div className="grid gap-12 min-w-0">
-          {/* how much another job fits, today and once what is coming lands (client call 2026-11-26, 37:22) */}
-          {room.rooms.length > 0 && <div className="arrive grid min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><Room rooms={room.rooms} landing={room.landing} /></div>}
-          <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Coming d={d} s={s} tz={tz} /></div>
-          <div className="arrive grid min-w-0" style={{ "--delay": "120ms" } as React.CSSProperties}><Owe d={d} s={s} owed={owed} fundGates={fundGates} tz={tz} bank={bank} /></div>
-          <div className="arrive grid min-w-0" style={{ "--delay": "160ms" } as React.CSSProperties}><InOut d={d} tz={tz} /></div>
-          {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} total={d.n.refunds} more={seeAll("refunds")} tone={TONE.refund} fields={d.fields} tz={tz} empty={{ say: "" }} />}
-          {/* every figure by state and the jobs behind each, for whoever wants them; the sections above are what a member reads (2026-11-26) */}
-          <Breakdown>
-            {(d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
-            {d.n.all > 0 && <WhereItIs s={s} order={d.currencies} />}
-            <WhenItMoves d={d} s={s} />
-            {d.n.all > 0 && <StateRows d={d} s={s} /> /* no hold at all: four empty sections say nothing the sections above have not */}
-          </Breakdown>
+        // 2026-12-07 (the owner: "remodel this into a better UI/UX, currently it looks very bad"): two columns, as the record and the shared
+        // page lay out. The wide one is what to act on and read, in order: what you owe and the deliveries to confirm, what is coming to
+        // you (its bar by how close it is, each stage a press), the payments. The narrow one is the same money at a glance: the balance
+        // as a card, in and out by month, what Pantara holds, the refunds. Under 1280 one column. "Room for another job" and the folded
+        // breakdown by state went.
+        : <div className="arrive grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px] items-start min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}>
+          <div className="max-xl:contents xl:grid xl:gap-9 xl:content-start min-w-0">
+            <Owe d={d} s={s} owed={owed} fundGates={fundGates} tz={tz} bank={bank} usdc={usdcTo} faces={faces} />
+            <Coming d={d} s={s} tz={tz} />
+            <InOut d={d} tz={tz} />
+          </div>
+          <aside aria-label="Your money at a glance" className="max-xl:contents xl:grid xl:gap-4 xl:content-start min-w-0">
+            <Wallet d={d} canPayOut={canManage.ok && canAct.ok} />
+            <InOutChart d={d} tz={tz} />
+            <Held d={d} />
+            <Refunds d={d} tz={tz} more={seeAll("refunds")} />
+          </aside>
         </div>)}
       {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} /></div>}
-      {tab === "invoices" && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Ledger invoices={d.invoices} /></div>}
+      {tab === "invoices" && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Ledger invoices={d.invoices} companyId={actor.companyId} tz={tz} /></div>}
       {tab === "how" && (
-        <div className="arrive grid gap-8" style={{ "--delay": "80ms" } as React.CSSProperties}>
-          <Closing />
-          <Cascade c={d.cascade} />
-          {d.positions.length > 1 && <PaidInWhat d={d} />}
+        // the road money travels and, beside it, your last payment as its paper (2026-12-07, the owner: "do how it works the same way")
+        <div className="arrive grid gap-7 xl:grid-cols-[minmax(0,1fr)_400px] items-start min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}>
+          <div className="grid gap-9 content-start min-w-0">
+            <Journey />
+            {d.positions.length > 1 && <PaidInWhat d={d} />}
+          </div>
+          <aside aria-label="Your last payment" className="xl:sticky xl:top-[76px] min-w-0"><Cascade c={d.cascade} /></aside>
         </div>
       )}
     </div>

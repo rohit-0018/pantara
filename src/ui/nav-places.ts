@@ -34,7 +34,6 @@ export const INSIDE: Readonly<Record<string, readonly NavInner[]>> = {
   "/societies": [{ label: "New society", href: "/societies/new" }],
   "/money": [{ label: "Owed to you", href: "/money/owed" }, { label: "You owe", href: "/money/owing" }, { label: "Held", href: "/money/held" },
     { label: "Settled", href: "/money/settled" }, { label: "Still to come", href: "/money/pending" }],
-  "/premium": [{ label: "Company plans", href: "/premium#plans" }, { label: "Investor plans", href: "/premium#investor" }, { label: "Credits", href: "/premium#credits" }],
   "/capital": [{ label: "Your pipeline", href: "/capital/pipeline" }],
   "/settings": [{ label: "Your record", href: "/record" }],
 };

@@ -146,6 +146,15 @@ Not built from the document yet (each rests on the plans above): open calls, ale
 thesis matching, past investments on the work card, alerts when a backed company posts again, notes / watch list / pipeline,
 investor-only societies, export.
 
+Screens 2026-12-07 and 2026-12-08 (PR #55): on `/capital` a raise is its own card (`jobs/ui/market/RaiseCard`): the raiser and its score,
+the amount sought and the clock, the pitch in brief, Checked and Accredited raiser badges, the three rating counts, documents of 3, views,
+the reader's pipeline stage, save and share (the Market's post card had squeezed a raise's company name to nothing and wrapped its date one
+letter a line). The last 30 days sit in the left column. `/capital/pipeline` is a lane per stage (Watching, Talking, Diligence, Backed,
+Passed), each led by its icon and its count, stacked on a phone and side by side from 768px (sliding sideways where five do not fit); each
+card leads with the amount sought and carries one action. New read, read only: `jobs/market-queries` `raiseTallies(jobIds)`, the three
+rating counts per raise for rows the list already read through `visibleTo`, never who rated; `JobPost` exports `Bookmark`, `ACT` and
+`SAVE` for the raise card. A raise's own page is still the generic job page (a product decision first).
+
 
 ### Your Pantara on Home (2026-11-11, client call 2026-11-07, 23:00)
 
@@ -218,6 +227,8 @@ Week 3 close QA 2026-10-26: `who` lists each person by their latest view in the 
 Week 3 close QA 2026-10-26: a history row's parts are the parts as they counted (`scoreSplit`: checks and facts capped, 50 once verified), so they add up to its change; the row that turns a company verified reads "who they are +36: verified, so checks and facts count 50" (`score-rules3.test.ts`).
 Week 3 close 2026-10-26: rules 4 (Capital Tab p4 "report unwanted messages, which counts against the sender's trust score"): `components.conduct` is −5 per `conversation` report about the company that an operator upheld in the last 365 days and no appeal reversed, at most −20, the score never below 0; `report.decided` and `appeal.decided` recount the reported company in the act's transaction, and the daily `records.reportsAge` (`records/jobs.ts`, schedule 03:25) writes `report.aged_out` when one turns a year old; the trace lists the reports' dates to the company only, anyone else reads the count; Score shows a fifth part, "Reports about its messages" (`score-rules4.test.ts`).
 2026-11-25: rules 5 (Capital Tab "Reviews and reports"): an upheld report of a raise (kind `job` on a `CP` job) counts in `components.conduct` as an upheld message report does, deduplicated per subject; `records/events` recounts the raiser on `report.decided` and `appeal.decided` for kinds `conversation` and `job`.
+Screens 2026-12-08 (PR #55, Kirill's evening notes): the person profile (`/record/<handle>/people/<id>`, `records/ui/person`) is finished. Its head card carries the picture, name, headline, role at the company, where they are, links, badges and four figures that count up (confirmed jobs, clients, vouches, on Pantara since); under it ringed sections that rise in: about, the work on Pantara as job cards with its fields as a bar (`work.ts`), the track record as a timeline, fields and skills, worked with, vouches, synergies, mutuals. Sample parts, each wearing a Sample chip and marked `// PLACEHOLDER (backend)` in code: the track record (roles before Pantara), skills, the gallery (the house's own photographs, `record/Gallery`), people you both know (shown to another company's reader only); the links are the company's record links, not the person's own, because the record read returns no person `social_links` with a visibility rule (saving them works). Settings edits the profile: name, headline and bio save through `accounts.updateProfile`; skills, track record and gallery are disabled cards marked coming soon (`ProfileEditor`, `CardsEditor`). DEVIATIONS 2026-12-08.
+Screens 2026-12-08: the company record's picture is set or changed from a pencil on the avatar itself, drawn only for the record's own company (to `/settings#record`); the "Set a picture" button under the headline is gone. Available for work is a plain green pill with its date and no bar before it.
 
 ## 6. `vouches` — §Vouches (9+6)
 
@@ -289,6 +300,7 @@ alerts one notice a day (`searches.daily`), the others' at once (`searches.evalu
 how many are viewing a job (job page, cards, home) and the poster, terms and society filters on Operator and House, Free told
 they come with Operator; new filters `posterScore`, `paysOnTime`, `newPosters` in `marketWhere` (`plans-market.test.tsx`).
 Week 3 close QA 2026-10-26: the Settled tape (Market, Wire) reads a row against its own field and currency's median (`vsTypical`, never a thin one, never a demo row) in whole percent (`settled-tape.test.tsx`).
+Screens 2026-12-08 (PR #55): the job page's price card is `MoneyRoad` redrawn (design/11 "The rounds of 2026-12-07 and 2026-12-08"): the state and amount, five stops edge to edge with icons, the stop the money is on ringed, the facts as chips, the road running down on a phone; two explainer lines left the page. Post a job drops its CSV help, the price hint, the offer-to-one hint and the card step's subtitle, and says the competition line plainer; Saved (`/market/saved`) drops its saved searches' line. Card pictures: Standard is twelve animals with 57 to 60 (Owl, Crab, Ladybird, Snail); `schema.ts` `cardBg` takes up to 60 and migration `0128_job_card_bg_sixty` widens `jobs_card_bg_check` to 1 to 60 (nothing rewritten; the down clears 57 to 60 and restores 56). The `/bricks` board added and removed the same evening is not in the product: the brick page Kirill means is `/jobs/[code]`.
 
 ### Request to take (2026-11-11, Take-Rate §5.2; 0082)
 
@@ -374,6 +386,16 @@ name (`jobs.ts` `proposeBrandName`). Reads `venture-queries.ts`: the owner's who
 the model's text (project conversation through `projectContext`, every Pantara AI piece through `WorkRequest.venture`). Page:
 `ui/VentureBrief.tsx` on the project page, `SharedBrief` on the job page for the holder. Tests: `projects/__tests__/venture-brief.test.ts`.
 
+### Screens 2026-12-08 (PR #55)
+
+`/projects` (`ui/ProjectsGrid`, `ProjectsPulse`, `list.css`, `look.ts`): the name and New project; invitations as cards above the list;
+a toolbar with the company's own and the ones it is in as a segmented control, a search and the sort; the projects as ringed cards under a
+heading with its count, each leading with its name and how far it is, its jobs as chips, the chain of its jobs and its worth at the foot;
+a side column with the figures at a glance, how the projects' jobs do on the market (three cells and a few rows, counts only, nobody
+named, the door to Business analytics at its foot) and recent Studio work. **Edit details** (`ui/EditDrawer`, `Brief`, `BriefFields`,
+`Order`): ringed rows and chips, documents with state chips, no helper lines, its sections rising in as it opens. The project page's run
+bar, venture brief and planned-sum lines lost their explainer sentences. Nothing in the acts or queries changed.
+
 ## 9. `studio` — §The Studio (11+5)
 
 Acts: `studio.decompose(objective)` → engine port → `studio_plans` row (or `refused` with
@@ -403,6 +425,12 @@ sentence naming what was left out, a saved plan past it is refused, and the post
 the cut rests on in `studio_plans.basis` (0083) and each row's `from`; the model call runs in the act's `prepare`, before its transaction,
 for up to six minutes, and a cut that came back incomplete is refused with `cannot-cut-retry`, which leaves its card to press again
 (design/19 §What a cut rests on). Tests: `studio.test.ts`, `core/engine/__tests__/basis.test.ts`.
+Screens 2026-12-08 (PR #55): `/studio/[id]` (`ui/PlanHead`, `PlanBoard`, `PlanRail`, `HowCut`, `CutShapes`, `PlanPost`, `plan-page.css`)
+has a light head with the plan's one next step and a figure strip; the jobs as ringed rows with their state and terms as chips in words;
+the ways to cut it as tiles; a side column with what is ready to post, Pantara AI and the fields. Each row still names where its price came
+from (`SampleLine`, now a "Price guide" box: the median and how many settled, in the field when the type is thin, the jobs behind it
+linked; "only N settled, needs 3" when thin; "your own figure" beside a member's price; SPEC §The Studio · U3). The rest of the help sits
+behind an "i" (`ui/Info`) or is gone; the template cards lost their line.
 
 ## 10. `directory` — §Finding a company (10+4)
 
@@ -424,6 +452,7 @@ acts shortlist/unshortlist; `/directory` rewritten, `/directory/shortlist` with 
 an open job through `jobs.invite`, supplier suggestions on the poster's open job page.
 Week 3 close 2026-10-26: each card's name carries its face (`companiesPage` face).
 Week 3 close 2026-10-26: `/directory`'s first page notes each company shown to a signed-in member of another company (`core/views.noteAppearances`, once a searcher a day, 0066; Plans p2).
+Screens 2026-12-08 (PR #55): Companies' "How companies and jobs meet" keeps its three ways as titles with their doors (Open the Market, Your shortlist, Your posted jobs), each without its sentence; a card's score bar grows in once seen.
 
 ## 11. `societies` — §Societies (14+7)
 
@@ -440,6 +469,23 @@ Tests: door evaluators (5 kinds) share one function with the gauge; society-scop
 invisible outside in the market query; ownerless refused.
 Week 3 fix 2026-10-25: every member of a vote room votes from the room page, runners too, beside their Admit/Refuse (QA W3-6); `transferRunning` goes only to a live company, active or restricted, and never to the owner itself (`self`) (QA W3-7); Hand running over and Leave ask first (QA W3-8).
 Week 3 close 2026-10-26: door kinds are one registry, `DOORS` in `doors.ts` (words, asks, judge, `auto`, `votes`, spec), read by the schema, the action, both door forms (`DoorFields`), the cards, the act's words and the vote paths; `doorParams` refuses a field door with no field or an unknown one (SPEC L326, Q14); a company belongs to as many societies as its plan's `rooms` cap allows, joined or created (Free 1, Operator 7, House no limit; `seatsFull` in create, apply and every admit, counted under a lock on the company's row; the card and the door say it in place of Apply; a deciding vote for a full applicant is kept and the application waits, the queue and the applicant's door saying why, until a seat is free; Plans p3); a refusal stands until a runner invites or the door changes, in the act, the card and the notice (`refusalStands`, SPEC L313); `societies.setRole` lets the owner make and unmake admins (Make admin / Make member on the roster, SPEC L331); produced counts work confirmed since each member joined (SPEC L320); invite takes `LIVE_STATES` as readmit does and both refusals name the company (Q15); the vote door's counts say "1 vote" (0067 fixes the door's description); `suggestedRooms` and `ui/Suggested` put rooms in the chosen fields on /start's last step (Milestones p1 §5).
+Screens 2026-12-07 and 2026-12-08 (PR #55):
+- **List (`/societies`):** a how-to-join filter with counts and a search, both filtering in the browser (`ui/Finder`); each card with a
+  "To join" box (`ui/JoinBox`: the rule in words with its mark, "You qualify" when the reader clears it, else what they still need on its
+  own line: a score as a bar towards the bar, anything else in a few words, "Not accepted" for a standing refusal); a right column with the
+  figures at a glance, open jobs per society and recent activity (`ui/Glance`, from `roomTrail`). The 2026-11-28 door list (`DoorKinds`)
+  and the "behind" panel are gone.
+- **A society (`/societies/[slug]`):** a head card (`ui/RoomHero`: cover, sign, name, owner, purpose, figures, then the To join box or the
+  member's actions; a refused or removed reader reads the door's own `says` and `wouldPass` there), the conversation and jobs in the main
+  column, and vote, applications, members, Who can join and Invite a company in the side column. Every form, act, gate and confirm is
+  unchanged.
+- **New society (`/societies/new`):** one card with the name, address and purpose; who can join as tiles in the list's words
+  (`ui/DoorPick`, `joinRule`), with only the picked door's setting under them; the votes' help behind an "i"; "Create society". The
+  door's kind and setting post as before.
+- **Words:** "room" reads "society" and "door" reads "To join" on these screens; three labels changed ("Post a job to this society", "You
+  run this society", role "Owner"). Sentences written in `doors.ts` still say "room" (e.g. "The room refused you", `AFTER_REFUSAL`) and
+  show on a society's head. Removed files: `Behind`, `DoorKinds`, `Trail`, `DoorPanel`; new: `Finder`, `Glance`, `JoinBox`, `DoorPick`,
+  `type.ts`. DEVIATIONS 2026-12-08.
 
 ## 12. `messages` — §Messages (11+7)
 
@@ -462,6 +508,12 @@ unread accurate after `read` act; job room created on accept.
 Week 3 fix 2026-10-25: `messages.toJob` refuses a company that cannot take work with `jobs.post`'s own wording (`CANNOT_TAKE_WORK` in `jobs/schema`, used by accept and move too; `bad-company`) (QA W3-12a).
 Week 3 close 2026-10-26: `messages.toJob` takes `paymentTerms` from the same fields as Post work (`jobs/ui/PaymentTermsFields`, `jobs/form` `termsFrom`) and `writeJob` holds them to the posting rules (Spec l.343, l.147); the thread header shows `CANNOT_TAKE_WORK` in place of "Cut a job from this" when the other company is not active (F11); the Outside tab (`/inbox?view=outside`, count from `heldForMe`) lists `heldFor(company)` a page of 50 at a time (`?held=` older) with `messages.release` (delivered into the thread) and `messages.dismiss` (`dismissed_at`: never released later, still held to its sender) (Scope p8 fig 8; Spec l.346, l.354); Book a call: `messages.bookCall` / `answerCall` (decline may suggest another time, a new row with `replaces`) / `cancelCall` on `calls`, a `call` kind in `waitingOn` and /inbox/requests, `call.*` notices, and `/call/[id]` (`callFor`) readable by the two companies only, a refusal naming nothing for anyone else (Scope p8 fig 8; prototype call page).
 Week 3 close 2026-10-26: the thread header's names carry their faces (`thread` members face).
+Screens 2026-12-08 (PR #55): `/inbox/requests` shows each request as a card (`ui/inbox/RequestCard`: state chips, the ask and who in the
+title with the person and the time under it, their words, then the answer buttons), with what was sent and what was answered in a side
+column; the Inbox's Requests pane (`RequestsPane`, `WaitingCards`) draws the same cards. Outside (`OutsidePane`) is the same card per held
+message: Held and Attachment as chips, the company, the person and the time, the message, Release it (brand) and Dismiss; the head
+carries the count (when one page holds them all) and "Who may reach you" (to `/settings#privacy`); Latest and Older page it. The paragraph
+on what release and dismiss do, and the line under the pane's name, are gone. `messages.release` and `messages.dismiss` are unchanged.
 
 ## 13. `feed` — §The feed (8+5)
 
@@ -543,6 +595,22 @@ first, idempotent, never 500); pages `/money` (four positions opening the holds 
 them, funding, payouts, invoices), `/money/invoices/[number]` (printable), `/ops/money`.
 `job.paid` and the invoices are written only when the rail's reference is stored (13 A5).
 Not yet: PDF rendering job (the invoice page prints), Stripe Connect onboarding link.
+Screens 2026-12-07 and 2026-12-08 (PR #55). `/money` has four tabs (`ui/money/Tabs`: Overview, Payouts, Invoices, How it works):
+- **Overview:** two columns. Left: You owe and Confirm delivery as job cards (the job's own picture face beside the payment details;
+  `money-queries` `fieldsFor` also selects `jobs.card_bg`), Coming to you as one card whose stages filter its rows (`ComingBook`), then
+  Payments. Right: a balance card, in and out by month (`InOut`), what Pantara holds and the refunds (`Side`). The "Room for another job" panel and the folded
+  breakdown are gone (`Breakdown`, `StateRows`, `WhereItIs`, `Closing` removed); `/money/held` and the other views stay reachable by address.
+- **How to pay:** once a transfer's details are given, three numbered steps (send exactly X, to this account or address, with this
+  reference), each with Copy, in place of "Send USDC with memo …"; "Show the payment details again" is gone for transfers. The USDC address
+  is read as `fundHold` reads it (`env().USDC_TREASURY_ADDRESS`, else `platformText("usdc_address")`).
+- **Invoices:** All, Sent, Received, a search, rows by month, the picked invoice drawn as its paper with its PDF and its page
+  (`InvoiceBook`). **Payouts:** the balance and the payout form in one card, accounts and past requests beside it. **How it works:** four
+  stops with a card / bank transfer / USDC switch, the last payment as a receipt, cards by currency (`Journey`, `Cascade`, `PaidInWhat`).
+- **The seven views** (`/money/[view]`: owed, owing, held, settled, Paid in what, The cascade, Still to come; `ui/money/MoneyView`,
+  `ViewBook`, `ViewParts`): the view's name and its total, the seven as Money's sliding segmented strip, then the jobs behind the figure as
+  rows in one ringed card with a filter per kind and each row's reason a short chip ("Needs your tick", "Work under way"; `reasons.ts`),
+  and an At a glance side card with the four states and, with more than one currency, the figure by currency. The sentence headings and
+  subs are gone. Every figure still opens the jobs behind it.
 
 ## 17. `prices` — §Prices and market data (8+5)
 
@@ -559,6 +627,13 @@ under three), `jobsBehind`, `movement` from daily snapshots (`prices.snapshot` a
 settlement and nightly), `alerts.evaluate` hourly firing once per crossing and re-arming;
 acts saveView/deleteView/setAlert/removeAlert; `/prices` (+ carry a price into
 `/jobs/new?price=&field=`), `/prices/export` CSV.
+Screens 2026-12-08 (PR #55): `/prices` opens on a figure strip (`ui/Door`, `Figures`: the median "from N settled jobs" or "None, too few
+to say", settled in N days, priced fields, open on the market, each a door to its part) with Price a job from this; the period as a
+segmented strip; the spread in one card (`Spread`); what each field pays as a card per field (`FieldDetail`: the median, "Read from N
+settled jobs" linking the jobs behind it, the middle half, the time to take, the price carried into Post a job), fields with too few in a
+"Too few to say" list; a side column (`Side`) with the alerts (each with its figure now, or "too few to say"), saved views and What it
+cannot tell you (`Limits`, each reason behind an "i"). The "Jump to" row of pills under the head (`Jumps`) is gone; the side column holds
+the parts it jumped to. Every figure still names its sample.
 
 ## 18. `assistant` — §The assistant (11+6)
 
@@ -634,6 +709,13 @@ Week 3 close 2026-10-26: the plan table of Pantara-Plans.pdf p1–p2 (0065): `st
 `searches`, `studio_jobs`, `templates` and features `instant_alerts`, `look_counts`, `more_filters` (`core/plan-shape`); the
 projects cap counts open projects only (`openProjectsOf`: a job of it still open, the PDF's "open blocks"); ops settings take
 "no limit" for open jobs and projects; the cards list every row of the table (`plan-table.test.ts`).
+Of the 2026-10-23 additions above, only the cap bars (`Ceiling`, inside Your plan) are still drawn; the "Money buys capacity" line, the
+`Ladder` and the eight moves (`NeverForSale`, no longer rendered) are off the page, which is as design/11 "Plans" (2026-11-28, 2026-12-01) says.
+Screens 2026-12-07 and 2026-12-08 (PR #55): the investor comparison (`ui/Stage`, For investors) carries every row of the Capital Tab
+document, in groups; the five features not built (thesis matching, past investments, open calls, history and analytics, alerts when a
+backed company posts again) sit under "Coming soon" with outlined ticks. The credits card (`CreditsPanel`) says "Spent this month" once and
+its price table fills the panel; its ring sweeps in once seen. The questions (`ui/Faq`, `questions.ts` `QuestionTopic`) are three topic
+cards (paying for a plan, what a plan gives, what is the same on every plan), one answer open at a time.
 
 ## 21. `seo` — SCOPE §08.1 "Business analysis for corporate profiles … proposes solutions as bricks or blocks"
 
@@ -654,6 +736,13 @@ then completed"), act
 `seo.postProposed` (→ `writeJob` with `job.posted`, a project when more than one, under
 the open-jobs cap), `/seo/site`. Markets are stored for the search-presence step, which lands
 with the client's choice of engines (SCOPE §08.1 "refined with the client").
+Screens 2026-12-08 (PR #55): AI answers (`/seo/ai`; `ui/AiRun`, `AiFigures`, `AiFindings`, `AiEvidence`, `AiHistory`, `AiSide`, `AiSetup`,
+`ai-ui`, replacing most of `AiAnswers`) has Report and Setup tabs. The report: four figure tiles (the rest folded under them), who the
+engines name as a ranked share with the tone about you as a bar (`#ai-share`), each engine on its own, findings as cards, the answers as
+cards; every figure is a press that keeps the answers behind it (GEO spec §44). Its side column holds how far the run holds, the sites the
+answers cite, the topics, how steady repeat answers are, brands named but not tracked, and the report's sharing; past runs and quality sit
+there too. What a figure counts and the methodology the query writes are behind an "i". SEO & GEO's failed-scan and unchecked-market lines
+are gone. The Report tab has no local data (no run in the dev seed), so its layout is checked by type and unit tests only.
 
 ## 22. `notifications` — §Notifications (6+5)
 
@@ -769,6 +858,11 @@ Components: `EmptyState(what, next)`, `Loading`, `ErrorBoundary(faultCode)`, `De
 Tests: axe on every route in journeys; keyboard-only journey for join→post→accept;
 mobile viewport screenshots for the five rail places.
 Week 3 close 2026-10-26: `ActForm`'s button is disabled until the page has hydrated, so a press before the page settles is never lost (Help's Appeal, F11).
+2026-12-07 and 2026-12-08 (PR #55): `EmptyState(title, next)` draws the mark, the title and the next step; `what` is accepted and not drawn
+(DEVIATIONS 2026-12-08). `Figure` writes "n/a" for a thin value, with "too few to say" under it. New shared pieces: `PageMotion` (the
+motion inside a page), `motion` `whenSeen`/`useSeen`/`useCountTo` and `Reveal replay`, `charts/chart-motion.css`, `brand/BrandMark` (the
+mark's moments in EmptyState, WhyNot, LastSaid, toasts, 404, error and DbDown), `Mark build` (the loader assembles it), new icons for the
+price card; `PageTabs`' active count in `brand-ink`. Rules in design/11 "The rounds of 2026-12-07 and 2026-12-08".
 
 ---
 
@@ -795,6 +889,13 @@ a trade picked is cut as written; next-step chips from what the turn did), `acts
 company, decline, not-a-tool, 8 presses at once run once, 40 conversations at once), `__tests__/loop.test.ts` (a record's words cannot
 draw a write, a card is a streamed part, drafts run, the floor's cut lands on the canvas, typeahead visibility, the stream parser, the
 origin check), journey week-2 "the Studio is a conversation".
+Screens 2026-12-08 (PR #55, Kirill's notes): a card that did not run (a `cannot-cut-retry`, or a press that never came back) shows one
+short line and a real Try again (`ui/Failed` `failLine`, `FailLine`, `TryAgain`); a card waiting more than 5.5 minutes offers it too, since
+`CardState` carries no run start time; the cut map no longer sticks on "Breaking it into jobs". A dropped stream says "Connection lost"
+once, under the newest turn (`TurnEnd`); a turn holding a card adds nothing under it. The server's sentences in `studio/acts/plan.ts`
+`cutFailed` are still two sentences; the line shows a short form and keeps the whole in its title. A real refusal (`cannot-cut`) is drawn
+in full. Highlights in answers take colour by meaning (`ui/highlight.ts` `toneOf`, `answer.css`). Tests:
+`__tests__/studio-errors.test.tsx`.
 
 
 ### Week 3 close review fixes (2026-10-27)

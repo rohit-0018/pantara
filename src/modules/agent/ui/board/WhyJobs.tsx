@@ -3,6 +3,7 @@
 // one section at a time, each line clamped until pressed, job numbers that open the job, and an assumption you can change from the composer.
 import { useId, useState } from "react";
 import { Icon } from "@/ui/icons";
+import { Reveal } from "@/ui/motion";
 import { OpenJob } from "../CanvasJobs";
 import { STUDIO_SAY } from "../AskAbout";
 
@@ -18,8 +19,8 @@ export type WhyData = {
 
 type Tab = "answers" | "assumed" | "out" | "budget" | "start";
 const TONE: Record<Tab, { label: string; dot: string; room: string; ink: string }> = {
-  answers: { label: "Your answers", dot: "var(--color-brand)", room: "var(--color-brand-soft)", ink: "var(--color-brand-deep)" },
-  assumed: { label: "Assumed", dot: "var(--color-gold)", room: "var(--color-held-room)", ink: "var(--color-gold-deep)" },
+  answers: { label: "Your answers", dot: "var(--color-brand)", room: "var(--color-brand-soft)", ink: "var(--color-brand-ink)" },
+  assumed: { label: "Assumed", dot: "var(--color-gold)", room: "var(--color-held-room)", ink: "var(--color-gold-ink)" },
   out: { label: "Left out", dot: "var(--color-ink-3)", room: "var(--color-sunk)", ink: "var(--color-ink-2)" },
   budget: { label: "Budget", dot: "var(--color-verified)", room: "var(--color-verified-room)", ink: "var(--color-verified-deep)" },
   start: { label: "What can start", dot: "var(--color-d-in)", room: "var(--color-d-in-room)", ink: "var(--color-d-in-deep)" },
@@ -61,15 +62,15 @@ export function WhyJobs({ d }: { d: WhyData }) {
         <ul className="grid gap-1 text-[12.5px] text-ink">
           {shown.map((a, i) => <li key={i} className="truncate border-l-[3px] pl-2" style={{ borderColor: TONE.assumed.dot }} title={`${a.about ? `${a.about}: ` : ""}${a.assumed}`}>{a.about && <b className="font-semibold">{a.about}: </b>}{a.assumed}</li>)}
         </ul>
-        {d.assumptions.length > shown.length && <span className="text-[11.5px] text-ink-3">{d.assumptions.length - shown.length} more under Why these jobs?</span>}
+        {d.assumptions.length > shown.length && <span className="text-[11.5px] font-semibold text-ink-3">{d.assumptions.length - shown.length} more</span>}
       </div>
     )}
     <details className="why-jobs @container group rounded-[16px] border border-line bg-surface overflow-hidden hover:border-ink/25 open:shadow-[0_12px_32px_-20px_rgba(29,19,32,0.35)] transition-[border-color,box-shadow] motion-reduce:transition-none">
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2.5 px-3.5 h-12 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink">
-        <span aria-hidden className="size-7 grid place-items-center rounded-full bg-brand-soft text-brand-deep"><Icon name="bolt" size={14} /></span>
+        <span aria-hidden className="size-7 grid place-items-center rounded-full bg-brand-soft text-brand-ink"><Icon name="bolt" size={14} /></span>
         <b className="text-[14px] font-semibold text-ink whitespace-nowrap">Why these jobs?</b>
         <span className="ml-auto flex items-center gap-1.5">
-          {counts.map(([t, n]) => <span key={t} className="hidden @md:inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-semibold tabular-nums whitespace-nowrap" style={{ background: TONE[t].room, color: TONE[t].ink }}><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] shrink-0" style={{ background: TONE[t].dot }} />{n} {t === "answers" ? "answers" : t === "assumed" ? "assumed" : "left out"}</span>)}
+          {counts.map(([t, n]) => <span key={t} className="hidden @md:inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-semibold tabular-nums whitespace-nowrap" style={{ background: TONE[t].room, color: TONE[t].ink }}>{n} {t === "answers" ? "answers" : t === "assumed" ? "assumed" : "left out"}</span>)}
           <Icon name="chevron" size={14} className="text-ink-3 group-open:rotate-180 transition-transform motion-reduce:transition-none" />
         </span>
       </summary>
@@ -87,7 +88,7 @@ export function WhyJobs({ d }: { d: WhyData }) {
               <button key={t} id={`${id}-${t}`} role="tab" type="button" aria-selected={tab === t} aria-controls={`${id}-panel`} tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)} onKeyDown={(e) => key(e, i)}
                 className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-semibold border transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 style={tab === t ? { background: TONE[t].room, color: TONE[t].ink, borderColor: TONE[t].dot } : { borderColor: "var(--color-line)", color: "var(--color-ink-2)" }}>
-                <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: TONE[t].dot }} />{TONE[t].label}{(t === "answers" || t === "assumed" || t === "out") && <span className="tabular-nums opacity-70">{n}</span>}
+                {TONE[t].label}{(t === "answers" || t === "assumed" || t === "out") && <span className="tabular-nums opacity-70">{n}</span>}
               </button>
             ))}
           </div>
@@ -96,7 +97,7 @@ export function WhyJobs({ d }: { d: WhyData }) {
           {tab === "answers" && (
             <ul className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
               {d.answers.map((a) => (
-                <li key={a.n} className="grid gap-1.5 content-start rounded-[14px] border border-line-2 bg-paper p-3 hover:border-brand/50 transition-colors motion-reduce:transition-none">
+                <li key={a.n} className="grid gap-1.5 content-start rounded-[14px] border border-line bg-paper p-3 hover:border-brand/50 transition-colors motion-reduce:transition-none">
                   <span className="text-[11px] text-ink-3 line-clamp-1" title={a.q}>{a.q}</span>
                   <span className="justify-self-start max-w-full truncate rounded-full px-2.5 h-6 inline-flex items-center text-[12px] font-semibold" style={{ background: TONE.answers.room, color: TONE.answers.ink }} title={a.a}>{a.a}</span>
                   <Clamp text={a.effect} className="text-ink" />
@@ -130,9 +131,9 @@ export function WhyJobs({ d }: { d: WhyData }) {
             </ul>
           )}
           {tab === "budget" && d.budget && (
-            <div className="grid gap-2 rounded-[14px] bg-paper border border-line-2 p-3">
+            <div className="grid gap-2 rounded-[14px] bg-paper border border-line p-3">
               <div className="flex items-baseline justify-between gap-2"><span className="text-ink-3">Jobs{d.budget.sofar ? " so far" : ""}</span><b className="text-[15px] tabular-nums text-ink">{d.budget.total}</b></div>
-              <div aria-hidden className="h-2.5 rounded-full bg-sunk overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.round(d.budget.share * 100))}%`, background: d.budget.over ? "var(--color-disputed)" : "var(--color-verified)" }} /></div>
+              <Reveal aria-hidden className="h-2.5 rounded-full bg-sunk overflow-hidden"><div className="grow-x h-full rounded-full" style={{ width: `${Math.min(100, Math.round(d.budget.share * 100))}%`, background: d.budget.over ? "var(--color-disputed)" : "var(--color-verified)" }} /></Reveal>
               <p className="text-[12px]" style={{ color: d.budget.over ? "var(--color-disputed-deep)" : "var(--color-verified-deep)" }}>{d.budget.over ? `More than your budget of ${d.budget.budget}` : `Within your budget of ${d.budget.budget}`}</p>
             </div>
           )}

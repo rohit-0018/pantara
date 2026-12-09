@@ -50,7 +50,6 @@ export function Summary({ p, insights, plan, now }: { p: ProjectView; insights: 
       <div className="grid gap-0.5">
         <span className="text-[12px] font-semibold text-ink-3">{!has(p.totals.cost) && plan && has(plan.planned) ? "Planned" : "Worth"}</span>
         <span className="font-display font-[800] text-[20px] leading-[1.15] tracking-[-0.03em] text-ink break-words min-w-0"><Sums by={!has(p.totals.cost) && plan && has(plan.planned) ? plan.planned : p.totals.cost} none="Nothing yet" /></span>
-        {!has(p.totals.cost) && plan && has(plan.planned) && <span className="text-[11.5px] text-ink-3">what the jobs to post come to; nothing is posted yet</span>}
         {has(p.totals.cost) && plan && has(plan.planned) && <span className="text-[11.5px] text-ink-3">and <Sums by={plan.planned} /> more planned, not posted</span>}
         {/* one line under the worth only when there is money to speak of (client call 2026-11-26, 13:22: "Nothing yet. Nothing up front") */}
         {(has(p.upfront) || has(p.totals.remaining)) && <span className="text-[11.5px] text-ink-3 break-words">{has(p.upfront) && <><Sums by={p.upfront} /> up front</>}{has(p.upfront) && has(p.totals.remaining) && " · "}{has(p.totals.remaining) && <><Sums by={p.totals.remaining} /> to confirm</>}</span>}

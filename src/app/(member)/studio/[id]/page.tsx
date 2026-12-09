@@ -19,7 +19,7 @@ import { allFields } from "@/modules/companies/queries";
 import { PlanHead } from "@/modules/studio/ui/PlanHead";
 import { PlanBoard } from "@/modules/studio/ui/PlanBoard";
 import { PlanMap } from "@/modules/studio/ui/PlanMap";
-import { PlanRail } from "@/modules/studio/ui/PlanRail";
+import { PlanRail, PlanGo } from "@/modules/studio/ui/PlanRail";
 import { HowCut } from "@/modules/studio/ui/HowCut";
 import { OpenHashTab } from "@/modules/studio/ui/PlanClient";
 import { PlanPost } from "@/modules/studio/ui/PlanPost";
@@ -49,7 +49,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   // the plan's Insights panel, as the Studio canvas draws it: the rail's Insights link lands here (#plan-insights)
   const board = boardOf(plan, hues, Object.fromEntries(types.map((t) => [t.code, t.name])), await boardExtras(plan));
   const money = planCost(plan.rows); // from the rows, so a plan saved before Pantara AI's rows left the money reads the same (review 2026-11-23)
-  const cost = [Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), board.credits ? `${board.credits} credits` : board.aiRows ? `${board.aiRows} with Pantara AI` : ""].filter(Boolean).join(" + ") || "no price yet";
+  const cost = [Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), board.credits ? `${board.credits} credits` : board.aiRows ? `${board.aiRows} with Pantara AI` : ""].filter(Boolean).join(" + ") || "No price yet";
   const capitalWhy = plan.rows.some((r) => r.fieldId === "CP" && !r.postedJobId) ? await capitalWhyFor(actor.companyId) : null;
   const bud = board.budget;
   const budget = bud ? { over: bud.over, text: bud.over ? `over your ${fmt(BigInt(bud.minor), bud.currency)} budget` : `of your ${fmt(BigInt(bud.minor), bud.currency)} budget` } : null;
@@ -65,12 +65,12 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const total = by.size === 1 ? { minor: [...by.values()][0]!.toString(), currency: [...by.keys()][0]! } : null;
   const posted = plan.state === "posted";
   return (
-    <div className="grid gap-4 pt-2">
-      <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(money.cost).map(([c, v]) => [c, String(v)]))} budget={budget} />
-      <BoardReasons board={board} links={false} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_304px] lg:items-start">
-        <PlanRail board={board} project={plan.project ?? null} studioHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : "/studio?new=1"} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-[68px]" />
-        <div id="plan-tabs" className="lg:col-start-1 lg:row-start-1 min-w-0 scroll-mt-14">
+    // 2026-12-08 in the language of Money and Societies of 2026-12-07: the head with its one next step and its figures, then two columns,
+    // the tabs wide and the plan's side cards (ready to post, why these jobs, Pantara AI, fields) at 360px, one column under 1280
+    <div className="grid gap-8 pt-2 min-w-0">
+      <PlanHead plan={plan} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(money.cost).map(([c, v]) => [c, String(v)]))} budget={budget} action={<PlanGo board={board} project={plan.project ?? null} />} />
+      <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px] items-start min-w-0">
+        <div id="plan-tabs" className="arrive min-w-0 scroll-mt-14" style={{ "--delay": "60ms" } as React.CSSProperties}>
           <PageTabs key={plan.id} label="The plan" tabs={[{ id: "jobs", label: "Jobs", count: plan.rows.length }, { id: "map", label: "Map" }, { id: "insights", label: "Insights" }, { id: "post", label: "Post" }]} panels={{
             jobs: <>
               {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string | string[]>} actor={actor} />}
@@ -83,12 +83,13 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
             </>,
             post: <>
               {posted
-                ? <div className="rounded-[20px] bg-surface p-5 shadow-[var(--lift-1)] grid gap-1"><b className="text-[16px]">Everything from this plan is posted.</b><span className="text-[13px] text-ink-2">The jobs are on the market{plan.project ? " and in its project" : ""}; the plan stays as the record of what went out.</span></div>
+                ? <p className="rounded-[18px] bg-surface px-5 py-4 text-[14px] font-semibold text-ink shadow-[inset_0_0_0_1px_var(--color-line)]">Everything from this plan is posted</p>
                 : <PlanPost plan={plan} actor={actor} room={room} hasProject={!!plan.project_id} capitalWhy={capitalWhy} />}
               <KeepTrade planId={plan.id} objective={plan.objective} actor={actor} />
             </>,
           }} />
         </div>
+        <PlanRail board={board} studioHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : "/studio?new=1"} why={<BoardReasons board={board} links={false} />} />
       </div>
       <OpenHashTab />
     </div>

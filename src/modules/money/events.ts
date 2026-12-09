@@ -7,7 +7,7 @@ import { uuidv7 } from "@/core/ids";
 import { fmt, takeRate } from "@/core/money";
 import { planFor } from "@/core/plans";
 import type { Tx } from "@/core/db/client";
-import { releaseIntent, refundIntent } from "./acts/settle";
+import { releaseIntent, refundIntent, cancelKeepFee } from "./acts/settle";
 import { enqueue } from "@/core/jobs";
 import { chargeOutsideFee, voidOutsideFee } from "./acts/owed";
 
@@ -83,6 +83,14 @@ for (const name of ["job.handed_back", "job.withdrawn", "job.expired"]) {
     if (hold) await refundIntent(tx, hold.id, emitWith(tx, e), takenBack ? "the poster took the job back: it was not delivered" : ({ "job.handed_back": "the holder handed the job back", "job.withdrawn": "the poster withdrew the job", "job.expired": "the job expired with nobody holding it" } as Record<string, string>)[name] ?? name.replace("job.", "").replace(/_/g, " "));
   });
 }
+
+// a taken job cancelled before delivery by the buyer, alone or with the worker (Take-Rate §5.9): the price goes back, the fee is kept, half of it
+// to the worker when the buyer cancelled alone. A fee invoiced for a part paid outside Pantara (§5.8) stays owed: the introduction was made
+onEvent("job.cancelled", "money.cancelKeepFee", async (e, tx) => {
+  const hold = await tx.selectFrom("holds").select("id").where("job_id", "=", e.subjectId).executeTakeFirst();
+  const d = e.data as { by?: string; reason?: string } | undefined;
+  if (hold) await cancelKeepFee(tx, hold.id, emitWith(tx, e), d?.by === "poster", d?.by === "poster" ? `the poster cancelled after approval: ${d?.reason ?? ""}`.trim() : `both sides cancelled after approval: ${d?.reason ?? ""}`.trim());
+});
 
 onEvent("job.disputed", "money.freeze", async (e, tx) => {
   const frozen = await tx.updateTable("holds").set({ state: "frozen" }).where("job_id", "=", e.subjectId).where("state", "=", "held").returning(["id", "rail", "rail_ref"]).execute();

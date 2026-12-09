@@ -1,0 +1,17 @@
+/* The Projects list and Edit details in the house's look of 2026-12-07 (Money's and Societies' cards): a card with a hairline ring that takes
+   the brand's colour under the pointer and never moves; the side column's quiet cards under a small display heading. Layered so Tailwind
+   utilities still win. */
+@layer components {
+  .prj-card { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .prj-card:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 45%, var(--color-line)); }
+  @media (prefers-reduced-motion: no-preference) { .prj-card { transition: box-shadow 200ms var(--ease-out); } }
+  .prj-side-card { display: grid; gap: 14px; align-content: start; padding: 16px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); min-width: 0; }
+  .prj-side-h { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.02em; line-height: 1.2; }
+  /* Edit details' sections rise in one after another each time the drawer opens (a closed dialog is not rendered, so it runs again) */
+  @media (prefers-reduced-motion: no-preference) {
+    .prj-drawer > * { animation: rise 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: 80ms; }
+    .prj-drawer > :nth-child(2) { animation-delay: 140ms; }
+    .prj-drawer > :nth-child(3) { animation-delay: 200ms; }
+    .prj-drawer > :nth-child(n + 4) { animation-delay: 260ms; }
+  }
+}

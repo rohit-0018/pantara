@@ -21,7 +21,7 @@ import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
 import { JobControls, Fold } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
-import { Card, Section, Party, PersonDot, JobRow, ProjectRoll, MoneyRoad, custodySentence } from "@/modules/jobs/ui/job/parts";
+import { Card, Section, Party, PersonDot, JobRow, ProjectRoll, MoneyRoad } from "@/modules/jobs/ui/job/parts";
 import { CompanyMark } from "@/ui/CompanyMark";
 import { ClampText } from "@/modules/jobs/ui/job/ClampText";
 import { PostFace } from "@/modules/jobs/ui/market/PostFace";
@@ -35,7 +35,7 @@ import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Pill, Mono, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { Label, H, Fig, Money, StateMark, Chip, Deplete, Clock, StackBar, stateHue } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { fiatWords, cardOn } from "@/core/rail-words";
+import { fiatWords } from "@/core/rail-words";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCriterionAction } from "@/app/_actions/jobs";
 import { HISTORY } from "@/modules/jobs/history-words";
 import { stepNote, stepWords } from "@/modules/projects/queries";
@@ -98,7 +98,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // a dispute an operator decided closes the job, not two ticks: it must never read "both confirmed" (design/22 E6)
   const decided = history.filter((e) => e.name === "dispute.decided").at(-1) ?? null;
   const disputedEv = history.filter((e) => e.name === "job.disputed").at(-1) ?? null;
-  const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired"].includes(e.name)).at(-1)?.at ?? null;
+  const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired", "job.cancelled"].includes(e.name)).at(-1)?.at ?? null;
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
@@ -458,13 +458,11 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           <Section className="jp-rise">
             <H level={2}>The price</H>
-            {/* one road for the money (2026-11-25, "they say the same"): the five-step strip above it, the up-front and on-ticks lines (the
-                price panel's pill says them), the Held / Released / Outstanding boxes (each amount is on its own step of the road) and the
-                Custody card's amount are gone; where the held money sits is one line under the road */}
+            {/* one road for the money (2026-11-25, "they say the same"; redrawn 2026-12-08 with no sentences): the amount and whose move, the
+                five stops, the facts as chips; where held money sits is the rail chip, shown to the two sides only (26 C-9) */}
             <Card className="grid gap-4">
-              {seeMoney ? <MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} />
-                : <p className="text-[13px] text-ink-3">{holdsFunds ? "How the money stands is shown to the two sides." : "No money is held through Pantara on this job: the two sides settle it between them."}</p>}
-              {moneyShown && hold?.state !== "cancelled" && <p className="text-[12.5px] text-ink-3 leading-[1.5]">{custodySentence(hold && hold.state !== "pending" ? hold.rail : null, job.currency, cardOn())}</p>/* custody is the two sides' business (26 C-9) */}
+              {seeMoney ? <MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} tz={tz} />
+                : <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em]">{holdsFunds ? "Shown to the two sides" : "Paid outside Pantara"}</span>}
             </Card>
             <Card tone="sunk" className="grid gap-2">
               <Label tone={moves.length ? "var(--color-disputed-deep)" : undefined}>{moves.length ? "The terms have moved since it was posted" : "The terms have not moved"}</Label>
@@ -524,7 +522,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {/* the job's record of events, who and when (SPEC §Posting · 7, U5): an edit says "the history shows it", so it must (review of #36) */}
           <Section className="jp-rise">
-            <H level={2} sub="Every event on this job, with when and who.">History</H>
+            <H level={2}>History</H>
             <Card>
               <ul className="grid gap-1.5 text-[13px]">
                 {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (
@@ -632,7 +630,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <Card className="mk-lift grid gap-4">
             <div className="grid gap-0.5">
               <span className="text-[15px] font-semibold text-ink">What {job.job_type_name ? "this type" : job.field_name} settles for</span>
-              <span className="text-[12.5px] text-ink-3">{typical.thin ? `Too few settled jobs to say a typical price yet (${typical.n} so far)` : <>Typical <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled {typical.n === 1 ? "job" : "jobs"}</>}</span>
+              {!typical.thin && <span className="text-[12.5px] text-ink-3">Typical <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled {typical.n === 1 ? "job" : "jobs"}</span>}
             </div>
             {comps.length > 0 && (
               <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="Jobs like it that settled">
@@ -714,6 +712,7 @@ function describe(name: string, data: Record<string, unknown>, between: boolean)
   if (name === "job.disputed" && data.reason && between) return ` · ${String(data.reason)}`; // the poster's reason is the two sides' business
   if (name === "job.edited" && data.changed && typeof data.changed === "object") return ` · changed ${Object.keys(data.changed as object).join(", ")}`;
   if (name === "job.withdrawn" && data.reason) return ` · ${String(data.reason)}`;
+  if (name === "job.cancelled") return ` · ${data.by === "both" ? "by both sides" : "by the poster"}${data.reason ? ` · ${String(data.reason)}` : ""}`;
   if (name === "job.reposted" && data.from) return ` · from ${String(data.from)}`;
   if (name === "job.handed_back" && data.reason) return `${data.takenBack ? " · taken back by the poster" : ""} · ${String(data.reason)}`;
   return "";

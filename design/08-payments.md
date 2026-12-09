@@ -247,8 +247,8 @@ choosing "paid outside" skipped the take rate. Now (`modules/money/acts/owed.ts`
   `fee`, `hold_id` null, state `issued`) for `takeRate(price)`, due 14 days later (`invoices.due_at`), and a notice. A raise (`CP`) pays its
   flat raise fee instead (also due in 14 days now); a job priced 0 owes nothing; one fee per job.
 - **Handed back** before delivery, by the holder or taken back by the poster (only possible once the work is overdue, 27 S-2): the
-  unpaid invoice is voided (§5.10, the worker cancels or fails: everything back, fee included). §5.9 (the buyer cancelling alone after
-  approval keeps the fee, half to the worker) has no trigger: a poster cannot cancel a taken job except by taking back overdue work.
+  unpaid invoice is voided (§5.10, the worker cancels or fails: everything back, fee included). Cancelled by the buyer, alone or with
+  the worker (§5.9, below), the fee invoice stays owed: the introduction was made. Half to the worker is not paid on an outside fee.
 - **Paying:** a bank transfer quoting the invoice number; an operator records it on /ops/money § Owed to Pantara (`money.recordOwedPaid`,
   with the reference, kept in `paid_ref`) or voids it with the reason (`money.voidOwed`, `void_reason`); the company is told either way.
 - **Overdue:** posting (every path through `writeJob`) is refused with the invoice named and a link to /money#owed until it is paid.
@@ -283,3 +283,35 @@ receives the whole prize. The hold has no payee until the pick: `jobs.pickWinner
 as payee; the release follows the two confirmations (the pick is the poster's). A competition nobody entered expires and its money is
 returned as an expired job's is. A competition is never "paid outside": `writeJob` overrides the terms.
 
+
+
+## Cancelling a taken job (Take-Rate §5.9, built 2026-12-09)
+
+A taken job not yet delivered can be cancelled by its buyer (`jobs.cancel`, the poster alone) or by both sides (`jobs.cancelTogether`:
+either side's press asks, `jobs.cancel_asked_by`; the other side's press cancels). The job ends `withdrawn` with `cancelled_by` `poster` or
+`both` (0129) and the event `job.cancelled`; the worker cancelling stays `jobs.handBack` (§5.10, everything back).
+- **Money** (`money/events.ts` → `cancelKeepFee` in `acts/settle.ts`): a funded hold under the take rate is booked as a split under
+  `cancel:<hold>`: the price to the buyer's balance, the fee held on top kept, half of it to the worker's balance when the buyer cancelled
+  alone. With a half for the worker the rail pays it as any split; with nothing for the worker (both cancelled) there is no payee and no
+  transfer, settled at once (`no-transfer:<hold>`). `finaliseRelease` on a withdrawn job emits `hold.cancel_settled`, never `job.paid`,
+  invoices the fee kept to the buyer (`INV-F-…`) and tells both sides; statements read "Fee kept on cancelling…" and "Half of Pantara's
+  fee: … was cancelled". A hold not yet funded is cancelled (nothing was paid in, nothing kept); an old-model hold, which every USDC hold
+  is (no fee on top), is refunded whole. The acts read this before they speak, so nobody is told of a fee share that is not kept.
+- **The ask to cancel together** is withdrawn by the side that asked pressing again, and cleared when the job is handed on.
+- **Escrow:** refused with `ESCROW_CANCEL` (DEVIATIONS 2026-12-09): the contract settles a payee share and a fee, not a fee kept from
+  money going back.
+- **Not yet:** flagging repeated mutual cancellations between the same two members, and a line on the poster's public record; the job's
+  history says "Cancelled after it was taken".
+- Tests: `jobs/__tests__/cancel.test.ts`.
+
+## The payer's identity check (Take-Rate §8, built 2026-12-09)
+
+"One verified identity per person before money moves": the person who pays a hold in has passed the identity check (a `person`
+`identity_checks` row, not lapsed), as the person taking work must (`job.accept`). `payerChecked` (`core/trust.ts`) refuses with
+`NEED_IDENTITY` (code `identity`): `money.fundHold` before any payment page or transfer details; `money.escrowTerms` before new terms (a
+deposit already on chain is recorded whoever presses); and posting a job whose money is paid in at posting (held from posting, or a
+competition's prize), so nothing goes live that its poster cannot fund. "I have sent it" (`money.markSent`) is not gated: the details are
+already out and the press only records a claim. Money arriving by a webhook or an operator's receipt is not gated either. Money's funding
+cards say the reason before the press (`payerGate`); the job's work panel says it on the press. Plan purchases (`premium.subscribe`, the
+investor plans) are not gated on purpose: they pay Pantara, not another member, so the introduction §8 protects is not at stake.
+Tests: `money/__tests__/payer-identity.test.ts`, `escrow.test.ts` (the identity case).

@@ -2,6 +2,7 @@
 // on the marks, a legend beside any chart with two or more parts. Each chart names what it shows; the detail sheet lists the rows.
 import type { Chart, Seg } from "./types";
 import { DonutLive } from "./DonutLive";
+import { CountFigure } from "@/ui/motion";
 
 const SURFACE = "var(--color-surface)";
 
@@ -9,8 +10,8 @@ function Legend({ segs, max = 4, big = false }: { segs: Seg[]; max?: number; big
   const shown = segs.slice(0, max);
   return (
     <ul className={`grid min-w-0 ${big ? "gap-2.5 text-[14.5px]" : "gap-1 text-[12px]"}`}>
-      {shown.map((s) => (
-        <li key={s.label} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center ${big ? "gap-3" : "gap-2"}`}>
+      {shown.map((s, i) => (
+        <li key={s.label} className={`fade-in grid grid-cols-[auto_minmax(0,1fr)_auto] items-center ${big ? "gap-3" : "gap-2"}`} style={{ "--i": i } as React.CSSProperties}>
           <span aria-hidden className={big ? "size-3 rounded-[4px]" : "size-2.5 rounded-[3px]"} style={{ background: s.color }} />
           <span className="truncate text-ink-2">{s.label}</span>
           <span className={`tabular-nums whitespace-nowrap ${big ? "font-display font-[800] text-[17px] text-ink" : "text-[11.5px] text-ink-3"}`}>{s.note}</span>
@@ -27,7 +28,7 @@ function Donut({ segs, label, size = 80, big = false }: { segs: Seg[]; label: st
   return (
     <div className={`grid grid-cols-[auto_minmax(0,1fr)] items-center ${big ? "gap-7" : "gap-4"}`}>
       <span className="relative grid place-items-center shrink-0">
-      {big && <span aria-hidden className="absolute grid justify-items-center leading-none"><b className="font-display font-[800] text-[34px] tracking-[-0.03em] text-ink tabular-nums">{total}</b><span className="text-[12px] text-ink-3 mt-1">jobs</span></span>}
+      {big && <span aria-hidden className="absolute grid justify-items-center leading-none"><b className="font-display font-[800] text-[34px] tracking-[-0.03em] text-ink tabular-nums"><CountFigure text={String(total)} ms={800} /></b><span className="text-[12px] text-ink-3 mt-1">jobs</span></span>}
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="shrink-0 -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-sunk)" strokeWidth={stroke} />
         {total > 0 && segs.map((s, i) => {

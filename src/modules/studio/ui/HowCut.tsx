@@ -1,7 +1,8 @@
-// How the plan was cut, step by step: four plain facts, in the Insights tab (it was behind "How it was cut" in the head).
-import { Fold } from "@/ui/PageTabs";
+// How the plan was cut, in the Insights tab (it was behind "How it was cut" in the head). 2026-12-08 (the owner: no explainer text): the
+// four facts it said in sentences, as figures in one hairline strip (Societies' At a glance), where it came from as a chip.
 import type { Estimate } from "../acts/plan";
 import type { shapeOf } from "../studio-queries";
+import { CHIP, FIG, H2, STRIP } from "./plan-type";
 
 type Row = { seq: number; fieldId: string; dependsOn: number[] };
 
@@ -12,14 +13,27 @@ export function HowCut({ plan, shape }: { plan: { path: string | null; estimate:
   const byField = plan.rows.filter((r) => ok(r) && plan.estimate.priced![r.seq]!.basis === "field").length;
   const waiting = plan.rows.filter((r) => r.dependsOn.length).length;
   const n = plan.rows.length;
+  const figs = [
+    { label: used === 1 ? "Field" : "Fields", value: used },
+    { label: "Priced from settled work", value: priced, of: n },
+    { label: "Wait on another", value: waiting, of: n },
+    { label: shape.depth === 1 ? "Step deep" : "Steps deep", value: shape.depth },
+  ];
   return (
-    <Fold title="How it was cut" meta={`${n} job${n === 1 ? "" : "s"} · ${used} field${used === 1 ? "" : "s"}`}>
-      <ol className="grid gap-2.5 md:grid-cols-2 list-decimal pl-5 text-[13px] leading-snug text-ink-2 marker:text-ink-3 marker:font-semibold">
-        <li>The sentence came out as {n} job{n === 1 ? "" : "s"} in {used} field{used === 1 ? "" : "s"}.</li>
-        <li>{plan.path === "template" ? "It follows a trade that was written up, used as written." : "It was planned from your words and your answers; rows marked \"no exact kind\" are general jobs in their field."}</li>
-        <li>{priced} of {n} rows are priced from the median of settled work{byField ? `, ${byField} of them from their whole field because their own type had too few` : " of the same type"}; {n - priced ? `${n - priced} had too few settlements and carry your figure or none.` : "none was short of settlements."}</li>
-        <li>{waiting} of {n} wait on another row being delivered first; the chain is {shape.depth} step{shape.depth === 1 ? "" : "s"} deep.</li>
-      </ol>
-    </Fold>
+    <section aria-labelledby="cut-h" className="scroll-rise grid gap-3.5 min-w-0">
+      <div className="flex items-center gap-2 flex-wrap">
+        <h2 id="cut-h" className={H2}>How it was cut</h2>
+        <span className={`${CHIP} bg-sunk text-ink-2`}>{plan.path === "template" ? "From a written-up trade" : "Written for your words"}</span>
+        {byField > 0 && <span className={`${CHIP} bg-sunk text-ink-2`}>{byField} priced by field</span>}
+      </div>
+      <ul className={`${STRIP} grid-cols-2 md:grid-cols-4`}>
+        {figs.map((f) => (
+          <li key={f.label} className="bg-surface grid gap-1 content-start px-4 py-3.5 min-w-0">
+            <b className={`${FIG} text-[22px] text-ink`}>{f.value}{f.of !== undefined && <span className="text-[0.6em] font-semibold text-ink-3"> of {f.of}</span>}</b>
+            <span className="text-[12px] leading-tight text-ink-2">{f.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

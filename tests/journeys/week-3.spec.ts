@@ -78,7 +78,7 @@ test("a vouch is one request; confirmed, it lists on the record and never moves 
   await pb.goto(`/record/${holder.handle}#documents`); // the address jumps to the vouches on the overview
   await expect(pb.getByText("None confirmed.")).toBeVisible();
   await pb.goto("/inbox/requests");
-  await expect(pb.getByText(/offers to vouch for you/)).toBeVisible();
+  await expect(pb.getByText(/offers to vouch for you/i)).toBeVisible(); // the vouch card's title (2026-12-08 restyle)
   await pb.getByRole("button", { name: "Confirm" }).click();
   await expect(pb.getByText(/^Confirmed\. It shows on both records/)).toBeVisible(); // the act has answered before the record is read again
   await pb.goto(`/record/${holder.handle}#documents`);
@@ -138,15 +138,15 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await pa.locator('input[name="name"]').fill("Vault people");
   await pa.locator('input[name="slug"]').fill(`vault-${poster.handle.slice(-6)}`);
   await pa.locator('textarea[name="purpose"]').fill("Companies that have shipped a vault to mainnet.");
-  await pa.locator('select[name="kind"]').selectOption("score_min");
+  await pa.getByRole("radio", { name: "Trust Score bar" }).check(); // who can join, as tiles (2026-12-08)
   await pa.locator('input[name="min"]').fill("90");
-  await pa.getByRole("button", { name: "Open it" }).click();
+  await pa.getByRole("button", { name: "Create society" }).click();
   await expect(pa).toHaveURL(/\/societies\/vault-/);
   const slug = pa.url().split("/").pop()!;
   await signIn(pb, holder.email, holder.password);
   await pb.goto(`/societies/${slug}`);
-  await expect(pb.getByText(/the door needs 90/)).toBeVisible();
-  await expect(pb.getByText(/more points/)).toBeVisible();
+  await expect(pb.getByText("Trust Score 90+")).toBeVisible(); // who can join, in its own box in the society's head (2026-12-07)
+  await expect(pb.getByText(/You have \d+ of 90/)).toBeVisible(); // and how far off the reader is
   await pa.locator('select[name="kind"]').selectOption("open");
   await pa.getByRole("button", { name: "Set door" }).click();
   await expect(pa.getByText("The door is now open to all.")).toBeVisible();

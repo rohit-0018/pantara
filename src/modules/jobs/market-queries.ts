@@ -316,6 +316,21 @@ export async function raiseRatings(jobId: string, viewer: Viewer): Promise<Raise
   };
 }
 
+/** Each raise's ratings as its card shows them (Capital Tab "Reviews and reports": "every raise in the Capital tab shows its ratings, so
+ *  investors can compare all the raises at a glance"): the three counts, by job. For the rows a viewer's Capital list has already read
+ *  (visibleTo), so it shows nothing of a raise the viewer cannot see; never who gave a rating. */
+export async function raiseTallies(jobIds: string[]): Promise<Map<string, { recommend: number; neutral: number; reject: number }>> {
+  const out = new Map<string, { recommend: number; neutral: number; reject: number }>();
+  if (!jobIds.length) return out;
+  const rows = await db().selectFrom("raise_ratings").select(["job_id", "verdict", sql<number>`count(*)::int`.as("n")]).where("job_id", "in", [...new Set(jobIds)]).groupBy(["job_id", "verdict"]).execute();
+  for (const r of rows) {
+    const t = out.get(r.job_id) ?? { recommend: 0, neutral: 0, reject: 0 };
+    if (r.verdict === "recommend" || r.verdict === "neutral" || r.verdict === "reject") t[r.verdict] = Number(r.n);
+    out.set(r.job_id, t);
+  }
+  return out;
+}
+
 export type CapitalMonth = { opened: number; closed: number; ratings: number; recommend: number; top: { code: string; title: string; recommend: number } | null };
 /** The Capital report over the last `days` (Capital Tab: "a monthly report: new raises, raises closed, and how ratings moved"), counted only
  *  over raises this company's investor plan reads (raiseInPlanSql); demo raises left out. */

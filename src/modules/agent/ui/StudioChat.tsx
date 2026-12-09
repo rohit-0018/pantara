@@ -60,6 +60,7 @@ import { ResizeGrip } from "./projectParts";
 import { useSections, usePins } from "./SideSection";
 import { LAST_COOKIE } from "./sideList";
 import { latestPair } from "./retry";
+import { TurnEnd, resendable } from "./Failed";
 import { ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } from "./ProjectRows";
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
@@ -358,6 +359,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     const ac = new AbortController(); stop.current = ac;
     let tid = threadId;
     liveTid.current = tid;
+    let heard = false; // the server took the message: a drop after this is "lost", before it "unsent"
     try {
       if (!tid && inProject) { // the first words on a project's home start a new conversation inside it; in its column, its own conversation
         const o = await openProjectAction(inProject, !col);
@@ -366,17 +368,19 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       }
       const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(p.column?.screen ? { screen: p.column.screen.path, screenName: p.column.screen.name } : {}), ...(redo ? { redo } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
-        const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
-        edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
+        const o = (await res.json().catch(() => null)) as { says?: string } | null;
+        // the server's own refusal is said as it wrote it; a reply that is not one reads as the line under the turn (Failed.tsx)
+        edit((t) => (o?.says ? { ...t, live: false, parts: [{ type: "text", text: o.says }] } : { ...t, live: false, end: "unsent" }));
         return;
       }
+      heard = true;
       await readTurn(res, (event, data) => {
         if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !inProject) { setThreadId(tid); if (!col) window.history.replaceState(null, "", `/studio?c=${tid}`); } }
         else { if (event === "done" && data.context) setServed(data.context as ContextMeter); foldTurn(event, data, edit, setStatus); }
       });
     } catch (e) {
-      // a card already shown says its own outcome: no second error under it (Kirill, Telegram 2026-12-07: "one sentence is enough")
-      edit((t) => (t.parts.some((x) => x.type === "proposal") && (e as Error).name !== "AbortError" ? t : { ...t, parts: [...t.parts, { type: "text", text: (e as Error).name === "AbortError" ? "Stopped. Nothing more was done, and a stopped turn is not charged." : "The connection dropped. Anything already shown above was kept; try again." }] }));
+      // one line under the turn, never a second bubble: a card already drawn in it says its own state (Kirill 2026-12-08: "one sentence is enough")
+      edit((t) => ({ ...t, end: (e as Error).name === "AbortError" ? "stopped" : heard ? "lost" : "unsent" }));
     } finally {
       sending.current = false; edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
       // an answer queued while it ran goes next, once this turn's state is down; the page is read again when that one ends
@@ -396,7 +400,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   // the Studio offered a template in the conversation: the same questions as the Templates window; one without any is taken in words (design/32)
   const openOffer = (label: string) => {
     setTemplateErr(null);
-    void templateCardAction(label).then((c) => { if (c?.questions.length) setFlowCard(c); else if (c) void send(`Start from the ${c.title} template`, undefined, false); else setTemplateErr("That template is not available any more. Say what you want to build instead."); }, () => setTemplateErr("The connection dropped. Try again."));
+    void templateCardAction(label).then((c) => { if (c?.questions.length) setFlowCard(c); else if (c) void send(`Start from the ${c.title} template`, undefined, false); else setTemplateErr("That template is gone"); }, () => setTemplateErr("Connection lost"));
   };
   useEffect(() => {
     if (busy || !flush.current) return;
@@ -443,9 +447,9 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const empty = turns.length === 0;
   // an empty conversation about one held job or one project says so, and offers questions about it rather than things to build
   const scoped = !!(p.jobScope || p.scope);
-  const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
-    : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
-    : { kicker: null, title: "What are we building?", lead: null, asks: [] };
+  const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
+    : p.scope ? { kicker: "Project", title: p.scope.title, asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
+    : { kicker: null, title: "What are we building?", asks: [] };
   const shelf = !scoped && !p.projectHome && (p.templates?.length ?? 0) > 0;
   const times = p.models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight (review 2026-11-17)
   const turnCost = weighed(p.cost.turn, times);
@@ -658,7 +662,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
         {/* a template's own questions, from the ideas or from the Studio's offer in a conversation (design/32): one panel wherever it opens */}
         {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
                 const c = flowCard; setFlowCard(null); setOpening(c.title);
-                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
+                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through" : o.says); } }, () => { setOpening(null); setTemplateErr("Connection lost"); });
               }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.column ? (
@@ -681,14 +685,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
               }}
                 templates={p.templates ?? []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(req, c) => { // answered: the template fitted to the answers, opened as a project (design/32)
                   setOpening(c.title);
-                  void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
+                  void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through" : o.says); } }, () => { setOpening(null); setTemplateErr("Connection lost"); });
                 }} /></div>}
             <div className="grid gap-5 w-full max-w-[780px] px-4 mx-auto">
               {templateErr && <p role="alert" className="text-[13.5px] text-disputed-deep text-center">{templateErr}</p>}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
-                {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
               </div>
               {/* every template, the house's orange button hanging off the right of the four choices, level with them (user 2026-11-27:
                   "leave it hanging to the right side of the something else, just that button hanging", "the typical orange button"; it hung
@@ -710,7 +713,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           ) : (
             <ol className={col ? "grid gap-4 px-1 py-3 w-full" : "grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto"} aria-live="polite">
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
-              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips" && !modelOnly(x))).map((t, i, shown) => t.role === "member"
+              {turns.filter((t) => t.role === "member" || t.live || !!t.end || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips" && !modelOnly(x))).map((t, i, shown) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1">{(() => { const q = splitReply(t.body); return <>{q.reply && <div className="max-w-full flex items-start gap-1.5 text-[12.5px] text-ink-3"><svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg><span className="min-w-0 line-clamp-2 break-words border-l-2 border-line pl-2">{q.reply.text}</span></div>}<div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{q.rest}</div></>; })()}
                   <span className="flex items-center gap-3">
                     {t.versions && threadId && <Versions v={t.versions} disabled={busy || !p.gate.ok} onGo={(id) => void switchBranchAction(threadId, id).then((o) => { if (o.ok) router.refresh(); else setTemplateErr(o.says); })} />}
@@ -718,7 +721,9 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
                     {!t.live && <ReplyButton who="you" text={splitReply(t.body).rest} className="copy-btn -mr-1" />}
                   </span></li>
                 : <li key={t.id} className={`grid gap-3 min-w-0 ${shown[i - 1]?.role === "assistant" ? "-mt-3" : ""}`}>{shown[i - 1]?.role !== "assistant" && (!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="hit-44 justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+                  <TurnEnd t={t} last={t.id === turns.at(-1)?.id} disabled={busy || !p.gate.ok} onRetry={() => { const mine = turns[turns.indexOf(t) - 1]; if (mine?.role !== "member") return; track("studio.retry");
+                    if (t.end === "unsent") { setTurns((all) => all.filter((x) => x.id !== t.id && x.id !== mine.id)); void send(resendable(mine.body), undefined, false); } else void send(resendable(mine.body), undefined, true); }} />
+                  {pair?.reply.id === t.id && !busy && !t.end?.match(/lost|unsent/) && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
               {templateErr && <li role="alert" className="text-[13.5px] text-disputed-deep">{templateErr}</li>}

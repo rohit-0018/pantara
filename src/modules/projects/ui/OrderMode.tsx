@@ -18,7 +18,7 @@ export function OrderMode({ list, reorder, lead }: { list: React.ReactNode; reor
       </div>
       {editing && reorder ? (
         <div className="rounded-[20px] bg-sunk p-4 grid gap-3 tab-in">
-          <div><div className="text-[14px] font-semibold">The order, first to last</div><p className="text-[12.5px] text-ink-2">Drag a job, or use its arrows. It saves as you move it. Within a step this is the order jobs are listed in.</p></div>
+          <div><div className="text-[14px] font-semibold">The order, first to last</div></div>
           {reorder}
         </div>
       ) : list}

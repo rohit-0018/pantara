@@ -12,6 +12,8 @@ import type { Tx } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { sha256 } from "@/core/secret";
 import { sql } from "kysely";
+import { payerChecked, NEED_IDENTITY } from "@/core/trust";
+export { payerChecked, NEED_IDENTITY };
 import { HoldIdInput, RecordRefInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
 import { releaseIntent, refundIntent } from "./settle";
@@ -71,6 +73,7 @@ export const fundHold = defineAct({
     if (!seen) throw new Refused("No such hold.", "not-found");
     may(actor, "job.poster", { companyId: seen.payer_company_id });
     if (seen.state !== "pending") throw new Refused(seen.state === "held" ? "It is already funded." : `That hold is ${seen.state}.`, "not-pending");
+    await payerChecked(tx, actor.personId);
     if (seen.rail === "usdc" && escrow()) throw new Refused("This job is paid into the escrow from your own wallet: use Fund from wallet.", "use-wallet"); // ADR-016
     // paying in after both sides confirmed is still owed to the holder: it is taken, and released the moment it is in (27 M-1)
     const late = seen.job_state === "confirmed" ? " Both sides already confirmed the work, so it goes to the holder as soon as it is in." : seen.job_state === "disputed" ? " The job is disputed, so it stays frozen until an operator decides." : "";

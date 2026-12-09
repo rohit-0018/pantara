@@ -3,21 +3,23 @@
 import type { CSSProperties } from "react";
 import { stateWord } from "@/ui/labels";
 import { SEO_HUE, scanHue } from "./hue";
+import { Reveal } from "@/ui/motion";
 
-/** Passes in the SEO teal; what is missing tints the track toward the crimson that "needs a fix" wears. */
+/** Passes in the SEO teal; what is missing tints the track toward the crimson that "needs a fix" wears. It sweeps round once it is seen
+ *  (ui/motion Reveal replay holds its draw until then), not as it mounts under the split or below the fold. */
 export function Ring({ value, size = 64, stroke = 7, label }: { value: number | null; size?: number; stroke?: number; label?: string }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = value === null ? 0 : Math.max(0, Math.min(100, value));
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label ?? (value === null ? "No score" : `Score ${value} of 100`)} className="shrink-0">
+    <Reveal as="span" replay className="inline-flex shrink-0"><svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label ?? (value === null ? "No score" : `Score ${value} of 100`)} className="shrink-0">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} style={{ stroke: "color-mix(in srgb, var(--color-disputed) 32%, var(--color-line))" }} />
       {v > 0 && (
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(c * v) / 100} ${c}`}
           transform={`rotate(-90 ${size / 2} ${size / 2})`} className="seo-ring" style={{ stroke: SEO_HUE.solid, "--c": `${c}` } as CSSProperties} />
       )}
       <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="font-display" style={{ fontSize: size * 0.32, fontWeight: 800, fill: "var(--color-ink)", letterSpacing: "-0.03em" }}>{value ?? "?"}</text>
-    </svg>
+    </svg></Reveal>
   );
 }
 

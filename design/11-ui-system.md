@@ -365,12 +365,12 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 |---|---|
 | Phone and desktop | Shell breakpoints 390 / 768 / 1100; every page has a Playwright screenshot at 390 and 1440 in `tests/journeys/screens.spec.ts` |
 | Keyboard and screen reader | focus order follows DOM; every `ActButton` is a `<button>`; dialogs trap focus; `aria-live="polite"` region receives every act's `says`; axe run per route with zero serious violations |
-| Meaningful empty state | `<EmptyState what="…" next={{label, href}} />` — one per page, written in VOICE |
+| Meaningful empty state | `<EmptyState what="…" next={{label, href}} />` — one per page, written in VOICE. Since 2026-12-07 title only: the mark (`BrandMark moment="empty"`), the title and the one next step when given; `what` is accepted and not drawn (DEVIATIONS 2026-12-08) |
 | Loading state | `loading.tsx` per route group with the page's skeleton rooms |
 | Says what went wrong | `error.tsx` prints the fault code, the one thing to try, and a "Report this" that opens a support ticket with the code attached |
 | Never confirms what it did not write | `says` is only ever the act's return; a lint rule bans string literals starting with "Posted", "Sent", "Saved" in components |
 | Never shows a control the viewer cannot use | `ActButton` takes `allowed = may(...)` and a `whyNot`; renders the reason instead of the button |
-| Names every figure's source | `<Figure value n thin source>` renders "from N settled jobs" or "too few to say" |
+| Names every figure's source | `<Figure value n thin source>` renders "from N settled jobs" or "too few to say"; a thin figure's value reads "n/a" (2026-12-08; it drew a dash, which the copy rule forbids in shown text) |
 
 ## Rail peeks (2026-11-02)
 
@@ -392,6 +392,7 @@ The dark hero and its four figures are gone. `/projects/[code]`: "Projects / nam
 with code, state and who runs it; the objective; an "Ask the Studio" box (owner) whose words open the project's home in the Studio and are
 sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then the order (replaced 2026-11-15 by four tabs and a rail: design/29 "The project page, redesigned"). A right column holds the side cards: Progress
 (the chain and legend, Ready now / Waiting / In hand / Closed, Worth, and the doors that lead somewhere), Companies, Timeline.
+The list as it is since 2026-12-08 is under "The rounds of 2026-12-07 and 2026-12-08" below and in design/06 §8.
 
 ## The UI rescore (2026-11-24, hamilton/uirescore)
 
@@ -520,9 +521,10 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   folded until pressed or until a typed word names one: the Market's four, Projects and Business analytics in the Studio, Requests in the
   Inbox, New society in Societies, Your record in Settings. Moving between places plays the opening split (`ui/SplitReveal`, `ui/split.css`): the halves close over
   the page and part on the new one, about 0.7s, nothing under reduced motion; pages have no rise of their own.
-- **Card pictures**: Standard is eight flat Pantara colours (2026-12-01, user: "make these flat colours, not gradients, try to use
+- **Card pictures**: Standard is twelve flat Pantara colours (2026-12-01, user: "make these flat colours, not gradients, try to use
   Pantara colours"), each with an animal drawn in Pantara's own shape, the mark's rounded squares in its colours (25 to 32: Elephant,
-  Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; our own SVGs in `public/card-bg/art`; `card-bg` `figure()`/`standing()`: the
+  Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; 57 to 60, 2026-12-08, the mark as the body as in Butterfly and Turtle: Owl,
+  Crab, Ladybird, Snail, shown after Tiger; our own SVGs in `public/card-bg/art`; `card-bg` `figure()`/`standing()`: the
   animal 46% of a card's height a little above the middle, 62% and centred on a swatch, its shadow drawn flat with it). Every ground holds
   the white title at 3:1 or better, so a Standard card lays no shade at its foot. Premium adds GIFs after Animated: eight popular ones, funny and mean (33 to 40: Laughing Leo,
   Kermit's tea, Elmo on fire, Michael Scott, This is fine, Idiot sandwich, Crying Jordan, Rickroll), shown from GIPHY and never copied
@@ -670,3 +672,91 @@ User: "properly aligned like in the project screen on the right side ... resizea
 - **Confirm-before-post sheet**: a side sheet from the right (a bottom sheet under 768px), native `<dialog>`, one folding row per item, a single button that says what it does and its cost, Esc and Cancel close it without effect.
 - **Map making and made**: making is a slow persimmon sweep down the brick's left edge, made a green ring; both still under `prefers-reduced-motion`.
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+## The rounds of 2026-12-07 and 2026-12-08 (hamilton/uilatest, PR #55)
+
+Two UI rounds; no file in `src/core`, no query, act, schema or event changed on 2026-12-08 (the 2026-12-07 round added the reads listed in
+design/06). What each screen now is lives in design/06 under its module; this section holds the rules and the shared pieces.
+
+- **The house look of 2026-12-07** (Societies, Money, Plans, Capital), carried to ten more pages on 2026-12-08 (Projects and its Edit
+  details drawer, AI answers, a Studio plan, Prices, Money's seven views, Plans' questions, the Capital pipeline, Requests and Outside, New
+  society): ringed cards (the surface with an inset hairline, 18 to 22px corners), a side column of about 360px with the figures at a glance,
+  headings with their count in a soft chip, a segmented strip whose pick slides (`ui/fx/ActiveSlide`), short chips in words for every state
+  ("Needs your tick", "Work under way"), and every action a `Button`/`ButtonLink` tone (brand, dark, line). Every form, act and gate is kept.
+- **No explainer text** (the owner 2026-12-07 and 2026-12-08, for the client): a page says headings, figures and short chips; no subtitle,
+  lead paragraph or helper sentence under a heading or a field. Help that is still needed sits behind a small "i" beside its heading or
+  label (`Info`: an 18px round button named "About <what>", a note of 260 to 280px that opens on a press and closes on a press elsewhere or
+  Escape). There are four local copies (`prices/ui/Info`, `studio/ui/Info`, the one in `societies/ui/DoorPick`, `seo/ui/ai-ui`); they
+  belong in `src/ui` as one. Sentences written by backend files (`seo/ai-*.ts`, `societies/doors.ts`, `work-queries.ts`) are shown behind an
+  "i" or not at all; those files are untouched. Smaller cuts the same day: Post a job (CSV help, the price hint, the offer-to-one hint, the
+  card step's subtitle, a plainer competition line), Saved searches, Companies ("How companies and jobs meet"), the project page's run bar,
+  venture brief and planned-sum lines, the Studio's template cards, SEO & GEO's failed-scan and unchecked-market lines, the Inbox's
+  held-messages paragraph, the 404's line under its heading, the error pages' two sentences (now chips: "Nothing you did was lost", the
+  code). "Its other analyses" reads "All analytics"; Plans lists no `#` sections as pages in the navigation. DEVIATIONS 2026-12-08.
+- **Empty states are title only** (the owner 2026-12-07: "a short title only, no sentence"): `EmptyState` draws the mark
+  (`BrandMark moment="empty"`, 44px), the title and, when the caller passes one, the next step as a button; `what` is still accepted so no
+  caller breaks, and is not drawn. A page's own empty card says its title alone too ("Nothing settled yet", "Nothing held").
+- **The motion inside a page** (`ui/PageMotion`, wrapped round the page in the `(member)` and `(public)` templates; the owner 2026-12-08,
+  for a client who "hates when the page is absolutely static"). It runs only where `movesOn(path)` says: /projects, /seo, /studio/<id> and
+  below, /prices, /money/<view>, /premium, /capital/pipeline, /inbox/requests, /societies/new, /jobs/new, /jobs/<code>, /market/saved,
+  /directory (the pages restyled or trimmed that day); others keep their own motion, and moving between places stays the split.
+  - It waits until the split has fully parted: the first visit's `.sr-full` until it turns hidden, a move's `.split-move[data-phase]`
+    through every phase (it played behind the halves before: the owner 2026-12-08); a split that never parts lets go after 4.5s.
+  - What comes in: headings, sections, articles, list items, forms and the rounded boxes (`rounded-[1…]`, `rounded-[2…]`) at least
+    120 by 24px, never inside a dialog or `[data-pm-skip]`, nothing inside a box already picked. A box rises 22px and fades up from 0.985
+    over 680ms; a section only rises 30px over 760ms (its boxes carry the fade); `cubic-bezier(0.16,1,0.3,1)`, 55ms apart in page order,
+    at most ten steps of delay and 90 boxes a pass.
+  - Boxes lower down wait until they come within 94% of the screen; one already scrolled past shows at once. Rows added later (a tab, a
+    filter, a panel) are found by a MutationObserver before the browser paints them and come in the same way.
+  - It uses the Web Animations API and never writes a class or an attribute (one set before hydration is a mismatch, one set after is
+    wiped by the next render); each animation is cancelled when it ends, so the box rests exactly as drawn. Without script everything
+    shows; under reduced motion nothing runs.
+- **Charts and graphs play once they are seen** (the owner 2026-12-08: "animate all the charts and graphs properly"; `ui/motion`):
+  - `whenSeen(el, onSeen)` calls once when the element is on screen and the split has parted (the same `covered()` test, 4.5s cap); under
+    reduced motion or without IntersectionObserver it returns null and the caller shows the end. `useSeen` gives a chart drawn from state
+    its phase (`end` on the server and when still, `wait` set before paint, `go` once seen) and `useCountTo` counts a number inside it.
+  - `Reveal` waits for the split as well, adds no second wait when nested (`InReveal`), renders as a div or a span, and with `replay`
+    holds every finite CSS animation inside it (`.arrive`, `.map-draw`) at its first frame until seen, then plays them from the start.
+    `CountFigure` and `CountUp` wait at nothing (set before paint) and count when seen, not on mount.
+  - `ui/charts/chart-motion.css`: `.fade-in` (a label after its mark), `.trace` (a path with its own `--len`), `.area-rise`, `.bar-rise`
+    (a column that carries its figure rises by a clip, so the figure is never squashed), `.clip-x` (a plot drawn from the left), and a
+    900ms `.ring-draw`; each plays once in 400 to 900ms, all off under reduced motion.
+  - Used by the score and credit rings, donuts, bars, meters, sparklines, the network map, the race boards, the project map, Studio
+    charts and SEO trends; their explainer lines became short labels.
+- **The Pantara mark in shared moments** (Kirill 2026-12-08: "the hints of the brand should be everywhere"; `ui/brand/BrandMark`): the
+  mark's four squares drawn off their tile, so they sit on any card in either theme (persimmon asked, green done, two faint), and each
+  moment changes one square. `empty` leaves the green slot an outline (`EmptyState`); `lost` knocks the green square out of its slot,
+  tipped (the 404, `error.tsx`, `DbDown`, and `global-error.tsx` with a hand-drawn copy in literal colours since it has no stylesheet);
+  `tick` ticks it (the act's sentence in `LastSaid` and Sonner's `sayLeft` toast); `locked` locks it (`WhyNot`, inline before the reason).
+  It plays once, about half a second, when on screen and the split has parted (`usePlayOnce`: Web Animations, no class written); without
+  script or under reduced motion it is drawn still, as it ends. The route loader assembles the mark: `Mark build` puts each square in a
+  group of its own and `RouteLoader` flies the four in from the corners (420ms, 60ms apart) before the mark thinks.
+- **The job page's price card** (`jobs/ui/job/parts` `MoneyRoad`, `RoadDraw`, `rail.css`; the client via the owner 2026-12-08: new
+  icons, edge to edge, no coin):
+  - On top, the state in a word in its state's deep over the amount, and "Waits on X" as a brand chip at the right.
+  - Five stops across the full width, each a circle with its icon (new in `ui/icons`), its name and its amount or date: Promised (tag),
+    Paid in (pay-in), Held (lock; Frozen with its own icon in a dispute), Released (unlock; Split, Refunded), Invoiced or Received
+    (receipt; Returned with a wallet). Stops reached are filled (green; grey on a refund's road), the stop the money is on is ringed in
+    its state's colour and breathes; the floating coin is gone. The line between stops is a hairline filled in the colour of the road
+    walked up to the current stop, drawn in when the card reaches the screen. On a phone the road runs down.
+  - Under a hairline the facts as chips, never sentences: the reference, "At the holder's risk", "Releases on both ticks", who ticked,
+    "To X · amount", the fee, a split's share, "On both ticks" or "Operator decision", the release's confirm window, and the rail with
+    where held money sits ("Bank transfer · with Pantara"). Quiet for a wait, red for a dispute or a risk, green for what is done.
+  - No gradient anywhere on it. Paid outside Pantara and a cancelled hold are one plain line.
+- **Standard card animals are twelve** (2026-12-08): see Card pictures above (57 to 60, Owl, Crab, Ladybird and Snail; migration 0128).
+- **`Figure` thin reads "n/a"** (`ui/prim`, 2026-12-08, in the working tree when this was written): the value of a thin figure, as the AI
+  answers page says it, with "too few to say" under it as before; it drew an em dash. Prices draws its own `Fig` with its source line.
+- **`PageTabs`**: the active tab's count is `text-brand-ink` on brand-soft (it was brand-deep, unread at night).
+- **Highlights in Studio answers take colour by meaning** (Kirill 2026-12-08: "more of the colour scheme for those, like red and green";
+  `agent/ui/highlight.ts` `toneOf`, `answer.css`): a bold phrase is read from its own words. Risk or missing (no, not, late, overdue,
+  failed, disputed, blocked, stuck…) is red on the disputed room; waiting or due (pending, held, due, before, review, needs…) gold;
+  done or good (done, paid, confirmed, settled, delivered, ready…) green on the verified room; any other key point the brand's 13% tint.
+  A word that warns wins over one that reassures ("not done" reads red, "paid before Friday" gold), so the same words always read the
+  same colour. The highlight sweeps in once, left to right, in 560ms; still under reduced motion. Numbered steps turn through the brand
+  and then four field hues (FE, IN, CP, PR) by position: an exception to "a hue means a field", as the Market's readings are.
+- **A Studio failure is one line** (Kirill 2026-12-08: "it says there a 'try again' button but there is not one", "one sentence is
+  enough"; `agent/ui/Failed`): a card that did not run (a retry code, or a press that never came back) shows one soft red line and the
+  brand Try again (`TryAgain`, its arrow turning on hover): "Connection lost", "Timed out · no credits used", "Came back incomplete · no
+  credits used", "AI model out of reach · no credits used", else the server's first sentence, its whole sentence in the line's title. A
+  card waiting more than 5.5 minutes is offered Try again ("Took longer than five minutes"; `CardState` has no run start time), so it no
+  longer sticks on "Breaking it into jobs". A dropped stream is said once, under the newest turn; a turn holding a card adds nothing under
+  it; Stop reads "Stopped · not charged". A real refusal of the work (`cannot-cut`) is drawn in full, unchanged.

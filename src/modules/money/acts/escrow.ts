@@ -12,7 +12,7 @@ import { book, ACCOUNT } from "./ledger";
 import { escrow, dealId, toUnits, walletAddress, type Terms } from "@/core/ports/chain";
 import type { Tx } from "@/core/db/client";
 import { EscrowTermsInput, EscrowFundedInput } from "../schema";
-import { markHeld } from "./fund";
+import { markHeld, payerChecked } from "./fund";
 
 /** The contract caps the fee at 10%; a plan fee above it cannot be held there. */
 const MAX_FEE_BPS = 1000;
@@ -85,6 +85,7 @@ export const escrowTerms = defineAct({
       const m = await markHeld(tx, h.id, escrowRef(h.id), emit, actor.personId);
       return did(m.already ? "It is already funded." : "It was already paid into the escrow; it now shows as held.", { href: "/money" });
     }
+    await payerChecked(tx, actor.personId); // making new terms only: a deposit already on chain is recorded above whoever presses (review of #68)
     const payeeCompany = h.payee_company_id ?? h.holder_company_id;
     if (!payeeCompany) throw new Refused("It can be paid in once somebody takes the job: the escrow pays one named wallet.", "no-payee");
     const payee = await companyWallet(tx, payeeCompany);

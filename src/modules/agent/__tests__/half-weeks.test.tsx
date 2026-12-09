@@ -28,6 +28,6 @@ describe("weeks to the nearest half", () => {
     const html = renderToStaticMarkup(await PlanInsights({ bricks: [brick(1, 1.2), brick(2, 1.2), brick(3, 1.2)], inHouse: new Set(), premium: true, insights: [] }));
     expect(html).toContain("≈ 1 wk");
     expect(html).not.toContain("1.2 wk");
-    expect(html).toContain("about 4 wk"); // 3.6 summed, not 3 from rounded rows
+    expect(html).toContain("≈ 4 wk →"); // 3.6 summed, not 3 from rounded rows
   });
 });

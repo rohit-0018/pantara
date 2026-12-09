@@ -116,7 +116,7 @@ export function Rule() { return <hr className="border-line my-5" />; }
 export function Figure({ value, label, n, thin, source }: { value: React.ReactNode; label: string; n?: number; thin?: boolean; source?: string }) {
   return (
     <div>
-      <div className="font-display font-[800] text-[32px] leading-none tracking-[-0.03em]">{thin ? "—" : value}</div>
+      <div className="font-display font-[800] text-[32px] leading-none tracking-[-0.03em]">{thin ? "n/a" : value}</div>{/* never a dash in shown text (house copy rule); "n/a" as the AI answers page says it */}
       <div className="text-[12.5px] text-ink-2 mt-1">{label}</div>
       <div className="text-[11.5px] text-ink-3">{thin ? "too few to say" : n !== undefined ? `from ${n} ${n === 1 ? (source ?? "rows").replace(/s$/, "") : source ?? "rows"}` : source}</div>
     </div>

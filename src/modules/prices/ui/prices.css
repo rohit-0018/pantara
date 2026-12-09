@@ -1,0 +1,18 @@
+/* Prices in the house's look (2026-12-08), as Money's overview and Societies draw theirs: a card with a hairline ring that darkens under the
+   pointer and never moves, the quiet side card under a small display heading, and short draw-ins for bars, meters and plotted marks.
+   Layered so Tailwind utilities still win. */
+@keyframes pr-draw { from { transform: scaleX(0); } }
+@keyframes pr-pop { from { transform: scale(.3); opacity: 0; } }
+@layer components {
+  .pr-card { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .pr-card:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent); }
+  /* the field the page is read for: ringed in its own deep */
+  .pr-card[data-on] { box-shadow: inset 0 0 0 2px var(--pr-on, var(--color-ink)); }
+  .pr-side-card { display: grid; gap: 14px; align-content: start; padding: 16px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); min-width: 0; }
+  .pr-side-h { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.02em; line-height: 1.2; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pr-card { transition: box-shadow 200ms var(--ease-out); }
+    .pr-draw { transform-origin: left center; animation: pr-draw 420ms var(--ease-out) backwards; animation-delay: var(--d, 120ms); }
+    .pr-pop { animation: pr-pop 300ms var(--ease-out) backwards; animation-delay: calc(160ms + var(--i, 0) * 18ms); }
+  }
+}

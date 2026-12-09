@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ContextMeter, ContextPart } from "../context";
+import { Reveal } from "@/ui/motion";
 
 const k = (n: number) => (n >= 999_500 ? `${+(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
 
@@ -28,13 +29,14 @@ const PART: Record<ContextPart["key"], { name: string; hue: string }> = {
 };
 const moodOf = (s: number) => (s >= 0.85 ? { word: "Nearly full", room: "bg-delivered-room", hue: "var(--color-disputed)" } : s >= 0.6 ? { word: "Filling up", room: "bg-sunk", hue: "#b7791f" } : { word: "Plenty of room", room: "bg-sunk", hue: "var(--color-brand)" });
 
-/** What fills the next turn, drawn like the rail's credits card: one ring, one figure, one bar of parts (client chat 2026-12-02). */
+/** What fills the next turn, drawn like the rail's credits card: one ring, one figure, one bar of parts (client chat 2026-12-02). As it opens
+ *  the ring sweeps round, the parts grow in turn and their rows fade in after them (ui/motion Reveal). */
 export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; modelLabel?: string }) {
   const pct = Math.round(meter.share * 100), mood = moodOf(meter.share);
   const parts = (meter.parts ?? []).filter((x) => x.tokens > 0).sort((a, b) => b.tokens - a.tokens);
   const size = 52, stroke = 6, r = (size - stroke) / 2, c = 2 * Math.PI * r;
   return (
-    <div className="grid gap-2.5">
+    <Reveal className="grid gap-2.5">
       <div className="flex items-center justify-between gap-3">
         <b className="text-[12.5px] font-semibold text-ink">Pantara AI context</b>
         {meter.model && <span title={meter.model} className="truncate rounded-full border border-line bg-paper px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">{modelLabel ?? meter.model}</span>}
@@ -43,7 +45,7 @@ export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; model
         <span className="relative grid place-items-center shrink-0" style={{ width: size, height: size }}>
           <svg aria-hidden width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
             <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={mood.hue} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * Math.max(0.02, Math.min(1, meter.share))} ${c}`} />
+            <circle className="ring-draw" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={mood.hue} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * Math.max(0.02, Math.min(1, meter.share))} ${c}`} />
           </svg>
           <span className="font-display font-[800] text-[13px] tracking-[-0.02em] text-ink tabular-nums">{pct}%</span>
         </span>
@@ -55,11 +57,11 @@ export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; model
       {parts.length > 0 && (
         <div className="grid gap-2">
           <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-line gap-[2px]">
-            {parts.map((x) => <span key={x.key} style={{ flexGrow: x.tokens, background: PART[x.key].hue }} className="min-w-[4px]" />)}
+            {parts.map((x, i) => <span key={x.key} style={{ flexGrow: x.tokens, background: PART[x.key].hue, "--i": i } as React.CSSProperties} className="grow-x min-w-[4px]" />)}
           </div>
           <ul className="grid gap-1 text-[12px]">
-            {parts.map((x) => (
-              <li key={x.key} className="flex items-center gap-2 min-w-0">
+            {parts.map((x, i) => (
+              <li key={x.key} className="fade-in flex items-center gap-2 min-w-0" style={{ "--i": i } as React.CSSProperties}>
                 <span aria-hidden className="h-2 w-[5px] shrink-0 rounded-[2px]" style={{ background: PART[x.key].hue }} />
                 <span className="truncate text-ink-2">{PART[x.key].name}</span>
                 <span className="ml-auto whitespace-nowrap tabular-nums font-semibold text-ink">{k(x.tokens)}</span>
@@ -71,7 +73,7 @@ export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; model
       {meter.share >= 0.85
         ? <p className="rounded-[10px] bg-delivered-room px-2.5 py-1.5 text-[12px] font-semibold text-disputed-deep">Start a new conversation to keep answers sharp.</p>
         : meter.earlier > 0 && <p className="text-[11.5px] text-ink-3">{meter.earlier} older message{meter.earlier === 1 ? "" : "s"} kept as a summary.</p>}
-    </div>
+    </Reveal>
   );
 }
 

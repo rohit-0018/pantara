@@ -62,7 +62,7 @@ export async function moneyList(companyId: string, list: HoldList, before?: stri
 }
 
 /** The field of each job behind a hold, so a hold's card wears its field's rule and mark. */
-export type FieldHue = { id: string; name: string; hue: { solid: string; room: string; deep: string } };
+export type FieldHue = { id: string; name: string; hue: { solid: string; room: string; deep: string }; /** the picture the job's card wears (jobs.card_bg), none: its field's colours */ cardBg: number | null };
 async function lastSplit(companyId: string) {
   return (await holdsOf(companyId, 1, (q) => q.where("h.state", "in", ["released", "split"]).where("h.payee_minor", "is not", null).where("h.fee_minor", "is not", null)))[0] ?? null;
 }
@@ -70,8 +70,8 @@ async function lastSplit(companyId: string) {
 export async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldHue>> {
   if (jobIds.length === 0) return {};
   const rows = await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
-    .select(["j.id as job_id", "f.id", "f.name", "f.hue_solid", "f.hue_room", "f.hue_deep"]).where("j.id", "in", [...new Set(jobIds)]).execute();
-  return Object.fromEntries(rows.map((r) => [r.job_id, { id: r.id, name: r.name, hue: { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep } }]));
+    .select(["j.id as job_id", "j.card_bg", "f.id", "f.name", "f.hue_solid", "f.hue_room", "f.hue_deep"]).where("j.id", "in", [...new Set(jobIds)]).execute();
+  return Object.fromEntries(rows.map((r) => [r.job_id, { id: r.id, name: r.name, hue: { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep }, cardBg: r.card_bg }]));
 }
 
 /** Work agreed with no money held on Pantara (the poster chose no hold): the two sides pay each other directly, so no hold row exists and
@@ -109,14 +109,24 @@ export type StatementLine = { at: Date; amount: bigint; currency: string; other:
 export async function statementOf(companyId: string): Promise<StatementLine[]> {
   const rows = await db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id")
     .leftJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
-    .select(["h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.released_at", "h.updated_at", "h.payer_company_id", "j.code", "j.title", "payer.name as payer_name", "payee.name as payee_name"])
+    .select(["h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.released_at", "h.updated_at", "h.payer_company_id", "j.code", "j.title", "j.cancelled_by", "payer.name as payer_name", "payee.name as payee_name"])
     .where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)]))
     .where("h.state", "in", ["released", "split", "refunded"]).orderBy("h.updated_at", "desc").limit(5000).execute();
   return rows.flatMap((r): StatementLine[] => {
     const mine = r.payer_company_id === companyId, at = r.released_at ?? r.updated_at, fee = BigInt(r.fee_minor ?? 0);
     if (r.state === "refunded") return mine ? [{ at, amount: BigInt(r.amount), currency: r.currency, other: r.payee_name ?? "", description: `Refund: ${r.title}`, reference: r.code, fee: 0n }] : [];
+    if (r.cancelled_by && r.state === "split") { // a cancelled job (Take-Rate §5.9): the buyer paid the fee kept; the worker got its half (review of #67)
+      if (mine) return [{ at, amount: -(BigInt(r.payee_minor ?? 0) + fee), currency: r.currency, other: "Pantara", description: `Fee kept on cancelling ${r.title}${BigInt(r.payee_minor ?? 0) > 0n ? " (half to the holder)" : ""}`, reference: r.code, fee }];
+      return BigInt(r.payee_minor ?? 0) > 0n ? [{ at, amount: BigInt(r.payee_minor ?? 0), currency: r.currency, other: r.payer_name ?? "", description: `Half of Pantara's fee: ${r.title} was cancelled`, reference: r.code, fee: 0n }] : [];
+    }
     if (mine) return [{ at, amount: -BigInt(r.state === "split" ? BigInt(r.payee_minor ?? 0) + fee : BigInt(r.amount)), currency: r.currency, other: r.payee_name ?? "", description: `Paid for ${r.title} (includes Pantara's fee)`, reference: r.code, fee }];
     return [{ at, amount: BigInt(r.payee_minor ?? 0), currency: r.currency, other: r.payer_name ?? "", description: `Paid to you for ${r.title}`, reference: r.code, fee: 0n }];
   });
 }
 
+
+/** Whether this person may pay money in (Take-Rate §8): the funding forms on Money give way to the reason before the press (review of #68). */
+export async function payerGate(personId: string): Promise<{ ok: true } | { ok: false; why: string }> {
+  const { trustOf, NEED_IDENTITY } = await import("@/core/trust");
+  return (await trustOf(db(), personId, null)).identityPassed ? { ok: true } : { ok: false, why: NEED_IDENTITY };
+}

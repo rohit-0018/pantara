@@ -40,7 +40,7 @@ export function SearchResults(p: { found: Found | null; onOpen: () => void }) {
   const openJob = async (id: string) => {
     setBusy(id); setSays("");
     const out = await openJobAction(id).catch(() => null);
-    if (out?.ok) { p.onOpen(); router.push(`/studio?c=${(out.shows as { threadId: string }).threadId}`); } else setSays(out && !out.ok ? out.says : "That did not open. Try again.");
+    if (out?.ok) { p.onOpen(); router.push(`/studio?c=${(out.shows as { threadId: string }).threadId}`); } else setSays(out && !out.ok ? out.says : "Did not open, try again");
     setBusy(null);
   };
   const f = p.found;

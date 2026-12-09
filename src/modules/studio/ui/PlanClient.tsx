@@ -39,7 +39,7 @@ export function TitleField({ value, at }: { value: string; at: string }) {
   return (
     <textarea ref={el} key={at} name="title" form={PLAN_FORM} defaultValue={value} rows={1} minLength={3} maxLength={160} required aria-label="Plan title" spellCheck
       onInput={fit} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
-      className="pp-title font-display font-[800] tracking-[-0.035em] leading-[1.02] text-[22px] sm:text-[26px] md:text-[34px]" />
+      className="pp-title font-display font-[800] tracking-[-0.035em] leading-[1.08] text-[28px] md:text-[32px]" />
   );
 }
 

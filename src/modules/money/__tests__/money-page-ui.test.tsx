@@ -19,7 +19,8 @@ import { moneyStates } from "../state-queries";
 import { owedOf } from "../owed";
 import { Coming, comingOf } from "../ui/money/Coming";
 import { Owe } from "../ui/money/Owe";
-import { InOut, monthsOf } from "../ui/money/InOut";
+import { InOut, InOutChart, monthsOf } from "../ui/money/InOut";
+import { Held } from "../ui/money/Side";
 import { saidOf, ListDoors } from "../ui/money/Door";
 import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
@@ -45,7 +46,7 @@ async function funded(jobId: string, poster: Actor, op: Actor) {
 }
 
 describe("Money says what is coming, what you owe and what was paid, in plain words (Kirill 2026-11-26)", () => {
-  it("coming soonest first with when each lands; you owe with its steps; in and out by month; no job codes, no monospace, no dashes", async () => {
+  it("coming soonest first with when each lands; you owe as cards said in chips; in and out by month; no job codes, no monospace, no dashes", async () => {
     await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }]).onConflict((oc) => oc.doNothing()).execute();
     const poster = await company(); const holder = await company();
     const op = await actorFor((await makePerson({ operator: true })).id);
@@ -71,8 +72,11 @@ describe("Money says what is coming, what you owe and what was paid, in plain wo
     expect(c.rows.find((r) => r.title === "Held one")!.when).toMatch(/^After you deliver, due /);
     expect(c.rows.find((r) => r.title === "Unfunded one")).toMatchObject({ when: "Not paid in yet by the buyer", amount: null }); // what the buyer has not paid in is never a figure
     expect(c.total).toEqual({ GBP: 190000n }); // the balance £400 and the £1,500 held for the work, the whole price: the fee is the buyer's
+    // the overview since 2026-12-07: one card, the bar by how close it is with each stage a press, then the rows
     const coming = renderToStaticMarkup(<Coming d={hb} s={hs} tz="UTC" />);
-    expect(text(coming)).toContain("£1,900");
+    expect(coming).toContain('aria-pressed="true"'); // All, until a stage is pressed
+    expect(text(coming)).toContain("Ready now £400");
+    expect(text(coming)).toContain("Work in progress £1,000");
     expect(text(coming)).toContain("Ready to pay out to your bank");
     expect(text(coming)).toContain("Paid to you directly, outside Pantara");
     expect(coming).toMatch(/aria-label="£1,900 by when it lands: Ready now £400, Waiting on a tick £500, Work in progress £1,000"/);
@@ -81,7 +85,7 @@ describe("Money says what is coming, what you owe and what was paid, in plain wo
     const months = monthsOf([...hb.received, ...hb.paidOut], "GBP", "UTC");
     expect(months).toHaveLength(6);
     expect(months.at(-1)).toMatchObject({ inn: 40000n, out: 0n });
-    const inOut = renderToStaticMarkup(<InOut d={hb} tz="UTC" />);
+    const inOut = renderToStaticMarkup(<><InOutChart d={hb} tz="UTC" /><InOut d={hb} tz="UTC" /></>);
     expect(inOut).toContain('aria-label="£400 paid to you, from 1 job"');
     expect(text(inOut)).toContain("Settled one");
     expect(inOut).toContain('role="img"');
@@ -94,13 +98,27 @@ describe("Money says what is coming, what you owe and what was paid, in plain wo
     const [pb, ps] = await Promise.all([moneyBoard(poster.co.id), moneyStates(poster.co.id)]);
     expect(saidOf(pb)).toBe("1 job needs your payment. 1 delivered job waits on your tick.");
     const owe = renderToStaticMarkup(<Owe d={pb} s={ps} owed={await owedOf(poster.co.id)} fundGates={pb.toFund.map(() => ({ ok: true as const }))} tz="UTC" />);
-    expect(owe).toMatch(/<h2 id="fund-h"[^>]*>You owe · 2<\/h2>/); // the hold to pay in, and the fee on the work paid outside Pantara
-    expect(owe).toContain("Owed to Pantara · 1");
-    expect(text(owe)).toMatch(/Fee on work paid outside Pantara Due \d{2} [A-Z][a-z]{2} \d{4}/); // the title leads, when it is due under it (2026-11-28)
-    expect(owe).toContain("Needs your payment · 1");
-    expect(owe).toContain("Delivered to you, waiting on your tick · 1");
-    expect(text(owe)).toContain("Waiting on you: your payment");
-    expect(text(owe)).toMatch(/you paid in, held/);
+    expect(owe).toMatch(/<h2 id="fund-h"[^>]*>You owe <span[^>]*>2<\/span><\/h2>/); // the hold to pay in, and the fee on the work paid outside Pantara
+    expect(text(owe)).toMatch(/Fee to Pantara Due \d{2} [A-Z][a-z]{2} \d{4}/); // what the card is and when it is due, as its chips (2026-12-07)
+    expect(text(owe)).toContain("Fee on work paid outside Pantara");
+    expect(text(owe)).toContain("Needs your payment");
+    expect(text(owe)).toContain("Fund it · bank transfer details");
+    expect(owe).toMatch(/<h2 id="tick-h"[^>]*>Confirm delivery <span[^>]*>1<\/span><\/h2>/); // the work delivered to it, each with the way to confirm
+    expect(text(owe)).toContain("Confirm it is done");
+    expect(owe).not.toContain("Step 2 of"); // the step bars are off the overview
+    // handed the job's own card face (the page draws it with the jobs module's), a card about a job leads with it as the door to the job
+    const faced = renderToStaticMarkup(<Owe d={pb} s={ps} owed={await owedOf(poster.co.id)} fundGates={pb.toFund.map(() => ({ ok: true as const }))} tz="UTC" faces={{ [pb.toFund[0]!.job_id]: <span data-face>THE FACE</span> }} />);
+    expect(faced).toMatch(new RegExp(`<a[^>]*href="/jobs/${pb.toFund[0]!.code}"[^>]*><span data-face="true">THE FACE</span></a>`));
+    expect(text(faced)).toContain("Needs your payment"); // and what the money needs beside it
+    // once the details are given, the card says how to pay in three plain steps (the owner 2026-12-07: "I don't understand what this is")
+    expect(text(owe)).not.toContain("How to pay"); // nothing to quote yet
+    shows(await fundHold({ holdId: pb.toFund[0]!.id }, { actor: poster.actor }));
+    const pb2 = await moneyBoard(poster.co.id);
+    const paying = text(renderToStaticMarkup(<Owe d={pb2} s={ps} owed={[]} fundGates={pb2.toFund.map(() => ({ ok: true as const }))} tz="UTC" bank="Pantara Ltd, 00-00-00, 12345678" />));
+    expect(paying).toMatch(/How to pay 1 Send exactly £[\d,.]+ 2 To this bank account Pantara Ltd, 00-00-00, 12345678 Copy 3 Use this as the payment reference, so we can match it PT-\S+ Copy/);
+    expect(paying).toContain("sent the transfer"); // and the button that says it is on its way
+    // what it paid in that is held is a row of the side column, a door to the jobs behind it
+    expect(renderToStaticMarkup(<Held d={pb} />)).toMatch(/aria-label="£[\d,.]+ you paid in, held, from \d+ jobs?"/);
 
     for (const html of [coming, inOut, owe]) {
       expect(html.replace(/rounded-\[7px\] font-mono/g, "")).not.toContain("font-mono"); // the field mark (ui/proto) is an icon; its code is read aloud only

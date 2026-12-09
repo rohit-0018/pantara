@@ -13,11 +13,11 @@ const ctor = (): Ctor | undefined => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 };
 const never = () => () => {};
-const BLOCKED = "Microphone blocked — allow it in the browser";
+const BLOCKED = "Microphone blocked, allow it in the browser";
 // Chrome's dictation runs on Google's speech service, which Brave, Arc and other Chromium builds do not carry
 const SAYS: Record<string, string> = { "not-allowed": BLOCKED, "service-not-allowed": BLOCKED,
-  network: "This browser can't reach a speech service — try Chrome, Edge or Safari",
-  "audio-capture": "No microphone reached — allow the browser in System Settings › Privacy › Microphone",
+  network: "No speech service here, try Chrome, Edge or Safari",
+  "audio-capture": "No microphone, allow it in System Settings › Privacy › Microphone",
   "language-not-supported": "Dictation doesn't support this browser's language" };
 
 const NO_SERVICE = new Set(["network", "service-not-allowed"]);
@@ -70,7 +70,7 @@ export function useDictation(setText: (t: string) => void, server = false) {
     };
     r.onerror = (e) => {
       if (canRecord && NO_SERVICE.has(e.error)) { useServer.current = true; failover.current = base; return; }
-      if (e.error !== "no-speech" && e.error !== "aborted") setError(SAYS[e.error] ?? `Dictation stopped (${e.error}) — try again`);
+      if (e.error !== "no-speech" && e.error !== "aborted") setError(SAYS[e.error] ?? `Dictation stopped (${e.error}), try again`);
     };
     r.onend = () => {
       rec.current = null; setListening(false);
@@ -79,7 +79,7 @@ export function useDictation(setText: (t: string) => void, server = false) {
     };
     setError(null);
     rec.current = r;
-    try { r.start(); setListening(true); } catch { rec.current = null; setError("Dictation stopped — try again"); }
+    try { r.start(); setListening(true); } catch { rec.current = null; setError("Dictation stopped, try again"); }
   }, [setText, canRecord, record]);
 
   useEffect(() => {

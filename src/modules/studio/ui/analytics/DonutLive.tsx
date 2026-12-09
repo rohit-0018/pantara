@@ -3,8 +3,9 @@
 // highlighted", "same when I click this chart"): the part under the pointer, or the one pressed, steps out of the ring and thickens, the
 // others step back, and the middle says that part's count and name in place of the total; its legend row lights with it. A press keeps it
 // so until pressed again, or another is; the legend's rows are buttons that do the same from the keyboard. Each part still strokes round in
-// turn as the card comes on screen (ui/motion Reveal, .draw-seg).
+// turn as the card is seen (ui/motion Reveal, .draw-seg), the total counting up in the middle and the legend's rows fading in after.
 import { useState } from "react";
+import { CountFigure } from "@/ui/motion";
 import type { Seg } from "./types";
 
 export function DonutLive({ segs, label, size = 192 }: { segs: Seg[]; label: string; size?: number }) {
@@ -20,7 +21,7 @@ export function DonutLive({ segs, label, size = 192 }: { segs: Seg[]; label: str
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-7">
       <span className="relative grid place-items-center shrink-0">
         <span aria-hidden className="absolute grid justify-items-center leading-none pointer-events-none">
-          <b key={on ?? "all"} className="donut-figure font-display font-[800] text-[34px] tracking-[-0.03em] tabular-nums" style={{ color: shown ? shown.color : "var(--color-ink)" }}>{shown ? shown.value : total}</b>
+          <b key={on ?? "all"} className="donut-figure font-display font-[800] text-[34px] tracking-[-0.03em] tabular-nums" style={{ color: shown ? shown.color : "var(--color-ink)" }}>{shown ? shown.value : <CountFigure text={String(total)} ms={800} />}</b>
           <span className="text-[12px] text-ink-3 mt-1">{shown ? shown.label : "jobs"}</span>
         </span>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="shrink-0 -rotate-90 overflow-visible" onPointerLeave={() => setHot(null)}>
@@ -43,7 +44,7 @@ export function DonutLive({ segs, label, size = 192 }: { segs: Seg[]; label: str
       </span>
       <ul className="grid min-w-0 gap-1 text-[14.5px]">
         {segs.slice(0, 4).map((s, i) => (
-          <li key={s.label}>
+          <li key={s.label} className="fade-in" style={{ "--i": i } as React.CSSProperties}>
             <button type="button" aria-pressed={kept === i} onClick={() => press(i)} onPointerEnter={() => setHot(i)} onPointerLeave={() => setHot(null)} onFocus={() => setHot(i)} onBlur={() => setHot(null)}
               className="donut-row grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[12px] px-2.5 py-1.5 -mx-2.5 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ink"
               data-on={on === i || undefined} data-off={on !== null && on !== i || undefined} style={{ "--seg": s.color } as React.CSSProperties}>

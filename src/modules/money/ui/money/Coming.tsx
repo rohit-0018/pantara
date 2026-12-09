@@ -5,29 +5,23 @@
 // with its title, when it lands and from whom on one quiet line under it (brand when it waits on you), its stage as a small key.
 // 2026-12-03: the stage is said as a chip on a tint of its colour, the key under the bar likewise; no coloured square before a label (the
 // user's rule: no status dots).
-import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
-import { Money } from "@/ui/proto";
-import { Faced } from "@/ui/FaceName";
 import type { MoneyBoard } from "../../money-queries";
 import type { MoneyStates } from "../../state-queries";
 import type { HoldRow } from "../../queries";
 import { paidPick } from "../HoldList";
-import { plural } from "./tones";
-import { Reveal } from "@/ui/motion";
+import { ComingBook, type ComingStage, type ComingLine } from "./ComingBook";
 
 /** How close a payment is, soonest first; the bar and the list keep this order. */
 export const STAGES = [
   { key: "ready", name: "Ready now", color: "var(--color-verified)", ink: "var(--color-verified-deep)" },
   { key: "bank", name: "On its way to your bank", color: "var(--color-d-it)", ink: "var(--color-d-it-deep)" },
   { key: "confirming", name: "Being confirmed", color: "var(--color-d-in)", ink: "var(--color-d-in-deep)" },
-  { key: "tick", name: "Waiting on a tick", color: "var(--color-gold)", ink: "var(--color-gold-deep)" },
+  { key: "tick", name: "Waiting on a tick", color: "var(--color-gold)", ink: "var(--color-gold-ink)" },
   { key: "work", name: "Work in progress", color: "var(--color-brand)", ink: "var(--color-brand-ink)" },
   { key: "dispute", name: "In a dispute", color: "var(--color-disputed)", ink: "var(--color-disputed-deep)" },
 ] as const;
-/** a stage said as a chip: its words in its ink on a tint of its colour */
-const chip = (x: (typeof STAGES)[number]) => ({ background: `color-mix(in srgb, ${x.color} 16%, var(--color-surface))`, color: x.ink });
 export type Stage = (typeof STAGES)[number]["key"] | "unpaid" | "outside";
 
 export type ComingRow = { key: string; stage: Stage; title: string; href: string | null; who: { name: string; face: string | null } | null; when: string; mine: boolean; amount: bigint | null; currency: string };
@@ -75,67 +69,18 @@ export function comingOf(d: MoneyBoard, s: MoneyStates, tz: Fmt | string) {
   return { rows, total, lead, by, more };
 }
 
-const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n);
-
+/** Coming to you: the rows and the bar by how close each is, read into plain words for the card that draws them (ComingBook, in the
+ *  browser, so a stage can be pressed to keep only its rows). */
 export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | string }) {
   const c = comingOf(d, s, tz);
-  const totals = sums(c.total);
   const all = [...c.by.values()].reduce((t, v) => t + v, 0n);
-  const shown = c.rows.slice(0, LIST);
-  return (
-    // it plays once as it comes into view: the bar sweeps in stage by stage, the rows step up after it
-    <section id="coming" aria-labelledby="coming-h" className="scroll-mt-20 min-w-0"><Reveal className="grid gap-4 min-w-0">
-      <div className="flex items-end justify-between gap-x-6 gap-y-2 flex-wrap">
-        <div className="grid gap-1.5 min-w-0">
-          <h2 id="coming-h" className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none">Coming to you</h2>
-        </div>
-        {totals.length > 0 && <span className="flex gap-x-3 gap-y-1 flex-wrap items-baseline">{totals.map(([cur, v], i) => <Money key={cur} minor={v} currency={cur} size={i === 0 ? 32 : 20} weight={800} tone="var(--color-verified-deep)" />)}</span>}
-      </div>
-      {all > 0n && (
-        <div className="grid gap-2.5 rounded-[18px] bg-surface border border-line p-4 min-w-0">
-          <div role="img" aria-label={`${fmt(all, c.lead)} by when it lands: ${STAGES.filter((x) => (c.by.get(x.key) ?? 0n) > 0n).map((x) => `${x.name} ${fmt(c.by.get(x.key)!, c.lead)}`).join(", ")}`} className="flex gap-[3px] h-3 w-full">
-            {STAGES.filter((x) => (c.by.get(x.key) ?? 0n) > 0n).map((x, i) => (
-              <span key={x.key} className="grow-x h-full min-w-[6px] first:rounded-l-full last:rounded-r-full" style={{ flex: `${Number(((c.by.get(x.key) ?? 0n) * 10000n) / all) / 10000} 1 0`, background: x.color, "--delay": `${i * 60}ms`, "--i": i * 2 } as React.CSSProperties} />
-            ))}
-          </div>
-          <ul className="flex gap-2 flex-wrap text-[12.5px]" aria-hidden>
-            {STAGES.filter((x) => (c.by.get(x.key) ?? 0n) > 0n).map((x) => (
-              <li key={x.key} className="inline-flex items-center gap-2 h-7 px-3 rounded-full font-semibold" style={chip(x)}>{x.name}<b className="font-[800] text-ink tabular-nums">{fmt(c.by.get(x.key)!, c.lead)}</b></li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {shown.length === 0 ? (
-        <div className="rounded-[18px] bg-surface border border-line px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-[13.5px] text-ink-2">Nothing is on its way to you. Take a job and its price shows here, with when it lands.</span>
-          <Link href="/market" className="text-[13.5px] font-semibold underline underline-offset-2">Find work</Link>
-        </div>
-      ) : (
-        <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
-          {shown.map((r, i) => {
-            const st = STAGES.find((x) => x.key === r.stage);
-            const body = (
-              <>
-                <span className="grid gap-0.5 min-w-0">
-                  <span className="text-[14.5px] font-semibold text-ink truncate">{r.title}</span>
-                  <span className="text-[12.5px] text-ink-2 truncate"><span className={r.mine ? "font-semibold text-brand-ink" : ""}>{r.when}</span>{r.who && <> · from <Faced face={r.who.face}>{r.who.name}</Faced></>}</span>
-                </span>
-                <span className="grid justify-items-end gap-1 shrink-0">
-                  {r.amount !== null ? <Money minor={r.amount} currency={r.currency} size={17} weight={800} /> : <span className="text-[12.5px] text-ink-3">Not paid in</span>}
-                  {st && <span aria-hidden className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap" style={chip(st)}>{st.name}</span>}
-                </span>
-              </>
-            );
-            return (
-              <li key={r.key} className="rv-rise bg-surface min-w-0" style={{ "--i": i + 3 } as React.CSSProperties}>
-                {r.href ? <Link href={r.href} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">{body}</Link>
-                  : <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0">{body}</div>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {(c.rows.length > LIST || c.more > 0) && <Link href="/money?list=heldForYouNow#held-for-you" className="justify-self-start text-[13.5px] font-semibold underline underline-offset-2">See all {plural(d.n.heldForYouNow, "job")} held for your work</Link>}
-    </Reveal></section>
-  );
+  const on = STAGES.filter((x) => (c.by.get(x.key) ?? 0n) > 0n);
+  const stages: ComingStage[] = all > 0n ? on.map((x) => ({ key: x.key, name: x.name, color: x.color, ink: x.ink, amount: fmt(c.by.get(x.key)!, c.lead), share: Number(((c.by.get(x.key) ?? 0n) * 10000n) / all) / 10000 })) : [];
+  const rows: ComingLine[] = c.rows.slice(0, LIST).map((r) => ({
+    key: r.key, stage: r.stage, title: r.title, href: r.href, who: r.who, when: r.when, mine: r.mine,
+    amount: r.amount !== null ? fmt(r.amount, r.currency) : null,
+    tile: r.stage === "ready" ? "mark" : r.stage === "bank" ? "bank" : r.who ? "name" : "job",
+  }));
+  const said = `${fmt(all, c.lead)} by when it lands: ${on.map((x) => `${x.name} ${fmt(c.by.get(x.key)!, c.lead)}`).join(", ")}`;
+  return <ComingBook stages={stages} rows={rows} said={said} more={c.rows.length > LIST || c.more > 0 ? { href: "/money?list=heldForYouNow#held-for-you", n: d.n.heldForYouNow } : null} />;
 }

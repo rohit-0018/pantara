@@ -89,7 +89,30 @@ describe("a hand-back before the money was paid in owes nothing back (walkthroug
   it("the money road draws no step done for a cancelled hold", async () => {
     const { MoneyRoad } = await import("../ui/job/parts");
     const road = renderToStaticMarkup(<MoneyRoad hold={{ ...cancelled, rail_ref: null } as never} holds jobState="handed_back" poster="R26 Works" holder="Kestrel Audits" invoice={null} ticks={{ poster: false, holder: false }} />);
-    expect(road).toContain("No money was paid in");
+    expect(road).toContain("Nothing paid in");
+    expect(road).toContain("Hold cancelled");
+    expect(road).not.toContain('data-s="done"');
     expect(road).not.toContain("✓");
+  });
+  it("the money road names a refund, a split and a freeze on its own stops, with the facts as chips and no sentences", async () => {
+    const { MoneyRoad } = await import("../ui/job/parts");
+    const road = (h: Record<string, unknown>, jobState = "handed_back", t = { poster: false, holder: false }) => renderToStaticMarkup(<MoneyRoad hold={{ ...hold, rail_ref: null, ...h } as never} holds jobState={jobState} poster="R26 Works" holder="Kestrel Audits" invoice={null} ticks={t} />);
+    const back = road({ state: "refunded", payee_minor: null, fee_minor: null, rail_release_ref: null });
+    expect(back).toContain("Refunded");
+    expect(back).toContain("Refund owed");
+    expect(back).toContain("Back to R26 Works");
+    expect(back).toContain('aria-current="step"');
+    const split = road({ state: "split", payee_minor: 117000n, fee_minor: 3000n, rail_release_ref: null }, "disputed");
+    expect(split).toContain("Split, release pending");
+    expect(split).toContain("Share £1,200 of £1,200");
+    const frozen = road({ state: "frozen", payee_minor: null, fee_minor: null, rail_release_ref: null }, "disputed");
+    expect(frozen).toContain("Frozen");
+    expect(frozen).toContain("Waits on an operator");
+    expect(frozen).not.toMatch(/A dispute froze it|An operator decides/);
+    const settled = road({ rail_release_ref: "r" }, "paid", { poster: true, holder: true });
+    expect(settled.match(/data-s="done"/g)?.length).toBe(5);
+    expect(settled).toContain("Paid out");
+    expect(settled).not.toContain("Both ticks released it");
+    expect(renderToStaticMarkup(<MoneyRoad hold={null} holds={false} jobState="open" poster="R26 Works" holder="Kestrel Audits" invoice={null} ticks={{ poster: false, holder: false }} />)).toContain("Paid outside Pantara");
   });
 });

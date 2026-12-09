@@ -1,0 +1,45 @@
+/* Chart motion, on top of globals.css § Motion for the new screens (the owner 2026-12-08: "animate all the charts and graphs properly").
+   Everything here plays inside a ui/motion Reveal once its box is seen (data-reveal="in"); before that the browser holds the start
+   (data-reveal="wait"), the server and a page without script show the finished chart, and reduced motion neither waits nor plays.
+   A mark's turn in the stagger is --i. Each plays once, 400 to 900ms. */
+
+/* a ring that fills to a share sweeps round in 900ms (globals has 1200ms, longer than the house's charts) */
+[data-reveal="in"] .ring-draw { animation-duration: 900ms; }
+
+/* a label, a value or a legend row fades in after its mark */
+[data-reveal="wait"] .fade-in { opacity: 0; }
+[data-reveal="in"] .fade-in { animation: chart-fade 460ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(320ms + var(--i, 0) * 60ms); }
+@keyframes chart-fade { from { opacity: 0; } }
+
+/* a line or a link drawn as a path that is not pathLength="1" (its own --len) traces along itself */
+[data-reveal="wait"] .trace { stroke-dasharray: var(--len) var(--len); stroke-dashoffset: var(--len); }
+[data-reveal="in"] .trace { stroke-dasharray: var(--len) var(--len); animation: chart-trace 800ms cubic-bezier(.65,0,.35,1) backwards; animation-delay: calc(200ms + var(--i, 0) * 70ms); }
+@keyframes chart-trace { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+
+/* an area under a line rises from its floor as the line draws */
+[data-reveal="wait"] .area-rise { transform: scaleY(0); opacity: 0; }
+[data-reveal="in"] .area-rise { transform-box: fill-box; transform-origin: center bottom; animation: chart-area 820ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: 220ms; }
+@keyframes chart-area { from { transform: scaleY(0); opacity: 0; } }
+
+/* SVG marks grow from their own box: a bar from its foot, a bar on its side from its start, a dot pops from its centre */
+[data-reveal] svg .grow-y, [data-reveal] svg .grow-x, [data-reveal] svg .pop { transform-box: fill-box; }
+[data-reveal] svg .pop { transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] .fade-in, [data-reveal] .trace, [data-reveal] .area-rise { animation: none !important; }
+}
+
+/* a column that carries its own figure rises out of its foot by a clip, so the figure rides up inside it and is never squashed (the house
+   rule since round three: nothing scales a figure from zero) */
+[data-reveal="wait"] .bar-rise { clip-path: inset(100% 0 0 0); }
+[data-reveal="in"] .bar-rise { animation: chart-bar-rise 760ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(140ms + var(--i, 0) * 70ms); }
+@keyframes chart-bar-rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* a whole plot drawn from the left, as Bklit's clip reveal does: an SVG line or area that has no other draw-in */
+[data-reveal="wait"] .clip-x { clip-path: inset(0 100% 0 0); }
+[data-reveal="in"] .clip-x { animation: chart-clip-x 900ms cubic-bezier(.65,0,.35,1) backwards; animation-delay: 120ms; }
+@keyframes chart-clip-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] .bar-rise, [data-reveal] .clip-x { animation: none !important; }
+}

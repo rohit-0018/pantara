@@ -1,26 +1,22 @@
-/* Societies in the house's look (2026-11-27): flat cards with a hairline, the room's colour only in its sign and, on hover, in the card's
-   ring; the card never moves, only the faces on it fan a little. Layered so Tailwind utilities still win. */
+/* Societies in the house's look (2026-11-27; one colour since 2026-12-07): flat cards with a hairline ring that takes the brand's colour on
+   hover; a card never moves. Layered so Tailwind utilities still win. */
 @layer components {
-  .soc-card:hover { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-line)); }
-  /* the room card's banner (2026-11-28, pantara1's cards in the house's colour): every room the house's grey (bg-sunk on the element),
-     cut by faint wide light stripes; the stripes are a pattern, the ground stays flat */
-  .soc-banner { background-image: repeating-linear-gradient(118deg, rgb(255 255 255 / .14) 0 22px, transparent 22px 46px); }
-  @media (prefers-reduced-motion: no-preference) {
-    .soc-card { transition: border-color 200ms var(--ease-out); }
-    /* a card answers the pointer (2026-11-28): its faces swell one after another, a wave along the row, and the banner's stripes slide.
-       They grow in place: lifted, their tops were cut off by the row's rounded pill and flickered (the user, 2026-12-03: "hover glitching") */
-    .rc-face { transition: transform 360ms cubic-bezier(.34,1.56,.64,1); transition-delay: calc(var(--i, 0) * 35ms); }
-    .soc-card:hover .rc-face { transform: scale(1.1); }
-    .soc-banner { transition: background-position 900ms var(--ease-out); }
-    .soc-card:hover .soc-banner { background-position: 46px 0; }
-  }
-  /* a room's cover (RoomHero.tsx, 2026-12-03 "societies are dry"): the room's own colour, flat, the faces of its companies along it */
-  .soc-cover { position: relative; display: grid; place-items: center; height: 128px; border-radius: 24px; overflow: hidden; padding: 0 20px 28px; }
+  /* a card of the list (RoomCard): a hairline ring that takes the brand's colour under the pointer; the card never moves */
+  .soc-card { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .soc-card:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 45%, var(--color-line)); }
+  @media (prefers-reduced-motion: no-preference) { .soc-card { transition: box-shadow 200ms var(--ease-out); } }
+  /* the quiet side cards of both pages (2026-12-07), as the record's and Money's: a ringed surface under a small display heading */
+  .soc-side-card { display: grid; gap: 14px; align-content: start; padding: 16px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); min-width: 0; }
+  .soc-side-h { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.02em; line-height: 1.2; }
+  /* a society's head card: ringed, its sign standing over the cover's foot with the card's own ground round it */
+  .soc-head { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .soc-sign { box-shadow: 0 0 0 5px var(--color-surface); }
+  /* a society's cover (RoomHero.tsx, 2026-12-03 "societies are dry"): Pantara's ink, flat, as a record's cover, the faces of its companies along it */
+  .soc-cover { position: relative; display: grid; place-items: center; height: 132px; overflow: hidden; padding: 0 20px 24px; background: #160c27; }
   .soc-cover-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
-  .soc-cover-face { display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px var(--color-surface), 0 10px 20px -12px rgb(22 12 39 / .5); }
-  .soc-cover-more { align-self: center; padding: 0 6px; font-weight: 800; font-size: 14px; }
-  .soc-sign-ring { display: block; box-shadow: 0 0 0 5px var(--color-paper); }
-  @media (max-width: 767px) { .soc-cover { height: 104px; border-radius: 18px; } .soc-cover-face:nth-child(n + 7) { display: none; } }
+  .soc-cover-face { display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px rgb(255 255 255 / .16); }
+  .soc-cover-more { align-self: center; padding: 0 6px; font-weight: 800; font-size: 14px; color: #fdfbff; }
+  @media (max-width: 767px) { .soc-cover { height: 104px; } .soc-cover-face:nth-child(n + 7) { display: none; } }
   @media (prefers-reduced-motion: no-preference) {
     .soc-cover-face { animation: soc-pop 520ms cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: calc(120ms + var(--i) * 60ms); }
     .soc-seat { animation: soc-in 480ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 50ms); transition: background-color 200ms ease; }

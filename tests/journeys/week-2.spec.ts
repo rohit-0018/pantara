@@ -9,13 +9,15 @@ const poster = member("poster");
 const holder = member("holder");
 let code = "";
 
-test("two companies join; the holder passes an identity check", async ({ browser }) => {
+test("two companies join; both pass an identity check (the holder to take work, the poster to pay in: Take-Rate §8)", async ({ browser }) => {
   const a = await browser.newContext(); const b = await browser.newContext(); const o = await browser.newContext();
   const pa = await a.newPage(); const pb = await b.newPage(); const po = await o.newPage();
   await join(pa, poster);
   await join(pb, holder);
   await passIdentity(pb, po, holder.email);
-  await a.close(); await b.close(); await o.close();
+  const o2 = await browser.newContext(); // a fresh operator page: signing in twice on one is not a journey anyone takes
+  await passIdentity(pa, await o2.newPage(), poster.email);
+  await a.close(); await b.close(); await o.close(); await o2.close();
 });
 
 test("post a job with criteria and held funds; it is on the market at once", async ({ page }) => {
@@ -66,23 +68,24 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,200$/)).toBeVisible(); // unfunded: the card waits on the poster, it does not push delivery; the holder waits on the price, the fee on top being the poster's (workRow holderFund, 2026-11-23)
 
   await pp.goto("/money");
-  await expect(pp.getByRole("heading", { name: "You owe · 1", exact: true })).toBeVisible();
-  await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible(); // grouped by step, each row on its road
-  await expect(pp.locator("#fund").getByText("Waiting on you: your payment")).toBeVisible();
+  // the overview since 2026-12-07: a thing to pay is a card that says what it is as a chip, with the buttons that move it
+  const owe = pp.locator("#fund");
+  await expect(pp.getByRole("heading", { name: "You owe 1", exact: true })).toBeVisible();
+  await expect(owe.getByText("Needs your payment", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "Fund it" }).click();
-  await expect(pp.getByText(/Quote PT-/)).toBeVisible();
+  await expect(owe.getByText("How to pay")).toBeVisible(); // the card says what to do: how much, where to, and the reference
+  await expect(owe.getByText(/^PT-/).first()).toBeVisible();
   // the details alone are not a payment: it is still the payer's step until they say it is sent
-  await expect(pp.locator("#fund").getByText("Waiting on you: your transfer", { exact: true })).toBeVisible();
+  await expect(owe.getByText("Needs your payment", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "I've sent the transfer" }).click();
-  await expect(pp.getByRole("heading", { name: "Sent, being confirmed · 1" })).toBeVisible();
-  await expect(pp.locator("#fund").getByText("Waiting on an operator to see your transfer arrive")).toBeVisible();
+  await expect(owe.getByText("Sent, being confirmed", { exact: true })).toBeVisible();
   await expect(pp.getByRole("button", { name: "I've sent the transfer" })).toHaveCount(0);
   // said too early: taken back (asked first), it is the payer's step again; then said once more
   await pp.getByRole("button", { name: "Not sent yet", exact: true }).click();
   await pp.getByRole("button", { name: "Yes, not sent yet" }).click();
-  await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible();
+  await expect(owe.getByText("Needs your payment", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "I've sent the transfer" }).click();
-  await expect(pp.getByRole("heading", { name: "Sent, being confirmed · 1" })).toBeVisible();
+  await expect(owe.getByText("Sent, being confirmed", { exact: true })).toBeVisible();
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
@@ -99,12 +102,10 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await pp.getByRole("link", { name: /you paid in, held/ }).click(); // every figure on the money road opens the jobs behind it
   await expect(pp).toHaveURL(/list=paidInHeld#paid-in$/);
   await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
-  // the four states: Held opens the jobs behind its figure, each a tile with why its money is there
-  await pp.goto("/money");
-  await pp.getByText("See the breakdown").click(); // the four states are in the folded breakdown; the road above carries every figure
-  await pp.getByRole("link", { name: /^Held · 1 job/ }).click();
+  // the four states: Held opens the jobs behind its figure, each a row with a chip saying where its money is (2026-12-08)
+  await pp.goto("/money/held"); // the folded breakdown that linked here went with the overview's redesign (2026-12-07); the view stays at its address
   await expect(pp).toHaveURL(/\/money\/held$/);
-  await expect(pp.getByRole("link", { name: /Index the bridge events/ })).toContainText("Locked while"); // money rows name the job by its title, never its code (2026-11-27)
+  await expect(pp.getByRole("link", { name: /Index the bridge events/ })).toContainText("Work under way"); // money rows name the job by its title, never its code (2026-11-27)
   await h.close(); await p.close(); await o.close();
 });
 
@@ -140,8 +141,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
-  await ph.getByText("See the breakdown").click();
-  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,200"); // the state's figure: the whole price, the fee being the poster's on top (fd7b2ebf)
+  await expect(ph.getByRole("link", { name: "£1,200 paid to you, from 1 job" })).toBeVisible(); // In and out, beside the payments: the whole price, the fee being the poster's on top (fd7b2ebf)
   await ph.goto("/money?list=paid#settled");
   await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
@@ -191,7 +191,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(canvas.getByText("Why these jobs?")).toBeVisible();
   await canvas.getByRole("link", { name: "Edit on the board" }).click(); // "Open project" opens its project; the board is the other way on
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
-  await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
+  await expect(page.getByText(/Trade "An existing codebase reviewed and put into production"/)).toBeVisible(); // the head's chip (2026-12-08)
   // the template asks before it fits (client call 2026-10-19, item 34): never audited, so there is no baseline to diff against
   const fit = page.getByRole("region", { name: "Fit this plan to you" });
   await fit.getByRole("group", { name: "Has this codebase been audited before?" }).getByLabel("No, never").check();
@@ -201,9 +201,9 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
   for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and in the rail
+  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head's figures
   await page.getByRole("tab", { name: "Map" }).click();
-  await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Ways to cut it/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The map" })).toBeVisible(); // the drag-and-drop map replaced the static drawing
   await page.getByRole("tab", { name: "Post" }).click(); // the rail's "Open project" opens the project; posting rows is the Post tab
   await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)

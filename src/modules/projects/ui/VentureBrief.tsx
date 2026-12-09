@@ -27,8 +27,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
   return (
     <section id="venture-brief" aria-labelledby="vb-h" className="grid gap-4 scroll-mt-20">
       <div className="grid gap-1">
-        <h3 id="vb-h" className="font-display font-[800] text-[17.5px] tracking-[-0.02em] leading-none text-ink">Venture brief</h3>
-        <p className="text-[12.5px] text-ink-2 leading-[1.5]">What the venture is, for whom, and what is decided. Pantara AI reads it in every piece and conversation here; a company that takes one of these jobs sees the parts you share. Nobody else sees it.</p>
+        <h3 id="vb-h" className="text-[15px] font-semibold text-ink">Venture brief</h3>
       </div>
       {proposals.length > 0 && (
         <div className="grid gap-2" aria-live="polite">
@@ -55,7 +54,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
           {written.map((f) => <div key={f.key} className="grid gap-1"><dt className={label}>{LABEL[f.key]}</dt><dd className="leading-[1.55] whitespace-pre-line break-words">{valueOf(brief, f.key)}</dd></div>)}
           {brief.decisions.length > 0 && <div className="grid gap-1"><dt className={label}>{LABEL.decisions}</dt><dd><ul className="grid gap-1 list-disc pl-5">{brief.decisions.map((d) => <li key={d.text}>{d.text}</li>)}</ul></dd></div>}
         </dl>
-      ) : <p className="text-[13px] text-ink-2">Nothing written yet.</p>}
+      ) : canEdit ? null : <p className="text-[13px] text-ink-2">Nothing written yet.</p>}
       {canEdit && (
         // the form shows only on Edit: the brief once, not twice (client call 2026-12-07, 36:34)
         <details data-fold-action className="group grid gap-3">{/* closed even when empty: the form was ~500px of clutter (UX walk 2026-12-08) */}

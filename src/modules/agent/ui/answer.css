@@ -1,10 +1,23 @@
 /* The Studio's answers as open text, their key words picked out (owner 2026-12-05: "formatted with bold, italics… highlighted"). */
 .answer { color: var(--color-ink-2); font-size: 15px; line-height: 1.65; max-width: 68ch; overflow-wrap: anywhere; }
+/* each highlight in its meaning's colour (Kirill 2026-12-08: "more of the colour scheme for those, like red and green"): TurnParts' Steps
+   sets data-tone from the phrase's own words (highlight.ts). A calm tinted room with the family's deep ink, in both themes: the rooms and
+   deeps turn over together at night (globals.css .night); gold has no room, so it is a tint of the gold itself. A phrase with no tone yet
+   (the first frame) reads as the brand's key point. */
 .answer b, .answer strong {
-  color: var(--color-ink); font-weight: 650;
-  background: color-mix(in srgb, var(--color-brand) 13%, transparent); border-radius: 4px;
+  --hl-room: color-mix(in srgb, var(--color-brand) 13%, transparent); --hl-ink: var(--color-ink);
+  color: var(--hl-ink); font-weight: 650;
+  background: linear-gradient(var(--hl-room), var(--hl-room)) no-repeat 0 0 / 100% 100%; border-radius: 4px;
   box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0.5px 3px;
 }
+.answer [data-tone="good"] { --hl-room: var(--color-verified-room); --hl-ink: var(--color-verified-deep); }
+.answer [data-tone="risk"] { --hl-room: var(--color-disputed-room); --hl-ink: var(--color-disputed-deep); }
+.answer [data-tone="wait"] { --hl-room: color-mix(in srgb, var(--color-gold) 17%, transparent); --hl-ink: var(--color-gold-ink); }
+/* the highlight sweeps in once, left to right, as the answer lands */
+@media (prefers-reduced-motion: no-preference) {
+  .answer b, .answer strong { animation: hl-sweep 560ms cubic-bezier(.16,1,.3,1) 120ms backwards; }
+}
+@keyframes hl-sweep { from { background-size: 0% 100%; } }
 .answer em { color: var(--color-ink); font-style: italic; opacity: 0.82; }
 .answer [role="heading"] { color: var(--color-ink); }
 .answer ul { list-style: none; padding-left: 0; display: grid; gap: 0.45rem; }
@@ -12,11 +25,16 @@
 .answer ul > li::before { content: ""; position: absolute; left: 0.15rem; top: 0.68em; width: 6px; height: 6px; border-radius: 999px; background: var(--color-brand); }
 .answer ul ul > li::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
 .answer ol { list-style: none; padding-left: 0; display: grid; gap: 0.55rem; counter-reset: step; }
-.answer ol > li { position: relative; padding-left: 2rem; counter-increment: step; }
+/* the step numbers turn through the house's hues, persimmon first, so a long list reads as steps at a glance (Kirill 2026-12-08) */
+.answer ol > li { position: relative; padding-left: 2rem; counter-increment: step; --step-room: var(--color-brand-soft); --step-ink: var(--color-brand-ink); }
+.answer ol > li:nth-child(5n+2) { --step-room: var(--color-d-fe-room); --step-ink: var(--color-d-fe-deep); }
+.answer ol > li:nth-child(5n+3) { --step-room: var(--color-d-in-room); --step-ink: var(--color-d-in-deep); }
+.answer ol > li:nth-child(5n+4) { --step-room: var(--color-d-cp-room); --step-ink: var(--color-d-cp-deep); }
+.answer ol > li:nth-child(5n) { --step-room: var(--color-d-pr-room); --step-ink: var(--color-d-pr-deep); }
 .answer ol > li::before {
   content: counter(step); position: absolute; left: 0; top: 0.12em; display: grid; place-items: center;
   width: 1.4rem; height: 1.4rem; border-radius: 999px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
-  background: var(--color-brand-soft); color: var(--color-brand-ink);
+  background: var(--step-room); color: var(--step-ink);
 }
 @media (prefers-contrast: more) { .answer { color: var(--color-ink); } .answer b, .answer strong { background: none; text-decoration: underline; } }
-.answer p.font-medium b, .answer p.font-medium strong { background: none; padding: 0; }
+.answer p.font-medium b, .answer p.font-medium strong { background: none; padding: 0; animation: none; }

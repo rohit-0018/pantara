@@ -46,11 +46,11 @@ Status words: **Built**, **Partial**, **Missing**, **Waiting** (a client decisio
 | 7 | ✅ Built 2026-11-29 · "All the site's markets" plus every known place pickable in the SEO check | call 24 Nov 30:41 |
 | 8 | ✅ Built 2026-11-29 · Standard pieces a project lacks, greyed with Add or "We have it" (projects/ui/StandardPieces) | call 24 Nov |
 | 9 | ✅ Built 2026-11-29 · A template's jobs in release phases: phase 1 (about 15) open, 2 and 3 folded; the plan keeps every job, so counts match | call 26 Nov 25:31 |
-| 10 | Cut card text expands; key figures on the card | call 26 Nov 06:40 |
+| 10 | ✅ Built 2026-12-09 · Cut card: the clipped goal line went (the card no longer repeats the objective, 2026-11-26), the title and notes wrap or open in full; a done cut says its key figures in one line (jobs Pantara AI makes, the Market work, weeks end to end; `keyFigures` in `studio/acts/plan.ts`, the board's own sums; the sum in whole units and against the budget when over it, after "Key figures:" so the card never reads a reason as a figure) | call 26 Nov 06:40 |
 | 11 | ✅ Back was already off with nowhere to go (user 2026-11-24); the rail's logo now folds it (2026-11-29) | call 24 Nov |
 | 12 | ✅ Built 2026-11-30 · A brick opened on a project's map by another company is counted once a day (0117; a posted one as a look at its job); Insights' Interest shows it | call 7 Nov 16:18 |
 | 13 | ✅ Built 2026-11-29 · An overdue owed invoice pauses the work acts, with "paused" and "open again" notices (0114; narrowed, see DEVIATIONS) | Take-Rate §5.5 |
-| 14 | Buyer identity check before a first funding | Take-Rate §8 |
+| 14 | ✅ Built 2026-12-09 · The person paying a hold in has passed the identity check (`payerChecked` in `money/acts/fund.ts`, on Fund, I have sent it and the escrow's terms), refused before any payment page or details are made | Take-Rate §8 |
 | 15 | Buyer cancels alone after approval (fee kept, half to the worker); both agree (fee kept) | Take-Rate §5.9 |
 | 16 | ✅ Drafted 2026-11-29 · `design/terms-draft-take-rate.md`, for counsel (not published) | Take-Rate §9 |
 | 17 | ✅ Built: raise alerts (instant on Investor Pro, weekly on Investor), and the monthly Capital report (a notice on the 1st, plus a last-30-days line on Capital) | Capital tab |

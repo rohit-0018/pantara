@@ -1,56 +1,48 @@
-// The Prices head (2026-11-25, flat as the house's other heads: no dark room): the question and where the figures come from, the two
-// acts, then this view at a glance as one row of tiles cut by hairlines (the job page's grammar), each figure counting up. The first
-// tile is the one big figure, the median of the field with the most settled work in this view, or, while no field has three settled
-// jobs, that it is too few to say, said once here and nowhere else.
-import { Approx } from "@/ui/Approx";
-import { compact } from "@/ui/proto";
+// The Prices head (2026-12-08), as the Money overview draws its own: the name, the one next step as the bright button and the export beside
+// it, then this view at a glance as one hairline strip of four figures, each a door to its part. The first is the median of the field with
+// the most settled work in this view, or, while no field has three settled jobs, that it is too few to say.
+import Link from "next/link";
+import { compact, Fig } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { CountFigure } from "@/ui/motion";
 
 type Lead = { fieldName: string; p50: bigint; currency: string; n: number } | null;
+type Tile = { k: string; /** where the tile goes: a part of this page, or another page */ to: string; fig: React.ReactNode };
 
-// each tile's sign, drawn on a 24-unit square
-const SIGN: Record<string, React.ReactNode> = {
-  median: <><path d="M4 19h16" /><path d="M7 15V9M12 15V5M17 15v-4" /></>,
-  settled: <><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12.2 2.4 2.4 4.6-5" /></>,
-  fields: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
-  open: <><path d="M4 7h16l-1.5 11.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z" /><path d="M9 7V5.5a3 3 0 0 1 6 0V7" /></>,
-};
-
-export function Door({ lead, settled, period, open, figured, fields, exportHref, act }: {
-  lead: Lead; settled: number; /** the view's window, named beside its count: the landing page counts all time (26 C-4) */ period: string; currency: string; open: number; figured: number; fields: number; exportHref: string; act?: { label: string; href: string };
+export function Door({ lead, settled, days, open, figured, fields, exportHref, act }: {
+  lead: Lead; settled: number; /** the view's window in days, named under its count: the landing page counts all time (26 C-4) */ days: number;
+  currency: string; open: number; figured: number; fields: number; exportHref: string; act?: { label: string; href: string };
 }) {
   const m = lead ? compact(lead.p50, lead.currency) : null;
-  const tiles: { k: string; sign: React.ReactNode; v: string; sub: React.ReactNode; brand?: boolean }[] = [
-    m && lead
-      ? { k: "Median", sign: SIGN.median, brand: true, v: `${m.symbol}${m.figure}${m.unit}`, sub: <>for <b className="font-semibold text-ink">{lead.fieldName}</b>, from {lead.n} settled jobs <Approx minor={lead.p50} currency={lead.currency} style={{ fontSize: 12.5, fontWeight: 600, color: "var(--color-ink-3)" }} /></> }
-      : { k: "Median", sign: SIGN.median, brand: true, v: "No figure yet", sub: <>{settled === 1 ? "1 job has" : `${settled} jobs have`} settled in {period}: too few to say a price yet. A field needs three.</> },
-    { k: "Settled", sign: SIGN.settled, v: String(settled), sub: `in ${period}` },
-    { k: "Fields with a price", sign: SIGN.fields, v: `${figured} of ${fields}`, sub: "three settled jobs or more" },
-    { k: "Open on the market", sign: SIGN.open, v: String(open), sub: "asking now; an ask never moves a figure" },
+  const tiles: Tile[] = [
+    {
+      k: lead ? `Median in ${lead.fieldName}` : "Median", to: lead ? "#figures" : "#board",
+      fig: m && lead
+        ? <Fig size={28} prefix={m.symbol} value={<CountFigure text={m.figure} />} unit={m.unit} money={{ minor: lead.p50, currency: lead.currency }} sub={`from ${lead.n} settled jobs`} />
+        : <Fig size={28} value="None" tone="var(--color-ink-3)" sub="too few to say" />,
+    },
+    { k: "Settled", to: "#board", fig: <Fig size={28} value={settled} sub={`in ${days} days`} /> },
+    { k: "Priced fields", to: lead ? "#figures" : "#board", fig: <Fig size={28} value={<CountFigure text={`${figured} of ${fields}`} />} /> },
+    { k: "Open on the market", to: "/market", fig: <Fig size={28} value={open} /> },
   ];
   return (
-    <header className="arrive grid gap-6 pb-6 border-b border-line">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <h1 className="min-w-0 font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[32px] md:text-[42px] text-ink">What work settles at</h1>
+    <header className="grid gap-5">
+      <div className="flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
+        <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Prices</h1>
         <div className="flex flex-wrap gap-2">
-          {act && <ButtonLink href={act.href}>{act.label}</ButtonLink>}
           <ButtonLink href={exportHref} tone="line">
             <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" /></svg>Export CSV
           </ButtonLink>
+          {act && <ButtonLink href={act.href}>{act.label}</ButtonLink>}
         </div>
       </div>
-      <ul className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[20px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="This view at a glance">
+      <ul className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="This view at a glance">
         {tiles.map((t, i) => (
-          <li key={t.k} className="arrive grid gap-3 content-start bg-surface p-4 md:p-5 min-w-0" style={{ "--delay": `${80 + i * 50}ms` } as React.CSSProperties}>
-            <span className="flex items-center gap-2.5 min-w-0">
-              <span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px]" style={t.brand ? { background: "var(--tint-brand)", color: "var(--color-brand-ink)" } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{t.sign}</svg>
-              </span>
-              <span className="text-[13px] font-medium leading-tight text-ink-3">{t.k}</span>
-            </span>
-            <span className="font-display font-[800] text-[26px] md:text-[32px] leading-none tracking-[-0.035em] text-ink whitespace-nowrap"><CountFigure text={t.v} /></span>
-            <span className="text-[12.5px] leading-[1.45] text-ink-2">{t.sub}</span>
+          <li key={t.k} className="arrive bg-surface min-w-0" style={{ "--delay": `${60 + i * 40}ms` } as React.CSSProperties}>
+            <Link href={t.to} className="grid gap-2 px-4 md:px-5 py-4 h-full transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
+              <span className="text-[13px] font-semibold text-ink-2 truncate">{t.k}</span>
+              {t.fig}
+            </Link>
           </li>
         ))}
       </ul>

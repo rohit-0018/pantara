@@ -7,7 +7,7 @@ type Shapes = Parameters<typeof CutShapes>[0];
 
 export function PlanMap({ shapes, total, field, editable, hue, w, canEdit }: Shapes & { w: Workspace; canEdit: boolean }) {
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-8 min-w-0">
       <CutShapes shapes={shapes} total={total} field={field} editable={editable} hue={hue} />
       <ProjectMap w={w} canEdit={canEdit} />
     </div>

@@ -8,13 +8,15 @@ export type MutualPerson = { name: string; at: string };
 export type Synergy = { kind: "need" | "offer" | "same"; field: string; line: string };
 export type SampleJob = { id: string; title: string; field: string; client: string; amount: string; when: string };
 
-/** Before Pantara: two earlier roles, as a LinkedIn experience list draws them. */
+/** Before Pantara: two earlier roles, as a LinkedIn experience list draws them.
+ *  PLACEHOLDER (backend): no table for a person's roles before Pantara (org, role, years, one line). */
 export const SAMPLE_PAST: readonly PastRole[] = [
   { org: "Northwind Labs", role: "Lead engineer", from: "2021", to: "2024", line: "Payments rails for forty merchants." },
   { org: "Freelance", role: "Contract auditor", from: "2019", to: "2021", line: "Twelve audits for DeFi teams." },
 ];
 
-/** People you both know: person to person, which Pantara does not read yet (its mutuals are company to company). */
+/** People you both know: person to person, which Pantara does not read yet (its mutuals are company to company).
+ *  PLACEHOLDER (backend): no person to person mutuals read. */
 export const SAMPLE_PEOPLE: readonly MutualPerson[] = [
   { name: "Asha Raman", at: "Halide Audits" },
   { name: "Tom Okafor", at: "Indexers" },
@@ -27,6 +29,10 @@ export const SAMPLE_SYNERGIES: readonly Synergy[] = [
   { kind: "offer", field: "Front End", line: "They look for front end work you deliver." },
   { kind: "same", field: "Protocol Engineering", line: "You both build here: a partner for overflow." },
 ];
+
+/** A person's own skills: Pantara stores the fields a company works in, not what each person is good at.
+ *  PLACEHOLDER (backend): no per-person skills column or table; the profile and Settings show these as samples. */
+export const SAMPLE_SKILLS: readonly string[] = ["Code review", "Client workshops", "Technical writing", "Project leadership", "Mentoring"];
 
 /** Work on Pantara when their company has none confirmed yet. */
 export const SAMPLE_WORK: readonly SampleJob[] = [

@@ -1,82 +1,107 @@
-// One view of Money (legacy money/[view]/page.tsx): the way back, every view with its count, the figure and what it means, then the
-// jobs behind it as tiles. The four states, what it is paid in, how the last payment split, and what is still to come.
-import Link from "next/link";
-import { H, Chip, Empty } from "@/ui/proto";
-import { ButtonLink } from "@/ui/prim";
+// One view of Money (legacy money/[view]/page.tsx). 2026-12-08 (the owner: "a more intuitive design"; each view opened with a sentence and
+// a sub): laid out as the overview is. The view's name with its total (the top bar is the way back), the seven views as Money's segmented strip; then two
+// columns, under 1280 one: the jobs behind the figure as rows in one ringed card, a press per kind, each row's reason a short chip; beside
+// them the four states at a glance and, with more than one currency, the figure by currency. Paid in what is the currency cards, the
+// cascade is the last payment's paper.
+import { fmt } from "@/core/money";
+import { CountFigure } from "@/ui/motion";
 import type { MoneyBoard } from "../../money-queries";
 import type { MoneyStates } from "../../state-queries";
-import { isMoneyState, MONEY_STATES, type HoldRow } from "../../queries";
+import { isMoneyState, MONEY_STATES, type HoldRow, type MoneyState, type StateRow } from "../../queries";
 import { paidPick } from "../HoldList";
-import { STATE_META, stateTiles, outsideTiles } from "./reasons";
-import { Figs, TileGrid, type TileRow } from "./Tiles";
+import { STATE_META, reasonFor, outsideReason } from "./reasons";
 import { stateBy, MORE_VIEWS } from "./Stands";
 import { PaidInWhat } from "./PaidInWhat";
 import { Cascade } from "./Cascade";
-import { MONEY_HUE, plural } from "./tones";
-import { VaultDefs, VaultDoor } from "./Vault";
+import { ViewBook, type BookRow } from "./ViewBook";
+import { ViewTabs, StatesCard, ByCurrency, EmptyCard } from "./ViewParts";
+import { CHIP, plural, type Reason, type ReasonTone } from "./tones";
 
 export const MONEY_VIEWS = [...MONEY_STATES, ...MORE_VIEWS.map((v) => v.id)] as const;
 export type MoneyViewId = (typeof MONEY_VIEWS)[number];
 export const isMoneyView = (x: unknown): x is MoneyViewId => typeof x === "string" && (MONEY_VIEWS as readonly string[]).includes(x);
-const OTHER = {
-  assets: { name: "Paid in what", title: "Each currency on its own", fact: "Money in one currency is never added to money in another. Each card holds that currency's four states." },
-  cascade: { name: "The cascade", title: "Where one settlement went", fact: "The most recent hold of yours that released, part by part: to the holder, Pantara's fee, and anything a split sent back." },
-  pending: { name: "Still to come", title: "Promised, frozen, or on its way", fact: "Work paid outside Pantara, money behind a dispute, releases being confirmed and refunds on their way back." },
-} as const;
+const EMPTY: Record<MoneyState, string> = { owed: "Nothing owed to you", owing: "Nothing you owe", held: "Nothing held", settled: "Nothing settled yet" };
+/** yours to move first, then a dispute, then a wait, then what is done */
+const FIRST: Record<ReasonTone, number> = { you: 0, late: 1, wait: 2, done: 3 };
 
-const holdTiles = (rows: HoldRow[], why: (h: HoldRow) => string, amount: (h: HoldRow) => bigint = (h) => h.amount): TileRow[] =>
-  rows.map((h) => ({ key: h.id, code: h.code, title: h.title, jobState: h.job_state, amount: amount(h), currency: h.currency, why: why(h), jobId: h.job_id }));
+type Who = { name: string | null; face: string | null };
+/** The other side of a hold, and which way the money goes with them. */
+const sideOf = (h: Pick<HoldRow, "iAmPayer" | "payer_name" | "payer_face" | "payee_name" | "payee_face">, alongside = false): BookRow["who"] => {
+  const o: Who = h.iAmPayer ? { name: h.payee_name, face: h.payee_face } : { name: h.payer_name, face: h.payer_face };
+  return o.name ? { name: o.name, face: o.face, way: alongside ? "With" : h.iAmPayer ? "To" : "From" } : null;
+};
+
+/** Per currency, summed; never across. */
+const sumBy = <T,>(rows: T[], cur: (r: T) => string, v: (r: T) => bigint) => {
+  const by: Record<string, bigint> = {}, n: Record<string, number> = {};
+  for (const r of rows) { const c = cur(r); by[c] = (by[c] ?? 0n) + v(r); n[c] = (n[c] ?? 0) + 1; }
+  return { by, n };
+};
 
 export function MoneyView({ view, d, s }: { view: MoneyViewId; d: MoneyBoard; s: MoneyStates }) {
-  const pending = {
-    outside: outsideTiles(s.outside),
-    frozen: holdTiles(d.frozen, () => "Frozen while the dispute runs; an operator decides"),
-    sending: holdTiles(d.beingSent, (h) => (h.iAmPayer ? "Released to the holder; Pantara is confirming it" : "Released to your balance; Pantara is confirming it"), paidPick),
-    refunds: holdTiles(d.refundPendingRows, () => "Refunded; on its way back to you"),
-  };
-  const count = (v: MoneyViewId) => (isMoneyState(v) ? s.states[v].n : v === "assets" ? d.positions.length : v === "cascade" ? d.cascade?.parts.length ?? 0
-    : pending.outside.length + pending.frozen.length + d.n.beingSent + pending.refunds.length);
-  const name = (v: MoneyViewId) => (isMoneyState(v) ? STATE_META[v].name : OTHER[v].name);
-  const meta = isMoneyState(view) ? STATE_META[view] : OTHER[view];
-  const tiles = isMoneyState(view) ? stateTiles(view, s.states[view].rows) : null;
-  const front = tiles?.[0] ?? null;
   const f = { ...d.fields, ...s.fields };
-  const heldRows = view === "held" ? s.states.held.rows : null;
-  // the vault without its two lamps: a lit lamp per tick was a status dot (user 2026-11-27)
-  const vault = heldRows && { seal: heldRows.some((h) => h.state === "frozen" || h.job_state === "disputed") };
+  const field = (jobId: string) => (f[jobId]?.name ? [f[jobId]!.name] : []);
+  const hold = (h: HoldRow, chip: Reason, group: string, amount: bigint, w = false): BookRow & { currency: string; minor: bigint } =>
+    ({ key: h.id, href: `/jobs/${h.code}`, title: h.title, who: sideOf(h, w), meta: field(h.job_id), amount: fmt(amount, h.currency), chip, group, currency: h.currency, minor: amount });
+  const pending = [
+    ...s.outside.map((o) => {
+      const chip = outsideReason(o);
+      const them = o.iAmPoster ? o.holder_name : o.poster_name;
+      return { key: o.job_id, href: `/jobs/${o.code}`, title: o.title, who: them ? { name: them, face: null, way: o.iAmPoster ? "To" as const : "From" as const } : null,
+        meta: [...field(o.job_id), ...(o.upfrontPct > 0 ? [`${o.upfrontPct}% up front`] : [])], amount: fmt(o.price, o.currency), chip, group: "Paid outside", currency: o.currency, minor: o.price };
+    }),
+    ...d.frozen.map((h) => hold(h, { say: "In dispute", tone: "late" }, "Frozen", h.amount)),
+    ...d.beingSent.map((h) => hold(h, { say: "Being confirmed", tone: "wait" }, "Being confirmed", paidPick(h))),
+    ...d.refundPendingRows.map((h) => hold(h, { say: "Coming back", tone: "wait" }, "Coming back", h.amount, true)),
+  ];
+  const count = (v: MoneyViewId) => (isMoneyState(v) ? s.states[v].n : v === "assets" ? d.positions.length : v === "cascade" ? d.cascade?.parts.length ?? 0
+    : s.outside.length + d.frozen.length + d.n.beingSent + d.refundPendingRows.length);
+  const name = (v: MoneyViewId) => (isMoneyState(v) ? STATE_META[v].name : MORE_VIEWS.find((x) => x.id === v)!.name);
+  const figs = Object.fromEntries(MONEY_STATES.map((k) => [k, { by: stateBy(d, s, k), n: s.states[k].n }])) as Record<MoneyState, { by: Record<string, bigint>; n: number }>;
+
+  // the heading's total: the view's figure in its lead currency, any other currency as a chip beside it
+  const pend = sumBy(pending, (r) => r.currency, (r) => r.minor);
+  const by: Record<string, bigint> | null = isMoneyState(view) ? figs[view].by : view === "pending" ? pend.by : view === "cascade" ? (d.cascade ? { [d.cascade.currency]: d.cascade.amount } : {}) : null;
+  const rank = (c: string) => { const i = d.currencies.indexOf(c); return i < 0 ? 99 : i; };
+  const all = by ? Object.entries(by).filter(([, v]) => v !== 0n).sort(([a], [b]) => rank(a) - rank(b)) : [];
+  const total = by ? (all[0] ? fmt(all[0][1], all[0][0]) : fmt(0n, d.lead?.currency ?? "GBP")) : String(d.positions.length);
+  const chips = [
+    ...(isMoneyState(view) || view === "pending" ? [plural(count(view), "job")] : view === "cascade" && d.cascade ? [plural(d.cascade.parts.length, "part")] : []),
+    ...(all.length > 1 ? [`and ${all.slice(1).map(([c, v]) => fmt(v, c)).join(", ")}`] : []),
+  ];
+
+  const rows: BookRow[] | null = isMoneyState(view) ? s.states[view].rows.map((h: StateRow) => { const chip = reasonFor(view, h); return hold(h, chip, chip.say, h.shown); })
+    : view === "pending" ? pending : null;
+  const groups = !rows ? [] : view === "pending"
+    ? ["Paid outside", "Frozen", "Being confirmed", "Coming back"].map((key) => ({ key, n: rows.filter((r) => r.group === key).length })).filter((g) => g.n > 0)
+    : [...new Map(rows.map((r) => [r.group, r.chip.tone])).entries()].sort(([, a], [, z]) => FIRST[a] - FIRST[z])
+      .map(([key]) => ({ key, n: rows.filter((r) => r.group === key).length }));
+  const shownOf = isMoneyState(view) && s.states[view].n > s.states[view].rows.length ? `Largest ${s.states[view].rows.length} of ${s.states[view].n}` : undefined;
+  const side = isMoneyState(view) ? { by: figs[view].by, n: s.states[view].nBy } : view === "pending" ? pend : null;
+
   return (
-    <div className="grid gap-6 pt-2">
-      <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-2"><Link href="/money" className="font-semibold underline underline-offset-2">Money</Link> <span aria-hidden>›</span> <span aria-current="page">{name(view)}</span></nav>
-      <nav aria-label="Money views" className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-        {MONEY_VIEWS.map((v) => <Chip key={v} href={`/money/${v}`} active={v === view} slide="money-view" scroll count={count(v)} className="shrink-0">{name(v)}</Chip>)}
-      </nav>
-      {/* the money hue's room, flat, with a hairline ring in the hue (Kirill's review 2026-11-22: no decorative gradients) */}
-      <header className="rounded-[28px] p-5 md:p-7 grid gap-3" style={{ background: MONEY_HUE.room, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${MONEY_HUE.solid} 30%, transparent)` }}>
-        <div className="flex items-center gap-3 flex-wrap">
-          {vault ? <span aria-hidden className="mvl-face"><VaultDefs /><VaultDoor glass seal={vault.seal} /></span>
-            : <span aria-hidden className="w-9 h-9 rounded-full grid place-items-center font-display font-[800] text-[16px]" style={{ background: MONEY_HUE.solid, color: "#1b1420" /* ink on a solid colour is the literal: the night's ink is white */ }}>£</span>}
-          {isMoneyState(view) ? <span className="font-display"><Figs by={stateBy(d, s, view)} order={d.currencies} size={48} tone={STATE_META[view].tone.deep} /></span>
-            : <span className="font-display font-[800] text-[40px] tracking-[-0.03em] leading-none">{count(view)}</span>}
-          <span className="text-[13px] text-ink-2">{isMoneyState(view) ? `across ${plural(s.states[view].n, "job")}` : view === "assets" ? plural(d.positions.length, "currency", "currencies") : view === "cascade" ? "parts of one payment" : "rows with a condition or a date"}</span>
+    // the page walks in as the overview does: the head, the views, then the columns
+    <div className="grid gap-8 pt-2 min-w-0">
+      <header className="arrive grid min-w-0">
+        <div className="flex items-center gap-x-3 gap-y-2 flex-wrap min-w-0">
+          <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">{name(view)} <span className="text-ink-3 tabular-nums"><CountFigure text={total} /></span></h1>
+          {chips.map((c) => <span key={c} className={`${CHIP} bg-sunk text-ink-2`}>{c}</span>)}
         </div>
-        <h1 className="font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.04em] leading-[1.02]">{meta.title}</h1>
-        <p className="text-[15px] leading-[1.45] max-w-[62ch]">{meta.fact}</p>
-        {isMoneyState(view) && (front ? <ButtonLink href={`/jobs/${front.code}`} className="justify-self-start">Open the one at the front</ButtonLink> : <ButtonLink href="/market" className="justify-self-start">Find work that pays</ButtonLink>)}
       </header>
-      {tiles && (tiles.length === 0 ? <Empty title={`Nothing ${name(view).toLowerCase()}`}>{STATE_META[view as keyof typeof STATE_META].fact}</Empty> : <>
-        <TileGrid tiles={tiles} fields={f} wide />
-        {s.states[view as keyof typeof STATE_META].n > tiles.length && <p className="text-[13px] text-ink-3">The largest {tiles.length} of {s.states[view as keyof typeof STATE_META].n}. The lists on Money page through every one.</p>}
-      </>)}
-      {view === "assets" && (d.positions.length ? <PaidInWhat d={d} /> : <Empty title="Nothing is in play yet">When a job of yours has a hold, its currency is here with its four states.</Empty>)}
-      {view === "cascade" && <Cascade c={d.cascade} />}
-      {view === "pending" && (count("pending") === 0 ? <Empty title="Nothing still to come">Nothing of yours is paid outside Pantara, frozen, being confirmed or on its way back.</Empty> : (
-        <div className="grid gap-7">
-          {([["Paid outside Pantara", pending.outside, "Pantara sees the work, never the payment."], ["Frozen", pending.frozen, "Held behind a dispute until an operator decides."], ["Being confirmed", pending.sending, "Both ticked and released; an operator records the transfer."], ["On its way back to you", pending.refunds, "Refunded; the transfer back is being sent."]] as const)
-            .filter(([, t]) => t.length > 0).map(([title, t, sub]) => (
-              <section key={title} className="grid gap-3"><H sub={sub}>{title}</H><TileGrid tiles={[...t]} fields={f} wide /></section>
-            ))}
+      <div className="arrive" style={{ "--delay": "40ms" } as React.CSSProperties}><ViewTabs at={view} views={MONEY_VIEWS.map((v) => ({ id: v, name: name(v), n: count(v) }))} /></div>
+      <div className="arrive grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px] items-start min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}>
+        <div className="grid gap-4 content-start min-w-0">
+          {rows && (rows.length === 0
+            ? <EmptyCard title={isMoneyState(view) ? EMPTY[view] : "Nothing still to come"} next={isMoneyState(view) && view !== "owing" ? { label: "Find work", href: "/market" } : undefined} />
+            : <ViewBook label={name(view)} rows={rows.map(({ key, href, title, who, meta, amount, chip, group }) => ({ key, href, title, who, meta, amount, chip, group }))} groups={groups} foot={shownOf} />)}
+          {view === "assets" && (d.positions.length ? <PaidInWhat d={d} heading={false} /> : <EmptyCard title="Nothing in play yet" next={{ label: "Find work", href: "/market" }} />)}
+          {view === "cascade" && <Cascade c={d.cascade} />}
         </div>
-      ))}
+        <aside aria-label="Your money at a glance" className="grid gap-4 content-start min-w-0">
+          <StatesCard at={view} figs={figs} order={d.currencies} />
+          {side && <ByCurrency by={side.by} n={side.n} order={d.currencies} />}
+        </aside>
+      </div>
     </div>
   );
 }

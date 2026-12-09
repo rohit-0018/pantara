@@ -21,6 +21,7 @@ export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
   /** a test the rows after it wait on, and what the member recorded (client feedback 2026-11-29) */ gate: z.object({ measure: z.string().trim().min(1).max(160), pass: z.string().trim().min(1).max(160), result: z.enum(["passed", "failed"]).nullable().optional() }).optional(),
   title: z.string().trim().min(3).max(160),
+  /** the full working title the cut wrote; the rules and Pantara AI read it, the board shows title (call 2026-12-07, 05:22). Dropped when the member renames the row. */ workTitle: z.string().trim().min(3).max(160).optional().nullable(),
   fieldId: z.string().trim().min(2).max(8),
   postedJobId: z.string().uuid().optional().nullable(), // set once this row is posted; the rest of the plan stays open
   typeCode: z.string().trim().max(40).optional().nullable(),
@@ -51,7 +52,7 @@ const editable = { typeCode: z.string().trim().max(40).nullable().optional(), pr
 export const EditRowsInput = z.object({ planId: z.string().uuid(),
   /** Undo writes exactly the old values: a price left empty stays empty rather than taking the settled-work suggestion */ __exact: z.boolean().optional(),
   /** the plan's `at` as studio_plan read it: an edit on rows read before another change is refused, never merged over it */ at: z.string().datetime(),
-  set: z.array(z.object({ seq: z.number().int().min(1).max(60), title: z.string().trim().min(3).max(160).optional(), fieldId: z.string().trim().min(2).max(8).optional(), ...editable })).max(60).default([]),
+  set: z.array(z.object({ seq: z.number().int().min(1).max(60), title: z.string().trim().min(3).max(160).optional(), /** Undo's alone: the cut's working title put back with the old title */ workTitle: z.string().trim().min(3).max(160).nullable().optional(), fieldId: z.string().trim().min(2).max(8).optional(), ...editable })).max(60).default([]),
   add: z.array(z.object({ title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), ...editable })).max(60).default([]),
   drop: z.array(z.number().int().min(1).max(60)).max(60).default([]),
   /** the rows first to last by seq, once any drops and before any adds (which go at the end); numbers stay as they are */ order: z.array(z.number().int().min(1).max(60)).min(1).max(60).optional() });

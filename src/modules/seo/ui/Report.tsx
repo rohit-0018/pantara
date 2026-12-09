@@ -169,7 +169,7 @@ function Key({ hue, children }: { hue: string; children: React.ReactNode }) {
 
 function MarketNote({ p, r }: { p: Presence; r: ReportData }) {
   const bricks = r.proposed.filter((x) => p.fixes.includes(x.seq));
-  const says = p.says ?? (p.state === "unchecked" ? "This check ran before markets were read. Check again to score it." : null);
+  const says = p.says ?? null;
   return (
     <div aria-live="polite" className="rounded-[16px] bg-sunk p-4 grid gap-2">
       <p className="text-[13.5px] font-semibold text-ink flex items-center gap-2 flex-wrap">{p.name}{p.lang && <MarketChip name={p.langName ?? p.lang} />}{p.score !== null && <span className="tabular-nums">{p.score} of 100</span>}</p>

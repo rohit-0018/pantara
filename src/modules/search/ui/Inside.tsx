@@ -19,7 +19,7 @@ const ICON: Record<string, IconName> = {
   "/wire?lens=foryou": "you", "/wire?lens=following": "people", "/wire?lens=trending": "flame",
   "/studio/insights": "eye", "/studio/made": "bolt", "/studio/templates": "folder", "/inbox?view=outside": "shield",
   "/money/owed": "money", "/money/owing": "money", "/money/held": "lock", "/money/settled": "check", "/money/pending": "money",
-  "/premium#plans": "crown", "/premium#investor": "chart", "/premium#credits": "bolt", "/capital/pipeline": "chart",
+  "/capital/pipeline": "chart",
 };
 const svg = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const DRAWN: Record<string, React.ReactNode> = {

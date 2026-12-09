@@ -32,7 +32,8 @@ describe("quick find", () => {
     const inside = (path: string) => PLACE_GROUPS.flatMap((g) => g.places).find((p) => p.path === path)!.inner.map((x) => x.name);
     expect([inside("/studio"), inside("/inbox"), inside("/societies"), inside("/settings")]).toEqual([["Projects", "Business analytics", "Insights", "Made by Pantara AI", "Templates"], ["Requests", "From outside"], ["New society"], ["Your record"]]);
     // every place in the navigation opens the pages inside it (the user, 2026-12-03: "dropdown for all the pages inside it in each tab")
-    for (const path of ["/", "/work", "/wire", "/market", "/studio", "/inbox", "/societies", "/money", "/premium", "/capital"]) expect(inside(path).length, path).toBeGreaterThan(0);
+    for (const path of ["/", "/work", "/wire", "/market", "/studio", "/inbox", "/societies", "/money", "/capital"]) expect(inside(path).length, path).toBeGreaterThan(0);
+    expect(inside("/premium")).toEqual([]); // Plans holds sections of one page, not pages (the user, 2026-12-08)
     expect(inside("/money")).toEqual(["Owed to you", "You owe", "Held", "Settled", "Still to come"]);
     expect(filterPlaces("requests").flatMap((g) => g.places.map((p) => p.path))).toContain("/inbox");
     // every place has a line of its own, never the guide's paragraph

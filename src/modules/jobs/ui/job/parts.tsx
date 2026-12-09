@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
-import { RELEASE_CONFIRM_WITHIN } from "@/core/money";
+import { RELEASE_CONFIRM_WITHIN, fmt } from "@/core/money";
+import { fmtDate, type Fmt } from "@/core/when";
 import { Faced } from "@/ui/FaceName";
 import { CompanyMark } from "@/ui/CompanyMark";
 import { Icon, type IconName } from "@/ui/icons";
+import { RoadDraw } from "./RoadDraw";
 import "./rail.css";
 
 /** A card on the page: 20px corners, white on the paper, no shadow. */
@@ -188,88 +190,144 @@ export function custodyGeneral(currency: string, card = false): string {
     : card ? "Held money sits with the payment provider when paid by card, or with Pantara when paid by bank transfer, until it is released or returned." : "Held money sits with Pantara, paid in by bank transfer, until it is released or returned.";
 }
 
-export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null } | null;
+export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null;
+  /** read when the row carries them (holdForJob does): the rail it is paid on, and when it was held and released */
+  rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null } | null;
 
-/** Where the money is: the five steps a held payment takes from the poster to the holder, the step it is on lit, and whose move it is.
- *  Read from the hold row alone; the operator steps (confirm a transfer, send a release) are named because nothing moves without them. */
-export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, ticks }: { hold: RoadHold; holds: boolean; jobState: string; poster: string; holder: string; invoice: string | null; ticks: { poster: boolean; holder: boolean } }) {
-  if (!holds) return <p className="text-[13px] text-ink-2">No money is held through Pantara on this job: the two sides settle it between them, and the record shows only the ticks.</p>;
-  const s = hold?.state ?? null;
-  // a hold cancelled before it was paid in never held anything: the five steps would all read done (walkthrough 2026-10-23 J16)
-  if (s === "cancelled") return <p className="text-[13px] text-ink-2">No money was paid in: the hold was cancelled when the job ended, so nothing was held and nothing is owed back.</p>;
-  const sent = !!hold?.rail_release_ref;
-  const amt = hold ? <Money minor={hold.amount} currency={hold.currency} size={13} /> : null;
-  // index of the step the money is on: 0 promised, 1 paid in, 2 held, 3 released, 4 reached (5 = all done)
-  const at = !hold ? 0 : s === "pending" ? 1 : s === "held" || s === "frozen" ? 2 : (s === "released" || s === "split" || s === "refunded") && !sent ? 3 : 5;
-  const back = s === "refunded";
-  const of = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
-  // once delivered, the release waits on whichever tick is missing; a single tick never releases it
-  const heldNow = jobState !== "delivered" ? { now: "Held. It moves only when both sides tick that the work is done.", who: holder }
-    : ticks.poster && !ticks.holder ? { now: `Held. ${poster} ticked it done; ${of(holder)} tick releases it.`, who: holder }
-    : ticks.holder && !ticks.poster ? { now: `Held. ${holder} ticked it delivered; ${of(poster)} tick releases it.`, who: poster }
-    : { now: `Held. ${holder} marked it delivered; it is released when both sides tick it done.`, who: `${holder} and ${poster}` };
-  const steps: { name: string; done: string; now: string; who: string }[] = [
-    { name: "Promised", done: "The price was agreed before anybody took it; any change shows in the history.", now: jobState === "open" ? "Nobody has taken it yet, so nothing is asked of anyone." : "Waiting for the hold to be opened.", who: "Nobody yet" },
-    { name: "Paid in", done: "The money arrived and was confirmed.",
-      // three different moments: no details yet, details out and nothing said, said to be sent (0055); only the last is the operator's move
-      now: hold?.payer_sent_at ? `${poster} says it is sent, quoting ${hold.rail_ref ?? "the reference"}. An operator confirms it arrived, then it is held. Until then the holder works at their own risk.`
-        : hold?.rail_ref ? `${poster} has the payment reference and has not said it is sent yet. An operator confirms it arrived, then it is held. Until then the holder works at their own risk.` : `${poster} sends the money. Until it arrives the holder works at their own risk.`,
-      who: hold?.payer_sent_at ? "An operator" : poster },
-    { name: s === "frozen" ? "Frozen" : "Held", done: "Pantara held it until it was decided.", now: s === "frozen" ? "A dispute froze it. An operator decides: release, refund or split." : heldNow.now, who: s === "frozen" ? "An operator" : heldNow.who },
-    { name: back ? "Refunded" : "Released", done: back ? "Released back to the payer." : s === "split" ? "An operator split it after a dispute." : ticks.poster && ticks.holder ? "Both ticks released it." : "An operator released it after a dispute.", now: back ? "Owed back to the payer. An operator sends it and records the reference." : `${ticks.poster && ticks.holder ? "Released by both ticks" : s === "split" ? "Split by an operator after a dispute" : "Released by an operator after a dispute"}. An operator confirms it into ${of(holder)} Pantara balance ${RELEASE_CONFIRM_WITHIN}; ${holder} then takes it out with a payout.`, who: "An operator" },
-    { name: back ? "Back with the payer" : "Reached the holder", done: back ? "Returned to the payer, with its reference." : `It reached ${holder}${invoice ? `; invoice ${invoice}` : ""}.`, now: "", who: "" },
-  ];
-  const hueOf = (i: number) => (i === at ? (s === "frozen" ? stateHue("disputed") : stateHue(i === 1 ? "delivered" : i === 2 ? "accepted" : "open")) : i < at ? stateHue("confirmed") : null);
-  const list = (
-    // one step a row, its name in a column of its own: five 120px columns wrapped copy to eight lines and broke the badges' line (26 V-11)
-    // the rows in the surface's own colours, cut by hairlines (2026-11-25: "just normal colouring, with proper ticks"): a done step wears a
-    // green tick, the step it is on its number in the state's colour, a step to come its number, quiet
-    <ol className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="Where the money is">
-      {steps.map((st, i) => {
-        const done = i < at, now = i === at;
-        const hue = hueOf(i);
-        return (
-          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start bg-surface px-4 py-3.5 min-w-0" aria-current={now ? "step" : undefined}>
-            <div className="flex items-center gap-2.5">
-              <span aria-hidden className="grid place-items-center size-6 rounded-full text-[11px] font-bold tabular-nums shrink-0"
-                style={done ? { background: "var(--color-verified)", color: "#fff" } : now && hue ? { background: hue.solid, color: "#fff" } : { background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>
-                {done ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.4 6.2l2.3 2.3L9.6 3.4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : i + 1}
-              </span>
-              <span className={`font-semibold text-[13.5px] leading-tight ${done || now ? "text-ink" : "text-ink-3"}`}>{st.name}<span className="sr-only">{done ? ": done" : now ? ": now" : ": not yet"}</span></span>
-            </div>
-            <div className="grid gap-1 min-w-0">
-            <p className={`text-[13px] leading-[1.45] ${done || now ? "text-ink-2" : "text-ink-3"}`}>{done ? st.done : now ? st.now : "Not yet."}</p>
-            {now && st.who && <span className="text-[12.5px] font-semibold text-ink">Whose move: {st.who}</span>}
-            {now && amt && i > 0 && (i === 3 && hold?.payee_minor != null && !back
-              ? <span className="text-[12.5px] text-ink-2"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {s === "split" ? <><Money minor={BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0)} currency={hold.currency} size={13} exact /> (their share of {amt})</> : amt}</span>
-              : <span className="text-[12.5px] text-ink">{amt}</span>)}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-  // the rail: the station the money is on (the last once it has all happened), and where the coin rests; a refund rests on the payer's side
-  const cur = Math.min(at, 4), coinAt = back ? 0 : cur, from = back ? 2 : 0;
+/** A stop's colours from the state tokens: the solid, its room and its deep ink, re-inked by the night theme. */
+type Tone = "open" | "held" | "delivered" | "verified" | "disputed";
+const solid = (t: Tone) => `var(--color-${t})`;
+const toneVars = (t: Tone) => ({ "--ts": solid(t), "--tr": `var(--color-${t}-room)`, "--td": `var(--color-${t}-deep)` });
+/** A short fact said in words (the 2026-12-07 chips): quiet for a wait, red for a dispute or a risk, green for what is done. */
+type ChipTone = "wait" | "late" | "done";
+const CHIP = "inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap";
+const CHIP_TONE: Record<ChipTone, string> = { wait: "bg-sunk text-ink-2", late: "bg-disputed-room text-disputed-deep", done: "bg-verified-room text-verified-deep" };
+/** The rail in a word, and where held money on it sits (custodySentence, said short). */
+const RAIL_WORD: Record<string, readonly [string, string]> = { stripe: ["Card", "with the provider"], manual: ["Bank transfer", "with Pantara"], usdc: ["USDC", "Pantara treasury"] };
+
+function RoadPlain({ title, chip }: { title: string; chip?: string }) {
   return (
-    <div className="vault-rail grid gap-3 min-w-0" data-hold={s ?? "none"} style={{ "--t": `${cur * 175}ms` } as React.CSSProperties}>
-      <div aria-hidden className="vr-rail">
-        {steps.map((st, i) => {
-          const hue = hueOf(i);
-          return (
-            <span key={st.name} className="vr-st" data-i={i} data-s={i < at ? "done" : i === at ? "now" : "todo"} style={{ "--c": hue?.solid ?? "var(--color-ink-3)", "--i": i } as React.CSSProperties}>
-              {i > 0 && <span className="vr-seg" data-on={i <= cur || undefined}>{back && i <= 2 && <svg className="vr-back" viewBox="0 0 10 10"><path d="M7 1.5L3 5l4 3.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}</span>}
-              <span className="vr-ico"><Icon name={STATION[i]!} size={22} /></span>
-              {i === coinAt && hold && <span className="vr-lane" style={{ "--k": from - coinAt } as React.CSSProperties}><span className="vr-coin" /></span>}
-            </span>
-          );
-        })}
-      </div>
-      {list}
+    <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
+      <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em]">{title}</span>
+      {chip && <span className={clsx(CHIP, CHIP_TONE.wait)}>{chip}</span>}
     </div>
   );
 }
 
-/** The five stations in the platform's own icons (the user, 2026-12-03: "fix the icons here, not consistent with the platform assets"), each
- *  on the rounded square every place and mark wears: the price agreed, the money paid in, held, released, and where it lands. */
-const STATION: readonly IconName[] = ["doc", "money", "lock", "check", "building"];
+/** Where the money is (the price card, redrawn 2026-12-08 for the client: proper icons, the road edge to edge, no coin, no sentences): the
+ *  state in a word over the amount and whose move it is, then five stops from the price agreed to the money landing, each a circle with its
+ *  icon, its name and the amount or date it has. Stops reached are filled, the one the money is on is ringed and breathes, the rest are
+ *  quiet; the line fills up to it and draws in when the card reaches the screen (RoadDraw). Under it the facts as chips: the reference, the
+ *  ticks, the payee's share and the fee, the rail. A refund, a split and a dispute change the stops' own names and icons. Read from the hold
+ *  row alone; the operator steps (confirm a transfer, send a release) are named because nothing moves without them. */
+export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, ticks, tz }: { hold: RoadHold; holds: boolean; jobState: string; poster: string; holder: string; invoice: string | null; ticks: { poster: boolean; holder: boolean };
+  /** the reader's date settings, for the dates on the stops */ tz?: Fmt | string }) {
+  if (!holds) return <RoadPlain title="Paid outside Pantara" />;
+  const s = hold?.state ?? null;
+  // a hold cancelled before it was paid in never held anything: the five stops would all read done (walkthrough 2026-10-23 J16)
+  if (s === "cancelled") return <RoadPlain title="Nothing paid in" chip="Hold cancelled" />;
+  const sent = !!hold?.rail_release_ref, back = s === "refunded", split = s === "split", frozen = s === "frozen";
+  // index of the stop the money is on: 0 promised, 1 paid in, 2 held, 3 released, 4 reached (5 = all done)
+  const at = !hold ? 0 : s === "pending" ? 1 : s === "held" || frozen ? 2 : (s === "released" || split || back) && !sent ? 3 : 5;
+  const cur = Math.min(at, 4);
+  const day = (d: Date | string | null | undefined) => (d ? fmtDate(d, tz) : null);
+  const cash = (m: bigint) => fmt(m, hold?.currency ?? "GBP");
+  const payee = hold?.payee_minor != null ? BigInt(hold.payee_minor) : null;
+  const fee = hold?.fee_minor != null ? BigInt(hold.fee_minor) : 0n;
+  const byTicks = ticks.poster && ticks.holder;
+  const tickN = Number(ticks.poster) + Number(ticks.holder);
+
+  // whose move it is; once delivered the release waits on whichever tick is missing, a single tick never releases it
+  const waits = at === 0 || at === 5 ? null
+    : at === 1 ? (hold?.payer_sent_at ? "an operator" : poster)
+    : at === 2 ? (frozen ? "an operator" : jobState !== "delivered" ? holder : ticks.poster && !ticks.holder ? holder : ticks.holder && !ticks.poster ? poster : "both sides")
+    : "an operator";
+
+  const head: { say: string; tone: Tone } = !hold ? { say: jobState === "open" ? "Not taken yet" : "No hold yet", tone: "open" }
+    : s === "pending" ? { say: hold.payer_sent_at ? "Said to be sent" : "To pay in", tone: "delivered" }
+    : frozen ? { say: "Frozen", tone: "disputed" }
+    : s === "held" ? { say: "Held", tone: "held" }
+    : back ? { say: sent ? "Returned" : "Refund owed", tone: "open" }
+    : sent ? { say: "Paid out", tone: "verified" }
+    : { say: split ? "Split, release pending" : "Release pending", tone: "open" };
+
+  const stops: { name: string; icon: IconName; meta: string | null; now: Tone; done: Tone }[] = [
+    { name: "Promised", icon: "tag", meta: hold ? cash(hold.amount) : null, now: "open", done: "verified" },
+    { name: "Paid in", icon: "pay-in", now: "delivered", done: "verified",
+      // three moments before it arrives: no details yet, details out and nothing said, said to be sent (0055)
+      meta: at > 1 ? day(hold?.held_at) : hold?.payer_sent_at ? `Sent ${day(hold.payer_sent_at)}` : hold?.rail_ref ? "Reference out" : hold ? "Not sent" : null },
+    { name: frozen ? "Frozen" : "Held", icon: frozen ? "freeze" : "lock", now: frozen ? "disputed" : "held", done: "verified",
+      meta: frozen ? "Disputed" : back ? null : at > 2 && !(s === "released" && byTicks) ? "Decided" : `${tickN} of 2 ticks` },
+    { name: back ? "Refunded" : split ? "Split" : "Released", icon: back ? "refund" : split ? "split" : "unlock", now: "open", done: back ? "open" : "verified",
+      meta: day(hold?.released_at) ?? (at === 3 ? "Pending" : null) },
+    { name: back ? "Returned" : at === 5 && !invoice ? "Received" : "Invoiced", icon: back ? "wallet" : "receipt", now: "open", done: back ? "open" : "verified",
+      meta: at === 5 ? (back ? poster : invoice ?? holder) : null },
+  ];
+  // the line's colour from one stop to the next: the road walked, running into the colour of the stop the money is on
+  const ink = (i: number) => solid(i < at ? stops[i]!.done : stops[i]!.now);
+  const fill = (i: number) => ({ "--i": i, "--a": ink(i), "--b": ink(i + 1) }) as React.CSSProperties;
+
+  const facts: { say: string; tone: ChipTone }[] = [];
+  if (hold && s === "pending") {
+    if (hold.rail_ref && hold.rail !== "stripe") facts.push({ say: `Ref ${hold.rail_ref}`, tone: "wait" });
+    facts.push({ say: "At the holder's risk", tone: "late" }); // until it arrives the holder works unfunded
+  }
+  if (s === "held") {
+    if (jobState !== "delivered") facts.push({ say: "Releases on both ticks", tone: "wait" });
+    else {
+      if (ticks.holder) facts.push({ say: `${holder} ticked`, tone: "done" });
+      if (ticks.poster) facts.push({ say: `${poster} ticked`, tone: "done" });
+    }
+  }
+  if (frozen) facts.push({ say: "Disputed", tone: "late" });
+  if (hold && at >= 3 && !back) {
+    if (payee !== null) facts.push({ say: `To ${holder} · ${cash(payee)}`, tone: sent ? "done" : "wait" });
+    if (payee !== null && fee > 0n) facts.push({ say: `Fee ${cash(fee)}`, tone: "wait" });
+    if (split && payee !== null) facts.push({ say: `Share ${cash(payee + fee)} of ${cash(hold.amount)}`, tone: "wait" });
+    if (!split) facts.push({ say: byTicks ? "On both ticks" : "Operator decision", tone: "wait" });
+    if (!sent) facts.push({ say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
+  }
+  if (hold && back) {
+    facts.push({ say: `Back to ${poster}`, tone: sent ? "done" : "wait" });
+    if (hold.rail_release_ref) facts.push({ say: `Ref ${hold.rail_release_ref}`, tone: "wait" });
+  }
+  const rail = hold?.rail ? RAIL_WORD[hold.rail] : undefined;
+  if (rail && s !== "pending") facts.push({ say: s === "held" || frozen ? `${rail[0]} · ${rail[1]}` : rail[0], tone: "wait" });
+
+  return (
+    <div className="grid gap-6 min-w-0" data-hold={s ?? "none"}>
+      <div className="flex items-end justify-between gap-x-4 gap-y-2.5 flex-wrap min-w-0">
+        {hold
+          ? <div className="grid gap-1.5 min-w-0">
+              <span className="text-[12.5px] font-semibold" style={{ color: `var(--color-${head.tone}-deep)` }}>{head.say}</span>
+              <Money minor={hold.amount} currency={hold.currency} size={30} weight={800} exact className="font-display leading-none" />
+            </div>
+          : <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em]">{head.say}</span>}
+        {waits && <span className={clsx(CHIP, "bg-brand-soft text-brand-ink")}>{`Waits on ${waits}`}</span>}
+      </div>
+      <RoadDraw label="Where the money is" track={
+        <span aria-hidden className="mrd-track">{[0, 1, 2, 3].filter((i) => i + 1 <= cur).map((i) => <span key={i} className="mrd-fill" data-first={i === 0 || undefined} style={fill(i)} />)}</span>
+      }>
+        {stops.map((st, i) => {
+          const done = i < at, now = i === at;
+          return (
+            <li key={i} className="mrd-stop" data-s={done ? "done" : now ? "now" : "todo"} aria-current={now ? "step" : undefined}
+              style={{ "--i": i, "--c": solid(st.done), ...toneVars(st.now) } as React.CSSProperties}>
+              {i < 4 && <span aria-hidden className="mrd-vseg">{i + 1 <= cur && <span className="mrd-fill" style={fill(i)} />}</span>}
+              <span aria-hidden className="mrd-node"><Icon name={st.icon} size={20} /></span>
+              <span className="mrd-txt">
+                <span className="mrd-name">{st.name}<span className="sr-only">{done ? ": done" : now ? ": now" : ": not yet"}</span></span>
+                {(done || now) && st.meta && <span className="mrd-meta">{st.meta}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </RoadDraw>
+      {facts.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 pt-4 border-t border-line min-w-0">
+          {facts.map((f) => <li key={f.say} className={clsx(CHIP, CHIP_TONE[f.tone], "max-w-full")}>{f.say}</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
