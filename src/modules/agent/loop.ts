@@ -69,7 +69,9 @@ export const MIXED_LINE = "When one message asks for several things (a piece mad
 /** What the client means by "the Studio is Claude" (Jamie, client call 2026-11-24, 01:51:27, 01:55:07): work the AI can do is done, not posted. */
 /** The pieces a member's words ask for, by kind: a small map, matched against what was made (owner 2026-12-03, a logo and a website asked). */
 const NOT_MADE = "(?!\\s+(?:designers?|developers?|builders?|agenc(?:y|ies)|experts?|freelancers?|compan(?:y|ies)))"; // "a logo designer" is a hire, not a piece (owner 2026-12-03)
-const ASKABLE: [RegExp, string][] = [[new RegExp(`(?<!\\b(?:existing|current|old) )\\b(?:web ?sites?|landing ?pages?|web ?pages?|home ?pages?)\\b${NOT_MADE}`, "i"), "a website"], [new RegExp(`(?<!\\b(?:existing|current|old) )\\b(?:logos?|brand ?marks?|brand identity|branding)\\b${NOT_MADE}`, "i"), "a logo"]];
+// "no website yet" says what the member lacks, not a piece asked for: it was made a piece after a cut and refused (QA 2026-12-10 #8)
+const NOT_ASKED = "(?<!\\b(?:existing|current|old|no|without(?: an?| any)?|(?:don'?t|do not|doesn'?t|does not|haven'?t|have not|hasn'?t|has not)(?: got| have)?(?: an?| any)?) )";
+const ASKABLE: [RegExp, string][] = [[new RegExp(`${NOT_ASKED}\\b(?:web ?sites?|landing ?pages?|web ?pages?|home ?pages?)\\b${NOT_MADE}`, "i"), "a website"], [new RegExp(`${NOT_ASKED}\\b(?:logos?|brand ?marks?|brand identity|branding)\\b${NOT_MADE}`, "i"), "a logo"]];
 export const piecesIn = (text: string) => ASKABLE.filter(([re]) => re.test(text)).map(([, k]) => k);
 const madeAs = (title: string) => { const k = aiKindOf(title, "GN") ?? aiKindOf(title, "DS"); return [...piecesIn(title), ...(k === PREVIEW_KIND || k === "website" || k === "web prototype" ? ["a website"] : k === "logo concept" || k === "brand identity" ? ["a logo"] : [])]; };
 export const STILL_ASKED = (kinds: string[]) => `(From Pantara, not the member.) The member also asked for: ${kinds.join(", ")}. Start them now with studio_makePiece; no more questions.`;

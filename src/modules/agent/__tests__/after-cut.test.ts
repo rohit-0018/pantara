@@ -337,6 +337,11 @@ describe("several pieces asked for in one message (owner 2026-12-03)", () => {
     expect(piecesIn("I want a logo and a 3D detailed website")).toEqual(["a website", "a logo"]);
     expect(piecesIn("plan the launch around our existing website")).toEqual([]);
     expect(piecesIn("Find me a logo designer for my bakery")).toEqual([]);
+    // @spec QA 2026-12-10 #8 · what the member lacks is not a piece asked for: no red "not on its own" card under the cut
+    expect(piecesIn("I want to start a small bookkeeping business in Manchester. I have no company, no business bank account and no website yet.")).toEqual([]);
+    expect(piecesIn("We don't have a website yet")).toEqual([]);
+    expect(piecesIn("I haven't got a logo, make me one and a website")).toEqual(["a website"]);
+    expect(piecesIn("I'd like to have a website")).toEqual(["a website"]);
   });
 });
 
