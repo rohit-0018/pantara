@@ -70,9 +70,9 @@ export async function runProjectAction(a: { planId: string; quoteIds: string[]; 
 }
 
 /** The confirm-before-post sheet's one press (design/35): the lines the member changed are saved as the plan's own edit, then the run goes out as confirmed. */
-export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; price?: string; due?: string | null; criteria?: string[] }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[] }): Promise<Outcome> {
+export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; title?: string; scope?: string | null; price?: string; due?: string | null; criteria?: string[] }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[] }): Promise<Outcome> {
   const set = (Array.isArray(a.edits) ? a.edits : []).slice(0, 60).map((e) => ({
-    seq: Number(e.seq), ...(typeof e.price === "string" && { price: e.price.slice(0, 24) }), ...(e.due !== undefined && { due: e.due ? String(e.due).slice(0, 10) : null }),
+    seq: Number(e.seq), ...(typeof e.title === "string" && { title: e.title.slice(0, 160) }), ...(e.scope !== undefined && { scope: e.scope ? String(e.scope).slice(0, 600) : null }), ...(typeof e.price === "string" && { price: e.price.slice(0, 24) }), ...(e.due !== undefined && { due: e.due ? String(e.due).slice(0, 10) : null }),
     ...(Array.isArray(e.criteria) && e.criteria.length > 0 && { criteria: e.criteria.slice(0, 20).map((c) => String(c).slice(0, 300)) }),
   }));
   const posting = new Set([...seqs(a.post), ...seqs(a.hold ?? [])]); const own = set.filter((e) => posting.has(e.seq)); // only the market lines the sheet shows are edited, held ones too: they post later at what was confirmed (review 2026-12-09, #59 review 2026-12-10)

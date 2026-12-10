@@ -8,16 +8,17 @@ import { Mark } from "@/ui/Mark";
 import { fmt, toInputString, toMinor } from "@/core/money";
 
 export type SheetRow = { seq: number; title: string; field: string; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean; /** waits on a Pantara AI piece nobody has started, so it cannot post by itself */ stalled?: boolean };
-export type SheetEdit = { seq: number; price?: string; due?: string; criteria?: string[] };
-export type Line = { price: string; due: string; criteria: string[] };
+export type SheetEdit = { seq: number; title?: string; scope?: string | null; price?: string; due?: string; criteria?: string[] };
+export type Line = { title: string; scope: string; price: string; due: string; criteria: string[] };
 
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 const day = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)) : "No date");
 export const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 const field = "w-full min-h-11 px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
-export function lineOf(r: SheetRow): Line { return { price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
+export function lineOf(r: SheetRow): Line { return { title: r.title, scope: r.scope ?? "", price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
 function problem(l: Line): string | null {
+  if (l.title.trim().length < 3) return "Give the job a title of at least 3 letters.";
   const m = toMinor(l.price.replace(/[£$€,\s]/g, ""));
   if (m === null || m <= 0n) return "Write the price as a number, like 1200 or 1,200.50.";
   if (l.due && l.due < tomorrow()) return "The due date must be in the future.";
@@ -29,6 +30,8 @@ export function sheetEdits(rows: SheetRow[], line: (r: SheetRow) => Line): Sheet
   return rows.flatMap((r) => {
     const l = line(r), o = lineOf(r), kept = l.criteria.map((c) => c.trim()).filter(Boolean);
     const e: SheetEdit = { seq: r.seq };
+    if (l.title.trim() !== o.title.trim()) e.title = l.title.trim();
+    if (l.scope.trim() !== o.scope.trim()) e.scope = l.scope.trim() || null;
     if (l.price !== o.price) e.price = l.price.replace(/[£$€,\s]/g, "");
     if (l.due !== o.due || (r.dueSet === false && l.due)) e.due = l.due; // the date shown is the date posted, estimate or not
     if (kept.length && kept.join("\n") !== o.criteria.join("\n")) e.criteria = kept;
@@ -81,7 +84,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
             <details key={r.seq} open={i === 0 || !!why} className="group mt-2 rounded-[12px] border border-line open:border-ink-4 bg-surface">
               <summary className="tap-44 list-none [&::-webkit-details-marker]:hidden cursor-pointer grid grid-cols-[1fr_auto_20px] md:grid-cols-[1fr_auto_auto_20px] items-center gap-3 md:gap-3.5 min-h-[60px] py-3 pl-4 pr-3.5 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                 <span className="grid gap-1 min-w-0">
-                  <span className="font-semibold text-[15px] leading-snug">{r.title}</span>
+                  <span className="font-semibold text-[15px] leading-snug">{l.title || r.title}</span>
                   <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 min-w-0"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span>{r.waits && <span className="text-brand-ink font-semibold">{r.stalled ? "· needs its Pantara AI piece started" : "· after Pantara AI"}</span>}{why && <span className="text-disputed-deep font-semibold">· check this line</span>}</span>
                 </span>
                 <span className="max-md:hidden text-[12px] text-ink-3 tabular-nums text-right">Due {day(l.due)}</span>
@@ -89,7 +92,8 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
                 <Icon name="chevron" size={16} className="rotate-90 text-ink-3 transition-transform motion-reduce:transition-none group-open:-rotate-90" />
               </summary>
               <div className="grid gap-4 px-4 pb-4">
-                {r.scope && <div><h3 className="text-[12px] font-semibold text-ink-3 mb-1.5">What they hand over</h3><p className="text-[14px] text-ink-2 max-w-[62ch]">{r.scope}</p></div>}
+                <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Title<input value={l.title} maxLength={160} onChange={(e) => set(r, { title: e.target.value })} className={field} /></label>
+                <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">What they hand over<textarea value={l.scope} maxLength={600} rows={3} onChange={(e) => set(r, { scope: e.target.value })} className={`${field} py-2.5 font-normal normal-nums resize-y`} /></label>
                 <div>
                   <h3 className="text-[12px] font-semibold text-ink-3 mb-1.5">Done means</h3>
                   <ul className="grid gap-1.5">

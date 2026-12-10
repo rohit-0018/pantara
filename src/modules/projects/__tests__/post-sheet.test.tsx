@@ -3,11 +3,12 @@ import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const seen: string[] = [];
+const edited: unknown[] = [];
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runWithEditsAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/modules/studio/acts/plan", () => ({
-  editRows: async (i: { set: unknown[] }) => { seen.push("edit"); return seen.includes("refuse") ? { ok: false, says: "Row 2: The deadline must be in the future." } : { ok: true, says: "Saved", n: i.set.length }; },
+  editRows: async (i: { set: unknown[] }) => { seen.push("edit"); edited.push(i.set); return seen.includes("refuse") ? { ok: false, says: "Row 2: The deadline must be in the future." } : { ok: true, says: "Saved", n: i.set.length }; },
   postPlan: async () => { seen.push("post"); return { ok: true, says: "Posted" }; }, addBrick: vi.fn(),
 }));
 vi.mock("@/modules/studio/acts/ai-work", () => ({ quoteAiWork: vi.fn(), runAiWorks: async () => { seen.push("run"); return { ok: true, says: "Started" }; } }));
@@ -108,5 +109,24 @@ describe("a run of held rows only (QA 2026-12-10 #6)", () => {
     expect(stalledHeld(bricks, 2, [1])).toBe(false);
     const running = [{ ...piece, ai: ai("running") }, held] as never[];
     expect(stalledHeld(running, 2)).toBe(false);
+  });
+});
+
+describe("the sheet edits the title and what is handed over (QA 2026-12-10 #9)", () => {
+  it("draws both as fields and sends only what changed", () => {
+    const html = draw([row(2, "Company set-up")]);
+    expect(html).toMatch(/Title<input[^>]*value="Company set-up"/);
+    expect(html).toMatch(/What they hand over<textarea[^>]*>Forming the company\.<\/textarea>/);
+    const r = row(2, "Company set-up", { dueSet: true });
+    expect(sheetEdits([r], (x) => ({ ...lineOf(x), title: " Register the company ", scope: "The certificate of incorporation." }))).toEqual([{ seq: 2, title: "Register the company", scope: "The certificate of incorporation." }]);
+    expect(sheetEdits([r], (x) => ({ ...lineOf(x), scope: "  " }))).toEqual([{ seq: 2, scope: null }]);
+    expect(sheetEdits([r], lineOf)).toEqual([]);
+  });
+  it("passes them to the plan's own edit", async () => {
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    seen.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 2, title: "Register the company", scope: "The certificate." }], quoteIds: [], post: [2] });
+    expect(seen).toEqual(["edit", "post"]);
+    expect(edited.at(-1)).toEqual([{ seq: 2, title: "Register the company", scope: "The certificate." }]);
   });
 });
