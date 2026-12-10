@@ -423,7 +423,7 @@ Week 3 close 2026-10-26: a brief is cut to the plan's `studio_jobs` (Free 9, Ope
 sentence naming what was left out, a saved plan past it is refused, and the post panel says when a plan is at it (Plans p2).
 2026-11-14: `studio.decompose` takes the conversation's brief (`__brief`, set by the server) and the budget to the engine and stores what
 the cut rests on in `studio_plans.basis` (0083) and each row's `from`; the model call runs in the act's `prepare`, before its transaction,
-for up to three minutes, and a cut that came back incomplete is refused with `cannot-cut-retry`, which leaves its card to press again
+for up to six minutes, and a cut that came back incomplete is refused with `cannot-cut-retry`, which leaves its card to press again
 (design/19 §What a cut rests on). Tests: `studio.test.ts`, `core/engine/__tests__/basis.test.ts`.
 Screens 2026-12-08 (PR #55): `/studio/[id]` (`ui/PlanHead`, `PlanBoard`, `PlanRail`, `HowCut`, `CutShapes`, `PlanPost`, `plan-page.css`)
 has a light head with the plan's one next step and a figure strip; the jobs as ringed rows with their state and terms as chips in words;

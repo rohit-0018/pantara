@@ -13,7 +13,7 @@ import type { AiTag, BrickExtra, Check } from "./extras";
 
 const AI_WORD: Record<AiTag, string> = { can: "Pantara AI can do this", does: "Pantara AI does this", preview: "Preview by Pantara AI" };
 const AI_STATE: Record<AiShown["state"], { word: string; ink: string }> = {
-  idle: { word: "Pantara AI makes it", ink: "text-brand-ink" }, queued: { word: "Queued", ink: "text-ink-2" }, running: { word: "Making", ink: "text-brand-ink" },
+  idle: { word: "Not started", ink: "text-brand-ink" }, queued: { word: "Queued", ink: "text-ink-2" }, running: { word: "Making", ink: "text-brand-ink" },
   done: { word: "Made by AI", ink: "text-verified-deep" }, failed: { word: "Did not finish", ink: "text-disputed-deep" },
 };
 

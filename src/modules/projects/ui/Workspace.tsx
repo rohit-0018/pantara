@@ -29,7 +29,7 @@ function DoneByUs({ b, planId, x }: { b: Brick; planId?: string; x?: BrickExtra 
   const what = `${b.ai?.what ?? b.fieldName}${b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}`;
   return (
     <li className="min-w-0">
-      <MediumBrick title={b.title} field={{ name: b.fieldName, solid: b.hue.solid, deep: b.hue.deep }} state={{ word: st?.word ?? "Waiting to start", ink: st?.ink ?? "text-ink-2" }}
+      <MediumBrick title={b.title} field={{ name: b.fieldName, solid: b.hue.solid, deep: b.hue.deep }} state={{ word: st?.word ?? "Not started", ink: st?.ink ?? "text-ink-2" }}
         ai={x?.ai} optional={b.optional} checks={x?.checks} note={<p className="text-[12.5px] text-ink-3 break-words">{what}</p>}>
         {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}
         {/* what got done opens here, with Merge beside it (client call 2026-11-26, 20:07) */}
@@ -91,15 +91,15 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz, x }
   );
 }
 
-/** "Change before posting": a brick's title, price and scope, open to change until it is posted. */
+/** "Edit brick": a brick's title, price and scope, open to change until it is posted. */
 function EditBrick({ b, planId, at }: { b: Brick; planId: string; at: string }) {
   return (
     <details className="mt-1">
-      <summary className="text-[13px] font-semibold text-brand-ink cursor-pointer w-fit">Change before posting</summary>
+      <summary className="tap-44 inline-flex w-fit items-center gap-1.5 h-9 px-3.5 rounded-full border border-line bg-surface text-[13px] font-semibold text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><span aria-hidden>✎</span>Edit brick</summary>
       <ActForm action={editPlanBrickAction} submit="Save" tone="dark" follow={false} className="grid gap-3 mt-3">
         <input type="hidden" name="planId" value={planId} /><input type="hidden" name="at" value={at} /><input type="hidden" name="seq" value={b.seq} />
         <Field label="Title"><Input name="title" required minLength={3} maxLength={160} defaultValue={b.title} /></Field>
-        <Field label={`Price (${b.currency})`} hint={b.suggested ? `Settled work like this paid ${fmt(BigInt(b.suggested.price), b.suggested.currency)} (${b.suggested.n} jobs).` : undefined}><Input name="price" inputMode="decimal" defaultValue={b.price === null ? "" : toInputString(b.price)} /></Field>
+        {b.ai?.by !== "ai" && <Field label={`Price (${b.currency})`} hint={b.suggested ? `Settled work like this paid ${fmt(BigInt(b.suggested.price), b.suggested.currency)} (${b.suggested.n} jobs).` : undefined}><Input name="price" inputMode="decimal" defaultValue={b.price === null ? "" : toInputString(b.price)} /></Field>}
         <Field label="What is in and out"><Textarea name="scope" rows={3} maxLength={600} defaultValue={b.scope ?? ""} className="!min-h-0" /></Field>
       </ActForm>
     </details>
@@ -112,7 +112,8 @@ const posting = (rows: { b: Brick; w: Data }[]) => [...new Set(rows.map(({ w }) 
 /** An unposted market brick's controls, in its details on the map (Kirill, 2026-11-22): Pantara AI's switch where it can make it, post it
  *  when it can go, or change it first. */
 export function BrickControls({ b, w, canEdit }: { b: Brick; w: Data; canEdit: boolean }) {
-  if (!canEdit || b.postedJobId || b.ai?.by === "ai") return null;
+  if (!canEdit || b.postedJobId) return null;
+  if (b.ai?.by === "ai") return b.ai.work ? null : <EditBrick b={b} planId={w.planId} at={w.at} />; // Pantara AI's brick changes until it is made (client call 2026-12-07, 01:06:12)
   const d = doneOf(w), ready = readyToPost(b, d);
   return (
     <div className="grid gap-2">

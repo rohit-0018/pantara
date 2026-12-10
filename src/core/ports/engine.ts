@@ -40,7 +40,7 @@ export type DecomposeResult =
   | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string; /** what the plan rests on: answers, assumptions, what was left out */ basis?: CutBasis }
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage }
   | { outcome: "error"; usage?: Usage; /** why nothing came back: the answer was cut off, could not be read, or the model is out of reach */ reason?: "cut-off" | "unreadable" | "model-out" };
-export type Usage = { inputTokens: number; outputTokens: number; model: string };
+export type Usage = { inputTokens: number; outputTokens: number; model: string; /** the first step's whole input, cached or not: how full the context was */ context?: number };
 
 export type Source = { table: string; id: string; label: string; href: string };
 export type ToolCall = (name: string, input: Record<string, unknown>) => Promise<{ text: string; sources: Source[]; rows: number; thin: boolean; /** the read drew a chart beside the answer (design/09 §Charts) */ chart?: unknown } | null>;
@@ -66,7 +66,7 @@ export type DraftResult =
 /** A tool result that carries a document or image block beside its words (Messages API tool_result content). */
 export type ToolReply = { text: string; blocks: Record<string, unknown>[] };
 export type ConverseRequest = {
-  system: string; history: { role: "member" | "assistant"; body: string }[]; message: string;
+  system: string; /** the first characters of `system` that stay the same turn to turn, kept in the model's cache */ staticChars?: number; history: { role: "member" | "assistant"; body: string }[]; message: string;
   tools: { name: string; description: string; input_schema: Record<string, unknown> }[];
   call: (name: string, input: Record<string, unknown>) => Promise<string>;
   /** content blocks the call just made wants beside its words (a kept PDF or image handed back, design/31 G4), taken once */
@@ -75,6 +75,7 @@ export type ConverseRequest = {
   /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
   /** files attached to this one message (core/documents): read with it, never kept */ documents?: Doc[];
   /** the member's pick from ENGINE_MODEL_CHOICES (core/engine/models) */ model?: string;
+  /** reasoning effort, sent as output_config.effort (OpenRouter: reasoning.effort); unset, the model's default */ effort?: "max" | "xhigh" | "high" | "medium" | "low";
   /** true while the turn has shown the member nothing (no words, card or panel): a silent end is then nudged once */ blank?: () => boolean;
 };
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };

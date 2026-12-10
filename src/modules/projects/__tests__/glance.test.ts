@@ -35,6 +35,8 @@ describe("the project at a glance", () => {
     // a project already cut into a plan is never asked to be broken down again (user 2026-11-27)
     expect(nextAsks([], NOW, { bricks: 18, ai: 0, post: 17, unpriced: 1 })).toEqual(["Which of these jobs can Pantara AI make?", "Price the 1 job with no price", "Post the 17 jobs that are ready"]);
     expect(nextAsks([], NOW, { bricks: 5, ai: 2, post: 0, unpriced: 0 })[0]).toBe("Make the 2 jobs Pantara AI can do now");
+    // @spec Kirill, Telegram 2026-12-07 · a piece already made is improved, never offered to be made again
+    expect(nextAsks([], NOW, { bricks: 1, ai: 0, post: 0, unpriced: 0, made: "Layer-1 blockchain website" })[0]).toBe("Improve the Layer-1 blockchain website");
     expect(nextAsks([row("A", "paid", "done")], NOW)[0]).toBe("Write a wrap-up of this project");
     const long = nextAsks([row("A", "open", "open", { title: "A very long job title that goes on and on" })], NOW)[0]!;
     expect(long).toBe("Who could take A very long job title that…?");

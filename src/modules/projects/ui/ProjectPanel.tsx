@@ -6,7 +6,9 @@ import type { Insights } from "../workspace-queries";
 import type { CardState } from "@/modules/agent/ui/ProposalCard";
 import type { takenBy } from "../queries";
 import { Summary } from "./panel/Summary";
-import type { PlanFigures } from "../plan-figures";
+import type { PlanFigures, Now } from "../plan-figures";
+import { Sums } from "@/ui/Approx";
+import { Fold } from "./Fold";
 import { Sequence } from "./panel/Sequence";
 import { Takers } from "./panel/Takers";
 import { Sells } from "./panel/Sells";
@@ -27,16 +29,23 @@ export function ProjectStudio({ p, asks, thread, chat, running }: { p: ProjectVi
   );
 }
 
-/** What the project stands at, under its map: the summary, the timeline, who has the bricks and who is in it. */
-export function ProjectFacts({ p, tz, gate, insights, taken, plan, sold }: { /** your own project: what your company sells (client call 2026-11-26, 40:14) */ sold?: SoldOverview & { projectId: string }; p: ProjectView; tz: Fmt; gate: () => Gate; insights: Insights | null; taken: Awaited<ReturnType<typeof takenBy>>; /** the plan's unposted bricks and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures }) {
+/** The lower sections, one folded row each (design/35, 2026-12-09): Summary with the timeline, Companies with who has the bricks, Bricks you sell. */
+export function ProjectFacts({ p, tz, gate, insights, taken, plan, sold, now, offers = 0 }: { /** your own project: what your company sells (client call 2026-11-26, 40:14) */ sold?: SoldOverview & { projectId: string }; p: ProjectView; tz: Fmt; gate: () => Gate; insights: Insights | null; taken: Awaited<ReturnType<typeof takenBy>>; /** the plan's unposted bricks and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures; now: Now; offers?: number }) {
+  const joined = p.members.filter((m) => m.state === "joined").length;
+  const worth = Object.values(p.totals.cost).some((v) => v > 0n) ? p.totals.cost : plan?.planned ?? {};
+  const posted = Object.values(p.totals.cost).some((v) => v > 0n);
+  const mine = sold ? sold.bricks.length : p.jobs.filter((j) => j.mine).length;
   return (
-    <section aria-label="About this project" className="grid gap-5 md:grid-cols-2 items-start min-w-0">{/* two tracks, each card as tall as what it holds: the summary and the companies, the timeline beside them (user 2026-11-26) */}
-      {sequence(p.jobs).length || taken.people.length ? (
-        <>
-          <div className="grid content-start gap-5 min-w-0"><Summary p={p} insights={insights} plan={plan} /><Companies p={p} gate={gate} /></div>
-          <div className="grid content-start gap-5 min-w-0"><Sequence p={p} tz={tz} /><Takers people={taken.people} average={taken.average} /><Sells p={p} sold={sold} gate={gate} /></div>
-        </>
-      ) : <><div className="grid content-start gap-5 min-w-0"><Summary p={p} insights={insights} plan={plan} /><Sells p={p} sold={sold} gate={gate} /></div><Companies p={p} gate={gate} /></>}
-    </section>
+    <>
+      <Fold title="Summary" short={<Sums by={worth} none="Nothing yet" />} line={<><Sums by={worth} none="Nothing yet" /> {posted ? "posted" : "planned"} · {offers} {offers === 1 ? "offer" : "offers"} · {now.made} of {plan?.ai.total ?? 0} made by Pantara AI</>}>
+        <div className="grid gap-5 md:grid-cols-2 items-start"><div className="min-w-0"><Summary p={p} insights={insights} plan={plan} now={now} /></div>{sequence(p.jobs).length > 0 && <div className="min-w-0"><Sequence p={p} tz={tz} /></div>}</div>
+      </Fold>
+      <Fold title="Companies" line={`${p.company_name}, the owner${joined ? ` and ${joined} more` : ""}${p.members.length > joined ? ` · ${p.members.length - joined} invited` : ""}`} action={p.isOwner ? { label: "Invite a company" } : undefined}>
+        <div className="grid gap-5 md:grid-cols-2 items-start"><div className="min-w-0"><Companies p={p} gate={gate} /></div>{taken.people.length > 0 && <div className="min-w-0"><Takers people={taken.people} average={taken.average} /></div>}</div>
+      </Fold>
+      <Fold title="Bricks you sell" line={mine ? `${mine} ${mine === 1 ? "brick" : "bricks"}` : `None yet. Add the jobs ${p.company_name} does for customers.`} short={mine ? String(mine) : "None yet"} action={sold ? { label: "Add a job" } : undefined}>
+        <Sells p={p} sold={sold} gate={gate} />
+      </Fold>
+    </>
   );
 }

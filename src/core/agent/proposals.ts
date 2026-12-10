@@ -17,7 +17,7 @@ const LONG_LIVED: Record<string, number> = { "studio.decompose": 24 * 60 * 60_00
 /** A refusal that leaves the card to be pressed again: nothing was written and nothing was charged. */
 export const RETRY_CODE = "cannot-cut-retry";
 // past any act's own time limit: a press whose server died mid-run can be made again (QA 2026-11-14)
-const STALE_RUN = sql<boolean>`(outcome->>'started')::timestamptz < now() - interval '5 minutes'`;
+const STALE_RUN = sql<boolean>`(outcome->>'started')::timestamptz < now() - interval '10 minutes'`; // well past the cut's six (studio/acts/plan CUT_MS)
 
 /** The same hash for the same input, whatever order its keys were written in. */
 export function hashInput(input: unknown): string {

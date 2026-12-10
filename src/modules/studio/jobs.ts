@@ -42,6 +42,8 @@ const NO_DRAWING = (credits: number) => `The drawing didn't come out; ${back(cre
 const KEY_GONE = "This piece was priced at no credits on your company's own model key, and that key was removed or can no longer be read, so nothing was made and nothing was charged. Ask Pantara AI again to see its price now.";
 const FAILED = (credits: number) => `Pantara AI could not finish this piece, and nothing was made up in its place. ${Back(credits)}; try again in a minute, or post the row to the market.`;
 const LIVE_MS = 1500;
+/** A site's passes after its first page (polish, photographs, the self-check) share this much of the piece's time from its start. */
+const SITE_PASSES_MS = 12 * 60_000;
 const KEY_OUT = `${OWN_KEY_FAILED} Nothing was made and nothing was charged. ${OWN_KEY_CHECK}`;
 /** What a failed call says: the company's own key's failure when it was that, else `plain`. */
 const why = (m: Metered<unknown>, r: WorkResult, plain: string) => (m.own && r.outcome === "error" && r.reason === "no-model" ? KEY_OUT : plain);
@@ -62,6 +64,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
   const beat = setInterval(() => { void db().updateTable("studio_ai_works").set({ claimed_at: new Date() }).where("id", "=", w.id).where("state", "=", "running").execute().catch(() => undefined); }, AI_WORK_BEAT_MS);
   beat.unref?.();
   const startedAt = Date.now();
+  let stage = "read"; // where a piece that did not finish stopped, for the log (Kirill, Telegram 2026-12-07)
   try {
     const p = await db().selectFrom("studio_plans as p").innerJoin("companies as c", "c.id", "p.company_id").leftJoin("projects as pr", "pr.id", "p.project_id")
       .select(["p.objective", "p.rows", "c.name as company", "pr.title as project", "p.project_id"]).where("p.id", "=", w.plan_id).executeTakeFirst();
@@ -92,6 +95,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const tools = specs.length ? { specs, call: async (name: string, input: Record<string, unknown>) => name === RUN_CODE_SPEC.name ? (await runCode(input, { actor: { personId: w.person_id, companyId: w.company_id }, documents: async () => [], code: box, keep: false })).text : (await webFetch(input, pages)).text } : undefined;
     // the change's own files reach the model with it, never the logged request (call 2026-11-26, 19:06)
     const files = change ? await workFiles(w.id) : [];
+    stage = "draft";
     const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, ...(files.length && change ? { change: { ...change, files } } : {}), signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom).finally(() => closeBox(box));
     await saving;
     const r = m.result as WorkResult;
@@ -101,6 +105,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const kept = keepNames(change, r.meta, r.svg);
     let svg = sanitiseSvg(kept.svg); let callId = m.callId;
     if (w.kind === "visual" && !svg) {
+      stage = "drawing";
       // a visual piece is not done without its drawing: asked once more for the drawing alone, from the parts it has (user report 2026-11-08)
       const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
       const a = again.result as WorkResult; callId = again.callId;
@@ -110,6 +115,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // a new logo whose mark will not read at 32 px is drawn once more; the first drawing stays if that fails (owner 2026-12-03)
     const small = w.kind === "visual" && !change && !req.picture && svg ? smallSizeCheck(svg) : null;
     if (small && !small.ok) {
+      stage = "logo check";
       const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: `${r.body}\n\nThe last drawing failed the 32 px check: ${small.reasons.join("; ")}. Redraw it by the rules.` }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch(() => null);
       const a = again?.result as WorkResult | undefined;
       const next = a?.outcome === "answered" ? sanitiseSvg(keepNames(change, kept.meta, a.svg).svg) : null;
@@ -124,7 +130,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       const withPhotos = async (page: string): Promise<string> => {
         const had = photoSlots(page), drawn = drawsThings(page);
         if ((had >= 2 && !drawn) || !showsThings(`${p.objective} ${row.title} ${row.ai?.what ?? ""}`)) return page;
-        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, photos: true }, (signal) => eng.work!({ ...req, change: { ask: drawn ? DRAW_ASK : PHOTO_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site photo slots not added"); return null; });
+        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, photos: true }, (signal) => eng.work!({ ...req, change: { ask: drawn ? DRAW_ASK : PHOTO_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), left(), 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site photo slots not added"); return null; });
         const a = add?.result as WorkResult | undefined;
         const next = a?.outcome === "answered" ? a.html ?? null : null;
         log.info({ work: w.id, had, drawn, now: next ? photoSlots(next) : 0, callId: add?.callId ?? null }, "site photo slots asked for");
@@ -134,15 +140,22 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       const eye = env().SITE_POLISH === "vision" && !change ? shots() : null;
       const logo = await siteLogo(w.plan_id, w.company_id).catch(() => null);
       const place = placeOf(req.venture);
+      // one budget for the passes after the first page; each is skipped once it is spent, the page before it kept (Kirill, Telegram 2026-12-07)
+      const left = () => Math.min(AI_WORK_TIMEOUT_MS, startedAt + SITE_PASSES_MS - Date.now());
+      const pass = async (name: string, page: string, run: (page: string) => Promise<string>): Promise<string> => {
+        stage = name;
+        if (left() < 30_000) { log.warn({ work: w.id, stage: name, ms: Date.now() - startedAt }, "site pass skipped: the piece's time is spent"); return page; }
+        try { return await run(page); } catch (e) { if ((e as Error).name === "AbortError") throw e; log.warn({ work: w.id, stage: name, err: String(e).slice(0, 300) }, "site pass failed; the page before it is kept"); return page; }
+      };
       const looked = async (page: string): Promise<string> => {
-        const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: "vision" }, (signal) => selfCheck(page, { port: eye!, logo, business: brand.success ? brand.data.name : p.company, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site self-check failed"); return null; });
+        const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: "vision" }, (signal) => selfCheck(page, { port: eye!, logo, business: brand.success ? brand.data.name : p.company, signal }), left(), 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site self-check failed"); return null; });
         const c = m?.result;
         log.info({ work: w.id, outcome: c?.outcome ?? "error", fixes: c?.outcome === "answered" ? c.fixes : [], applied: c?.outcome === "answered" ? c.applied : 0, ms: c?.outcome === "answered" ? c.ms : null, callId: m?.callId ?? null }, "site self-check");
         return c?.outcome === "answered" ? c.html : page;
       };
       const polished = async (page: string): Promise<string> => {
         if (env().SITE_POLISH === "off" || change || eye) return page; // a member's change is theirs: no second pass over it
-        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: true }, (signal) => eng.work!({ ...req, change: { ask: POLISH_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site polish pass failed"); return null; });
+        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: true }, (signal) => eng.work!({ ...req, change: { ask: POLISH_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), left(), 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site polish pass failed"); return null; });
         const a = add?.result as WorkResult | undefined;
         const next = a?.outcome === "answered" ? a.html ?? null : null;
         const kept = !!next && next.length > page.length * 0.6 && !!sanitiseHtml(next);
@@ -151,16 +164,21 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       };
       const finish = async (page: string | null) => {
         if (page) {
-          page = await withPhotos(await polished(page));
-          const ph = await fillPhotos(page, { business: brand.success ? brand.data.name : p.company, subject: `${p.objective}. ${row.ai?.what ?? row.title}`, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [], ...(logo ? { logo: logo.logo } : {}), ...(place ? { place } : {}) }, makeImage, undefined, undefined, photoFits);
-          log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
-          page = seen ? seen.restore(ph.html) : ph.html;
+          page = await pass("photo slots", await pass("polish", page, polished), withPhotos);
+          const filled = await pass("photos", page, async (x) => {
+            const ph = await fillPhotos(x, { business: brand.success ? brand.data.name : p.company, subject: `${p.objective}. ${row.ai?.what ?? row.title}`, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [], ...(logo ? { logo: logo.logo } : {}), ...(place ? { place } : {}) }, makeImage, undefined, undefined, photoFits);
+            log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
+            return ph.html;
+          });
+          page = seen ? seen.restore(filled) : filled;
         }
+        stage = "store";
         const stored = withKit(sanitiseHtml(logoSlot(page && withGround(withPress(page, brand.success ? brand.data.name : p.company), layerFor(`${req.objective} ${req.venture ?? ""}`, req.company ?? req.objective)?.ground ?? groundFor(brand.success ? brand.data.name : p.company)))));
-        return stored && eye ? await looked(stored) : stored;
+        return stored && eye ? await pass("self-check", stored, looked) : stored;
       };
       html = await finish(r.html ?? null);
       if (!html) {
+        stage = "page redraw";
         const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
         const a = again.result as WorkResult; callId = again.callId;
         html = a.outcome === "answered" ? await finish(a.html ?? null) : null;
@@ -170,6 +188,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // code is built and its tests run in a sandbox, and fixed until they pass, before anyone sees it (client 2026-11-30)
     let body = r.body, checked = "";
     if (code && (await studioTools().catch(() => ({ code: false }))).code) {
+      stage = "code check";
       await db().updateTable("studio_ai_works").set({ body: "_Building the code and running its tests in a sandbox…_" }).where("id", "=", w.id).where("state", "=", "running").execute().catch(() => undefined);
       const v = await verified(body, async (failure, now) => {
         for (let attempt = 0; attempt < 2; attempt++) { // a refused call is tried once more before the fix counts as lost
@@ -181,6 +200,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       });
       body = v.body; checked = v.note;
     }
+    stage = "save";
     const office = fileKind && r.office !== undefined && (await renderOffice(fileKind, r.office)).ok ? JSON.stringify({ kind: fileKind, spec: r.office }) : null; // a spec that does not render leaves the text only
     const sources = r.sources.length ? `\n\n**Sources**\n${r.sources.map((s) => `- ${s.label}: ${s.href}`).join("\n")}` : "";
     await tx(async (t) => {
@@ -192,7 +212,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     return { done: true };
   } catch (e) {
     if (e instanceof Refused && e.code === "own-key-gone") return await fail(w, null, KEY_GONE);
-    log.error({ work: workId, err: String(e).slice(0, 300) }, "ai work failed");
+    log.error({ work: workId, stage, ms: Date.now() - startedAt, err: String(e).slice(0, 300) }, "ai work failed");
     return await fail(w, null, FAILED(w.credits));
   } finally { clearInterval(beat); }
 }
@@ -201,17 +221,25 @@ const tellDone = (t: Tx, w: Landed, title: string) => noticeSafely(t, w.id, asyn
   if (!(await tellProjectRun(t, w))) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_done", title: `Pantara AI made "${title.slice(0, 80)}"`, body: "Open it to see it, download it, or change it.", href: workHref(w.plan_id, w.id) });
 });
 
-/** The finished piece said in the conversation that asked for it, so its history and the model know (audit 2026-11-26). */
-async function sayDone(t: Tx, w: Landed, title: string) {
+/** The conversation a piece is said in: the one holding its plan, else its project's last talked in (Kirill, Telegram 2026-12-07). */
+async function saidIn(t: Tx, w: Landed): Promise<{ id: string } | undefined> {
   const th = await t.selectFrom("assistant_threads").select("id").where("company_id", "=", w.company_id).where("person_id", "=", w.person_id)
     .where(sql<boolean>`${w.plan_id}::uuid = any(plan_ids)`).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  if (th) return th;
+  return t.selectFrom("assistant_threads as a").innerJoin("studio_plans as p", (j) => j.onRef("p.project_id", "=", "a.project_id").on("p.id", "=", w.plan_id).onRef("p.company_id", "=", "a.company_id"))
+    .select("a.id").where("a.company_id", "=", w.company_id).where("a.person_id", "=", w.person_id)
+    .orderBy(sql`(select max(u.created_at) from assistant_turns u where u.thread_id = a.id) desc nulls last`).orderBy("a.created_at", "desc").limit(1).executeTakeFirst();
+}
+
+/** The finished piece said in the conversation that asked for it, so its history and the model know (audit 2026-11-26). */
+async function sayDone(t: Tx, w: Landed, title: string) {
+  const th = await saidIn(t, w);
   if (th) await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: th.id, role: "assistant", body: `Pantara AI made "${title.slice(0, 120)}". It is ready above to open, download or change.`, parts: JSON.stringify([]), sources: JSON.stringify([]), engine_call_id: null, credits: 0 }).execute();
 }
 
 /** A piece that did not finish, said in the conversation that asked for it: what happened, and that the credits are back (design/38 #3). */
 async function sayFailed(t: Tx, w: Landed, why: string) {
-  const th = await t.selectFrom("assistant_threads").select("id").where("company_id", "=", w.company_id).where("person_id", "=", w.person_id)
-    .where(sql<boolean>`${w.plan_id}::uuid = any(plan_ids)`).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  const th = await saidIn(t, w);
   if (th) await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: th.id, role: "assistant", body: `${why.slice(0, 400)} Open the piece to try again.`, parts: JSON.stringify([]), sources: JSON.stringify([]) }).execute();
 }
 

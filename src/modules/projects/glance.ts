@@ -38,7 +38,7 @@ export function sequence(rows: Row[]): Beat[] {
 const short = (t: string, n = 28) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
 /** A project's plan not yet posted: its bricks, Pantara AI's ready to make, the ones ready to post and the unpriced. */
-export type PlanNow = { bricks: number; ai: number; post: number; unpriced: number };
+export type PlanNow = { bricks: number; ai: number; post: number; unpriced: number; made?: string | null };
 
 /** Three things worth asking the Studio next, read from where the project stands; the first fits the most pressing state. */
 export function nextAsks(rows: Row[], now: number, plan: PlanNow = { bricks: 0, ai: 0, post: 0, unpriced: 0 }): string[] {
@@ -52,6 +52,7 @@ export function nextAsks(rows: Row[], now: number, plan: PlanNow = { bricks: 0, 
   // a project already broken into jobs is never asked to be broken down again (user 2026-11-27): its plan's next moves come first
   if (plan.bricks) {
     if (plan.ai) out.push(`Make the ${n(plan.ai, "job")} Pantara AI can do now`);
+    else if (plan.made) out.push(`Improve the ${short(plan.made, 40)}`); // made already: improve it, never make it again (Kirill, Telegram 2026-12-07)
     else out.push("Which of these jobs can Pantara AI make?");
     if (plan.unpriced) out.push(`Price the ${n(plan.unpriced, "job")} with no price`);
     if (plan.post) out.push(`Post the ${n(plan.post, "job")} that ${plan.post === 1 ? "is" : "are"} ready`);

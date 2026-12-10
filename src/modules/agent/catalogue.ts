@@ -128,7 +128,7 @@ export const ACT_TOOLS: ActTool[] = [
   defineTool(projectFromPlan, "Open a project from a plan in this conversation (planId), without posting anything: its rows join the project as they are posted. For \"make this a project\" or \"open a project for this plan\".",
     () => ({ title: "Open a project for this plan", lines: ["Nothing is posted: the plan's jobs join the project when you post them."], yes: "Open the project" })),
   defineTool(projectFromPieces, "Put the pieces Pantara AI made in this conversation (a logo, a website, a picture) into one new project: title (the business or goal in a few words). planIds may be left out: the conversation's own pieces that are in no project yet are used. For \"make the logo and website one project\", \"put these in a project\".",
-    (i) => ({ title: `Open the project "${String(i.title ?? "")}"`, lines: [`${(i.planIds as unknown[] | undefined)?.length ?? 0} piece${(i.planIds as unknown[] | undefined)?.length === 1 ? "" : "s"} from this conversation go in it, as they are.`], yes: "Open the project" })),
+    (i) => ({ title: `Open the project "${String(i.title ?? "")}"`, lines: [`${(i.planIds as unknown[] | undefined)?.length ?? 0} piece${(i.planIds as unknown[] | undefined)?.length === 1 ? "" : "s"} from this conversation go${(i.planIds as unknown[] | undefined)?.length === 1 ? "es" : ""} in it, as ${(i.planIds as unknown[] | undefined)?.length === 1 ? "it is" : "they are"}.`], yes: "Open the project" })),
   defineTool(inviteToJob, "Invite one company to apply to an open job the company posted.", () => ({ title: "Invite a company to this job", lines: ["They are told and can apply."] })),
   // the Studio does everything in the ecosystem, posting on the Wire too (client call 2026-11-07): a card the member confirms, like a job
   defineTool(postToWire, "Post on the Wire, Pantara's public feed, as the company: body (up to the feed's limit, the member's words or a draft they approved), optional fieldId, optional topic (lowercase-with-dashes), optional jobId of the company's own open public job to offer it. Draft the words first and show them; posting is public.",
@@ -433,6 +433,13 @@ const AI_VIS_READ: ReadTool = {
     return { rows: lines.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure with its count of answers; these are model APIs with web search, not the consumer apps.` };
   },
 };
+/** A different business asked for in a project's conversation (call 2026-12-07): the chat draws a button that starts it as its own project. */
+const NEW_PROJECT_READ: ReadTool = {
+  name: "offer_new_project",
+  description: "In a project's conversation, when the member asks for a different business or goal that this project's venture brief does not cover: shows a button that starts it as a new project with their words. Read only; nothing is planned or made here.",
+  input_schema: { type: "object", properties: { ask: { type: "string", description: "The member's own words that asked for it, quoted exactly." } }, required: ["ask"] },
+  async run() { return { rows: 0, thin: false, sources: [], text: "A button to start it as a new project is shown under your words. Say in one line that it belongs in its own project; do not plan or make it here." }; },
+};
 /** The member's stored SEO checks (visibility_scans), the same figures as /seo: each site's latest score, what fails with its fix and the jobs
  *  it proposed. Read every time it is asked, never re-judged from memory, so the answer is the same after the conversation's context resets
  *  (client call 2026-11-24, 01:04:02: "it resets of context. It needs to give me accurate, consistent answers"). */
@@ -485,9 +492,9 @@ const BREAK_EVEN_READ: ReadTool = {
     return { rows: 1, thin: false, sources, text: `${JSON.stringify(out)}\nSay these figures as they are, in the member's currency; a plan's upfront already holds Pantara's fee. Say what was not given (a unit cost) and any unpricedJobsLeftOut, which make the real cost higher.` };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, SEO_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), NEW_PROJECT_READ, PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, SEO_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
-const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief"]);
+const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief", "offer_new_project"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
 const BOTH = new Set(["ai_results", "show_piece", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */

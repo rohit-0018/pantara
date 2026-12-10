@@ -62,7 +62,8 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   - Tested in `studio/__tests__/picker-whole-work.test.tsx`.
 - **Business checks, 2026-12-05** (client chat 2026-12-01 "in house bank solutions… one of the checks on the studio project", 2026-12-04
   "the checks of business like website, cybersecurity product etc are not there yet").
-  - A "Business checks" section under Pantara AI results on the project page, the project's own company only (other readers get none:
+  - A "Business checks" section under Pantara AI results on the project page, closed as one line (done of total, a bar, Show) until
+    opened (client call 2026-12-07, 37:08), the project's own company only (other readers get none:
     the checks read its bank account and its pieces). Read in `projects/checks-queries.ts`, derived from stored rows, nothing new stored.
   - Six checks, each Done, In progress or Open: Website (a done `site` piece, or a delivered job / brick whose title says website),
     Logo and brand (a done logo piece, or a brand job), Business bank account (a bank payout destination on Money, verified = done),
@@ -72,3 +73,51 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
     `studio.addBrick`); bank and identity link to Money and Settings. Tested in `projects/__tests__/business-checks.test.ts`.
   - A security or legal piece Pantara AI drafted is In progress, not Done (a review by people makes it done); the "Every business
     needs these" strip leaves out what the checks show (website, brand, legal, security) and keeps company set-up and payments.
+- **Open and edit a brick, 2026-12-08** (client call 2026-12-07, 01:06:12, Jamie: "the tick should select it, pressing the thing should
+  open the brick… there's not even an edit button").
+  - In Run this project, a brick's box ticks it and its name opens it on the map (`OPEN_BRICK` in `ui/map-model.ts`; the map view comes
+    up from the list, the brick's details open and the map scrolls into view).
+  - "Edit brick" is a button in the brick's details: title, price and scope through `studio.editRows`, as "Change before posting" was.
+    A Pantara AI brick not made yet has it too, without a price. Tested in `projects/__tests__/brick-open-edit.test.tsx`.
+- **Move bricks between Pantara AI and the Market, 2026-12-08** (client call 2026-12-07, 10:56 and 01:05:50, Jamie: "add an edit button…
+  then just drag and drop… move to Marketplace… move to AI").
+  - Run this project has Edit. While editing, a brick is dragged to the other lane or moved with its "Move to …" button (phones and
+    keyboards); each move is `studio.setBy`, shown at once and undone with the act's sentence if refused. Every brick shows while editing.
+  - A Market brick moves to Pantara AI only where it can make the whole piece (`ai.can`, mode `full`, not posted) and carries a
+    "Pantara AI can do this" tag; the others say "Stays on the Market". A one-line hint stands in for the first-time tutorial Jamie
+    suggested. Tested in `projects/__tests__/run-move.test.tsx`.
+- **The project's Studio knows the project, 2026-12-08** (Kirill, Telegram 2026-12-07: it offered to make a website it had made; call
+  2026-12-07 40:05: what was settled in the Studio was lost in the project).
+  - Every turn of the project's conversation carries its state card (design/31 G13): plans with their answers and assumptions, each brick
+    and what Pantara AI made of it, the checks and the documents. A piece run from the map is said in the project's conversation.
+  - A website's later passes (polish, photo slots, photographs, self-check) share 12 minutes from the piece's start and each is skipped
+    once it is spent; a pass that fails keeps the page before it. The log names the stage a failed piece stopped at.
+  - What was asked and settled in the project's other conversations, the planning one included, is read with every turn of its column
+    (design/31 G14). An empty column opens with "Ask about this project, or ask for more work in it.", up to three asks and Add a job; a
+    project made from a template opens on its seeded first turn instead. A failed piece in the chat or its panel offers Make it again (the
+    row's priced re-run) or, for a change, Try this change again.
+- **The project page, redesigned in one pass, 2026-12-09** (approved mock-ups; plan in the UX review M1–M6). Every section, top to bottom:
+  - **Head and Now strip** (`ProjectHead`, `NowStrip`): the ring and four buttons, Making · Made · Waiting on you · On the Market. A button shows
+    only those bricks on the map (`#bricks[data-focus]`, each brick carries `data-brick`) and scrolls to them; pressed again it shows all.
+  - **One count source** (`plan-figures.ts` `nowOf`): the ring, the strip, Run, the Bricks line, the Summary and the list read it, so no
+    section counts the work its own way. Waiting on you = pieces that stopped + market bricks with no price + companies asking. Business
+    checks keep their own six checks (a different thing) and say "the X check is in progress" in the strip's words.
+  - **Made for this project** (`MadeHere`), right under the head: made pieces with their field's own mark and Open (the piece opens in
+    place, in the results list), and the ones on the way: making, stopped with Try again, next. A failure is said once, here; Pantara AI
+    results and Run only say "Stopped".
+  - **Run this project** (`RunProject`): after posting it stays, one lane per side with a state word per brick (`brickState`, the strip's words).
+  - **The confirm-before-post sheet** (`PostSheet`): "Review and run" opens a side sheet (bottom sheet under 768px; native `<dialog>`: focus
+    trapped, Esc closes). One folding row per Market brick: what they hand over, Done means (each check editable, add or remove), due date,
+    price, one "If you dispute" line. A brick with no price is dashed and left out; Pantara AI is one line with its credits. One button:
+    "Post N jobs · £X and start M with Pantara AI (C credits)". Nothing posts without it: the old inline check, "Post them" under the results and
+    the run bar all lead here. Its one press is `runWithEditsAction`: the changed lines are saved as the plan's own `studio.editRows`, then
+    the run and the post go as confirmed; a refused edit stops everything and the sheet stays open with the reason. Every market line the sheet shows is saved as confirmed, a row held for a Pantara AI piece too (it posts later at
+    what was confirmed); a row with no due date of its own saves the date the sheet showed, so the posted job carries it (review 2026-12-10).
+  - **A stored due date** is `due` (YYYY-MM-DD) on the plan row, in the row JSON (no migration): editable through `editRows`, and
+    `studio.postPlan` posts the job with `row.due ?? post deadline`. A date in the past is refused as a job's deadline is, and nothing posts.
+  - **Lower sections** fold to one row each with one line and one action (`Fold`): Business checks, Venture brief, Summary (with the
+    timeline), Companies (with who has the bricks), Bricks you sell.
+  - **Phone**: head, strip, Made, Run, Bricks, the folded rows; the Studio column is last and the "Ask the Studio about this project" bar
+    (`AskBar`) leads to it. The map: a making brick has a slow persimmon sweep down its left edge, a made one the green ring, the legend says
+    the strip's words; reduced motion keeps both still.
+  - Tested in `projects/__tests__/now-strip.test.tsx`, `post-sheet.test.tsx` and `sheet-posts.test.ts`.

@@ -19,7 +19,7 @@ type Block = { type: "text"; text: string; citations?: Cite[] } | { type: "tool_
   /** any other block (thinking, the search's own code runs and their results): sent back as it came, or the next round is a 400 */ | { type: "kept"; block: Record<string, unknown> };
 /** A reply's blocks as the next round sends them back: every block the API wrote, unchanged; an empty text block is a 400. */
 export const sentBack = (content: Block[]): unknown[] => content.filter((b) => b.type !== "text" || b.text.trim()).map((b) => (b.type === "kept" ? b.block : b));
-export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number }; /** web searches the server ran */ searches: number };
+export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number; /** the input whole, and the cached parts of it, in tokens */ raw?: number; cacheRead?: number; cacheWrite?: number }; /** web searches the server ran */ searches: number };
 
 /** What a thinking turn may spend thinking, each round (design/31 G3); the round's max_tokens is this above the usual 8,000. */
 export const THINKING_BUDGET = 4000;
@@ -51,13 +51,17 @@ export const docsLine = (names: string[]) => `The member attached ${names.length
 
 export async function readMessageStream(body: ReadableStream<Uint8Array>, onText: (d: string) => void, onTool?: (name: string) => void): Promise<Streamed> {
   const blocks: (Block & { json?: string })[] = [];
-  let stop: string | null = null; const usage = { input: 0, output: 0 }; let searches = 0;
+  let stop: string | null = null; const usage = { input: 0, output: 0, raw: 0, cacheRead: 0, cacheWrite: 0 }; let searches = 0;
   const reader = body.getReader(); const dec = new TextDecoder(); let buf = "";
   const take = (data: string) => {
     let e: Record<string, unknown>;
     try { e = JSON.parse(data); } catch { return; }
     const t = e.type as string;
-    if (t === "message_start") { usage.input += billedInput((e.message as { usage?: Parameters<typeof billedInput>[0] })?.usage); }
+    if (t === "message_start") {
+      const u = (e.message as { usage?: Parameters<typeof billedInput>[0] })?.usage;
+      usage.input += billedInput(u); usage.cacheRead += u?.cache_read_input_tokens ?? 0; usage.cacheWrite += u?.cache_creation_input_tokens ?? 0;
+      usage.raw += (u?.input_tokens ?? 0) + (u?.cache_read_input_tokens ?? 0) + (u?.cache_creation_input_tokens ?? 0);
+    }
     else if (t === "content_block_start") {
       const b = e.content_block as { type: string; id?: string; name?: string; tool_use_id?: string; content?: unknown };
       blocks[e.index as number] = b.type === "tool_use" || b.type === "server_tool_use" ? { ...b, type: b.type as "tool_use" | "server_tool_use", id: b.id!, name: b.name!, input: {}, json: "" }
@@ -132,6 +136,9 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   // a private model (models.ts providerOf) never searches: OpenRouter's web plugin would send the member's words to its search provider
   const sealed = "provider" in providerOf(model);
   let searching = env().ENGINE_WEB_SEARCH && !sealed; let tools = toolsWith(searching); let system = sealed ? req.system.replace(`\n${WEB_SEARCH_LINE}`, "") : req.system;
+  // the rules stay the same turn to turn and are cached; the project, the digest and the other chats after them change (call 2026-12-07)
+  const tail = req.staticChars ? req.system.slice(req.staticChars) : "";
+  if (tail) system = system.slice(0, system.length - tail.length);
   // turns of one side in a row (an answer, then the note of what a Confirm did) are one message; the first is always the member's
   const turns = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body.trim() || "(no words)" })), { role: "user", content: req.message.slice(0, 16000) }];
   const messages: unknown[] = turns.reduce<{ role: string; content: string }[]>((out, t) => {
@@ -148,16 +155,18 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   }
   // extended thinking (design/31 G3), when an operator switched it on and the model is Claude's; a 400 for it turns it off for the turn
   let thinking = (await studioTools().catch(() => ({ thinking: false }))).thinking && /claude|anthropic/i.test(ownKey()?.model ?? model);
+  let effort = req.effort;
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = ""; let unread = false; let resumes = 0; let nudged = false; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 16); round++) {
     // replies on record top out near 4,000 output tokens (p95 2,500; engine_calls to 2026-11-16); OpenRouter pre-authorises the whole ceiling against the balance
-    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, tools, ...(searching && viaOpenRouter() && !sealed ? OPENROUTER_SEARCH : {}), ...(viaOpenRouter() ? providerOf(model) : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
+    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, ...(effort && { output_config: { effort } }), tools, ...(searching && viaOpenRouter() && !sealed ? OPENROUTER_SEARCH : {}), ...(viaOpenRouter() ? providerOf(model) : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }, ...(tail.trim() ? [{ type: "text", text: tail }] : [])] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       if (nudged) return nudgeFailed(e, said, usage);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
       // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
+      if (effort && res.status === 400 && !isUnavailable(e)) { effort = undefined; log.warn({ err: e.message }, "effort refused by the API; answering at the model's default"); round--; continue; }
       if (thinking && res.status === 400 && !isUnavailable(e)) { thinking = false; log.warn({ err: e.message }, "thinking refused by the API; answering without it"); round--; continue; }
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
       // a picked model rate-limited at its provider (prod 2026-12-01: GLM 5.3 Flash 429 after a tool round, read as "No answer came back"):
@@ -177,7 +186,8 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     let m: Streamed;
     try { m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool); }
     catch (e) { if (nudged) return nudgeFailed(e, said, usage); if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : stoppedPartway(req, said, usage); }
-    usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
+    usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model, context: usage.context ?? m.usage.raw };
+    log.info({ round, model, input: m.usage.raw, cacheRead: m.usage.cacheRead, cacheWrite: m.usage.cacheWrite }, "studio turn step tokens");
     if (m.searches) log.info({ searches: m.searches, model }, "studio web searches"); // $10 per 1,000, outside the token ledger (design/09)
     // the pages the reply cited; a reply that names its sources in words only cites none, so the pages the search returned stand in (client call 2026-11-07)
     const found = m.content.flatMap((b) => (b.type === "web_search_tool_result" && Array.isArray(b.content) ? (b.content as Cite[]).slice(0, 5) : []));

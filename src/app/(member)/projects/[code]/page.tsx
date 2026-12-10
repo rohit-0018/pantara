@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { soldOverview } from "@/modules/projects/sold-queries";
-import { planFigures } from "@/modules/projects/plan-figures";
+import { planFigures, nowOf } from "@/modules/projects/plan-figures";
 import { isRunning } from "@/core/agent/running";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -8,6 +8,8 @@ import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { projectByCode, takenBy } from "@/modules/projects/queries";
 import { conversation, projectThreads } from "@/modules/agent/queries";
+import { contextFor } from "@/modules/agent/loop";
+import { env } from "@/core/env";
 import { projectView, ownerScore } from "@/modules/projects/project-queries";
 import { postedBy, jobByCode, criterionTicksOf } from "@/modules/jobs/queries";
 import { cardThumb } from "@/modules/jobs/ui/card-bg";
@@ -29,13 +31,18 @@ import { Order } from "@/modules/projects/ui/Order";
 import { MapSection } from "@/modules/projects/ui/MapSection";
 import { ProjectStudio, ProjectFacts } from "@/modules/projects/ui/ProjectPanel";
 import { RunProject } from "@/modules/projects/ui/RunProject";
+import { OPEN_WORK } from "@/modules/agent/ui/useWorkLive";
+import { AskBar } from "@/modules/projects/ui/AskBar";
+import { MadeHere } from "@/modules/projects/ui/MadeHere";
+import { Fold } from "@/modules/projects/ui/Fold";
 import { AiResults } from "@/modules/projects/ui/AiResults";
 import { BusinessChecks } from "@/modules/projects/ui/BusinessChecks";
 import { businessChecksOf } from "@/modules/projects/checks-queries";
 import { runPlan } from "@/modules/projects/ui/map-model";
 import { sttConfigured } from "@/core/ports/stt";
 import { cookies } from "next/headers";
-import { modelChoices, pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
+import { pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
+import { pickerChoices } from "@/core/engine/efforts";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { quote } from "@/modules/assistant/queries";
 
@@ -98,7 +105,8 @@ export default async function Project({ params, searchParams }: { params: Promis
   const bizChecks = await businessChecksOf(p.id, actor); // the project's own company only (design/35 business checks)
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
   const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
-  const chatProps = { models: { choices: ownPays ? [] : modelChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "", ...(!ownPays && { best: bestSwitch(actor.settings.bestQuality) }) }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
+  const meter = chat?.id ? await contextFor(chat.id, actor, pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null; // the meter as the server assembles the next turn
+  const chatProps = { meter, models: { choices: ownPays ? [] : await pickerChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "", ...(!ownPays && { best: bestSwitch(actor.settings.bestQuality) }) }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;
@@ -106,12 +114,14 @@ export default async function Project({ params, searchParams }: { params: Promis
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   const planNowAll = planFigures(ws); // the whole work for the head's ring and the Summary (design/35)
+  const counts = nowOf(p, planNowAll, overview.askers); // one source for the ring, the Now strip, Run, the Bricks line and the Summary (design/35)
   // your own project overviews the bricks your company sells: their money and your customers (client call 2026-11-26, 40:14)
   const sold = p.isOwner && actor.companyId ? { ...(await soldOverview(p.id, actor.companyId)), projectId: p.id } : undefined;
   // a plan with nothing left to make, post or price has no run to show
-  const runs = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] })).filter(({ bricks }) => { const r = runPlan(bricks); return r.start.length + r.running.length + r.post.length + r.held.length + r.unpriced.length > 0; });
+  const runs = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] })).filter(({ bricks }) => bricks.some((b) => b.postedJobId || b.ai?.work) || (() => { const r = runPlan(bricks); return r.start.length + r.running.length + r.post.length + r.held.length + r.unpriced.length > 0; })()); // after posting it stays, one state word per brick
   // the plan's state for the Studio's suggestions: what is unposted, Pantara AI's to make, ready to post, unpriced
-  const planNow = ws.reduce((a, w) => { const bricks = w.bricks ?? [...w.done, ...w.market]; const r = runPlan(bricks); return { bricks: a.bricks + bricks.filter((b) => !b.postedJobId).length, ai: a.ai + r.start.length, post: a.post + r.post.length, unpriced: a.unpriced + r.unpriced.length }; }, { bricks: 0, ai: 0, post: 0, unpriced: 0 });
+  const planNow = ws.reduce((a, w) => { const bricks = w.bricks ?? [...w.done, ...w.market]; const r = runPlan(bricks); return { bricks: a.bricks + bricks.filter((b) => !b.postedJobId).length, ai: a.ai + r.start.length, post: a.post + r.post.length, unpriced: a.unpriced + r.unpriced.length, made: a.made ?? bricks.find((b) => b.ai?.work?.state === "done")?.title ?? null }; }, { bricks: 0, ai: 0, post: 0, unpriced: 0, made: null as string | null });
+  const pieces = ws.reduce((t, w) => t + (w.bricks ?? [...w.done, ...w.market]).filter((b) => b.ai?.work).length, 0);
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const market = {
     views: insights?.views ?? 0, viewers: insights?.viewers ?? 0, week: insights?.viewsWeek ?? 0, offers: insights?.offers ?? 0, askers: overview.askers, askedJobs: overview.askedJobs,
@@ -125,19 +135,25 @@ export default async function Project({ params, searchParams }: { params: Promis
     </>
   );
   return (
-    <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:grid-rows-[auto_4.75rem] lg:-mb-24 lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head, after the run on a phone (user 2026-11-26) */}
+    <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "max-lg:pb-44" : ""} ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:grid-rows-[auto_4.75rem] lg:-mb-24 lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head; on a phone it is last and the Ask bar leads to it (design/35, 2026-12-09) */}
       <div className="contents lg:grid gap-5 min-w-0 lg:col-start-1 lg:row-start-1">
-        <ProjectHead p={p} plan={planNowAll} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
+        <ProjectHead p={p} plan={planNowAll} now={counts} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
         <Invitation p={p} gate={gate} />
-        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
-        <div className="grid gap-5 min-w-0 max-lg:order-2">
-          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} covered={bizChecks ? ["website", "brand", "legal", "security"] : []} />
-          <AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} />
-          {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
-          {venture && <VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} />}
-          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} sold={sold} />
+        {p.isOwner && <MadeHere ws={ws} canEdit={canEdit} />}
+        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} bricks={bricks} canEdit={canEdit} openable />)}
+        <div className="grid gap-5 min-w-0">
+          <div id="bricks" className="scroll-mt-4 grid gap-3 min-w-0">
+            <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} counts={counts} covered={bizChecks ? ["website", "brand", "legal", "security"] : []} />
+          </div>
+          <section aria-label="More about this project" className="border-t border-line min-w-0">
+            {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK} open={typeof sp.open === "string"}><AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} /></Fold>}
+            {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
+            {venture && <Fold title="Venture brief" line={venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} /></Fold>}
+            <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} sold={sold} />
+          </section>
         </div>
       </div>
+      {canEdit && <AskBar />}
       {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} running={!!chat?.id && isRunning(chat.id)} chat={chatProps} />}
     </div>
   );

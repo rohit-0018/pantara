@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PlanCard } from "@/core/agent/turns";
 import { Mark } from "@/ui/Mark";
+import { halfWeeks } from "@/core/when";
 import { setByAction } from "@/app/_actions/studio";
 
 const WORK_SAYS = { running: "Pantara AI is making it…", done: "Ready: open the deliverable", failed: "It did not finish; open to see why" } as const;
@@ -54,7 +55,7 @@ export function AiSwitch({ ai, seq, planId, quote, compact, bare, beside }: { ai
         {opt("ai", <><Mark size={14} />Pantara AI</>)}
         {opt("market", "Market")}
       </span>
-      {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[12px] font-normal text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`}</span>}
+      {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[12px] font-normal text-ink-3">{ai.marketWeeks !== null && `≈ ${halfWeeks(ai.marketWeeks)} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`}</span>}
       {by === "ai" && startable && quote}
       {work}
       {says && <p role="alert" className="text-[12px] text-disputed-deep">{says}</p>}
@@ -78,7 +79,7 @@ export function AiSwitch({ ai, seq, planId, quote, compact, bare, beside }: { ai
           {opt("ai", <><Mark size={14} />Pantara AI</>)}
           {opt("market", "Market")}
         </span>
-        {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[11.5px] text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`} (estimate)</span>}
+        {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[11.5px] text-ink-3">{ai.marketWeeks !== null && `≈ ${halfWeeks(ai.marketWeeks)} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`} (estimate)</span>}
       </div>
       {by === "ai" && startable && quote /* SLOT: L4's quote button */}
       {work}

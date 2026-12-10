@@ -212,10 +212,10 @@ describe("the map section, composed as the page draws it", () => {
     expect(of("Logo").price).toBe("10 credits");
     expect(of("Print run").price).toBe("£450");
   });
-  it("draws the list's medium bricks and the finished piece that opens in place, with Merge", () => {
+  it("draws the list as compact rows, each with its field, one state word and its price (design/35, 2026-12-09)", () => {
     const html = draw("list");
-    expect(html).toContain("The steps"); expect(html).toContain("Cannot be taken until Lease the unit closes."); expect(html).toContain("1 of 1 checks");
-    expect(html).toContain("Done by Pantara"); expect(html).toContain("Show what got done"); expect(html).toContain("Merge"); expect(html).toContain("Pantara AI does this");
+    expect(html).toContain('aria-label="Bricks"'); expect(html).toContain("Lease the unit");
+    expect(html).not.toContain("Done by Pantara"); expect(html).not.toContain("Who does it"); expect(html).not.toContain("No jobs yet");
     expect(html).not.toMatch(DOTS);
   });
 });

@@ -125,9 +125,9 @@ async function registryAndTemplates(tx: Db, companyId: string): Promise<{ regist
 }
 
 type Answered = Extract<DecomposeResult, { outcome: "answered" }>;
-/** The cut made before the act's transaction opens, handed to its run: a model call of up to three minutes never holds a pooled connection (QA 2026-11-14). */
+/** The cut made before the act's transaction opens, handed to its run: a model call of up to six minutes never holds a pooled connection (QA 2026-11-14). */
 const made = new WeakMap<object, { m: Metered<DecomposeResult>; templates: CutTemplate[]; adapter: string }>();
-const CUT_MS = 180_000;
+const CUT_MS = 360_000; // a cut after web research ran past three minutes (Kirill, Telegram 2026-12-07)
 
 /** What a failed cut says: a real refusal of the work, or a card to press again when nothing came back whole (QA 2026-11-14). */
 function cutFailed(r: Exclude<DecomposeResult, Answered>, own: boolean): Refused {
@@ -135,7 +135,7 @@ function cutFailed(r: Exclude<DecomposeResult, Answered>, own: boolean): Refused
   const why = (r as { reason?: string }).reason;
   return new Refused(why === "model-out" && own ? `${OWN_KEY_FAILED} So this was not broken down; no credits were used. ${OWN_KEY_CHECK}`
     : why === "model-out" ? "The AI model is out of reach right now, so this was not broken down; no credits were used. Try again in a few minutes."
-    : why === "timeout" ? "Breaking this down took longer than three minutes, so it was stopped and nothing was saved; no credits were used. Press Try again."
+    : why === "timeout" ? "Breaking this down took longer than six minutes, so it was stopped and nothing was saved; no credits were used. Press Try again."
     : "The answer came back incomplete, so nothing was saved; no credits were used. Press Try again.", RETRY_CODE);
 }
 
@@ -529,7 +529,7 @@ export const postPlan = defineAct({
     await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const r of chosen) {
-      const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
+      const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
       if (!parsed.success) throw new Refused(`Row ${r.seq}: ${parsed.error.issues[0]?.message ?? "the job would not post"}`, "bad-job"); // a refusal, not a fault (QA row 35)
       const body = parsed.data;
       const out = await writeJob(tx, actor, body);

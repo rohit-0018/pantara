@@ -1,6 +1,25 @@
 // What "Run project" does with a plan's bricks (client call 2026-11-13): Pantara AI starts every brick switched on; the human bricks go out, except those that wait on work Pantara AI has not finished.
 import type { Brick } from "../workspace-queries";
 
+/** A brick named in a list asks the map to open it, by its map id `planId:seq` (client call 2026-12-07, 01:06:12). */
+export const OPEN_BRICK = "project:open-brick";
+/** Asks the Run section to open its confirm-before-post sheet (design/35): nothing posts without it. */
+export const REVIEW_RUN = "project:review-run";
+/** Asks the page to show only the bricks in one Now-strip state, or all again. */
+export type NowKind = "making" | "made" | "waiting" | "market";
+
+/** One state word for a brick, the same words as the Now strip (design/35): said once, never as a second story. */
+export function brickState(b: Pick<Brick, "postedJobId" | "ai" | "price" | "jobState" | "capital">): { kind: NowKind | "next"; word: string } {
+  const w = b.ai?.work?.state;
+  if (b.postedJobId) return { kind: "market", word: b.jobState && b.jobState !== "open" ? ({ accepted: "In hand", delivered: "Delivered", confirmed: "Done", paid: "Done", disputed: "Disputed" } as Record<string, string>)[b.jobState] ?? "On the Market" : "On the Market" };
+  if (w === "running") return { kind: "making", word: "Making" };
+  if (w === "done") return { kind: "made", word: "Made" };
+  if (w === "failed") return { kind: "waiting", word: "Stopped" };
+  if (b.ai?.by !== "ai" && !b.capital && !(b.price !== null && BigInt(b.price) > 0n)) return { kind: "waiting", word: "Needs a price" };
+  return { kind: "next", word: b.ai?.by === "ai" ? "Next" : "Not posted" };
+}
+export const wordOf = (b: Parameters<typeof brickState>[0]) => brickState(b).word;
+
 type Run = Pick<Brick, "seq" | "after" | "postedJobId" | "ai" | "capital" | "price">;
 
 const priced = (b: Run) => b.price !== null && BigInt(b.price) > 0n;
@@ -70,3 +89,13 @@ export const projectHomeOf = (plan: { state: string; project: { code: string } |
 
 /** The work id at the end of a result's href, `/studio/<plan>/ai/<work>`. */
 export const workIdOf = (href: string | null): string | null => href?.split("/").pop() || null;
+
+/** The Now-strip kind of a map node, for the Now strip's filter (design/35). */
+export function nodeKind(n: { kind: string; price: string | null; ai: unknown; field?: { name: string } }, ai: { state: string } | null): NowKind | "next" {
+  if (ai?.state === "running") return "making";
+  if (ai?.state === "done") return "made";
+  if (ai?.state === "failed") return "waiting";
+  if (n.kind === "job") return "market";
+  if (n.ai) return "next";
+  return n.price || n.field?.name === "Capital" ? "next" : "waiting"; // a raise has no price and is not Run's unpriced (runPlan skips capital)
+}

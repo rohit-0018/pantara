@@ -5,8 +5,7 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
-import { HISTORY } from "./acts/say";
-import { earlierDigest, meterOf, SYSTEM_CHARS, type ContextMeter } from "./context";
+import { HISTORY, earlierDigest } from "./context"; // not via acts/say, which imports this file back
 import { bookmarksOf } from "./bookmarks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -20,15 +19,42 @@ export async function studioThreads(actor: Actor, planId?: string) {
 }
 
 /** This person's own other Studio conversations and their plans, newest first, so context rolls across chats (client call 2026-11-24, 52:40). */
-export async function elsewhere(actor: Actor, threadId: string, limit = 8): Promise<string> {
+export async function elsewhere(actor: Actor, threadId: string, limit = 8, /** read as the project's own talk instead */ skip: string[] = []): Promise<string> {
   if (!actor.companyId) return "";
   const rows = await db().selectFrom("assistant_threads as t").select(["t.title", "t.goal",
     sql<{ objective: string; state: string }[]>`coalesce((select json_agg(json_build_object('objective', left(p.objective, 160), 'state', p.state) order by p.created_at) from studio_plans p where p.id = any(t.plan_ids) and p.company_id = t.company_id), '[]'::json)`.as("plans"),
     sql<Date>`coalesce((select max(u.created_at) from assistant_turns u where u.thread_id = t.id), t.created_at)`.as("last_at")])
     .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio").where("t.id", "<>", threadId)
+    .$if(skip.length > 0, (q) => q.where("t.id", "not in", skip))
     .orderBy("last_at", "desc").limit(limit).execute();
   const plain = (t: string) => t.replace(/[<>]/g, " "); // read inside <record>: no tag of the member's own closes it
   return rows.map((r) => `- ${plain((r.title ?? "Untitled").slice(0, 80))}${r.goal ? ` (${r.goal})` : ""}${r.plans.length ? `: ${r.plans.map((p) => `${plain(p.objective)} [${p.state}]`).join("; ")}` : ""}`).join("\n").slice(0, 2400);
+}
+
+export const TALK_CHARS = 4_000;
+const TALK_THREADS = 4, TALK_TURNS = 60, TALK_EACH = 1_200;
+/** This person's other conversations about a project, the one it was planned in too, newest first: what was asked and settled (plan review 2026-12-09). */
+export async function projectTalk(actor: Actor, projectId: string, threadId: string): Promise<{ text: string; ids: string[] }> {
+  if (!actor.companyId || !UUID.test(projectId)) return { text: "", ids: [] };
+  // index 0068 is partial on project_id, so the plan_ids branch scans one person's studio threads, as elsewhere() does
+  const threads = await db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.project_id", sql<Date>`coalesce((select max(u.created_at) from assistant_turns u where u.thread_id = t.id), t.created_at)`.as("last_at")])
+    .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio").where("t.id", "<>", threadId)
+    .where(sql<boolean>`exists (select 1 from projects pr where pr.id = ${projectId} and pr.company_id = ${actor.companyId})`)
+    .where(sql<boolean>`(t.project_id = ${projectId} or exists (select 1 from studio_plans p where p.company_id = t.company_id and p.project_id = ${projectId} and p.id = any(t.plan_ids)))`)
+    .orderBy("last_at", "desc").limit(TALK_THREADS).execute();
+  if (!threads.length) return { text: "", ids: [] };
+  const turns = await sql<{ thread_id: string; role: string; body: string }>`select t.id as thread_id, u.role, u.body from unnest(${threads.map((t) => t.id)}::uuid[]) as t(id)
+    cross join lateral (select role, body, created_at, id from assistant_turns where thread_id = t.id order by created_at desc, id desc limit ${TALK_TURNS}) u order by u.created_at desc, u.id desc`.execute(db());
+  const plain = (t: string) => t.replace(/[<>]/g, " ");
+  const blocks: string[] = []; const ids: string[] = []; let n = 0;
+  for (const t of threads) {
+    const said = earlierDigest(turns.rows.filter((u) => u.thread_id === t.id).reverse(), TALK_EACH).text;
+    if (!said) continue;
+    const block = `- ${t.project_id === projectId ? "Earlier conversation" : "Planned in"} "${plain((t.title ?? "Untitled").slice(0, 80))}", last on ${new Date(t.last_at).toISOString().slice(0, 10)}:\n${plain(said)}`;
+    if (n + block.length + 1 > TALK_CHARS) break;
+    blocks.push(block); ids.push(t.id); n += block.length + 1;
+  }
+  return { text: blocks.join("\n"), ids };
 }
 
 /** The person's own Studio conversations whose title or a turn contains `q`, newest first. */
@@ -170,19 +196,6 @@ export async function memberSaid(threadId: string, actor: Actor): Promise<string
   return (await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body"])
     .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId)
     .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(HISTORY).execute()).filter((u) => u.role === "member").map((u) => u.body);
-}
-
-/** How full the model's context is for this conversation's next turn, for the meter shown when it opens (the turn's `done` event carries
- *  the same after each turn): the person's own conversation only. */
-export async function conversationContext(threadId: string, actor: Actor, model: string | undefined): Promise<ContextMeter | null> {
-  if (!actor.companyId || !UUID.test(threadId)) return null;
-  const mine = await db().selectFrom("assistant_threads").select("id").where("id", "=", threadId).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId).executeTakeFirst();
-  if (!mine) return null;
-  const all = (await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body"])
-    .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId)
-    .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(HISTORY + 400).execute()).reverse();
-  const back = all.slice(-HISTORY), earlier = earlierDigest(all.length > HISTORY ? all.slice(0, all.length - HISTORY) : []);
-  return meterOf(back.reduce((n, u) => n + u.body.length, 0) + earlier.text.length + SYSTEM_CHARS, model, earlier.turns);
 }
 
 /** A conversation's turns as the brief reads them, oldest first: the person's own conversation only (agent/brief.ts). */

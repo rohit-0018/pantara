@@ -1,6 +1,6 @@
 // Line icons, 18px, 1.6 stroke. One set, drawn here, no icon font.
 export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "money" | "all" | "bell" | "you" | "more" | "out" | "check" | "x" | "arrow" | "open" | "expand" | "shrink" | "eye" | "eye-off" | "ask"
-  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help" | "doc" | "folder" | "bolt" | "sprout" | "rail-hide" | "rail-show" | "bookmark" | "checklist" | "plus" | "pin" | "download" | "contacts"
+  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help" | "doc" | "folder" | "bolt" | "sprout" | "rail-hide" | "rail-show" | "bookmark" | "checklist" | "plus" | "pin" | "download" | "grip" | "contacts"
   | "tag" | "pay-in" | "unlock" | "freeze" | "refund" | "split" | "receipt" | "wallet" | "pencil";
 
 const PATHS: Record<IconName, React.ReactNode> = {
@@ -34,6 +34,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  grip: <g fill="currentColor" stroke="none">{[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}</g>,
   open: <path d="M7 17 17 7M9 7h8v8" />,
   expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   shrink: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />,

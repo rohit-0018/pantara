@@ -6027,6 +6027,8 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 .composer:hover { background: color-mix(in srgb, var(--color-ink-3) 40%, var(--color-line)); }
 .composer:focus-within { background: color-mix(in srgb, var(--color-ink-3) 85%, var(--color-line)); }
 @media (prefers-reduced-motion: reduce) { .composer { transition: none; } }
+/* the project's Studio column, as the Studio page: the page colour, a silver edge and a soft top light, so the surfaced box stands out (user 2026-12-09) */
+.studio-panel { border-color: color-mix(in srgb, var(--color-ink-3) 45%, var(--color-line)); background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 55%, var(--color-paper)) 0%, var(--color-paper) 220px); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 10%, transparent), 0 18px 40px -28px rgba(0, 0, 0, 0.55); }
 
 
 /* the rail's bell, once, when something is unread (NotificationsPeek) */

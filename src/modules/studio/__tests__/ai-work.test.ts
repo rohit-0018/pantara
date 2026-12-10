@@ -183,7 +183,7 @@ describe("studio.runAiWorks (client call 2026-11-07, run them together)", () => 
     const out = await runAiWorks({ planId: s.id, quoteIds: [a!.quoteId, b!.quoteId] }, { actor: s.actor });
     const stamps = await db().selectFrom("studio_ai_works").select(sql<string>`created_at::text`.as("at")).where("id", "in", [a!.quoteId, b!.quoteId]).execute();
     expect(new Set(stamps.map((r) => r.at)).size).toBe(1);
-    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI is making 2 pieces side by side/), shows: { credits: a!.credits + b!.credits } });
+    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI is making 2 pieces: /), shows: { credits: a!.credits + b!.credits } });
     const works = (out as { shows: { works: { workId: string; state: string }[] } }).shows.works;
     expect(works.map((w) => w.state)).toEqual(["running", "running"]);
     expect((await Promise.all(works.map((w) => settled(w.workId)))).map((w) => w.state)).toEqual(["done", "done"]);
@@ -205,10 +205,30 @@ describe("studio.runAiWorks (client call 2026-11-07, run them together)", () => 
     expect(await runAiWorks({ planId: s.id, quoteIds: [theirs!.quoteId] }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-found" });
   });
 
-  it("counts a row quoted twice once, so credits that cover it start it", async () => {
+  it("a row quoted again within half an hour gets the same quote, so the price does not wander (2026-12-09)", async () => {
     setEngineForTests(ok);
     const s = await setUp(two);
     const [a, b] = [await quoteOf(s.id, 1, { actor: s.actor }), await quoteOf(s.id, 1, { actor: s.actor })];
+    expect(b).toMatchObject({ quoteId: a!.quoteId, credits: a!.credits });
+  });
+
+  // @spec code review 2026-12-09 · a quote older than the row's newest made piece is never handed back for a redo
+  it("make it again after a piece is made never reuses a quote from before it", async () => {
+    setEngineForTests(ok);
+    const s = await setUp(two);
+    const old = await quoteOf(s.id, 1, { actor: s.actor });
+    const made = uuidv7();
+    await db().insertInto("studio_ai_works").values({ id: made, company_id: s.co.id, person_id: s.actor.personId, plan_id: s.id, seq: 1, kind: "text", title: "Made", state: "done", credits: 0 } as never).execute();
+    const again = ((await quoteAiWork({ planId: s.id, seq: 1, redo: true }, { actor: s.actor })) as { shows: { quoteId: string } }).shows;
+    expect(again.quoteId).not.toBe(old!.quoteId);
+  });
+
+  it("counts a row quoted twice once, so credits that cover it start it", async () => {
+    setEngineForTests(ok);
+    const s = await setUp(two);
+    const a = await quoteOf(s.id, 1, { actor: s.actor });
+    await db().updateTable("studio_ai_works").set({ created_at: new Date(Date.now() - 40 * 60e3) }).where("id", "=", a!.quoteId).execute(); // past the half hour a quote is kept for
+    const b = await quoteOf(s.id, 1, { actor: s.actor });
     expect(a!.quoteId).not.toBe(b!.quoteId);
     const bal = await db().transaction().execute((t) => creditBalance(t, s.co.id));
     await db().insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.co.id, delta: a!.credits - bal, balance_after: a!.credits, reason: "spend:test" }).execute();

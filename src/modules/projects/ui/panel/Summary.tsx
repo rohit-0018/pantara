@@ -6,18 +6,18 @@ import { CountUp } from "@/ui/CountUp";
 import { Reveal } from "@/ui/motion";
 import type { ProjectView } from "../../project-queries";
 import type { Insights } from "../../workspace-queries";
-import type { PlanFigures } from "../../plan-figures";
+import type { PlanFigures, Now } from "../../plan-figures";
 import { Chain } from "../chain";
 import { StateKey } from "../map/marks";
 import { card, cardHead, cardTitle } from "./card";
 
 const has = (by: Record<string, bigint>) => Object.values(by).some((v) => v > 0n);
 
-export function Summary({ p, insights, plan }: { p: ProjectView; insights: Insights | null; /** the plan's bricks not posted yet and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures }) {
+export function Summary({ p, insights, plan, now }: { p: ProjectView; insights: Insights | null; /** the plan's bricks not posted yet and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures; /** the one source of the counts (nowOf) */ now: Now }) {
   const f = p.figures;
   // the project's whole work, not its posted jobs alone (owner 2026-11-28: "0 of 0 closed" beside 2 pieces made and 3 bricks ready)
   const ai = plan?.ai ?? { total: 0, made: 0, making: 0 }; const toPost = plan?.toPost ?? 0;
-  const done = f.closed + ai.made, all = f.total - f.stopped + toPost + ai.total; // stopped (withdrawn, expired) is not work to do (design/38 #6)
+  const { done, all } = now;
   const yours = p.jobs.find((j) => j.mine && !["confirmed", "paid"].includes(j.state));
   const ready = !p.isOwner ? p.jobs.find((j) => j.derived === "open") : undefined;
   const counts = [["open", "Ready", f.ready], ["waiting", "Waiting", f.waiting], ["held", "In hand", f.held], ["done", "Closed", f.closed]] as const;

@@ -12,6 +12,7 @@ import { useWorkLive, Progress } from "./useWorkLive";
 import { DirectionRows } from "./WorkDirections";
 import { PieceBar, PieceIcon, pieceIcon, changeBtn, editBtn, pencil } from "./PieceBar";
 import { WaitStage } from "./WaitStage";
+import { TryAgain } from "./WorkPart";
 import { WorkExpand } from "./WorkExpand";
 import { draftNote } from "@/core/engine/draft-note";
 import { SITE_SANDBOX } from "@/core/engine/sandbox";
@@ -106,7 +107,7 @@ export function WorkPanel({ workId, newest, onClose: close, onDirty: tell, swap,
         {w?.state === "running" && w.draft && <div className="p-4 flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />Writing {w.title}</div>}
         {w?.state === "running" && w.draft && w.form === "site" && <iframe sandbox="" srcDoc={w.draft} title={`Being written: ${w.title}`} className="block w-full h-full min-h-[70dvh] bg-white" />}
         {w?.state === "running" && w.draft && w.form === "text" && <div className="px-5 pb-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.draft} /></div>}
-        {w?.state === "failed" && <p className="p-4 text-[13.5px] text-disputed-deep">{w.error}</p>}
+        {w?.state === "failed" && <div className="p-4 grid gap-3 justify-items-start"><p role="status" className="text-[13.5px] text-disputed-deep">{w.error}</p><TryAgain w={w} /></div>}
         {w?.state === "done" && view === "code" && w.form !== "text" && w.form !== "picture" && <pre className="p-4 text-[11.5px] leading-[1.55] font-mono text-ink whitespace-pre-wrap break-all">{source ?? "Loading the code…"}</pre>}
         {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && !expanded && <iframe sandbox={SITE_SANDBOX} src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
         {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length > 0 && <DirectionRows w={w} />}

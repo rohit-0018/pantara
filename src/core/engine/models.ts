@@ -3,9 +3,10 @@
 // Flash|0.5|near-ai" sends every request for it only to that OpenRouter provider (several with "+"), with zero data retention and no
 // training on it (providerOf). Through OpenRouter this is the provider's sealed hardware and a no-logging route, not attestation we check.
 import { env } from "@/core/env";
-import { recommend, type PieceForm } from "./model-pick";
+import { recommend, type PieceForm, type Effort } from "./model-pick";
 
-export type ModelChoice = { id: string; label: string; times: number; /** the only providers it runs on: a private model */ only?: string[] };
+export type ModelChoice = { id: string; label: string; times: number; /** the only providers it runs on: a private model */ only?: string[];
+  /** the reasoning efforts it accepts, highest first, and its default (OpenRouter's model list); none, no effort choice */ efforts?: Effort[]; effortDefault?: Effort };
 export { MODEL_COOKIE } from "./model-pick";
 
 export function modelChoices(): ModelChoice[] {

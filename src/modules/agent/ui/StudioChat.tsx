@@ -7,9 +7,10 @@ import { track } from "@/ui/track";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Part } from "@/core/agent/turns";
-import { nextTurnMeter, fileChars } from "../context";
+import { nextTurnMeter, fileChars, withTyped, windowOf, type ContextMeter } from "../context";
 import { IMAGE_EXT } from "@/core/documents";
 import { ContextRing } from "./ContextRing";
+import { ProjectPill } from "./ProjectPill";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon, type IconName } from "@/ui/icons";
@@ -18,7 +19,8 @@ import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { modelOnly, Turn, Waiting, AskChips, CHIP, asAsk, Versions, type ChatTurn } from "./TurnParts";
+import { modelOnly, Turn, Waiting, AskChips, CHIP, asAsk, Versions, ReplyButton, type ChatTurn } from "./TurnParts";
+import { REPLY_EVENT, withReply, splitReply, type ReplyTo } from "./reply";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
@@ -160,6 +162,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
   /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
+  /** the next turn's context as the server assembles it (loop.ts contextFor) */ meter?: ContextMeter | null;
   /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string; best?: boolean };
   /** whose Google account the Studio reads and drafts mail as, beside the model picker (client chat 2026-12-02) */ connector?: React.ReactNode;
   /** the project of the plan on the canvas, when it has one: Insights and Business Analytics open on it (client call 2026-11-26, 11:48) */ planProject?: string | null;
@@ -179,12 +182,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
   // the model's memory the next turn fills, typed words and attached files included (ContextRing, context.ts)
-  const meter = useMemo(() => nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback, text.length, {
+  const [served, setServed] = useState<ContextMeter | null>(p.meter ?? null); // the server's own count, after each turn (Kirill, Telegram 2026-12-07)
+  const meter = useMemo(() => served ? withTyped({ ...served, model: model || p.models?.fallback || served.model, window: windowOf(model || p.models?.fallback || served.model) }, text.length, files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0)) : nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback, text.length, {
     kind: p.jobScope ? "job" : p.scope || p.column?.projectId ? "project" : "studio",
     plans: new Set((p.bookmarks ?? []).filter((b) => b.kind === "plan" && b.planId).map((b) => b.planId)).size,
     pieces: new Set((p.bookmarks ?? []).filter((b) => b.kind === "piece" && b.planId).map((b) => b.planId)).size,
     fileChars: files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0) }),
-  [turns, model, p.models?.fallback, text, files, p.jobScope, p.scope, p.column?.projectId, p.bookmarks]);
+  [served, turns, model, p.models?.fallback, text, files, p.jobScope, p.scope, p.column?.projectId, p.bookmarks]);
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [fileStatus, setFileStatus] = useState<string | null>(null); // a large PDF being read in the browser (pdf-text.ts)
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
@@ -240,9 +244,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   // the server's conversation is the truth once a turn is over: a refresh after a Confirm or a turn brings its parts and cards back
   const sending = useRef(false); // set in send itself: a render's `busy` can be stale, and a props change mid-turn wiped the turn just sent
   useEffect(() => { if (!sending.current) { setTurns(p.turns); setThreadId(p.threadId); } }, [p.turns, p.threadId]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
+  useEffect(() => { // the chat's own scroller, never the page (a phone's project page must not jump)
+    let el = end.current?.parentElement ?? null;
+    while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns]);
   useEffect(() => { if (!busy) return; setSecs(0); const t = setInterval(() => setSecs((n) => n + 1), 1000); return () => clearInterval(t); }, [busy]);
-  useEffect(() => { box.current?.focus(); }, [threadId]);
+  useEffect(() => { if (p.column || window.matchMedia("(max-width:1023px)").matches) return; box.current?.focus({ preventScroll: true }); }, [threadId]); // eslint-disable-line react-hooks/exhaustive-deps -- never steals focus or scroll in a column or on a phone
   // the open conversation, so /studio opened again (the rail, Back, another page's link) comes back to it; a new one forgets it
   const homeId = p.projectHome?.project.id ?? null;
   const col = !!p.column;
@@ -320,6 +328,12 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const [templateErr, setTemplateErr] = useState<string | null>(null); // a template that did not open, said under the window
   const liveTid = useRef<string | null>(null); // the conversation of the turn being answered, for Stop
   const editing = useRef<string | null>(null); // the member message Edit opened in the box: sending replaces it, the old one kept as a version (design/31 G9)
+  const [replyTo, setReplyTo] = useState<ReplyTo | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => { if (!(e.target instanceof Node) || !box.current?.closest("section")?.contains(e.target)) return; setReplyTo((e as CustomEvent<ReplyTo>).detail); requestAnimationFrame(() => box.current?.focus()); };
+    window.addEventListener(REPLY_EVENT, on);
+    return () => window.removeEventListener(REPLY_EVENT, on);
+  }, []);
   const send = useCallback(async (raw: string, template?: string, again?: boolean) => {
     const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
     const typed = raw.trim() || (attached.length ? `Read the attached ${attached.length === 1 ? "file" : "files"} and tell me what matters for what I am building.` : "");
@@ -327,7 +341,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     const latest = turns.at(-1);
     const waiting = template ? undefined : waitingCard(latest, typed);
     if (waiting) { setText(""); window.dispatchEvent(new CustomEvent(SAID_YES, { detail: waiting.id.slice(5) })); return; }
-    const message = !threadId && !inProject ? withContext(typed, other) : typed;
+    const message = !threadId && !inProject ? withContext(typed, other) : withReply(typed, template || again || splitReply(typed).reply ? null : replyTo);
+    if (!template) setReplyTo(null);
     // Retry (the last message), or a send after Edit (any message of the member's): it and what follows go from here, and on the server they
     // are set aside as a version to switch back to (say's `redo`, branching as in Claude)
     const edited = !template && again !== false && editing.current && turns.some((t) => t.id === editing.current && t.role === "member") ? editing.current : null;
@@ -361,7 +376,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       heard = true;
       await readTurn(res, (event, data) => {
         if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !inProject) { setThreadId(tid); if (!col) window.history.replaceState(null, "", `/studio?c=${tid}`); } }
-        else foldTurn(event, data, edit, setStatus);
+        else { if (event === "done" && data.context) setServed(data.context as ContextMeter); foldTurn(event, data, edit, setStatus); }
       });
     } catch (e) {
       // one line under the turn, never a second bubble: a card already drawn in it says its own state (Kirill 2026-12-08: "one sentence is enough")
@@ -381,7 +396,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
         } else if (tid && col) router.refresh(); // the project beside it: its map, results and credits as the turn left them
       }
     }
-  }, [busy, threadId, inProject, col, as, p.gate.ok, router, goal, other, files, turns]);
+  }, [busy, threadId, inProject, col, as, p.gate.ok, router, goal, other, files, turns, replyTo]);
   // the Studio offered a template in the conversation: the same questions as the Templates window; one without any is taken in words (design/32)
   const openOffer = (label: string) => {
     setTemplateErr(null);
@@ -461,6 +476,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const pair = useMemo(() => latestPair(turns), [turns]);
   const lastChips = useMemo(() => { const a = [...turns].reverse().find((t) => t.role === "assistant"); return a && !a.live ? (a.parts.find((x) => x.type === "chips") as Extract<Part, { type: "chips" }> | undefined)?.items ?? [] : []; }, [turns]);
 
+  // the project this chat is in; the full Studio can move it, a project's own column cannot
+  const home = p.scope ?? p.projectHome?.project ?? null;
+  // a column's header already names its project, so the pill shows only in the full Studio (user 2026-12-09)
+  const pill = home && !col ? <ProjectPill id={home.id} title={home.title} others={p.projects.filter((r) => r.id !== home.id).map(({ id, title }) => ({ id, title }))} /> : null;
+
   const composer = (
     <form className="relative grid gap-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}
       onDragOver={(e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = p.gate.ok && !busy ? "copy" : "none"; if (p.gate.ok && !busy) setOver(true); }}
@@ -474,27 +494,36 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
         </div>
       )}
       {items.length > 0 && <SuggestList items={items} pick={pick} slash={text.startsWith("/")} query={text.startsWith("/") ? text.slice(1) : text} onPick={accept} onHover={setPick} />}
-      <div className="composer"><div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
+      <div className="composer"><div className="@container relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
         <AttachedFiles files={files} error={fileErr} status={fileStatus} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
+        {pill && <div className="flex min-w-0">{pill}</div>}
+        {replyTo && (
+          <div className="flex items-start gap-2 min-w-0 rounded-[12px] bg-sunk pl-3 pr-1 py-1.5 border-l-[3px] border-brand">
+            <span className="min-w-0 flex-1 grid"><b className="text-[12px] font-semibold text-ink-2">Replying to {replyTo.who === "you" ? "your message" : "the Studio"}</b><span className="text-[12.5px] text-ink-3 line-clamp-2 break-words">{replyTo.text}</span></span>
+            <button type="button" onClick={() => { setReplyTo(null); box.current?.focus(); }} aria-label="Cancel the reply" className="tap-44 shrink-0 grid place-items-center size-8 rounded-full text-ink-2 hover:bg-surface"><Icon name="x" size={14} /></button>
+          </div>
+        )}
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
         <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = null; if (liveTid.current ?? threadId) keepDraft((liveTid.current ?? threadId)!, e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={col && !p.column?.projectId ? "Ask anything, or type / for what I can do" : empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {/* one row in the Studio's order; narrow, Best quality moves into the model's menu (user 2026-12-09) */}
+        <div className="flex items-center gap-1 @sm:gap-3">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
-          <div className="min-w-0 flex items-center gap-1.5">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
-          <div className="flex items-center gap-2 shrink-0 ml-auto">{/* client 2026-12-01: in a narrow column the controls wrap, never squeeze the model pill */}
-          {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} />}
+          <div className="min-w-0 flex-1 flex items-center gap-1.5">{p.gate.ok ? (p.models && <span className="min-w-0 flex items-center gap-1.5"><ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} /></span>) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
+          <div className="flex items-center gap-0.5 @sm:gap-2 shrink-0 ml-auto">
+          {/* a project's chat holds its plan from the first word, so its meter shows from the start (Kirill, Telegram 2026-12-07) */}
+          {(turns.length > 0 || files.length > 0 || !!inProject) && <ContextRing words meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
-          {busy && text.trim().length >= 2 && <button type="submit" aria-label="Send, it goes when this reply ends" title="Queue it: it goes when this reply ends" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="arrow" size={17} /></button>}
+          {busy && text.trim().length >= 2 && <button type="submit" aria-label="Send, it goes when this reply ends" title="Queue it: it goes when this reply ends" className="hit-44 group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="arrow" size={17} /></button>}
           {busy
             ? <button type="button" onClick={() => { track("studio.stop"); halt(); }} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
             : /* no ring and no halo (Kirill 2026-11-22): a plain square, the arrow slides on hover and focus; ink on persimmon is #1b1420.
                  Files alone can be sent: the message is then "read the attached" (client call 2026-11-13) */
-              <button type="submit" disabled={(text.trim().length < 2 && !files.length) || !p.gate.ok} aria-label="Send" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] transition-colors duration-200 hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none disabled:bg-transparent disabled:text-ink-3 disabled:active:scale-100"><Icon name="arrow" size={17} className="transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] motion-safe:group-enabled:group-hover:translate-x-[3px] motion-safe:group-focus-visible:translate-x-[3px] motion-reduce:transition-none" /></button>}
+              <button type="submit" disabled={(text.trim().length < 2 && !files.length) || !p.gate.ok} aria-label="Send" className="hit-44 group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] transition-colors duration-200 hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none disabled:bg-transparent disabled:text-ink-3 disabled:active:scale-100"><Icon name="arrow" size={17} className="transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] motion-safe:group-enabled:group-hover:translate-x-[3px] motion-safe:group-focus-visible:translate-x-[3px] motion-reduce:transition-none" /></button>}
           </div>
         </div>
       </div></div>
@@ -603,7 +632,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${hasSide ? ` ${right && !folding ? `${cw}px` : "52px"}` : ""}`;
 
   return (
-    <div ref={frame} className={col ? "studio-chat studio-col flex flex-col flex-1 min-h-0" : `studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] ${resizing ? "" : "transition-[grid-template-columns] duration-[460ms] ease-[cubic-bezier(.65,0,.35,1)] motion-reduce:transition-none"} h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper`}
+    <div ref={frame} className={col ? "studio-chat studio-col flex flex-col flex-1 min-h-[520px]" : `studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] ${resizing ? "" : "transition-[grid-template-columns] duration-[460ms] ease-[cubic-bezier(.65,0,.35,1)] motion-reduce:transition-none"} h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper`}
       style={col ? undefined : { ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? `${lw}px` : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
       {!col && <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line md:bg-sunk/40 ${left ? "md:p-3" : "md:p-1.5"}`}>
@@ -621,7 +650,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
 
       {left && !col && <ResizeGrip label="Drag to widen the conversations" value={lw} min={240} max={420} edge="right" onChange={setLw} onDrag={dragLeft} className="hidden md:block" style={{ left: lw }} />}
 
-      <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
+      <section aria-label="The conversation" className="relative flex flex-col flex-1 min-h-0 min-w-0">{/* fills a column, so its box sits at the foot even before the first message (user 2026-12-09) */}
         {!col && <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
           {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
@@ -685,10 +714,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
             <ol className={col ? "grid gap-4 px-1 py-3 w-full" : "grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto"} aria-live="polite">
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
               {turns.filter((t) => t.role === "member" || t.live || !!t.end || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips" && !modelOnly(x))).map((t, i, shown) => t.role === "member"
-                ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
+                ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1">{(() => { const q = splitReply(t.body); return <>{q.reply && <div className="max-w-full flex items-start gap-1.5 text-[12.5px] text-ink-3"><svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg><span className="min-w-0 line-clamp-2 break-words border-l-2 border-line pl-2">{q.reply.text}</span></div>}<div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{q.rest}</div></>; })()}
                   <span className="flex items-center gap-3">
                     {t.versions && threadId && <Versions v={t.versions} disabled={busy || !p.gate.ok} onGo={(id) => void switchBranchAction(threadId, id).then((o) => { if (o.ok) router.refresh(); else setTemplateErr(o.says); })} />}
-                    {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { editing.current = t.id; fillBox(t.body); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
+                    {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { const q = splitReply(t.body); editing.current = t.id; setReplyTo(q.reply); fillBox(q.rest); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="hit-44 text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
+                    {!t.live && <ReplyButton who="you" text={splitReply(t.body).rest} className="copy-btn -mr-1" />}
                   </span></li>
                 : <li key={t.id} className={`grid gap-3 min-w-0 ${shown[i - 1]?.role === "assistant" ? "-mt-3" : ""}`}>{shown[i - 1]?.role !== "assistant" && (!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
                   <TurnEnd t={t} last={t.id === turns.at(-1)?.id} disabled={busy || !p.gate.ok} onRetry={() => { const mine = turns[turns.indexOf(t) - 1]; if (mine?.role !== "member") return; track("studio.retry");
@@ -717,7 +747,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
           {right ? (
             <>
-              <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={foldPlan} aria-label={p.canvas ? "Fold the plan away" : "Fold the bookmarks away"} title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
+              <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={foldPlan} aria-label={p.canvas ? "Fold the plan away" : "Fold the bookmarks away"} title="Fold away" className="hit-44 w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
               <MadeHere ws={made} extra={madeExtra} className="hidden lg:block mb-2.5" />
               {strip}
               {opened ?? <div className="grid gap-5"><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</div>}

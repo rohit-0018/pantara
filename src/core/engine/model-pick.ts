@@ -1,5 +1,18 @@
 // The model pick's cookie and credit weighing, free of env so the Studio's client code can share them (review 2026-11-17).
 export const MODEL_COOKIE = "pantara_model";
+/** How hard a chat model reasons, picked under its arrow in the model menu, as "model~effort"; unset, the model's own default (user 2026-12-09) */
+export const EFFORT_COOKIE = "pantara_effort";
+export const EFFORTS = ["max", "xhigh", "high", "medium", "low"] as const;
+export type Effort = (typeof EFFORTS)[number];
+export const EFFORT_SAID: Record<Effort, string> = { max: "Max", xhigh: "Extra high", high: "High", medium: "Medium", low: "Low" };
+export const effortOf = (raw: unknown): Effort | undefined => EFFORTS.find((e) => e === raw);
+/** The effort kept for this model, or none: an effort belongs to the one model it was picked for. */
+export function effortFor(cookie: string | null | undefined, model: string | null | undefined): Effort | undefined {
+  if (!cookie || !model) return undefined;
+  let v: string; try { v = decodeURIComponent(cookie); } catch { return undefined; }
+  const at = v.lastIndexOf("~");
+  return at > 0 && v.slice(0, at) === model ? effortOf(v.slice(at + 1)) : undefined;
+}
 
 /** A price weighed by the picked model, rounded as metered() charges it: 10 × 1.1 is 11, and 0 stays 0. */
 export const weighed = (price: number, times = 1): number => Math.ceil(Math.round(price * times * 1e6) / 1e6);
@@ -7,7 +20,7 @@ export const weighed = (price: number, times = 1): number => Math.ceil(Math.roun
 export type MenuChoice = { id: string; label: string; times: number; tag?: "Most efficient" | "Most cost effective" };
 /** The picker's order (client call 2026-11-21, 01:06:07): the default (the list's first) on top as Most efficient, the rest cheapest first; the cheapest
  *  other one tagged only when it is strictly cheaper than the default. */
-export function modelMenu(choices: { id: string; label: string; times: number }[]): MenuChoice[] {
+export function modelMenu<C extends { id: string; label: string; times: number }>(choices: C[]): (C & Pick<MenuChoice, "tag">)[] {
   const [top, ...rest] = choices;
   if (!top) return [];
   const [cheapest, ...others] = [...rest].sort((a, b) => a.times - b.times);

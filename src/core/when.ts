@@ -112,3 +112,6 @@ export function zoneGroups(keep?: string | null, d: Date = new Date()): { region
   const order = ["Universal", ...Object.values(REGION), "Other"];
   return order.filter((r) => by.has(r)).map((region) => ({ region, zones: by.get(region)!.sort((a, z) => a.label.localeCompare(z.label)) }));
 }
+
+/** Weeks shown to the nearest half, never below half a week; 0 and null are left as they are (UX walk 2026-12-08: "2.5714285714285716 wk"). */
+export const halfWeeks = <T extends number | null>(w: T): T => (w ? Math.max(0.5, Math.round(w * 2) / 2) : w) as T;

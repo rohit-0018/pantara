@@ -1,0 +1,81 @@
+// @spec design/35 · 2026-12-09 · the confirm-before-post sheet: one row per Market brick, the one button names what it does, nothing runs without it
+import { describe, it, expect, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const seen: string[] = [];
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }) }));
+vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runWithEditsAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
+vi.mock("@/modules/studio/acts/plan", () => ({
+  editRows: async (i: { set: unknown[] }) => { seen.push("edit"); return seen.includes("refuse") ? { ok: false, says: "Row 2: The deadline must be in the future." } : { ok: true, says: "Saved", n: i.set.length }; },
+  postPlan: async () => { seen.push("post"); return { ok: true, says: "Posted" }; }, addBrick: vi.fn(),
+}));
+vi.mock("@/modules/studio/acts/ai-work", () => ({ quoteAiWork: vi.fn(), runAiWorks: async () => { seen.push("run"); return { ok: true, says: "Started" }; } }));
+vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) }));
+vi.mock("@/modules/projects/acts/look", () => ({ lookBrick: vi.fn() }));
+vi.mock("@/modules/jobs/acts/look", () => ({ look: vi.fn() }));
+
+import { PostSheet, sheetEdits, lineOf, type SheetRow } from "../ui/PostSheet";
+
+const row = (seq: number, title: string, o: Partial<SheetRow> = {}): SheetRow => ({ seq, title, field: "Legal", hue: "#7c5cff", price: "60000", currency: "GBP", scope: "Forming the company.", criteria: ["Certificate in hand", "Owners listed"], due: "2031-01-15", waits: false, ...o });
+const draw = (market: SheetRow[], ai = { titles: ["Market research", "Supply plan"], credits: 50 }) => renderToStaticMarkup(<PostSheet open={false} onClose={() => {}} market={market} unpriced={[{ seq: 9, title: "Money raise", field: "Capital", hue: "#000" }]} ai={ai} busy={false} says={null} onConfirm={() => {}} />);
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+
+describe("the confirm-before-post sheet", () => {
+  const html = draw([row(2, "Company set-up"), row(3, "Legal view", { price: "400000" })]);
+  it("is a modal dialog with one folding row per Market brick, scope, checks, due date and price", () => {
+    expect(html).toContain("<dialog");
+    expect(html.match(/<details/g)).toHaveLength(2);
+    expect(html.match(/<details[^>]*\sopen=""/g)).toHaveLength(1); // the first is open
+    expect(html).toContain("What they hand over");
+    expect(html).toContain("Done means");
+    expect(html.match(/type="date"/g)).toHaveLength(2);
+    expect(html).toContain("If you dispute:");
+    expect(text(html)).toMatch(/the £600 stays held and a Pantara operator decides against these 2 checks/);
+  });
+  it("leaves an unpriced brick out, dashed, and names the credits for Pantara AI on one line", () => {
+    expect(html).toMatch(/border-dashed[^>]*>.*Money raise/s);
+    expect(text(html)).toContain("Needs a price, so it stays out of this post");
+    expect(text(html)).toContain("50 credits");
+    expect(text(html)).toContain("Market research, Supply plan.");
+  });
+  it("has one button that says exactly what it does", () => {
+    expect(text(html)).toContain("Post 2 jobs · £4,600 and start 2 with Pantara AI (50 credits)");
+    expect(text(draw([row(2, "Company set-up")], { titles: [], credits: 0 }))).toContain("Post 1 job · £600");
+    expect(text(draw([], { titles: ["Market research"], credits: 25 }))).toContain("Start 1 with Pantara AI (25 credits)");
+  });
+});
+
+describe("the sheet's one press (runWithEditsAction)", () => {
+  it("saves the edited lines first, then runs and posts as confirmed; a refused edit stops everything", async () => {
+    const { runWithEditsAction } = await import("@/app/_actions/project-map");
+    void runWithEditsAction; // mocked above for the UI; the real one is loaded below
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    seen.length = 0;
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 2, price: "750", due: "2031-01-15", criteria: ["A"] }], quoteIds: ["q1"], post: [2] })).toMatchObject({ ok: true });
+    expect(seen).toEqual(["edit", "run", "post"]);
+    seen.length = 0; seen.push("refuse"); seen.length = 1;
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 2, due: "2020-01-01" }], quoteIds: ["q1"], post: [2] })).toMatchObject({ ok: false, says: expect.stringMatching(/future/) });
+    expect(seen).toEqual(["refuse", "edit"]); // nothing ran, nothing posted
+    seen.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [2] });
+    expect(seen).toEqual(["post"]); // an unedited post sends no edit
+  });
+});
+
+describe("what the sheet sends (#59 review 2026-12-10)", () => {
+  it("a row with no due date of its own sends the date shown; one with its own sends only a change", () => {
+    const est = row(2, "Company set-up", { dueSet: false }), own = row(3, "Legal view", { dueSet: true });
+    expect(sheetEdits([est, own], lineOf)).toEqual([{ seq: 2, due: "2031-01-15" }]);
+    expect(sheetEdits([own], (r) => ({ ...lineOf(r), due: "2031-02-01" }))).toEqual([{ seq: 3, due: "2031-02-01" }]);
+  });
+  it("an edit to a market row held for Pantara AI is saved too, though it posts later", async () => {
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    seen.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, price: "900" }], quoteIds: ["q1"], post: [], hold: [4] });
+    expect(seen[0]).toBe("edit");
+    seen.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 5, price: "900" }], quoteIds: ["q1"], post: [2], hold: [4] });
+    expect(seen).not.toContain("edit"); // a row the sheet did not show is never edited
+  });
+});

@@ -35,3 +35,9 @@
 @keyframes again-spin { to { transform: rotate(360deg); } }
 @keyframes copy-pop { from { transform: scale(.4) rotate(-20deg); } }
 @keyframes copy-draw { from { stroke-dashoffset: 24; } }
+
+/* a 44px hit area on a touch screen without changing how big the control looks */
+@media (pointer: coarse) {
+  .hit-44, .copy-btn, .attach-btn { position: relative; }
+  .hit-44::after, .copy-btn::after, .attach-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+}

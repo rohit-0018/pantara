@@ -6,20 +6,23 @@ import { StudioChat } from "./StudioChat";
 import type { ChatTurn } from "./TurnParts";
 import type { CardState } from "./ProposalCard";
 import type { ModelChoice } from "@/core/engine/models";
+import type { ContextMeter } from "../context";
 
+/** What an empty project column says first (call 2026-12-07); a template's project opens on its seeded turn instead. */
+export const COLUMN_LEAD = "Ask about this project, or ask for more work in it.";
 type Gate = { ok: true } | { ok: false; why: string };
 export type ColumnProps = {
   projectId: string; title: string; /** the project's own moves, said from where it stands */ suggestions?: string[];
   thread: { id: string | null; turns: ChatTurn[]; proposals: Record<string, CardState> }; /** a turn of it still answering, from a tab since closed */ running?: boolean;
-  models?: { choices: ModelChoice[]; picked: string }; cost?: { turn: number; doc: number; cut?: number }; gate?: Gate;
+  models?: { choices: ModelChoice[]; picked: string }; /** the next turn's context as the server assembles it */ meter?: ContextMeter | null; cost?: { turn: number; doc: number; cut?: number }; gate?: Gate;
 };
 
-export function StudioColumn({ projectId, title, suggestions = [], thread, running, models, cost, gate = { ok: true } }: ColumnProps) {
+export function StudioColumn({ projectId, title, suggestions = [], thread, running, models, meter, cost, gate = { ok: true } }: ColumnProps) {
   return (
-    <StudioChat key={thread.id ?? `p-${projectId}`} column={{ projectId, title, suggestions }}
+    <StudioChat key={thread.id ?? `p-${projectId}`} column={{ projectId, title, suggestions, lead: COLUMN_LEAD }}
       threads={[]} threadId={thread.id} turns={thread.turns} proposals={thread.proposals} running={running}
       starters={[]} cost={{ turn: cost?.turn ?? 0, cut: cost?.cut ?? 0, doc: cost?.doc ?? 0, balance: 0 }} gate={gate}
       canvas={null} plans={[]} sections={{}} pins={{ thread: [], project: [], job: [] }} projects={[]} work={[]} scope={null} jobScope={null}
-      models={models} />
+      models={models} meter={meter} />
   );
 }

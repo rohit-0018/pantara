@@ -19,7 +19,7 @@ import { MadeHere, PieceCard, piecesOf, newestOfEach } from "../ui/MadeHere";
 
 afterEach(() => { setEngineForTests(null); live.w = null; });
 
-const base: WorkLive = { id: "w1", root: "w1", title: "Crumb & Co logo", state: "done", form: "visual", href: "/studio/p/ai/w1", project: null, preview: null, download: "/d", excerpt: null, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", concepts: [], error: null, startedAt: new Date().toISOString(), typical: null, versions: [], file: null, draft: null };
+const base: WorkLive = { id: "w1", root: "w1", planId: "p", seq: 1, ask: null, title: "Crumb & Co logo", state: "done", form: "visual", href: "/studio/p/ai/w1", project: null, preview: null, download: "/d", excerpt: null, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", concepts: [], error: null, startedAt: new Date().toISOString(), typical: null, versions: [], file: null, draft: null };
 const turn = (parts: Part[]) => ({ parts });
 
 describe("the Made here switcher", () => {

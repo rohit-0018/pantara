@@ -54,7 +54,7 @@ describe("business checks", () => {
     expect(c.legal!.state).toBe("open");
   });
 
-  it("in progress: a site being made, a brick on the map, a posted legal job, an unverified account, a check under review", async () => {
+  it("in progress: a site being made, a brick only planned on the map (open, said as planned), a posted legal job, an unverified account, a check under review", async () => {
     const me = await owner(); const id = await project(me);
     const pl = await plan(me, id, [{ seq: 3, title: "Logo and brand identity", fieldId: "DS", postedJobId: null }]);
     await work(me, pl, { kind: "site", title: "Bean shop website", state: "running" });
@@ -62,7 +62,8 @@ describe("business checks", () => {
     await db().insertInto("payout_destinations").values({ id: uuidv7(), company_id: me.co.id, rail: "manual", label: "Bank", masked: "…5678", rail_ref: "x", currency: "GBP" }).execute();
     await db().insertInto("identity_checks").values({ id: uuidv7(), company_id: me.co.id, kind: "entity", provider: "manual", state: "started" }).execute();
     const c = by(await businessChecksOf(id, me.actor));
-    expect([c.website!.state, c.brand!.state, c.legal!.state, c.bank!.state, c.identity!.state]).toEqual(["doing", "doing", "doing", "doing", "doing"]);
+    expect([c.website!.state, c.brand!.state, c.legal!.state, c.bank!.state, c.identity!.state]).toEqual(["doing", "open", "doing", "doing", "doing"]); // the brand brick is only planned on the map: open, not in progress
+    expect(c.brand).toMatchObject({ planned: true, says: expect.stringMatching(/^Planned: .*not started/) });
     expect(c.website!.ask).toBeNull();
   });
 
@@ -84,6 +85,18 @@ describe("business checks", () => {
     const c = by(await businessChecksOf(id, me.actor));
     expect([c.website!.state, c.bank!.state, c.identity!.state]).toEqual(["open", "open", "open"]);
     expect(c.identity!.says).toMatch(/did not pass/);
+  });
+
+  // @spec Kirill, Telegram 2026-12-07 · a website piece that did not finish says so, not "on the map, not started"
+  it("a failed website or logo piece says it did not finish and links it", async () => {
+    const me = await owner(); const id = await project(me);
+    const pl = await plan(me, id, [{ seq: 1, title: "Bean shop website", fieldId: "DS", postedJobId: null }]);
+    await work(me, pl, { kind: "site", title: "Bean shop website", state: "failed" });
+    const c = by(await businessChecksOf(id, me.actor));
+    expect(c.website).toMatchObject({ state: "open", says: 'Pantara AI could not finish "Bean shop website"; run it again' });
+    expect(c.website!.href).toMatch(/\?open=/);
+    await work(me, pl, { kind: "visual", title: "Logo for Bean shop", state: "failed", seq: 2 });
+    expect(by(await businessChecksOf(id, me.actor)).brand).toMatchObject({ state: "open", says: 'Pantara AI could not finish "Logo for Bean shop"; run it again' });
   });
 
   // @spec SPEC §Projects · visibility: a project's private reads are its own company's

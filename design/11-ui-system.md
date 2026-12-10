@@ -664,6 +664,14 @@ User: "properly aligned like in the project screen on the right side ... resizea
   preview route with `?still=1` (finished state, no runtime, `sandbox=""`, native scroll); "Open the live site (new tab)" opens the same route without it, with WebGL, smooth scroll and motion.
 - **The code workspace's terminal is one calm line** (owner 2026-12-03): "Built and checked in the workspace · N steps" (running: "Building in the workspace… · N steps") with a native `<details>` "Show the steps" (44px) holding the commands and output, closed by default; a failed step shows a plain one-line note outside it.
 
+## Project page patterns (2026-12-09, design/35)
+
+- **Now strip**: four equal buttons under the head (count in display type, one word, one line of names); a count of 0 is quiet, never hidden. Each filters the map to its bricks.
+- **State words**: Making, Made, Waiting on you, On the Market. One word per brick wherever a brick is listed; a failure is explained once, where its fix is.
+- **Fold row**: a calm row of name, one line, one action and a chevron; the section stays in the DOM while closed. Used for every lower section of a page.
+- **Confirm-before-post sheet**: a side sheet from the right (a bottom sheet under 768px), native `<dialog>`, one folding row per item, a single button that says what it does and its cost, Esc and Cancel close it without effect.
+- **Map making and made**: making is a slow persimmon sweep down the brick's left edge, made a green ring; both still under `prefers-reduced-motion`.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 ## The rounds of 2026-12-07 and 2026-12-08 (hamilton/uilatest, PR #55)
 
 Two UI rounds; no file in `src/core`, no query, act, schema or event changed on 2026-12-08 (the 2026-12-07 round added the reads listed in

@@ -75,6 +75,8 @@ export type Part =
   /** a template the Studio offered in the conversation: its card opens the template's own questions, as the Templates window does (design/32) */
   | { type: "template"; label: string; title: string; jobs: number; questions: number }
   /** Pantara AI making a piece, followed live in the conversation and shown there when done (client call 2026-11-24, 52:00, 01:40:28) */
+  /** a different business asked for in a project's conversation: a button that starts it as its own project, with the member's own words (call 2026-12-07) */
+  | { type: "elsewhere"; ask: string }
   | { type: "work"; workId: string; /** the member asked to see it: the chat opens it beside the conversation (owner 2026-12-05) */ open?: true }
   /** a picture the Studio's code drew, or a file it wrote, kept as the person's own studio_output (design/31 G1) */
   | { type: "image"; fileId: string; name: string }

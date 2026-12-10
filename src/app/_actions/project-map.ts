@@ -69,6 +69,18 @@ export async function runProjectAction(a: { planId: string; quoteIds: string[]; 
   return { ...o, says: `${ran ? `${ran.says} ` : ""}${o.says}` };
 }
 
+/** The confirm-before-post sheet's one press (design/35): the lines the member changed are saved as the plan's own edit, then the run goes out as confirmed. */
+export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; price?: string; due?: string | null; criteria?: string[] }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[] }): Promise<Outcome> {
+  const set = (Array.isArray(a.edits) ? a.edits : []).slice(0, 60).map((e) => ({
+    seq: Number(e.seq), ...(typeof e.price === "string" && { price: e.price.slice(0, 24) }), ...(e.due !== undefined && { due: e.due ? String(e.due).slice(0, 10) : null }),
+    ...(Array.isArray(e.criteria) && e.criteria.length > 0 && { criteria: e.criteria.slice(0, 20).map((c) => String(c).slice(0, 300)) }),
+  }));
+  const posting = new Set([...seqs(a.post), ...seqs(a.hold ?? [])]); const own = set.filter((e) => posting.has(e.seq)); // only the market lines the sheet shows are edited, held ones too: they post later at what was confirmed (review 2026-12-09, #59 review 2026-12-10)
+  if (own.length) { const o = await editRows({ planId: String(a.planId), at: String(a.at), set: own, add: [], drop: [] }); if (!o.ok) return o; }
+  const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post });
+  return o.ok || !own.length ? o : { ...o, says: `Your changes were saved; nothing went out: ${o.says}` };
+}
+
 /** Human bricks held back for an AI brick are posted once it lands. */
 export async function postReadyAction(a: { planId: string; seqs: number[] }): Promise<Outcome> {
   return postPlan({ planId: String(a.planId), seqs: seqs(a.seqs) });

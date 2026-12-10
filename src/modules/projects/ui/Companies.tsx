@@ -48,7 +48,7 @@ export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
         ))}
       </ul>
       {p.isOwner && (
-        <details className="group rounded-[12px] bg-sunk">
+        <details data-fold-action className="group rounded-[12px] bg-sunk">
           <summary className="cursor-pointer list-none flex items-center gap-2 px-3 h-10 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
             <span aria-hidden className="grid place-items-center size-5 rounded-full bg-brand text-[#1b1420] text-[14px] leading-none font-bold transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none">+</span>Invite a company
           </summary>
