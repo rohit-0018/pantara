@@ -288,3 +288,19 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
   if (renumbered) for (const [seq, key] of bySeq) renumbered.set(seq, renumber.get(key)!);
   return placed.map((r) => { const { key, ...rest } = r; void key; return { ...rest, seq: renumber.get(r.key)!, dependsOn: r.dependsOn.map((d) => renumber.get(d)!).sort((a, b) => a - b) }; });
 }
+
+const NO_COMPANY = new RegExp("\\b(?:no|without(?: an?| any)?|(?:don'?t|do not|haven'?t|have not|not)(?: got| have| yet have)?(?: an?| any| my own)?) (?:registered |limited |legal |own )?(?:company|business entity|legal entity|ltd|limited company)\\b|\\b(?:company|business) (?:is )?not (?:yet )?(?:registered|set up|formed)\\b", "i");
+const COMPANY_Q = /\b(company|legal (?:form|entity|structure)|registered|sole trader|limited)\b/i;
+const NO_ANSWER = /^\s*(?:no|nope|not yet|none|i don'?t|we don'?t|haven'?t)\b/i;
+const SET_UP_ROW = /\b(?:compan(?:y|ies)|entity|incorporat\w*|formation|sole trader|legal (?:form|structure)|companies house|ltd)\b/i;
+/** Pure: a member who says they have no company gets a company set-up job (a sole-trader registration counts as one), whatever the cut
+ *  assumed (QA 2026-12-10 #10: one run planned it, the next assumed a sole trader and planned none). Added last, waiting on nothing. */
+export function withCompanySetUp(rows: CutRow[], said: { objective: string; brief?: { q: string; a: string }[] }, registry: Registry): CutRow[] {
+  const none = NO_COMPANY.test(said.objective) || (said.brief ?? []).some((b) => (NO_COMPANY.test(b.a) || (COMPANY_Q.test(b.q) && NO_ANSWER.test(b.a))));
+  if (!none || !rows.length || rows.length >= LIMITS.rows) return rows;
+  if (rows.some((r) => r.typeCode === "LEG.EW.ENTITY" || SET_UP_ROW.test(`${r.title} ${r.workTitle ?? ""} ${r.scope ?? ""}`))) return rows;
+  const type = registry.find((r) => r.code === "LEG.EW.ENTITY" && r.active);
+  if (!type) return rows;
+  return [...rows, { seq: Math.max(...rows.map((r) => r.seq)) + 1, typeCode: type.code, field: type.field, title: "Company set-up", dependsOn: [], phase: "ground",
+    scope: "Choose the legal form (a limited company, or registering as a sole trader) and register it in your name.", criteria: ["Legal form chosen", "Registration confirmed in your name"] }];
+}
