@@ -6,7 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { sql } from "kysely";
 import { recordFault } from "@/core/faults";
-import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN, isChallenge, BLOCKED } from "./analyse";
+import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN, isChallenge, BLOCKED, SLOW_ANSWER_MS } from "./analyse";
 import { geoFindings } from "./geo";
 import "./mail";
 import { afterEvent } from "@/core/events";
@@ -47,7 +47,9 @@ export async function runScan(id: string) {
     // an error page is not the site: its missing title or schema are not findings (GEO spec §4.3, audit 2026-11-27)
     if (r.status >= 400) throw new Error(`site answered ${r.status}`);
     await at(id, 2);
-    const facts = extract(r.status, r.body);
+    // one slow answer may be a cold start or the network: a slow page is asked once more and the better time is the one said
+    const again = r.reach.ms > SLOW_ANSWER_MS ? await fetchSite(s.site!).catch(() => null) : null;
+    const facts = { ...extract(r.status, r.body), reach: { ...r.reach, ms: Math.min(r.reach.ms, again && again.status < 400 ? again.reach.ms : Infinity) } };
     const own = checklist(facts);
     await at(id, 3);
     // the markets the member named are checked too (item 35): until now they were asked for and never read

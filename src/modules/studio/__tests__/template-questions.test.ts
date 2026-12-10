@@ -85,6 +85,7 @@ describe("every template's questions", () => {
   });
 });
 
+const REVIEW = "Legal review of terms and privacy";
 describe("using a template", () => {
   beforeAll(async () => {
     await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
@@ -110,7 +111,9 @@ describe("using a template", () => {
     expect(plan.answers).toEqual({ have: have.map((x) => x.value) }); // the plan page asks them again, ticked as given
     expect(plan.objective).toBe(`${t.title}.\nBased in Leeds.`); // named by its title alone
     expect(String(plan.budget_minor)).toBe("6000000");
-    expect(titles.length).toBe(t.rows.length - gone.size);
+    // @spec client call 2026-12-07 · Pantara AI drafts this template's policy, so a person's review of it is added
+    expect(titles.length).toBe(t.rows.length - gone.size + 1);
+    expect(titles.at(-1)).toBe(REVIEW);
     for (const seq of gone) expect(titles).not.toContain(t.rows.find((r) => r.seq === seq)!.title);
     const turn = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as h", "h.id", "u.thread_id").select(["u.body", "u.role"]).where("h.project_id", "=", plan.project_id!).execute();
     expect(turn).toHaveLength(1);
@@ -158,7 +161,9 @@ describe("using a template", () => {
     const o = await startTemplateAction({ title: t.title, label: t.label, as: co.id, answers: {} });
     expect(o).toMatchObject({ ok: true });
     const plan = await db().selectFrom("studio_plans").select(["rows", "project_id"]).where("company_id", "=", co.id).executeTakeFirstOrThrow();
-    expect((plan.rows as unknown[]).length).toBe(t.rows.length);
+    expect((plan.rows as { title: string }[]).map((r) => r.title).filter((x) => x !== REVIEW)).toHaveLength(t.rows.length);
+    expect((plan.rows as { title: string; by?: string }[]).at(-1)).toMatchObject({ title: REVIEW, fieldId: "LE" });
+    expect((plan.rows as { by?: string }[]).at(-1)!.by).not.toBe("ai");
     const turn = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as h", "h.id", "u.thread_id").select("u.body").where("h.project_id", "=", plan.project_id!).executeTakeFirstOrThrow();
     expect(turn.body).toContain("**What that changed**\nNothing: the template as written fits.");
   });

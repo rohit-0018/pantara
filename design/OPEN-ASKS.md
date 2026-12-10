@@ -322,3 +322,14 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
 | C-2 | What "verticals" match on beyond fields: parts made, volumes, regions, stage, ownership ("you own part of a company which makes x parts") | Built on fields, confirmed work and newcomers; richer matching needs those facts on a record | Kirill (the list of facts) |
 | C-3 | A price in credits for Draft a message (`credit_prices` kind `crm_draft`) | Metered, free until a row is set | Rohit + Kirill (the number) |
 | C-4 | Which plans get Contacts (all of it is open on every plan today) | Open on every plan | Kirill |
+
+## Call 2026-12-07: what waits on the client (status for them: calls/2026-12-07-status.md)
+
+| # | What | Meanwhile | Who |
+|---|---|---|---|
+| D-1 | The task decomposition framework, with a worked example | The cut keeps each deliverable whole, 24 rows at most | Jamie |
+| D-2 | The five brick routes: the default and who may change it | Pantara AI or Market | Jamie |
+| D-3 | What each project role may do (view, edit, admin, create bricks) | Company roles only | Jamie |
+| D-4 | In-House marketing services and prices | No page | Kirill |
+| D-5 | SEO/GEO, Network and project overview notes, screenshots | Built as they are | Kirill |
+| D-6 | Which connector comes first | Google only, hidden | Kirill |

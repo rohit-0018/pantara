@@ -289,6 +289,20 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
   return placed.map((r) => { const { key, ...rest } = r; void key; return { ...rest, seq: renumber.get(r.key)!, dependsOn: r.dependsOn.map((d) => renumber.get(d)!).sort((a, b) => a - b) }; });
 }
 
+const POLICY_REVIEW = /\b(review\w*|advice|solicitors?|lawyers?|counsel)\b/i;
+const LEGAL_WORDS = /\b(legal|polic(y|ies)|terms|privacy|cookies?)\b/i;
+/** Pure: a policy or terms Pantara AI drafts gets a person's review, a market job waiting on every such draft (client call 2026-12-07). Not
+ *  added when the plan has one, nor when it is full: the review never pushes out work the member asked for. */
+export function withPolicyReview(rows: CutRow[], max: number = LIMITS.rows): CutRow[] {
+  const facts = (r: CutRow): RowFacts => ({ typeCode: r.typeCode, workTitle: r.workTitle });
+  const drafts = rows.filter((r) => DRAFT_POLICY.test(working(r.title, facts(r))) && aiAllowed(r.field, r.title, facts(r)));
+  if (!drafts.length || rows.length >= Math.min(max, LIMITS.rows)) return rows;
+  if (rows.some((r) => !drafts.includes(r) && POLICY_REVIEW.test(r.title) && (r.field === "LE" || LEGAL_WORDS.test(r.title)))) return rows;
+  return [...rows, { seq: Math.max(...rows.map((r) => r.seq)) + 1, typeCode: "GAP", gap: true, field: "LE", title: "Legal review of terms and privacy", dependsOn: drafts.map((r) => r.seq).sort((a, b) => a - b), phase: "verify",
+    scope: "A qualified person reads the drafts Pantara AI wrote, corrects them for the business and the law that applies, and says they can be published.",
+    criteria: ["Every draft read and corrected", "The reviewer's name and qualification given", "Written confirmation the documents can be published"] }];
+}
+
 const NO_COMPANY = /\b(?:no|without(?: an?| any)?|(?:don'?t|do not|haven'?t|have not)(?: got| have| yet have)?(?: an?| any| my own)?) (?:registered |limited |legal |own )?(?:company|business entity|legal entity|ltd|limited company)\b|\b(?:company|business) (?:is )?not (?:yet )?(?:registered|set up|formed)\b/i;
 const COMPANY_Q = /\b(?:have|got|own|run|set up|registered|formed)\b[^?]*\b(?:company|business entity|legal entity|ltd|limited company|sole trader)\b|\b(?:company|sole trader)\b[^?]*\b(?:registered|set up|formed|yet)\b/i;
 const NO_ANSWER = /^\s*(?:no|nope|none|not yet|no,? not yet|no,? i don'?t|no,? we don'?t|i don'?t|we don'?t|i haven'?t|we haven'?t)\s*[.!]?\s*$/i;

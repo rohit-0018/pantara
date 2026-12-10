@@ -10,7 +10,7 @@ const MARKETS = ["UK", "Portugal"];
 
 /** The board with one sample check in place of none: the fields, colours and price stay the real board's. */
 export function withSample(b: SeoBoard, now: Date): SeoBoard {
-  const facts: Facts = { status: 200, title: "Café Lisboa, coffee and pastries in Alfama", description: null, h1: 1, schemaOrg: false, og: true, canonical: true, viewport: true, links: 24, robotsNoindex: false, bytes: 182_000, lang: "en", hreflang: [] };
+  const facts: Facts = { status: 200, title: "Café Lisboa, coffee and pastries in Alfama", description: null, h1: 1, schemaOrg: false, og: true, canonical: true, viewport: true, links: 24, robotsNoindex: false, bytes: 182_000, lang: "en", hreflang: [], reach: { ms: 640, https: true, cert: { left: 61, life: 90 } } };
   const findings = [...checklist(facts), ...geoFindings(facts, MARKETS)];
   const proposed = propose(findings);
   const checks = findings.filter((f) => !f.note);
