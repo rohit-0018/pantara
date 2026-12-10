@@ -215,7 +215,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   });
   const go = (edits: SheetEdit[]) => start(async () => {
     setFail(null);
-    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post });
+    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold });
     if (!o.ok) { setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
     setSays({ ok: true, text: o.says });
     setQueue(quotes!.hold); setOff([]);
@@ -274,7 +274,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
           <button ref={review} type="button" disabled={busy || !anything} onClick={ask} aria-describedby={`${id}-sum`} className={`w-full @md:w-auto ${dark}`}>{busy ? "Checking…" : "Review and run"}</button>
         </div>
       </>}
-      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: dues[seq] ?? dueFrom(b.weeks), waits: quotes.hold.includes(seq) }] : []; })}
+      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: dues[seq] ?? dueFrom(b.weeks), dueSet: !!dues[seq], waits: quotes.hold.includes(seq) }] : []; })}
         unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} busy={busy} says={fail} onConfirm={go} />}
       {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}

@@ -7,21 +7,33 @@ import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import { fmt, toInputString, toMinor } from "@/core/money";
 
-export type SheetRow = { seq: number; title: string; field: string; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; waits: boolean };
+export type SheetRow = { seq: number; title: string; field: string; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean };
 export type SheetEdit = { seq: number; price?: string; due?: string; criteria?: string[] };
-type Line = { price: string; due: string; criteria: string[] };
+export type Line = { price: string; due: string; criteria: string[] };
 
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 const day = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)) : "No date");
 export const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 const field = "w-full min-h-11 px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
-function lineOf(r: SheetRow): Line { return { price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
+export function lineOf(r: SheetRow): Line { return { price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
 function problem(l: Line): string | null {
   const m = toMinor(l.price.replace(/[£$€,\s]/g, ""));
   if (m === null || m <= 0n) return "Write the price as a number, like 1200 or 1,200.50.";
   if (l.due && l.due < tomorrow()) return "The due date must be in the future.";
   return null;
+}
+
+/** Pure: the lines the member changed, as sent; a row with no due date of its own sends the date the sheet showed (#59 review). */
+export function sheetEdits(rows: SheetRow[], line: (r: SheetRow) => Line): SheetEdit[] {
+  return rows.flatMap((r) => {
+    const l = line(r), o = lineOf(r), kept = l.criteria.map((c) => c.trim()).filter(Boolean);
+    const e: SheetEdit = { seq: r.seq };
+    if (l.price !== o.price) e.price = l.price.replace(/[£$€,\s]/g, "");
+    if (l.due !== o.due || (r.dueSet === false && l.due)) e.due = l.due; // the date shown is the date posted, estimate or not
+    if (kept.length && kept.join("\n") !== o.criteria.join("\n")) e.criteria = kept;
+    return Object.keys(e).length > 1 ? [e] : [];
+  });
 }
 
 export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onConfirm }: {
@@ -41,14 +53,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
   const bad = live.filter((r) => problem(line(r)));
   const total = live.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
   const cur = live[0]?.currency ?? "GBP";
-  const edits = (): SheetEdit[] => live.flatMap((r) => {
-    const l = line(r), o = lineOf(r), kept = l.criteria.map((c) => c.trim()).filter(Boolean);
-    const e: SheetEdit = { seq: r.seq };
-    if (l.price !== o.price) e.price = l.price.replace(/[£$€,\s]/g, "");
-    if (l.due !== o.due) e.due = l.due;
-    if (kept.length && kept.join("\n") !== o.criteria.join("\n")) e.criteria = kept;
-    return Object.keys(e).length > 1 ? [e] : [];
-  });
+  const edits = (): SheetEdit[] => sheetEdits(live, line);
   const posting = live.length, making = ai.titles.length;
   const label = [posting ? `Post ${n(posting, "job")} · ${fmt(total, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${making} with Pantara AI (${n(ai.credits, "credit")})` : ""].filter(Boolean).join(" ") || "Nothing to run";
   return (

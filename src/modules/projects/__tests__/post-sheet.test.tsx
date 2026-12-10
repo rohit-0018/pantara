@@ -15,7 +15,7 @@ vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) })
 vi.mock("@/modules/projects/acts/look", () => ({ lookBrick: vi.fn() }));
 vi.mock("@/modules/jobs/acts/look", () => ({ look: vi.fn() }));
 
-import { PostSheet, type SheetRow } from "../ui/PostSheet";
+import { PostSheet, sheetEdits, lineOf, type SheetRow } from "../ui/PostSheet";
 
 const row = (seq: number, title: string, o: Partial<SheetRow> = {}): SheetRow => ({ seq, title, field: "Legal", hue: "#7c5cff", price: "60000", currency: "GBP", scope: "Forming the company.", criteria: ["Certificate in hand", "Owners listed"], due: "2031-01-15", waits: false, ...o });
 const draw = (market: SheetRow[], ai = { titles: ["Market research", "Supply plan"], credits: 50 }) => renderToStaticMarkup(<PostSheet open={false} onClose={() => {}} market={market} unpriced={[{ seq: 9, title: "Money raise", field: "Capital", hue: "#000" }]} ai={ai} busy={false} says={null} onConfirm={() => {}} />);
@@ -60,5 +60,22 @@ describe("the sheet's one press (runWithEditsAction)", () => {
     seen.length = 0;
     await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [2] });
     expect(seen).toEqual(["post"]); // an unedited post sends no edit
+  });
+});
+
+describe("what the sheet sends (#59 review 2026-12-10)", () => {
+  it("a row with no due date of its own sends the date shown; one with its own sends only a change", () => {
+    const est = row(2, "Company set-up", { dueSet: false }), own = row(3, "Legal view", { dueSet: true });
+    expect(sheetEdits([est, own], lineOf)).toEqual([{ seq: 2, due: "2031-01-15" }]);
+    expect(sheetEdits([own], (r) => ({ ...lineOf(r), due: "2031-02-01" }))).toEqual([{ seq: 3, due: "2031-02-01" }]);
+  });
+  it("an edit to a market row held for Pantara AI is saved too, though it posts later", async () => {
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    seen.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, price: "900" }], quoteIds: ["q1"], post: [], hold: [4] });
+    expect(seen[0]).toBe("edit");
+    seen.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 5, price: "900" }], quoteIds: ["q1"], post: [2], hold: [4] });
+    expect(seen).not.toContain("edit"); // a row the sheet did not show is never edited
   });
 });

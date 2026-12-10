@@ -111,7 +111,8 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
     price, one "If you dispute" line. A brick with no price is dashed and left out; Pantara AI is one line with its credits. One button:
     "Post N jobs · £X and start M with Pantara AI (C credits)". Nothing posts without it: the old inline check, "Post them" under the results and
     the run bar all lead here. Its one press is `runWithEditsAction`: the changed lines are saved as the plan's own `studio.editRows`, then
-    the run and the post go as confirmed; a refused edit stops everything and the sheet stays open with the reason.
+    the run and the post go as confirmed; a refused edit stops everything and the sheet stays open with the reason. Every market line the sheet shows is saved as confirmed, a row held for a Pantara AI piece too (it posts later at
+    what was confirmed); a row with no due date of its own saves the date the sheet showed, so the posted job carries it (review 2026-12-10).
   - **A stored due date** is `due` (YYYY-MM-DD) on the plan row, in the row JSON (no migration): editable through `editRows`, and
     `studio.postPlan` posts the job with `row.due ?? post deadline`. A date in the past is refused as a job's deadline is, and nothing posts.
   - **Lower sections** fold to one row each with one line and one action (`Fold`): Business checks, Venture brief, Summary (with the
