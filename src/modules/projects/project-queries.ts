@@ -64,7 +64,7 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
   if (!plans.length) return out;
   const made = await db().selectFrom("studio_ai_works").select(["plan_id", "seq", "state"]).where("plan_id", "in", plans.map((p) => p.id)).where("company_id", "=", companyId).where("state", "in", ["done", "running", "failed"]).execute();
   for (const p of plans) {
-    const f = out.get(p.project_id!) ?? { toPost: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
+    const f = out.get(p.project_id!) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
     for (const r of (Array.isArray(p.rows) ? p.rows : []) as { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null }[]) {
       if (r.postedJobId) continue;
       // Pantara AI's as the board reads it (studio/board rowMarks): it may make the row, not as a preview, and the row is set to it (design/38 #5)
@@ -76,8 +76,8 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
       } else if (r.fieldId !== CAPITAL_FIELD) {
         f.toPost++;
         if (!r.price || BigInt(r.price) <= 0n) f.unpriced++;
-        if (r.price && BigInt(r.price) > 0n) { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
-      }
+        if (r.price && BigInt(r.price) > 0n) { f.ready++; const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
+      } else f.capital++;
     }
     out.set(p.project_id!, f);
   }

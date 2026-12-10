@@ -100,7 +100,12 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   - **Head and Now strip** (`ProjectHead`, `NowStrip`): the ring and four buttons, Making · Made · Waiting on you · On the Market. A button shows
     only those bricks on the map (`#bricks[data-focus]`, each brick carries `data-brick`) and scrolls to them; pressed again it shows all.
   - **One count source** (`plan-figures.ts` `nowOf`): the ring, the strip, Run, the Bricks line, the Summary and the list read it, so no
-    section counts the work its own way. Waiting on you = pieces that stopped + market bricks with no price + companies asking. Business
+    section counts the work its own way. Waiting on you = pieces that stopped + market bricks with no price + companies asking. Made =
+    Pantara AI's pieces made + posted jobs closed (confirmed or paid; their bricks carry `data-brick="made"`). On the Market = posted jobs
+    open, in hand, delivered or disputed; with none, its line says "N ready to post" (priced, waiting on no unmade piece: Run's "go to the
+    Market", never an unpriced brick), else what was posted ("1 done · 2 withdrawn"), else "None posted". The whole work (ring, Bricks
+    line, list card's "N planned") = posted jobs not withdrawn + unposted market bricks + raise (capital) bricks + Pantara AI's pieces, so a
+    raise drawn on the map is counted (QA 2026-12-10 #3). Business
     checks keep their own six checks (a different thing) and say "the X check is in progress" in the strip's words.
   - **Made for this project** (`MadeHere`), right under the head: made pieces with their field's own mark and Open (the piece opens in
     place, in the results list), and the ones on the way: making, stopped with Try again, next. A failure is said once, here; Pantara AI

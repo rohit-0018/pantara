@@ -17,7 +17,7 @@ import { H2, COUNT, CHIP, SIDE, SIDE_H, SQUARE } from "./look";
 import "./list.css";
 
 export type ProjectCard = { id: string; code: string; title: string; total: number; done: number; blocked: number; mine: number; unseen: number; worth: string; segments: Segment[]; owner: string | null; part: string | null; theirs: boolean;
-  /** its plan's work not posted yet (design/35 cycle 2): bricks to post, Pantara AI's pieces, what the bricks come to */ plan?: { toPost: number; ai: { total: number; made: number; making: number }; planned: string } };
+  /** its plan's work not posted yet (design/35 cycle 2): bricks to post, Pantara AI's pieces, what the bricks come to */ plan?: { toPost: number; capital?: number; ai: { total: number; made: number; making: number }; planned: string } };
 const SORTS = { recent: "Recent", name: "Name", progress: "Furthest along" } as const;
 type Sort = keyof typeof SORTS;
 type Tab = "all" | "yours" | "theirs";
@@ -107,8 +107,8 @@ export function ProjectsGrid({ cards, canMake, recent = [], side, invites }: { c
 /** One project: its name and how far it is first and largest, its jobs as chips, the chain of its jobs, its worth and the count done. */
 function Card({ c, i }: { c: ProjectCard; i: number }) {
   // the whole work: posted jobs, the plan's bricks to post and Pantara AI's pieces; done is closed jobs and pieces made (design/35 cycle 2)
-  const all = c.total + (c.plan?.toPost ?? 0) + (c.plan?.ai.total ?? 0), done = c.done + (c.plan?.ai.made ?? 0);
-  const planned = (c.plan?.toPost ?? 0) + (c.plan?.ai.total ?? 0);
+  const all = c.total + (c.plan?.toPost ?? 0) + (c.plan?.capital ?? 0) + (c.plan?.ai.total ?? 0), done = c.done + (c.plan?.ai.made ?? 0);
+  const planned = (c.plan?.toPost ?? 0) + (c.plan?.capital ?? 0) + (c.plan?.ai.total ?? 0);
   const chips = [
     c.total > 0 && <span key="j" className={`${CHIP} bg-sunk text-ink-2`}>{plural(c.total, "job")}</span>,
     c.blocked > 0 && <span key="w" className={`${CHIP} bg-sunk text-ink-2`}>{c.blocked} waiting</span>,

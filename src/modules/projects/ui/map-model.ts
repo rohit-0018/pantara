@@ -17,7 +17,7 @@ export type NowKind = "making" | "made" | "waiting" | "market";
 /** One state word for a brick, the same words as the Now strip (design/35): said once, never as a second story. */
 export function brickState(b: Pick<Brick, "postedJobId" | "ai" | "price" | "jobState" | "capital">): { kind: NowKind | "next"; word: string } {
   const w = b.ai?.work?.state;
-  if (b.postedJobId) return { kind: "market", word: b.jobState && b.jobState !== "open" ? ({ accepted: "In hand", delivered: "Delivered", confirmed: "Done", paid: "Done", disputed: "Disputed" } as Record<string, string>)[b.jobState] ?? "On the Market" : "On the Market" };
+  if (b.postedJobId) return { kind: b.jobState === "confirmed" || b.jobState === "paid" ? "made" : "market", word: b.jobState && b.jobState !== "open" ? ({ accepted: "In hand", delivered: "Delivered", confirmed: "Done", paid: "Done", disputed: "Disputed" } as Record<string, string>)[b.jobState] ?? "On the Market" : "On the Market" };
   if (w === "running") return { kind: "making", word: "Making" };
   if (w === "done") return { kind: "made", word: "Made" };
   if (w === "failed") return { kind: "waiting", word: "Stopped" };
@@ -97,11 +97,11 @@ export const projectHomeOf = (plan: { state: string; project: { code: string } |
 export const workIdOf = (href: string | null): string | null => href?.split("/").pop() || null;
 
 /** The Now-strip kind of a map node, for the Now strip's filter (design/35). */
-export function nodeKind(n: { kind: string; price: string | null; ai: unknown; field?: { name: string } }, ai: { state: string } | null): NowKind | "next" {
+export function nodeKind(n: { kind: string; price: string | null; ai: unknown; field?: { name: string }; state?: string }, ai: { state: string } | null): NowKind | "next" {
   if (ai?.state === "running") return "making";
   if (ai?.state === "done") return "made";
   if (ai?.state === "failed") return "waiting";
-  if (n.kind === "job") return "market";
+  if (n.kind === "job") return n.state === "done" ? "made" : "market"; // a closed job is Made, as the Now strip counts it (QA 2026-12-10 #3)
   if (n.ai) return "next";
   return n.price || n.field?.name === "Capital" ? "next" : "waiting"; // a raise has no price and is not Run's unpriced (runPlan skips capital)
 }
