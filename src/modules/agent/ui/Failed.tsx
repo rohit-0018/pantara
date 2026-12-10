@@ -41,6 +41,13 @@ export function TurnEnd({ t, last, disabled, onRetry }: { t: ChatTurn; /** the n
   return <FailLine says={LOST} action={last ? <TryAgain size="sm" onPress={onRetry} disabled={disabled} /> : undefined} />;
 }
 
+/** A turn the member stopped: one with words keeps them and "Stopped"; one stopped before any reads as a reload shows it, with Retry. */
+export const STOPPED_EARLY = "No answer was reached, and nothing was made up. No credit was taken.";
+export function stoppedTurn(t: ChatTurn): ChatTurn {
+  // the server may end the stream before the abort lands, so no AbortError marks it: an empty turn was hidden, no Retry (QA 2026-12-10 #5)
+  return t.parts.length ? { ...t, end: t.end ?? "stopped" } : { ...t, end: undefined, parts: [{ type: "text", text: STOPPED_EARLY }] };
+}
+
 /** A message sent again as the member typed it: the send adds the "Something else" context again where it belongs, and the attached-files
  *  note goes (the files are not kept, so they are attached again by hand). */
 export const resendable = (body: string) => body.replace(/\n\n\(Attached to this message: [^)]*\)$/, "").replace(/\n\nWhat I am doing: [\s\S]*$/, "");

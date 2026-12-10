@@ -60,7 +60,7 @@ import { ResizeGrip } from "./projectParts";
 import { useSections, usePins } from "./SideSection";
 import { LAST_COOKIE } from "./sideList";
 import { latestPair } from "./retry";
-import { TurnEnd, resendable } from "./Failed";
+import { TurnEnd, resendable, stoppedTurn } from "./Failed";
 import { ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } from "./ProjectRows";
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
@@ -384,7 +384,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       // one line under the turn, never a second bubble: a card already drawn in it says its own state (Kirill 2026-12-08: "one sentence is enough")
       edit((t) => ({ ...t, end: (e as Error).name === "AbortError" ? "stopped" : heard ? "lost" : "unsent" }));
     } finally {
-      sending.current = false; edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
+      sending.current = false; edit((t) => (ac.signal.aborted ? stoppedTurn({ ...t, live: false }) : { ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
       // an answer queued while it ran goes next, once this turn's state is down; the page is read again when that one ends
       const next = queue.current; queue.current = null; setQueued(null);
       if (next && !ac.signal.aborted) flush.current = next;
