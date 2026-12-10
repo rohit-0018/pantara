@@ -135,7 +135,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
       <div className="border-t border-line px-4 md:px-7 pt-4 pb-5 grid gap-2.5">
         {says && <p role="alert" className="text-[13px] text-disputed-deep">{says}</p>}
         <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving)} onClick={() => onConfirm(edits())} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
-        <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{after}</span><button type="button" onClick={onClose} className="tap-44 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
+        <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{after}</span><button type="button" onClick={onClose} className="tap-44 shrink-0 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
       </div>
     </dialog>
   );
