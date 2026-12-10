@@ -392,7 +392,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       // an answer queued while it ran goes next, once this turn's state is down; the page is read again when that one ends
       const next = queue.current; queue.current = null; setQueued(null);
       if (next && !ac.signal.aborted) flush.current = next;
-      else {
+      else if (!ac.signal.aborted) { // a stopped turn is not read back at once: the server keeps its no-answer line a moment later (QA 2026-12-10 #5)
         // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
         // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
         const here = new URL(location.href);
