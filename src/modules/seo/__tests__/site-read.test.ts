@@ -23,6 +23,8 @@ describe("reading a site's page", () => {
     expect(isChallenge(200, fixture("example.html"))).toBe(false);
     // a real page carrying Cloudflare's script is still the site
     expect(isChallenge(200, `<html lang="en"><head><title>Shop</title></head><body><h1>Shop</h1><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></body></html>`)).toBe(false);
+    // a small real page that only mentions a marker is still the site (review of QA 2026-12-10)
+    expect(isChallenge(200, `<html lang="en"><head><title>Candle shop</title></head><body><h1>Candles</h1><p>Our checkout shows a px-captcha or cf-chl check sometimes.</p></body></html>`)).toBe(false);
     expect(scanFailure(new Error(BLOCKED))).toMatch(/^The site blocked our check: .*nothing was scored/);
   });
 });

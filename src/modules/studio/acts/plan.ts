@@ -174,7 +174,7 @@ export const decompose = defineAct({
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => {
       const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template, input.__answers) : null)
         ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }));
-      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry) } : r;
+      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry, Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined) } : r;
       return fit.outcome === "answered" && fit.path !== "model" ? ({ ...fit, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : fit; // only a model's cut is weighed (user 2026-11-17)
     }, CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });

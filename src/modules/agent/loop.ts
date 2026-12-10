@@ -207,9 +207,10 @@ export async function offerPost(input: Record<string, unknown>, shows: unknown, 
   const c = await callTool("studio_postPlan", { planId: p.id, seqs: ready, intent: said }, { ...ctx, projectId: null });
   if (c.kind === "proposed") ctx.postOffered = true;
   const bricks = c.kind === "proposed" ? await planCardsOf(p, new Set(ready)) : undefined;
-  return c.kind === "proposed" ? { type: "proposal", id: c.proposal.id, act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(bricks && { bricks }), yes: "Post this job now", no: "Not yet" } : null;
+  return c.kind === "proposed" ? { type: "proposal", id: c.proposal.id, ...planOf(c.proposal), act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(bricks && { bricks }), yes: "Post this job now", no: "Not yet" } : null;
 }
 
+const planOf = (p: { act: string; input: unknown }) => { const id = (p.input as { planId?: unknown } | null)?.planId; return p.act === "studio.postPlan" && typeof id === "string" ? { planId: id } : {}; };
 /** What the model reads back from a call, and what the screen draws for it. */
 function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
   if (c.kind === "read") {
@@ -220,7 +221,7 @@ function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
     const shows = c.outcome.ok && c.outcome.shows ? `\n${JSON.stringify(c.outcome.shows, (k, v) => k === "before" ? undefined : typeof v === "bigint" ? v.toString() : v).slice(0, 1500)}` : "";
     return { text: `${c.outcome.ok ? "Done" : "Refused"}: ${c.outcome.says}${shows}`, sources: [], part: { type: "did", act: c.tool, says: c.outcome.says, ok: c.outcome.ok, ...(c.outcome.href ? { href: c.outcome.href } : {}) } };
   }
-  if (c.kind === "proposed") return { text: `A card is drawn for the member: "${c.card.title}". Nothing has happened yet; it runs only when they press Confirm.`, sources: [], part: { type: "proposal", id: c.proposal.id, act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(c.card.changes && { changes: c.card.changes }), ...(c.card.job && { job: c.card.job }), ...(c.card.yes && { yes: c.card.yes, no: c.card.no }), ...(c.card.versions && { versions: c.card.versions }) } };
+  if (c.kind === "proposed") return { text: `A card is drawn for the member: "${c.card.title}". Nothing has happened yet; it runs only when they press Confirm.`, sources: [], part: { type: "proposal", id: c.proposal.id, ...planOf(c.proposal), act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(c.card.changes && { changes: c.card.changes }), ...(c.card.job && { job: c.card.job }), ...(c.card.yes && { yes: c.card.yes, no: c.card.no }), ...(c.card.versions && { versions: c.card.versions }) } };
   return { text: `Not done: ${c.says}`, sources: [] };
 }
 
@@ -382,7 +383,9 @@ export function cantLast(parts: Part[]): void {
   const p = parts[i] as Extract<Part, { type: "text" }>;
   if (p.text.includes("```")) return; // code: its blank lines are its own
   const j = JOINED.exec(p.text.trim());
-  if (j && (OPENS_CANT.test(j[1]!) || NOT_MINE.test(j[1]!)) && words(j[2]!) >= 40) { // QA 2026-12-10 #12: the ", and" kept the no first
+  // "…, so I can't tell whether it was paid": a consequence is part of the limit, so that sentence is left whole where it is
+  const limitGoesOn = !!j && /\b(?:can(?:'|’)?t|cannot|can not|unable to|not able to)\b/i.test(j[2]!.split(/(?<=[.?!])\s/)[0] ?? "");
+  if (j && !limitGoesOn && (OPENS_CANT.test(j[1]!) || NOT_MINE.test(j[1]!)) && words(j[2]!) >= 40) { // QA 2026-12-10 #12: the ", and" kept the no first
     parts[i] = { type: "text", text: `${j[2]!.trimEnd().replace(/^./, (c) => c.toUpperCase())}\n\n${j[1]!.trim().replace(SORRY, "").replace(/^./, (c) => c.toUpperCase())}.` };
     return;
   }

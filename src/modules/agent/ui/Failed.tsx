@@ -41,10 +41,9 @@ export function TurnEnd({ t, last, disabled, onRetry }: { t: ChatTurn; /** the n
   return <FailLine says={LOST} action={last ? <TryAgain size="sm" onPress={onRetry} disabled={disabled} /> : undefined} />;
 }
 
-/** A turn the member stopped: one with words keeps them and "Stopped"; one stopped before any reads as a reload shows it, with Retry. */
+/** A stopped turn: words kept with "Stopped"; none yet reads as a reload shows it, with Retry, as the abort may land after the stream ends (QA 2026-12-10 #5). */
 export const STOPPED_EARLY = "No answer was reached, and nothing was made up. No credit was taken.";
 export function stoppedTurn(t: ChatTurn): ChatTurn {
-  // the server may end the stream before the abort lands, so no AbortError marks it: an empty turn was hidden, no Retry (QA 2026-12-10 #5)
   return t.parts.length ? { ...t, end: t.end ?? "stopped" } : { ...t, end: undefined, parts: [{ type: "text", text: STOPPED_EARLY }] };
 }
 

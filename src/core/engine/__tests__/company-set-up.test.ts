@@ -26,4 +26,18 @@ describe("a member with no company", () => {
     expect(withCompanySetUp([row(1, "Website")], { objective: "Grow my company's bookkeeping clients" }, registry)).toHaveLength(1);
     expect(withCompanySetUp([row(1, "Website")], { objective: "Start a bookkeeping business", brief: [{ q: "Do you have a company?", a: "Yes, a limited company" }] }, registry)).toHaveLength(1);
   });
+  it("survives the plan's cap: a full 9-row cut keeps a set-up row in the 9 the cap keeps (review of QA 2026-12-10)", () => {
+    const nine = Array.from({ length: 9 }, (_, i) => row(i + 1, `Job ${i + 1}`, { dependsOn: i === 8 ? [8] : [] }));
+    const out = withCompanySetUp(nine, { objective: SAID }, registry, 9);
+    expect(out).toHaveLength(9);
+    expect(out.slice(0, 9).some((r) => r.title === "Company set-up")).toBe(true);
+    expect(out.find((r) => r.seq === 8)).toBeDefined(); // a row another waits on is kept; the last free one gives way
+    expect(out.find((r) => r.seq === 9)).toBeUndefined();
+  });
+  it("is not set off by a question about something else, a 'No preference' or a hobby", () => {
+    const one = [row(1, "Website")];
+    expect(withCompanySetUp(one, { objective: "Start a candle shop", brief: [{ q: "Is your domain registered?", a: "No" }] }, registry)).toHaveLength(1);
+    expect(withCompanySetUp(one, { objective: "Start a candle shop", brief: [{ q: "Do you have a registered company?", a: "No preference" }] }, registry)).toHaveLength(1);
+    expect(withCompanySetUp(one, { objective: "Sell my candles at fairs; this is not a company, it's a hobby" }, registry)).toHaveLength(1);
+  });
 });

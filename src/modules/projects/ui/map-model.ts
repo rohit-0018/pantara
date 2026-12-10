@@ -5,11 +5,20 @@ import type { Brick } from "../workspace-queries";
 export const OPEN_BRICK = "project:open-brick";
 /** Asks the Run section to open its confirm-before-post sheet (design/35): nothing posts without it. */
 export const REVIEW_RUN = "project:review-run";
-/** Opens a Run section's confirm sheet when the page has one; false when nothing took the ask (no Run section here). */
-export function askReviewRun(): boolean {
-  const e = new Event(REVIEW_RUN, { cancelable: true });
-  window.dispatchEvent(e);
-  return e.defaultPrevented;
+export type ReviewAsk = { planId?: string; took: "opened" | "busy" | null };
+/** Opens the confirm sheet of the plan's Run section (any Run when no plan is named): "busy" when that sheet cannot open now, "none" when
+ *  the page has no Run for it. */
+/** A Run section's answer to an ask: it opens its sheet only for its own plan, and says "busy" when its sheet cannot open now. */
+export function takeReview(d: ReviewAsk | null | undefined, planId: string, can: boolean): boolean {
+  if (!d || d.took === "opened" || (d.planId && d.planId !== planId)) return false;
+  if (!can) { d.took ??= "busy"; return false; }
+  d.took = "opened";
+  return true;
+}
+export function askReviewRun(planId?: string): "opened" | "busy" | "none" {
+  const detail: ReviewAsk = { planId, took: null };
+  window.dispatchEvent(new CustomEvent<ReviewAsk>(REVIEW_RUN, { detail }));
+  return detail.took ?? "none";
 }
 /** Asks the page to show only the bricks in one Now-strip state, or all again. */
 export type NowKind = "making" | "made" | "waiting" | "market";

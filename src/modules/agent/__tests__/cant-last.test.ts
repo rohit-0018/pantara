@@ -67,6 +67,10 @@ describe("cantLast (client call 2026-12-07, 01:26: it says no, then it does)", (
     const no = [{ type: "text" as const, text: "I can't clone apple.com, and its design belongs to Apple. I can build an original store instead." }];
     cantLast(no as never);
     expect(no[0]!.text.startsWith("I can't clone")).toBe(true);
+    const consequence = `I can't see your account, so I can't tell whether the invoice was paid. ${long}`;
+    const kept = [{ type: "text" as const, text: consequence }];
+    cantLast(kept as never);
+    expect(kept[0]!.text).toBe(consequence); // review of QA 2026-12-10: the "so I can't tell…" stays with its limit
     const work = [{ type: "text" as const, text: `A logo costs about $500, and ${long}` }];
     cantLast(work as never);
     expect(work[0]!.text.startsWith("A logo costs")).toBe(true);

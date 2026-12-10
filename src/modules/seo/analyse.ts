@@ -154,7 +154,9 @@ const GUARD = /challenge-platform|datadome|perimeterx/i;
  *  challenge-platform script on ordinary pages too, so that and the vendors' names count only on a refusal. */
 export function isChallenge(status: number, html: string): boolean {
   const refused = status === 403 || status === 429 || status === 503;
-  return (refused && (CHALLENGE.test(html) || GUARD.test(html))) || (CHALLENGE.test(html) && html.length < 20_000);
+  if (refused) return CHALLENGE.test(html) || GUARD.test(html);
+  // a page that answered 200 is the site unless it is plainly the challenge: the Incapsula frame, its title, or a marker with no title of its own
+  return html.length < 20_000 && (/_Incapsula_Resource|<title>\s*(?:Just a moment|Attention Required)/i.test(html) || (CHALLENGE.test(html) && !/<title[^>]*>\s*[^<\s]/i.test(html)));
 }
 
 /** A tag's attributes, values quoted or not (`<html lang=en>`, `<meta name=viewport …>`: example.com, QA 2026-12-10 #12), names lower case. */

@@ -178,7 +178,6 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const as = useFormCompany();
   const [threadId, setThreadId] = useState(p.threadId);
   const [turns, setTurns] = useState<ChatTurn[]>(p.turns);
-  // the member turns a send has made: a read of the page that does not hold the last one yet never offers its choice again (QA 2026-12-10 #7)
   const [sentTo, setSentTo] = useState(() => (p.threadId ? SENT.get(p.threadId) ?? 0 : 0));
   const behind = memberCount(turns) < sentTo;
   const [busy, setBusy] = useState(false);
@@ -367,6 +366,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     if (threadId) keepDraft(threadId, ""); // sent: nothing of it waits to come back
     const sent = sentCount(turns, redo); setSentTo(sent);
     if (threadId) SENT.set(threadId, sent);
+    const unsent = (id: string | null) => { setSentTo(0); if (id) SENT.delete(id); }; // a send the server never kept waits for nothing
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
     const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
@@ -380,12 +380,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     try {
       if (!tid && inProject) { // the first words on a project's home start a new conversation inside it; in its column, its own conversation
         const o = await openProjectAction(inProject, !col);
-        if (!o.ok) { edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
+        if (!o.ok) { unsent(tid); edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
         tid = (o.shows as { threadId: string }).threadId; setThreadId(tid);
       }
       const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(p.column?.screen ? { screen: p.column.screen.path, screenName: p.column.screen.name } : {}), ...(redo ? { redo } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         const o = (await res.json().catch(() => null)) as { says?: string } | null;
+        unsent(tid);
         // the server's own refusal is said as it wrote it; a reply that is not one reads as the line under the turn (Failed.tsx)
         edit((t) => (o?.says ? { ...t, live: false, parts: [{ type: "text", text: o.says }] } : { ...t, live: false, end: "unsent" }));
         return;
@@ -397,14 +398,15 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       });
     } catch (e) {
       // one line under the turn, never a second bubble: a card already drawn in it says its own state (Kirill 2026-12-08: "one sentence is enough")
+      if (!heard) unsent(tid);
       edit((t) => ({ ...t, end: (e as Error).name === "AbortError" ? "stopped" : heard ? "lost" : "unsent" }));
     } finally {
       sending.current = false; edit((t) => (ac.signal.aborted ? stoppedTurn({ ...t, live: false }) : { ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
       // an answer queued while it ran goes next, once this turn's state is down; the page is read again when that one ends
       const next = queue.current; queue.current = null; setQueued(null);
       if (next && !ac.signal.aborted) flush.current = next;
-      else if (!ac.signal.aborted) { // a stopped turn is not read back at once: the server keeps its no-answer line a moment later (QA 2026-12-10 #5)
-        // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
+      else if (!ac.signal.aborted) {
+        // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began), or a stopped turn (its line is kept a moment later), the reply stays
         // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
         const here = new URL(location.href);
         if (tid && here.pathname === "/studio") {
@@ -684,7 +686,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
               }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.column ? (
-            <ColumnIntro lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else if (!(isPostAsk(a) && askReviewRun())) void send(a); }} />
+            <ColumnIntro lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else if (!(isPostAsk(a) && askReviewRun() === "opened")) void send(a); }} />
           ) : empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty && opening ? (

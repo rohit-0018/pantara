@@ -10,7 +10,7 @@ import { fmt } from "@/core/money";
 import { quoteRunAction, runWithEditsAction, postReadyAction, type RunQuote } from "@/app/_actions/project-map";
 import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
-import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState, stalledHeld } from "./map-model";
+import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState, stalledHeld, takeReview, type ReviewAsk } from "./map-model";
 import { PostSheet, tomorrow, type SheetRow, type SheetEdit } from "./PostSheet";
 
 const POLL_MS = 4000;
@@ -224,7 +224,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   });
   const latest = useRef({ can: false, ask: () => {} });
   useEffect(() => { latest.current = { can: canEdit && !busy && !quotes && anything, ask }; });
-  useEffect(() => { const on = (e: Event) => { if (e.defaultPrevented || !latest.current.can) return; e.preventDefault(); latest.current.ask(); }; window.addEventListener(REVIEW_RUN, on); return () => window.removeEventListener(REVIEW_RUN, on); }, []);
+  useEffect(() => { const on = (e: Event) => { if (takeReview((e as CustomEvent<ReviewAsk>).detail, planId, latest.current.can)) latest.current.ask(); }; window.addEventListener(REVIEW_RUN, on); return () => window.removeEventListener(REVIEW_RUN, on); }, [planId]);
   const title = (seq: number) => bricks.find((b) => b.seq === seq)?.title ?? `Brick ${seq}`;
   const move = (seq: number, to: Side) => {
     setDrag(null);
