@@ -103,6 +103,9 @@ function ColumnIntro({ lead, addJob, asks, disabled, onAsk }: { lead?: string; a
   );
 }
 
+/** A conversation's last send, kept across the remount its first reply causes (/studio?c=…): the new chat never offers its choice again. */
+const SENT = new Map<string, number>();
+
 const DRAFT = "studio-draft";
 /** What was being typed when a new conversation is drawn again under its id (sessionStorage: this tab only; it can be refused). */
 function keepDraft(threadId: string, text: string) { try { if (text.trim()) sessionStorage.setItem(DRAFT, JSON.stringify({ threadId, text })); else sessionStorage.removeItem(DRAFT); } catch { /* storage refused: nothing kept */ } }
@@ -176,9 +179,16 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const [threadId, setThreadId] = useState(p.threadId);
   const [turns, setTurns] = useState<ChatTurn[]>(p.turns);
   // the member turns a send has made: a read of the page that does not hold the last one yet never offers its choice again (QA 2026-12-10 #7)
-  const [sentTo, setSentTo] = useState(0);
+  const [sentTo, setSentTo] = useState(() => (p.threadId ? SENT.get(p.threadId) ?? 0 : 0));
   const behind = memberCount(turns) < sentTo;
   const [busy, setBusy] = useState(false);
+  // the page read before the server kept the send: read it again until it holds it, for two minutes at most (QA 2026-12-10 #7)
+  useEffect(() => {
+    if (!behind || busy) return;
+    let n = 0;
+    const t = setInterval(() => { if (++n > 40) clearInterval(t); else router.refresh(); }, 3000);
+    return () => clearInterval(t);
+  }, [behind, busy, router]);
   const [goal, setGoal] = useState<Goal | null>(p.goal ?? null);
   const [model, setModel] = useState(p.models?.picked ?? "");
   const [other, setOther] = useState<string | null>(null); // "Something else": its words ride on the first message (client call 2026-11-07)
@@ -355,7 +365,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     editing.current = null;
     if (redo) setTurns((t) => { const i = typeof redo === "string" ? t.findIndex((x) => x.id === redo) : t.length - 2; return i >= 0 ? t.slice(0, i) : t; });
     if (threadId) keepDraft(threadId, ""); // sent: nothing of it waits to come back
-    setSentTo(sentCount(turns, redo));
+    const sent = sentCount(turns, redo); setSentTo(sent);
+    if (threadId) SENT.set(threadId, sent);
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
     const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
@@ -381,7 +392,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       }
       heard = true;
       await readTurn(res, (event, data) => {
-        if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !inProject) { setThreadId(tid); if (!col) window.history.replaceState(null, "", `/studio?c=${tid}`); } }
+        if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; SENT.set(tid, sent); if (!threadId && !inProject) { setThreadId(tid); if (!col) window.history.replaceState(null, "", `/studio?c=${tid}`); } }
         else { if (event === "done" && data.context) setServed(data.context as ContextMeter); foldTurn(event, data, edit, setStatus); }
       });
     } catch (e) {
