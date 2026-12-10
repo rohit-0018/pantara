@@ -46,7 +46,7 @@ export function MadeHere({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean })
       <div className="flex items-baseline gap-x-3 flex-wrap"><h2 id="mh-h" className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">Made for this project</h2><span className="text-[12.5px] text-ink-3 tabular-nums">{n(made.length, "piece")} made{way.length ? ` · ${way.length} on the way` : ""}</span></div>
       <div className={`grid gap-5 ${made.length && way.length ? "md:grid-cols-[auto_minmax(0,1fr)]" : ""} items-start`}>
         {made.length > 0 ? (
-          <ul className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap md:max-w-[560px]">
+          <ul className={`flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap ${way.length ? "md:max-w-[560px]" : ""}`}>{/* capped only beside On the way (QA 2026-12-10 #13) */}
             {made.map(({ b, planId }) => (
               <li key={`${planId}-${b.seq}`} className="shrink-0 w-[148px] md:w-[134px] grid gap-1.5 content-start">
                 <span aria-hidden className="grid place-items-center h-[92px] md:h-24 rounded-[10px] border border-line overflow-hidden" style={{ background: `color-mix(in srgb, ${b.hue.solid} 14%, var(--color-surface))` }}><Still b={b} /></span>
