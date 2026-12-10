@@ -569,7 +569,7 @@ export const postPlan = defineAct({
     if (home && input.pieces?.length) await tx.updateTable("studio_plans").set({ project_id: home }).where("id", "in", input.pieces).where("company_id", "=", actor.companyId!).where("person_id", "=", actor.personId).where("path", "=", "piece").where("project_id", "is", null).execute();
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
     const keptWords = kept ? " Kept as your trade for next time." : "";
-    return did(project ? `Posted ${posted.length} jobs as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
+    return did(project ? `Posted ${posted.length} job${posted.length === 1 ? "" : "s"} as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
   },
 });
 

@@ -54,6 +54,8 @@ function keep(id: string) {
   document.cookie = `${MODEL_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
 }
 const EFFORT_EVENT = "pantara:effort";
+/** Pure: where ↓ or ↑ moves in a list of `n`, from `at` (-1: none focused), wrapping; null for any other key. */
+export const stepTo = (n: number, at: number, key: string): number | null => (!n || (key !== "ArrowDown" && key !== "ArrowUp") ? null : key === "ArrowDown" ? (at + 1) % n : (at <= 0 ? n : at) - 1);
 const keptEffort = () => new RegExp(`(?:^|;\\s*)${EFFORT_COOKIE}=([^;]*)`).exec(document.cookie)?.[1] ?? "";
 const onEffort = (cb: () => void) => { window.addEventListener(EFFORT_EVENT, cb); return () => window.removeEventListener(EFFORT_EVENT, cb); };
 /** kept per browser for the one model; the model's own default keeps nothing, so the turn sends none */
@@ -182,7 +184,7 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
               return (
                 <div key={c.id} onMouseEnter={(e) => { if (window.matchMedia("(hover: hover) and (min-width: 640px)").matches) flyFor(c, e.currentTarget); }}
                   className={`grid grid-cols-[minmax(0,1fr)_32px] items-stretch rounded-[12px] ${mine ? "bg-sunk shadow-[inset_3px_0_0_var(--color-brand)]" : fly?.id === c.id ? "bg-sunk/50" : "hover:bg-sunk/50"}`}>
-                  <button type="button" role="radio" aria-checked={mine} onClick={() => pick(c)}
+                  <button type="button" role="radio" aria-checked={mine} data-model={c.id} onClick={() => pick(c)}
                     onKeyDown={(e) => { if (e.key === "ArrowRight" && has) { e.preventDefault(); flyFor(c, e.currentTarget.parentElement!, true); } }}
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 rounded-[12px] py-2 pl-2.5 pr-1 text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
                     <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">{/* the name whole, the badges wrapping under it when both are on (live e2e 2026-11-28: "GLM 5.3 …") */}
@@ -229,7 +231,13 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback, 
       )}
       {open && flyModel && fly && createPortal(
         <div ref={flyRef} role="radiogroup" aria-label={`Effort for ${flyModel.label}`} onMouseEnter={() => clearTimeout(shut.current)} onMouseLeave={leaveSoon}
-          onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "Escape") { e.stopPropagation(); setFly(null); menuRef.current?.querySelector<HTMLButtonElement>("[aria-checked=true]")?.focus(); } }}
+          onKeyDown={(e) => {
+            // ← goes back to this model's own row, ↓/↑ walk the levels (QA 2026-12-10 #11)
+            if (e.key === "ArrowLeft" || e.key === "Escape") { e.stopPropagation(); setFly(null); menuRef.current?.querySelector<HTMLButtonElement>(`[data-model="${CSS.escape(flyModel.id)}"]`)?.focus(); return; }
+            const levels = [...(flyRef.current?.querySelectorAll<HTMLButtonElement>("button[role=radio]") ?? [])];
+            const to = stepTo(levels.length, levels.indexOf(document.activeElement as HTMLButtonElement), e.key);
+            if (to !== null) { e.preventDefault(); e.stopPropagation(); levels[to]?.focus(); }
+          }}
           style={{ top: fly.top, left: fly.left, width: FLY_W }} className="arrive fixed z-[70] grid gap-0.5 rounded-[16px] border border-line bg-paper p-1.5 shadow-[0_12px_40px_-12px_rgba(29,19,32,0.45)]">
           <div className={HEAD}><span>Effort</span><span className="min-w-0 truncate normal-case tracking-normal font-medium">{short(flyModel.label)}</span></div>
           {[...flyModel.efforts!].reverse().map((e) => {

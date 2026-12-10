@@ -60,4 +60,12 @@ describe("what the confirm-before-post sheet edits reaches the job", () => {
     expect(job.title).toBe("Register the company");
     expect(job.description).toContain("The certificate of incorporation, in your name.");
   });
+  it("one job posted into a project says job, not jobs (QA 2026-12-10 #11)", async () => {
+    const s = await setUp();
+    const pid = uuidv7();
+    await db().insertInto("projects").values({ id: pid, code: `P-T${pid.slice(-5).toUpperCase()}`, company_id: s.actor.companyId!, title: "Video player", objective: "Build a video player" }).execute();
+    await db().updateTable("studio_plans").set({ project_id: pid }).where("id", "=", s.id).execute();
+    const o = await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor });
+    expect(o).toMatchObject({ ok: true, says: expect.stringMatching(/^Posted 1 job as project P-T/) });
+  });
 });
