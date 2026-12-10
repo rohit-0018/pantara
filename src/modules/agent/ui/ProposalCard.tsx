@@ -18,6 +18,7 @@ import { confirmProposalAction, declineProposalAction } from "@/app/_actions/age
 import { setAiVersionsAction } from "@/app/_actions/studio-ai";
 import { Button } from "@/ui/prim";
 import { FailLine, TryAgain, AgainIcon, LOST } from "./Failed";
+import { askReviewRun } from "@/modules/projects/ui/map-model";
 
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
@@ -112,6 +113,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
 
   const decide = async (yes: boolean) => {
     if (flying.current) return;
+    if (yes && act === "studio.postPlan" && askReviewRun()) return; // on a project page the confirm sheet posts, never this card (QA 2026-12-10 #2)
     flying.current = true; setBusy(true); setRanOut(false);
     const d = new FormData(); d.set("proposalId", id); d.set(OP_FIELD, crypto.randomUUID()); d.set(AS_FIELD, as);
     // a dropped connection or a server error says so on the card in one line, never the page's error screen (design/38 #23)

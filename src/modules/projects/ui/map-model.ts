@@ -5,6 +5,12 @@ import type { Brick } from "../workspace-queries";
 export const OPEN_BRICK = "project:open-brick";
 /** Asks the Run section to open its confirm-before-post sheet (design/35): nothing posts without it. */
 export const REVIEW_RUN = "project:review-run";
+/** Opens a Run section's confirm sheet when the page has one; false when nothing took the ask (no Run section here). */
+export function askReviewRun(): boolean {
+  const e = new Event(REVIEW_RUN, { cancelable: true });
+  window.dispatchEvent(e);
+  return e.defaultPrevented;
+}
 /** Asks the page to show only the bricks in one Now-strip state, or all again. */
 export type NowKind = "making" | "made" | "waiting" | "market";
 

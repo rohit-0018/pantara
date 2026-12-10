@@ -224,7 +224,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   });
   const latest = useRef({ can: false, ask: () => {} });
   useEffect(() => { latest.current = { can: canEdit && !busy && !quotes && anything, ask }; });
-  useEffect(() => { const on = () => { if (latest.current.can) latest.current.ask(); }; window.addEventListener(REVIEW_RUN, on); return () => window.removeEventListener(REVIEW_RUN, on); }, []);
+  useEffect(() => { const on = (e: Event) => { if (e.defaultPrevented || !latest.current.can) return; e.preventDefault(); latest.current.ask(); }; window.addEventListener(REVIEW_RUN, on); return () => window.removeEventListener(REVIEW_RUN, on); }, []);
   const title = (seq: number) => bricks.find((b) => b.seq === seq)?.title ?? `Brick ${seq}`;
   const move = (seq: number, to: Side) => {
     setDrag(null);
