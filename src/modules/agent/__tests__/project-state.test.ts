@@ -5,7 +5,7 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
-import { runTurn, assemble, turnScope, contextFor, PROJECT_STATE_LINE } from "../loop";
+import { runTurn, assemble, turnScope, contextFor, PROJECT_STATE_LINE, OTHER_PROJECT_LINE } from "../loop";
 import { earlierDigest } from "../context";
 import { projectStateFor, STATE_CHARS } from "@/modules/projects/queries";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -48,7 +48,7 @@ describe("the project's state in its own conversation", () => {
   it("over the cap drops whole older plans, never the newest plan's made website; another company reads nothing", async () => {
     // @spec review 2026-12-08 · the cap keeps the newest
     const { actor, project, workId } = await withMadeSite();
-    const big = Array.from({ length: 30 }, (_, i) => ({ seq: i + 1, title: `Older job number ${i + 1} with a long enough title to fill`, fieldId: "FE", price: "100", by: "market", postedJobId: null }));
+    const big = Array.from({ length: 30 }, (_, i) => ({ seq: i + 1, title: `Older job number ${i + 1} with a long enough title to fill`, fieldId: "FE", price: "100", currency: "GBP", criteria: ["Done"], dependsOn: [], by: "market", postedJobId: null }));
     for (let i = 0; i < 4; i++) await db().insertInto("studio_plans").values({ id: uuidv7(), company_id: actor.companyId!, person_id: actor.personId, project_id: project.id, objective: `Old plan ${i}`, state: "draft", rows: JSON.stringify(big), created_at: new Date(Date.now() - (i + 1) * 86_400_000) } as never).execute();
     const s = await projectStateFor(project.id, actor);
     expect(s.length).toBeLessThanOrEqual(STATE_CHARS);
@@ -76,5 +76,33 @@ describe("the project's state in its own conversation", () => {
     expect(d.text).not.toContain("the price is missing");
     expect(d.text).toContain("Done: posted.");
     expect(d.text).toContain("Not done: no change."); // one after the last Done still stands
+  });
+
+  it("counts made and posted as the page does: an older plan's piece the page does not show is not made, every posted job is named", async () => {
+    // @spec QA 2026-12-10 #4 · the chat's "what have we made" agrees with the page and links each piece
+    const { actor, project, workId } = await withMadeSite();
+    const old = uuidv7();
+    await db().insertInto("studio_plans").values({ id: old, company_id: actor.companyId!, person_id: actor.personId, project_id: project.id, objective: "Open a bakery in Bristol", state: "draft", rows: JSON.stringify([{ seq: 1, title: "Old logo", fieldId: "BR", price: "300", currency: "GBP", criteria: ["Done"], dependsOn: [], by: "market", postedJobId: null }]), created_at: new Date(Date.now() - 86_400_000) } as never).execute();
+    await db().insertInto("studio_ai_works").values({ id: uuidv7(), company_id: actor.companyId!, person_id: actor.personId, plan_id: old, seq: 1, kind: "site", title: "Old logo", state: "done", credits: 0, body: "A logo.", version: 1 } as never).execute();
+    await db().insertInto("fields").values({ id: "PR", name: "Print", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 20 }).onConflict((oc) => oc.doNothing()).execute();
+    for (let i = 1; i <= 9; i++) {
+      const id = uuidv7();
+      await db().insertInto("jobs").values({ id, code: `J-QA${String(i).padStart(4, "0")}`, company_id: actor.companyId!, title: `Market job ${i}`, field_id: "PR", price: 1000, currency: "GBP", state: i === 9 ? "withdrawn" : "open", posted_at: new Date() } as never).execute();
+      await db().insertInto("project_jobs").values({ project_id: project.id, job_id: id }).execute();
+    }
+    const s = await projectStateFor(project.id, actor);
+    expect(s).toContain(`Made for this project (1): "Bakery website" /projects/${project.code}?open=${workId}`);
+    expect(s).toContain("Posted to the Market (9):");
+    for (let i = 1; i <= 9; i++) expect(s).toContain(`J-QA${String(i).padStart(4, "0")}`);
+  });
+
+  it("links a project named in a conversation that is not its own", async () => {
+    const { actor } = await withMadeSite();
+    const threadId = uuidv7();
+    await db().insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: "Chat", screen: "/studio", surface: "studio" }).execute();
+    let req: ConverseRequest | null = null;
+    setEngineForTests(model(async (r) => { req = r; return "Open it."; }));
+    await runTurn({ actor, threadId, message: "how is my soy candle project?", history: [], planIds: [], project: null, emit: () => {} });
+    expect((req as unknown as ConverseRequest).system).toContain(OTHER_PROJECT_LINE);
   });
 });
