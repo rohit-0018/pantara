@@ -8,6 +8,7 @@ import { sql } from "kysely";
 import { recordFault } from "@/core/faults";
 import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN, isChallenge, BLOCKED, SLOW_ANSWER_MS } from "./analyse";
 import { geoFindings } from "./geo";
+import { hostOf } from "./report";
 import "./mail";
 import { afterEvent } from "@/core/events";
 import { enqueue } from "@/core/jobs";
@@ -20,6 +21,9 @@ import { closingRead } from "./ai-queries";
 import { alertsOf, findingsAlertsOf } from "./ai-alerts";
 import { AI_VIS_CALL, AI_ASSESS_CALL } from "./ai-surfaces";
 import { startRun, WEEK_MS } from "./acts/ai";
+import { changeOf, changeNotice, WATCH_MS } from "./watch";
+import { planFor } from "@/core/plans";
+import type { Finding } from "./analyse";
 
 /** A scan left running this long by a runner that died is claimed again. */
 const STALE_MS = 5 * 60_000;
@@ -59,6 +63,7 @@ export async function runScan(id: string) {
     const checks = findings.filter((f) => !f.note); // a note (a market that could not be placed) is no check, so no score
     const ai = await aiReadiness(s.site!, r.body);
     await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, ai, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
+    if (s.weekly) return await tellChange(s, findings); // a weekly check speaks only when something moved; its report is on the page
     // one mail, the branded report, in place of the notice's plain one (audit 2026-11-10: a scan sent both); the member's mail setting holds
     const bad = checks.filter((f) => !f.ok);
     await tx(async (t) => { await notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${bad.length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo/site",
@@ -70,6 +75,8 @@ export async function runScan(id: string) {
     const says = scanFailure(e);
     const code = says === SCAN_UNKNOWN ? await recordFault({ route: "job:seo.scan", message: `seo scan ${id} failed: ${String(e)}`, stack: e instanceof Error ? e.stack ?? null : null, personId: s.requested_by }) : null;
     await db().updateTable("visibility_scans").set({ state: "failed", error: code ? `${says} Fault ${code}.` : says, done_at: new Date() }).where("id", "=", id).execute();
+    // a site that stopped answering is the news a weekly check is for; Pantara's own fault is not the site's
+    if (s.weekly && !code) await tx(async (t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.site_changed", title: `This week's check of ${hostOf(s.site)} could not read the site`, body: says, href: "/seo/site" }));
     // a scan that fails costs nothing: the credits it took come back once, however often the job retries
     if (s.credits > 0) await tx(async (t) => {
       const reason = `refund:visibility:${id}`;
@@ -82,6 +89,40 @@ export async function runScan(id: string) {
     log.warn({ scan: id, err: String(e).slice(0, 200) }, "seo scan failed; credits returned"); // the row holds the failure; the queue does not retry it
   }
 }
+
+/** A finished weekly check against the site's last finished one before it: told when a check broke or came right, quiet otherwise. */
+async function tellChange(s: { id: string; site: string | null; company_id: string; requested_by: string; created_at: Date }, now: Finding[]) {
+  const before = await db().selectFrom("visibility_scans").select("findings").where("company_id", "=", s.company_id).where("site", "=", s.site).where("id", "!=", s.id)
+    .where("state", "=", "done").where("created_at", "<=", s.created_at).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  const was = (before?.findings as { findings?: Finding[] } | null)?.findings;
+  const n = was ? changeNotice(hostOf(s.site), changeOf(was, now)) : null;
+  if (n) await tx(async (t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.site_changed", ...n, href: "/seo/site" }));
+}
+
+// A site checked again every week (seo.watchSite; client call 2026-12-07): each due site gets a scan as its member's, free as any scan on
+// House. It ends when that member has left the company, and when the plan no longer has scans (they are told once).
+export async function runWatches(now = new Date()) {
+  const due = await db().selectFrom("site_watches").select(["company_id", "site"]).where("next_at", "<=", now).orderBy("next_at").limit(50).execute();
+  for (const d of due) await tx(async (t) => {
+    const w = await t.selectFrom("site_watches").selectAll().where("company_id", "=", d.company_id).where("site", "=", d.site).where("next_at", "<=", now).forUpdate().skipLocked().executeTakeFirst();
+    if (!w) return; // another runner has it, or it was moved
+    const end = () => t.deleteFrom("site_watches").where("company_id", "=", w.company_id).where("site", "=", w.site).execute();
+    const member = await t.selectFrom("memberships").select("id").where("company_id", "=", w.company_id).where("person_id", "=", w.person_id).where("removed_at", "is", null).executeTakeFirst();
+    if (!member) { await end(); return; }
+    const plan = await planFor(t, w.company_id);
+    if (!plan.features.seo_scan) {
+      await end();
+      await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "seo.watch_ended", title: `${hostOf(w.site)} is no longer checked every week`, body: `Weekly site checks are part of House, and your company is on ${plan.name}.`, href: "/premium#plan-house" });
+      return;
+    }
+    await t.updateTable("site_watches").set({ next_at: new Date(now.getTime() + WATCH_MS) }).where("company_id", "=", w.company_id).where("site", "=", w.site).execute();
+    const id = uuidv7();
+    await t.insertInto("visibility_scans").values({ id, company_id: w.company_id, requested_by: w.person_id, markets: JSON.stringify(w.markets), site: w.site, credits: 0, weekly: true }).execute();
+    await enqueue("seo.scan", { scanId: id }, { tx: t });
+  });
+  return due.length;
+}
+registerJob("seo.watch", async () => { await runWatches(); });
 
 // AI answers (GEO spec §9-13): asked a few at a time, each metered and kept raw; a failure stays a failure, never an absent brand.
 const AI_BATCH = 6;

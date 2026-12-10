@@ -5,6 +5,7 @@ import { promptIdeas } from "@/modules/seo/ai-suggest";
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { scan, postProposed } from "@/modules/seo/acts/scan";
+import { watchSite } from "@/modules/seo/acts/watch";
 import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers, setWeekly, createBrandProject, markDone, trackCompetitor, setFacts, shareRun, unshareRun } from "@/modules/seo/acts/ai";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -14,6 +15,7 @@ export async function postProposedAction(_: Outcome | null, d: FormData): Promis
   if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input", field: "price" };
   return postProposed({ scanId: str(d, "scanId"), seqs: d.getAll("seqs").map(Number).filter(Number.isInteger), price: minor.toString() });
 }
+export async function watchSiteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return watchSite({ site: str(d, "site"), on: str(d, "on") ?? "0" }); }
 const commas = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 /** competitors arrive one a line, "name, website, website": the first part is the name, any part that reads as a site is a website */
 const rivals = (v: string | undefined) => (v ?? "").split("\n").map((l) => commas(l)).filter((p) => p.length).slice(0, 9)

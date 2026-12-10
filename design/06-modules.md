@@ -738,6 +738,11 @@ then completed"), act
 `seo.postProposed` (→ `writeJob` with `job.posted`, a project when more than one, under
 the open-jobs cap), `/seo/site`. Markets are stored for the search-presence step, which lands
 with the client's choice of engines (SCOPE §08.1 "refined with the client").
+Weekly site check 2026-12-10 (call 2026-12-07, always-on monitoring): `seo.watchSite` switches one checked site to a weekly check (House,
+three sites a company; its markets are the last check's), shown as "Weekly check" on `/seo/site`. The hourly job `seo.watch`
+(`runWatches`) starts each due scan as its member's, marked `weekly`. A weekly scan sends no "ready" mail: it is compared with the site's
+last finished check (`seo/watch.ts` `changeOf`) and speaks only when a check broke or came right, or when the site could not be read. It
+ends when the member left the company, or when the plan has no scans (said once). Tests: `seo/__tests__/watch.test.ts`.
 Screens 2026-12-08 (PR #55): AI answers (`/seo/ai`; `ui/AiRun`, `AiFigures`, `AiFindings`, `AiEvidence`, `AiHistory`, `AiSide`, `AiSetup`,
 `ai-ui`, replacing most of `AiAnswers`) has Report and Setup tabs. The report: four figure tiles (the rest folded under them), who the
 engines name as a ranked share with the tone about you as a bar (`#ai-share`), each engine on its own, findings as cards, the answers as

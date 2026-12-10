@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { withSample, SAMPLE_SITE } from "../sample";
 import type { SeoBoard } from "../seo-queries";
 
-const empty: SeoBoard = { scans: [], hues: {}, price: 5, behind: { sites: 0, score: null, failing: null, checks: null, proposed: null } };
+const empty: SeoBoard = { scans: [], hues: {}, weekly: [], price: 5, behind: { sites: 0, score: null, failing: null, checks: null, proposed: null } };
 
 describe("the sample check", () => {
   it("is one finished check of a .example site in two markets, scored from its checks, with fixes proposed and the board's own price kept", () => {

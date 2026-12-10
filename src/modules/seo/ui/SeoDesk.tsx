@@ -1,12 +1,13 @@
 // SEO & GEO as one desk (Kirill's review, 2026-11-22): the slim head, the guided check, and the checks as compact cards that open
 // their reports in place. The server writes the dates in the member's own format and counts every card and report from the scans,
 // so the client parts only draw and press.
-import { fmtDateTime, type Fmt } from "@/core/when";
+import { fmtDate, fmtDateTime, type Fmt } from "@/core/when";
 import type { SeoBoard } from "../seo-queries";
 import { cardOf, hostOf, inFlight, reportOf, tookWords, type CardView, type ReportData } from "../report";
 import { Head } from "./Head";
 import { NewCheck } from "./NewCheck";
 import { Checks } from "./Checks";
+import { WeeklySites } from "./WeeklySites";
 import { SeoMotion } from "./bits";
 import { withSample } from "../sample";
 
@@ -31,6 +32,7 @@ export function SeoDesk({ b: board, plan, fmt, gate, site }: { b: SeoBoard; plan
       <SeoMotion />
       <Head b={board} plan={plan} />
       <NewCheck included={plan.included} planName={plan.name} gate={checkGate ?? { ok: true }} busy={busy ? hostOf(busy.site) : null} recent={recent} hadScans={board.scans.length > 0} site={site} />
+      {plan.included && <WeeklySites sites={board.weekly.map((w) => ({ ...w, when: w.next ? fmtDate(w.next, fmt) : null }))} gate={checkGate ?? { ok: true }} />}
       <Checks cards={cards} reports={reports} hues={b.hues} gate={postGate} canCheck={plan.included && !!checkGate?.ok} included={plan.included} sample={sample} />
     </div>
   );
