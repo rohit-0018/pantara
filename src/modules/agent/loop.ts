@@ -371,11 +371,21 @@ const SORRY = /^(?:sorry,?\s*|unfortunately,?\s*)/i;
 /** A paragraph that opens on a limit: "I can't see…", "I'm unable to…", "I don't have access…". A figure of speech ("I can't stress
  *  enough…", "I cannot recommend … enough") is not a limit: a can't needs a verb of reaching or doing after it (review of #63). */
 const OPENS_CANT = new RegExp(`^${SORRY.source.slice(1)}?(?:i(?:'|’)m\\s+(?:unable|not able)\\s+to|(?:i|pantara ai)\\s+(?:am\\s+(?:unable|not able)\\s+to|(?:can(?:'|’)?t|cannot|can not)\\s+(?:directly\\s+|currently\\s+|yet\\s+)?(?:see|access|view|open|browse|connect|log|reach|read|get|pull|check|fetch|retrieve|look|use|do|make|build|clone|give|provide|share|send|verify|confirm|run|search|find|show|tell|know|answer|help)|(?:don(?:'|’)t|do not)\\s+have\\s+(?:access|a way|your)))\\b`, "i");
+/** "Your analytics aren't something I can reach from here": the same limit, said the other way round. */
+const NOT_MINE = new RegExp(`^${SORRY.source.slice(1)}?[^.?!]*?\\b(?:is|are)(?:n(?:'|’)t|\\s+not)\\s+something\\s+(?:i|pantara ai)\\s+can\\s+(?:see|reach|access|view|open|read|get|pull|check|fetch|use)\\b`, "i");
+/** The limit and the answer joined in the opening sentence ("I can't see X, and a logo costs …"): the clause before the first ", and". */
+const JOINED = /^([^.?!\n]*?)(?:,\s*(?:and|but|so)\s+|;\s+)([\s\S]*)$/i;
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 export function cantLast(parts: Part[]): void {
   const i = parts.findIndex((p) => p.type === "text");
   if (i < 0) return;
   const p = parts[i] as Extract<Part, { type: "text" }>;
   if (p.text.includes("```")) return; // code: its blank lines are its own
+  const j = JOINED.exec(p.text.trim());
+  if (j && (OPENS_CANT.test(j[1]!) || NOT_MINE.test(j[1]!)) && words(j[2]!) >= 40) { // QA 2026-12-10 #12: the ", and" kept the no first
+    parts[i] = { type: "text", text: `${j[2]!.trimEnd().replace(/^./, (c) => c.toUpperCase())}\n\n${j[1]!.trim().replace(SORRY, "").replace(/^./, (c) => c.toUpperCase())}.` };
+    return;
+  }
   const bits = p.text.split(/(\n{2,})/); // paragraphs at even places, their separators kept
   if (bits.length < 3 || !OPENS_CANT.test(bits[0]!.trim())) return;
   const rest = bits.slice(2);

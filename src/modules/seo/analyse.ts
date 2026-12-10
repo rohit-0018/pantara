@@ -139,20 +139,35 @@ export function scanFailure(e: unknown): string {
   if ((e as { name?: string })?.name === "AbortError" || /abort|timeout|ETIMEDOUT/i.test(m + code)) return "The site did not answer within 10 seconds.";
   if (/CERT|SSL|TLS/.test(m + code)) return "The site's security certificate could not be trusted.";
   if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|refused|reset|unreachable/i.test(m + code)) return "The site could not be reached.";
+  if (m === BLOCKED) return "The site blocked our check: a bot-protection page answered instead of the site, so nothing was scored and the check costs nothing.";
   const down = /^site answered (\d{3})$/.exec(m);
   if (down) return `The site answered ${down[1]} (an error page), so nothing on it could be checked and no finding was made. Scan again when it is up.`;
   return SCAN_UNKNOWN;
 }
 export const SCAN_UNKNOWN = "Something went wrong while scanning.";
 
-const meta = (html: string, name: string) => new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*content=["']([^"']*)["']`, "i").exec(html)?.[1] ?? new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:name|property)=["']${name}["']`, "i").exec(html)?.[1] ?? null;
+export const BLOCKED = "site blocked the check";
+// a bot-protection page is not the site: scored, it read as a site with no title or language (www.bettys.co.uk, monmouthcoffee.co.uk, QA 2026-12-10 #12)
+const CHALLENGE = /_Incapsula_Resource|<title>\s*Just a moment|cf-chl|px-captcha|captcha-delivery\.com/i;
+const GUARD = /challenge-platform|datadome|perimeterx/i;
+/** Pure: the answer is a challenge or block page (Incapsula, Cloudflare, DataDome, PerimeterX), not the site. Cloudflare puts its
+ *  challenge-platform script on ordinary pages too, so that and the vendors' names count only on a refusal. */
+export function isChallenge(status: number, html: string): boolean {
+  const refused = status === 403 || status === 429 || status === 503;
+  return (refused && (CHALLENGE.test(html) || GUARD.test(html))) || (CHALLENGE.test(html) && html.length < 20_000);
+}
+
+/** A tag's attributes, values quoted or not (`<html lang=en>`, `<meta name=viewport …>`: example.com, QA 2026-12-10 #12), names lower case. */
+const attrs = (tag: string): Record<string, string> => Object.fromEntries([...tag.matchAll(/([^\s"'<>\/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)].map((m) => [m[1]!.toLowerCase(), m[2] ?? m[3] ?? m[4] ?? ""]));
+const tags = (html: string, name: string) => (html.match(new RegExp(`<${name}\\b[^>]*>`, "gi")) ?? []).map(attrs);
+const meta = (html: string, name: string) => tags(html, "meta").find((a) => (a.name ?? a.property)?.toLowerCase() === name)?.content ?? null;
 
 export function extract(status: number, html: string): Facts {
   return {
     status, title: /<title[^>]*>([^<]{0,300})<\/title>/i.exec(html)?.[1]?.trim() ?? null, description: meta(html, "description"),
     h1: (html.match(/<h1[\s>]/gi) ?? []).length, schemaOrg: /application\/ld\+json/i.test(html), og: !!meta(html, "og:title"), canonical: /<link[^>]+rel=["']canonical["']/i.test(html),
-    viewport: !!meta(html, "viewport"), links: (html.match(/<a\s[^>]*href=/gi) ?? []).length, robotsNoindex: /noindex/i.test(meta(html, "robots") ?? ""), bytes: html.length, lang: /<html[^>]+lang=["']([a-z-]+)["']/i.exec(html)?.[1] ?? null,
-    hreflang: [...new Set((html.match(/<link\b[^>]*>/gi) ?? []).map((tag) => /hreflang=["']([a-zA-Z-]+)["']/i.exec(tag)?.[1]?.toLowerCase()).filter((h): h is string => !!h))],
+    viewport: !!meta(html, "viewport"), links: (html.match(/<a\s[^>]*href=/gi) ?? []).length, robotsNoindex: /noindex/i.test(meta(html, "robots") ?? ""), bytes: html.length, lang: /^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(tags(html, "html")[0]?.lang ?? "") ? tags(html, "html")[0]!.lang! : null,
+    hreflang: [...new Set(tags(html, "link").map((a) => a.hreflang?.toLowerCase()).filter((h): h is string => !!h && /^[a-z-]+$/.test(h)))],
   };
 }
 
