@@ -7,7 +7,7 @@ import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import { fmt, toInputString, toMinor } from "@/core/money";
 
-export type SheetRow = { seq: number; title: string; field: string; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean };
+export type SheetRow = { seq: number; title: string; field: string; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean; /** waits on a Pantara AI piece nobody has started, so it cannot post by itself */ stalled?: boolean };
 export type SheetEdit = { seq: number; price?: string; due?: string; criteria?: string[] };
 export type Line = { price: string; due: string; criteria: string[] };
 
@@ -54,8 +54,12 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
   const total = live.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
   const cur = live[0]?.currency ?? "GBP";
   const edits = (): SheetEdit[] => sheetEdits(live, line);
-  const posting = live.length, making = ai.titles.length;
-  const label = [posting ? `Post ${n(posting, "job")} · ${fmt(total, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${making} with Pantara AI (${n(ai.credits, "credit")})` : ""].filter(Boolean).join(" ") || "Nothing to run";
+  // a held row posts later, when its Pantara AI piece is done, so it is never counted as posting now (QA 2026-12-10 #6)
+  const later = live.filter((r) => r.waits), now = live.filter((r) => !r.waits);
+  const posting = now.length, making = ai.titles.length, saving = !posting && !making && later.length > 0;
+  const nowTotal = now.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
+  const label = [posting ? `Post ${n(posting, "job")} · ${fmt(nowTotal, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${making} with Pantara AI (${n(ai.credits, "credit")})` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" ") || "Nothing to run";
+  const after = [posting ? "Each job shows on the Market as soon as it posts." : "Nothing goes to the Market now.", later.some((r) => !r.stalled) ? "A job after Pantara AI posts when its piece is done, while this page is open." : "", later.some((r) => r.stalled) ? "A job whose Pantara AI piece is not started cannot post until that piece is started." : ""].filter(Boolean).join(" ");
   return (
     <dialog ref={ref} aria-labelledby="ps-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
       className="fixed m-0 p-0 outline-none bg-surface text-ink border-line max-w-none overscroll-contain backdrop:bg-[color-mix(in_srgb,var(--color-brand-deep)_60%,transparent)] open:flex flex-col
@@ -64,13 +68,13 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
         transition-[translate,opacity,overlay,display] duration-300 ease-[cubic-bezier(.16,1,.3,1)] transition-discrete starting:open:translate-x-8 max-md:starting:open:translate-x-0 max-md:starting:open:translate-y-8 starting:open:opacity-0 motion-reduce:transition-none">
       <div className="flex items-start gap-4 px-4 md:px-7 pt-4 md:pt-6 pb-4 border-b border-line">
         <div className="grid gap-1.5 min-w-0">
-          <h2 id="ps-title" className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.02em] leading-tight">{[posting ? `Post ${n(posting, "job")}` : "", making ? `${posting ? "start" : "Start"} ${making}` : ""].filter(Boolean).join(" and ")}</h2>
+          <h2 id="ps-title" className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.02em] leading-tight">{[posting ? `Post ${n(posting, "job")}` : "", making ? `${posting ? "start" : "Start"} ${making}` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" and ")}</h2>
           <p className="text-[14px] text-ink-2 max-w-[46ch]">Check what each company hands over and when. Change any line before it goes out.</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="tap-44 ml-auto grid place-items-center size-11 shrink-0 rounded-full text-ink-2 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 md:px-7 pb-6">
-        {(posting > 0 || unpriced.length > 0) && <div className="flex items-baseline gap-2.5 pt-5 pb-2"><b className="text-[15px]">On the Market</b><span className="text-[12.5px] text-ink-3">{n(posting, "job")}</span><span className="ml-auto font-semibold tabular-nums">{fmt(total, cur)}</span></div>}
+        {(live.length > 0 || unpriced.length > 0) && <div className="flex items-baseline gap-2.5 pt-5 pb-2"><b className="text-[15px]">On the Market</b><span className="text-[12.5px] text-ink-3">{n(live.length, "job")}</span><span className="ml-auto font-semibold tabular-nums">{fmt(total, cur)}</span></div>}
         {live.map((r, i) => {
           const l = line(r), why = problem(l);
           return (
@@ -78,7 +82,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
               <summary className="tap-44 list-none [&::-webkit-details-marker]:hidden cursor-pointer grid grid-cols-[1fr_auto_20px] md:grid-cols-[1fr_auto_auto_20px] items-center gap-3 md:gap-3.5 min-h-[60px] py-3 pl-4 pr-3.5 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                 <span className="grid gap-1 min-w-0">
                   <span className="font-semibold text-[15px] leading-snug">{r.title}</span>
-                  <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 min-w-0"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span>{r.waits && <span className="text-brand-ink font-semibold">· after Pantara AI</span>}{why && <span className="text-disputed-deep font-semibold">· check this line</span>}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 min-w-0"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span>{r.waits && <span className="text-brand-ink font-semibold">{r.stalled ? "· needs its Pantara AI piece started" : "· after Pantara AI"}</span>}{why && <span className="text-disputed-deep font-semibold">· check this line</span>}</span>
                 </span>
                 <span className="max-md:hidden text-[12px] text-ink-3 tabular-nums text-right">Due {day(l.due)}</span>
                 <span className="font-bold text-[15px] tabular-nums text-right min-w-16">{fmt(toMinor(l.price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency)}</span>
@@ -126,8 +130,8 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
       </div>
       <div className="border-t border-line px-4 md:px-7 pt-4 pb-5 grid gap-2.5">
         {says && <p role="alert" className="text-[13px] text-disputed-deep">{says}</p>}
-        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making)} onClick={() => onConfirm(edits())} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
-        <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{posting ? "Each job shows on the Market as soon as it posts." : "Nothing goes to the Market in this run."}</span><button type="button" onClick={onClose} className="tap-44 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
+        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving)} onClick={() => onConfirm(edits())} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
+        <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{after}</span><button type="button" onClick={onClose} className="tap-44 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
       </div>
     </dialog>
   );

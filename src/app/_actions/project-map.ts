@@ -77,6 +77,8 @@ export async function runWithEditsAction(a: { planId: string; at: string; edits:
   }));
   const posting = new Set([...seqs(a.post), ...seqs(a.hold ?? [])]); const own = set.filter((e) => posting.has(e.seq)); // only the market lines the sheet shows are edited, held ones too: they post later at what was confirmed (review 2026-12-09, #59 review 2026-12-10)
   if (own.length) { const o = await editRows({ planId: String(a.planId), at: String(a.at), set: own, add: [], drop: [] }); if (!o.ok) return o; }
+  // only held rows: saved, nothing runs now; the page posts them once their piece is done (QA 2026-12-10 #6)
+  if (!seqs(a.post).length && !(Array.isArray(a.quoteIds) && a.quoteIds.length) && seqs(a.hold ?? []).length) return { ok: true, says: own.length ? "Your changes were saved. Nothing went to the Market yet." : "Nothing went to the Market yet." };
   const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post });
   return o.ok || !own.length ? o : { ...o, says: `Your changes were saved; nothing went out: ${o.says}` };
 }

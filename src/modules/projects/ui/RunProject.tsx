@@ -10,7 +10,7 @@ import { fmt } from "@/core/money";
 import { quoteRunAction, runWithEditsAction, postReadyAction, type RunQuote } from "@/app/_actions/project-map";
 import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
-import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState } from "./map-model";
+import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState, stalledHeld } from "./map-model";
 import { PostSheet, tomorrow, type SheetRow, type SheetEdit } from "./PostSheet";
 
 const POLL_MS = 4000;
@@ -274,11 +274,12 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
           <button ref={review} type="button" disabled={busy || !anything} onClick={ask} aria-describedby={`${id}-sum`} className={`w-full @md:w-auto ${dark}`}>{busy ? "Checking…" : "Review and run"}</button>
         </div>
       </>}
-      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: dues[seq] ?? dueFrom(b.weeks), dueSet: !!dues[seq], waits: quotes.hold.includes(seq) }] : []; })}
+      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: dues[seq] ?? dueFrom(b.weeks), dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
         unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} busy={busy} says={fail} onConfirm={go} />}
       {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}
-      {queue.length > 0 && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.map(title).join(", ")} will be posted when it is done, if this page stays open.</p>}
+      {queue.some((s) => !stalledHeld(bricks, s)) && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.filter((s) => !stalledHeld(bricks, s)).map(title).join(", ")} will be posted when it is done, if this page stays open.</p>}
+      {queue.some((s) => stalledHeld(bricks, s)) && <p className="text-[12.5px] text-ink-2">{queue.filter((s) => stalledHeld(bricks, s)).map(title).join(", ")} needs its Pantara AI piece started before it can post.</p>}
       {says && <p role={says.ok ? "status" : "alert"} className={`text-[13px] ${says.ok ? "text-ink-2" : "text-disputed-deep"}`}>{says.text}</p>}
     </section>
   );

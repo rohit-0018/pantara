@@ -49,6 +49,15 @@ export function runPlan<B extends Run>(bricks: B[]) {
   };
 }
 
+/** A held row whose Pantara AI pieces are neither being made nor starting now: it cannot post by itself (QA 2026-12-10 #6). */
+export function stalledHeld<B extends Run>(bricks: B[], seq: number, starting: number[] = []): boolean {
+  const by = new Map(bricks.map((b) => [b.seq, b]));
+  const pieces: B[] = []; const seen = new Set<number>();
+  const walk = (s: number) => { for (const a of by.get(s)?.after ?? []) { if (seen.has(a.seq)) continue; seen.add(a.seq); const x = by.get(a.seq); if (!x) continue; if (aiOpen(x)) pieces.push(x); else if (!x.postedJobId) walk(x.seq); } };
+  walk(seq);
+  return pieces.length > 0 && pieces.every((x) => x.ai?.work?.state !== "running" && !starting.includes(x.seq));
+}
+
 export type RunMode = "all" | "ai" | "pick";
 /** What one press runs (client call 2026-11-07): everything; Pantara AI's bricks only, the rest posted later; or only the bricks picked. */
 export function runPick(run: ReturnType<typeof runPlan>, mode: RunMode, picked: number[]) {
