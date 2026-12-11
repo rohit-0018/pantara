@@ -33,6 +33,9 @@ const nextConfig: NextConfig = {
   // bounds them is that every text field's schema has a .max() and the act refuses before any work; the step beyond is uploads through a
   // route handler of their own with a streaming size check, and this cap back to 1 MB.
   experimental: { serverActions: { bodySizeLimit: "25mb" }, proxyClientMaxBodySize: "25mb" },
+  async redirects() {
+    return [{ source: "/plans", destination: "/premium", permanent: true }]; // the sidebar calls /premium "Plans" (QA 2026-12-11)
+  },
   async headers() {
     // a website preview is framed by the app's own work page (its CSP says frame-ancestors 'self'); the later entry wins for its path
     return [

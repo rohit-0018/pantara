@@ -64,6 +64,13 @@ describe("a company set-up can be taken without a solicitor's licence (status re
     ], all);
     expect([a!.field, b!.field, c!.field]).toEqual(["GN", "LE", "LE"]);
   });
+  it("a firm's own AML registration with HMRC leaves Compliance, which asks for an FCA licence (QA 2026-12-11 #6)", () => {
+    const [a, b] = normaliseCut([
+      { seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "Anti-money-laundering registration with HMRC", dependsOn: [] },
+      { seq: 2, typeCode: "GAP", gap: true, field: "CM", title: "FCA authorisation and AML controls", dependsOn: [] },
+    ], all);
+    expect([a!.field, b!.field]).toEqual(["GN", "CM"]);
+  });
   it("Pantara AI still never files one", () => {
     expect(aiMode("GN", "Company set-up")).toBeNull();
     expect(aiMode("GN", "Register the company")).toBeNull();

@@ -5,6 +5,7 @@ import { saysItIsSent } from "@/modules/money/escrow-config";
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
+import { possessive } from "@/ui/labels";
 import { STATE_LABEL } from "../schema";
 
 /** Each state's colour token (globals.css: --color-<t>, -room and -deep, each with its night value) and its sign. */
@@ -20,7 +21,7 @@ const SIGN: Record<string, React.ReactNode> = {
 };
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; /** cancelled after it was taken (Take-Rate §5.9; 0129) */ cancelled_by?: string | null; paymentTerms: { hold: string } };
-type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
+type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null; /** the poster took it back undelivered (27 S-2) */ takenBack?: boolean };
 
 const andList = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -89,7 +90,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       const other = job.viewerIsPoster ? holder : job.poster_name;
       // before release the net is not booked yet: the price, less the fee by name
       const fee = net ? (net !== price ? " after the fee" : "") : hold?.fee_bps ? `, less the ${Number(hold.fee_bps) / 100}% fee` : "";
-      const then = otherIn ? (held ? <>; that releases {net ?? price} to {job.viewerIsPoster ? holder : "you"}{fee}</> : "; that closes it") : <>; then it waits on {other}&apos;s tick{held ? " before the money is released" : ""}</>;
+      const then = otherIn ? (held ? <>; that releases {net ?? price} to {job.viewerIsPoster ? holder : "you"}{fee}</> : "; that closes it") : <>; then it waits on {possessive(other)} tick{held ? " before the money is released" : ""}</>;
       if (job.viewerIsPoster && !facts.iConfirmed) { move = true; text = <>Confirm it is done{then}. Dispute it instead if it is not.</>; }
       else if (job.viewerIsHolder && !facts.iConfirmed) { move = true; text = <>Confirm delivery on your side{then}.</>; }
       else if (me) text = <>You ticked it. Waiting on {other} to confirm{held ? "; that releases the money" : ""}.</>;
@@ -106,7 +107,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         else text = <>Both confirmed. Waiting on {job.poster_name} to fund {owed}; it is released to {job.viewerIsHolder ? "you" : holder} as soon as it is in.</>;
         break;
       }
-      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
+      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : hold?.needs_account ? (job.viewerIsHolder ? <>Both confirmed. {net ?? price} is yours once your Stripe account is ready: set up Stripe under <Link className="underline" href="/money?tab=payouts#payouts">Money → Payouts</Link> to receive it.</> : <>Both confirmed. {net ?? price} waits for {holder} to set up Stripe; Stripe sends it by itself once it is ready.</>)
+        : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
       break;
     case "paid":
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {feeHeld ? `${fmt(job.price + feeHeld, job.currency)} including Pantara's fee` : price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;

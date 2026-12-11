@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { viewer } from "@/core/session";
+import { viewer, suspendedHere } from "@/core/session";
 import { safePath } from "@/core/public-routes";
 import { Field, Input } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
@@ -24,6 +24,7 @@ const shown = (to: string): string => { const p = safePath(to); const m = /^\/ve
 export default async function Enter({ searchParams }: { searchParams: Promise<{ to?: string; login?: string; provider?: string }> }) {
   const sp = await readParams(searchParams);
   if (await viewer()) redirect(safePath(sp.to));
+  const stopped = await suspendedHere();
   const join = sp.to ? `/join?to=${encodeURIComponent(sp.to)}` : "/join";
   return (
     <EnterSplit night={await nightOn()} title="Sign in" lead={sp.to ? lead(shown(sp.to)) : undefined} joinHref={join}
@@ -31,6 +32,7 @@ export default async function Enter({ searchParams }: { searchParams: Promise<{ 
         <p className="text-[12.5px] text-ink-3"><Link href="/welcome" className="underline">What Pantara is</Link>, and <Link href="/promises" className="underline">what it promises</Link>.</p></>}>
       {/* what a trip to a provider came back with; the act's sentence cannot ride in an address, so its code is said here */}
       <LoginNote note={loginSays(sp.login, sp.provider ?? "")} />
+      <LoginNote note={stopped ? { tone: "no", says: stopped } : null} />
       <ProviderButtons providers={offeredProviders()} query={{ to: sp.to }} />
       <ActForm action={signInAction} submit="Sign in" className={entryForm}>
         {sp.to && <input type="hidden" name="to" value={sp.to} />}

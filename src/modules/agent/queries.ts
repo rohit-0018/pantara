@@ -158,7 +158,8 @@ export async function conversation(id: string, actor: Actor) {
 /** The project a conversation is about, when it is this company's. */
 export async function projectScope(projectId: string | null, actor: Actor) {
   if (!projectId || !actor.companyId) return null;
-  return (await db().selectFrom("projects").select(["id", "code", "title"]).where("id", "=", projectId).where("company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
+  // the address may carry the project's code, not its id (QA 2026-12-11)
+  return (await db().selectFrom("projects").select(["id", "code", "title"]).where(UUID.test(projectId) ? "id" : "code", "=", projectId).where("company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
 }
 
 /** The person's own conversations about one project, the one last talked in first. */
@@ -208,7 +209,16 @@ export async function briefTurns(threadId: string, actor: Actor): Promise<{ role
 
 /** The titles of the pieces this conversation already has. */
 export async function pieceTitles(threadId: string, actor: Actor): Promise<string[]> {
-  return (await piecesHere(threadId, actor)).map((r) => r.objective);
+  const here = await piecesHere(threadId, actor), made = await madePieces(here.map((r) => r.id), actor);
+  return here.filter((r) => made.includes(r.id)).map((r) => r.objective);
+}
+
+/** Of these piece plans, the ones Pantara AI has made: a piece only offered, declined or not run is not made (QA 2026-12-11 #5). */
+export async function madePieces(planIds: string[], actor: Actor): Promise<string[]> {
+  const ids = planIds.filter((id) => UUID.test(id));
+  if (!actor.companyId || !ids.length) return [];
+  const rows = await db().selectFrom("studio_ai_works").select("plan_id").distinct().where("plan_id", "in", ids).where("company_id", "=", actor.companyId).where("state", "=", "done").execute();
+  return ids.filter((id) => rows.some((r) => r.plan_id === id));
 }
 
 /** The pieces this conversation already has, with their plans. */

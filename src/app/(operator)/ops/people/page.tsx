@@ -9,7 +9,7 @@ import { Room, Display, Card, Pill, Input } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
 
-export const metadata = { title: "People" };
+export async function generateMetadata() { await operatorOnly(); return { title: "People" }; } // a 404 keeps the not-found title (QA 2026-12-11)
 
 export default async function People({ searchParams }: { searchParams: Promise<{ q?: string; only?: string; before?: string }> }) {
   await operatorOnly();

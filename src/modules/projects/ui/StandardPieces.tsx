@@ -9,7 +9,7 @@ import { addProjectBrickAction } from "@/app/_actions/project-map";
 
 /** Jamie's exact list is still to come (OPEN-ASKS); these are the Studio's standard pieces (agent/loop.ts STANDARD_LINE). */
 export const STANDARD_PIECES = [
-  { key: "company", title: "Company set-up: incorporation and registration", fieldId: "GN", match: /\b(incorporat|company set-?up|register(ing)? the company|formation)\b/i, label: "Company set-up" },
+  { key: "company", title: "Company set-up: incorporation and registration", fieldId: "GN", match: /\b(incorporat\w*|company (set-?up|registration|formation)|register(ing|ed)? (the |a |your |my )?(limited )?company|company (is )?(registered|formed)|formation|companies house)\b/i, label: "Company set-up" },
   { key: "legal", title: "Legal and compliance: terms, privacy policy and contracts", fieldId: "LE", match: /\b(legal|terms of (service|use)|terms and conditions|privacy|compliance|lawyer|solicitor)\b/i, label: "Legal and compliance" },
   { key: "brand", title: "Branding: name, logo and brand guide", fieldId: "DS", match: /\b(brand|logo|identity)\b/i, label: "Branding" },
   { key: "website", title: "Website: the site people find you on", fieldId: "FE", match: /\b(website|landing page|web ?site|site)\b/i, label: "Website" },

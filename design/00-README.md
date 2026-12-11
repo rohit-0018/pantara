@@ -82,3 +82,4 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 - [42 · Contacts, the umbrella CRM](42-contacts-crm.md) — Kirill's chat of 2026-12-03 as ten requirements, what is built for each and what waits on whom.
 - [43 · Live QA of 2026-12-10](43-qa-2026-12-10.md) — the live check after PR #59, bug by bug: cause, fix, test.
 - [44 · Status report of 2026-12-11](44-status-report-2026-12-11.md) — a tester's twenty bugs on the live site: cause, fix, test, and what waits on whom.
+- [45 · Release test suite](45-release-test-suite.md) — the live-site cases to run after a large change (payments, privacy, Studio, projects, site checks), with the last round's result.

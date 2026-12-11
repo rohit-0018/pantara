@@ -192,7 +192,7 @@ export function custodyGeneral(currency: string, card = false): string {
 
 export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null;
   /** read when the row carries them (holdForJob does): the rail it is paid on, and when it was held and released */
-  rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null } | null;
+  rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null } | null;
 
 /** A stop's colours from the state tokens: the solid, its room and its deep ink, re-inked by the night theme. */
 type Tone = "open" | "held" | "delivered" | "verified" | "disputed";
@@ -226,7 +226,8 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   const s = hold?.state ?? null;
   // a hold cancelled before it was paid in never held anything: the five stops would all read done (walkthrough 2026-10-23 J16)
   if (s === "cancelled") return <RoadPlain title="Nothing paid in" chip="Hold cancelled" />;
-  const sent = !!hold?.rail_release_ref, back = s === "refunded", split = s === "split", frozen = s === "frozen";
+  // a split with nothing to the payee (both cancelled) went back whole: the payee received nothing (QA 2026-12-11)
+  const sent = !!hold?.rail_release_ref, split = s === "split", back = s === "refunded" || (split && hold?.payee_minor != null && BigInt(hold.payee_minor) === 0n), frozen = s === "frozen";
   // index of the stop the money is on: 0 promised, 1 paid in, 2 held, 3 released, 4 reached (5 = all done)
   const at = !hold ? 0 : s === "pending" ? 1 : s === "held" || frozen ? 2 : (s === "released" || split || back) && !sent ? 3 : 5;
   const cur = Math.min(at, 4);
@@ -241,7 +242,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   const waits = at === 0 || at === 5 ? null
     : at === 1 ? (hold?.payer_sent_at ? "an operator" : poster)
     : at === 2 ? (frozen ? "an operator" : jobState !== "delivered" ? holder : ticks.poster && !ticks.holder ? holder : ticks.holder && !ticks.poster ? poster : "both sides")
-    : "an operator";
+    : hold?.needs_account ? holder : "an operator";
 
   const head: { say: string; tone: Tone } = !hold ? { say: jobState === "open" ? "Not taken yet" : "No hold yet", tone: "open" }
     : s === "pending" ? { say: hold.payer_sent_at ? "Said to be sent" : "To pay in", tone: "delivered" }
@@ -285,7 +286,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     if (payee !== null && fee > 0n) facts.push({ say: `Fee ${cash(fee)}`, tone: "wait" });
     if (split && payee !== null) facts.push({ say: `Share ${cash(payee + fee)} of ${cash(hold.amount)}`, tone: "wait" });
     if (!split) facts.push({ say: byTicks ? "On both ticks" : "Operator decision", tone: "wait" });
-    if (!sent) facts.push({ say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
+    if (!sent) facts.push(hold.needs_account ? { say: `Waits for ${holder} to set up Stripe`, tone: "wait" } : { say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
   }
   if (hold && back) {
     facts.push({ say: `Back to ${poster}`, tone: sent ? "done" : "wait" });

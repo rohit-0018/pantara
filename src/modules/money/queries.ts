@@ -11,7 +11,10 @@ const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id
   .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.payer_sent_at", "h.decided_by", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id", "h.fee_held_minor",
     "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", faceSql("payer.id").as("payer_face"), "payee.name as payee_name", "payee.handle as payee_handle", faceSql("payee.id").as("payee_face"), "h.fee_bps",
     // whose tick is in: a delivered job waits on the missing one, not on the payer by default
-    sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by")]);
+    sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by"),
+    // a card release that waits for the payee's own Stripe account, not for an operator (QA 2026-12-11)
+    sql<boolean>`(exists (select 1 from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.needs_account') and not exists (select 1 from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at is not null and pd.removed_at is null))`.as("needs_account"),
+    sql<string | null>`(select e.data->>'says' from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.needs_operator' order by e.at desc limit 1)`.as("rail_says")]);
 
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
 const toHold = (companyId: string) => <R extends { amount: string; fee_minor: string | null; fee_held_minor: string | null; payee_minor: string | null; state: string; payer_company_id: string; rail_release_ref: string | null }>(r: R) =>

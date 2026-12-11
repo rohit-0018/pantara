@@ -22,4 +22,9 @@ describe("standard pieces", () => {
     expect(html).toContain('aria-label="Add Company set-up"'); expect(html).toContain('aria-label="Add Accounts and payments"');
     expect(html).not.toContain('aria-label="Add Legal and compliance"'); expect(html).not.toContain('aria-label="Add Website"');
   });
+  it("counts a company registration as the set-up, but not another registration (QA 2026-12-11)", () => {
+    const company = STANDARD_PIECES.find((p) => p.key === "company")!.match;
+    for (const t of ["Company registration and business bank account", "Registering a limited company", "Limited company formed", "Incorporation at Companies House"]) expect(company.test(t), t).toBe(true);
+    for (const t of ["Food business registration with the council", "Anti-money-laundering registration with HMRC", "VAT registration"]) expect(company.test(t), t).toBe(false);
+  });
 });

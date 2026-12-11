@@ -16,6 +16,7 @@ export function waitingOn(h: HoldRow): Waiting | null {
     return sent ? { text: `an operator to see ${of(them)} ${what} arrive`, mine: false } : { text: `${of(them)} payment`, mine: false };
   }
   if (h.state === "frozen" || h.job_state === "disputed") return { text: "an operator to decide the dispute", mine: false };
+  if (h.releasePending && h.needs_account) return h.iAmPayer ? { text: `${h.payee_name ?? "the payee"} to set up Stripe`, mine: false } : { text: "you to set up Stripe under Money → Payouts", mine: true };
   if (h.releasePending) return { text: "an operator to confirm the release", mine: false };
   if (h.refundPending) return { text: "the refund to be sent", mine: false };
   if (h.state === "held") {

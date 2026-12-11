@@ -1,7 +1,8 @@
 // @spec §Administration · 5, U4 · status report 2026-12-11, B11: a person on no company is found, reviewed, suspended with a reason, and let back
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { actorForToken } from "@/core/session";
+import { actorForToken, suspendedFor } from "@/core/session";
+import { actionWords } from "@/ui/labels";
 import { signIn } from "@/modules/accounts/acts/sign-in";
 import { setPersonState } from "../acts/people";
 import { peoplePage, personForOps } from "../queries";
@@ -40,6 +41,7 @@ describe("people, for an operator", () => {
     const stop = await setPersonState({ personId: p.id, state: "suspended", reason: "Sent the same advert to forty rooms." }, asOp);
     expect(stop.ok, JSON.stringify(stop)).toBe(true);
     expect(await actorForToken(before.sessionToken)).toBeNull();
+    expect(await suspendedFor(before.sessionToken)).toContain("Sent the same advert to forty rooms.");
     const shut = await enter();
     expect(shut).toMatchObject({ ok: false, code: "suspended" });
     if (!shut.ok) expect(shut.says).toContain("Sent the same advert to forty rooms.");
@@ -47,6 +49,7 @@ describe("people, for an operator", () => {
     const seen = (await personForOps(p.id))!;
     expect(seen.sessions).toEqual([]);
     expect(seen.actions.map((a) => [a.action, a.reason])).toEqual([["admin.setPersonState", "Sent the same advert to forty rooms."]]);
+    expect(actionWords(seen.actions[0]!.action, seen.actions[0]!.data)).toBe("Suspended a person");
     const told = await db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", p.id).where("kind", "=", "person.suspended").execute();
     expect(told).toHaveLength(1);
     expect(told[0]!.body).toContain("forty rooms");
@@ -54,6 +57,8 @@ describe("people, for an operator", () => {
 
     expect((await setPersonState({ personId: p.id, state: "active", reason: "They wrote in and it is settled." }, asOp)).ok).toBe(true);
     expect((await enter()).ok).toBe(true);
+    expect(await suspendedFor(before.sessionToken)).toBeNull();
+    expect((await personForOps(p.id))!.actions.map((a) => actionWords(a.action, a.data))).toEqual(["Restored a person", "Suspended a person"]);
   });
 
   it("a member cannot do it, and an operator's own account is not suspended from here", async () => {

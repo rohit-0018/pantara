@@ -152,7 +152,7 @@ export async function personForOps(id: string) {
   const [companies, sessions, actions, trail] = await Promise.all([
     db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select(["c.id", "c.name", "c.handle", "c.state", "m.role", "m.removed_at"]).where("m.person_id", "=", id).orderBy("m.created_at").execute(),
     db().selectFrom("sessions").select(["id", "device_label", "last_seen_at"]).where("person_id", "=", id).where("revoked_at", "is", null).where("expires_at", ">", new Date()).orderBy("last_seen_at", "desc").limit(50).execute(),
-    db().selectFrom("admin_actions as a").innerJoin("persons as o", "o.id", "a.actor_person_id").select(["a.at", "a.action", "a.reason", "o.email as actor_email"]).where("a.subject_type", "=", "person").where("a.subject_id", "=", id).orderBy("a.at", "desc").limit(100).execute(),
+    db().selectFrom("admin_actions as a").innerJoin("persons as o", "o.id", "a.actor_person_id").select(["a.at", "a.action", "a.reason", "a.data", "o.email as actor_email"]).where("a.subject_type", "=", "person").where("a.subject_id", "=", id).orderBy("a.at", "desc").limit(100).execute(),
     db().selectFrom("events").select(["id", "name", "at"]).where("actor_person_id", "=", id).orderBy("at", "desc").limit(50).execute(),
   ]);
   return { ...p, companies, sessions, actions, trail };
