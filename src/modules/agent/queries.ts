@@ -209,8 +209,7 @@ export async function briefTurns(threadId: string, actor: Actor): Promise<{ role
 
 /** The titles of the pieces this conversation already has. */
 export async function pieceTitles(threadId: string, actor: Actor): Promise<string[]> {
-  const here = await piecesHere(threadId, actor), made = await madePieces(here.map((r) => r.id), actor);
-  return here.filter((r) => made.includes(r.id)).map((r) => r.objective);
+  return (await piecesHere(threadId, actor)).map((r) => r.objective);
 }
 
 /** Of these piece plans, the ones Pantara AI has made: a piece only offered, declined or not run is not made (QA 2026-12-11 #5). */
