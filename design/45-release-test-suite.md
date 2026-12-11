@@ -142,6 +142,12 @@ Withdraw the open test jobs, void owed fee invoices on the test accounts (/ops/m
 | 20 "Stripe still needs something" while Stripe was checking | Money → Payouts asks Stripe again (once a minute at most); pending reads "Stripe is checking your details" | stripe-waits |
 | 21 Currency refusal not shown to the operator | `hold.needs_operator` keeps Stripe's reason; /ops/money shows it | stripe-waits |
 | 22 "Received · worker" for £0 | A zero share reads as returned to the poster | stripe-waits |
+| 23 A member who only posts was sent back to onboarding question 4 ("Nothing to set here") on every page | Question 4 counts as answered when the answers before it leave nothing to set there | `accounts/__tests__/onboarding.test.ts` |
 
-Not fixed here: 5 (a post sometimes stays on the form: the act returns the job's address for every hold; needs a browser repro),
-6 (QA jobs count as settled prices: by design, test data), 12 (502s: needs Render's logs and metrics).
+Not fixed here:
+- 5: reproduced on live 2026-12-11, every time: posting with "Held when taken" or "Paid outside Pantara" posts the job (J-DSAAAP4) but
+  the page never navigates and logs no error; "Held from posting" goes to the job (J-DSAAAP5). The act returns `/jobs/<code>` for every
+  hold, so the cause is on the client (ActForm's push followed at once by refresh is the suspect). Not changed blind: ActForm is every form.
+- 6: QA jobs count as settled prices: a job both sides confirmed is a settlement; mark or remove the QA jobs instead.
+- 12: the 502s matched the deploys of #63/#55 and #74. render.yaml has a health check and no disk (zero-downtime), so check the live
+  service's settings in the Render dashboard (a disk attached, or no health check path) against render.yaml.
