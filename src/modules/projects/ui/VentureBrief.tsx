@@ -2,7 +2,7 @@
 // waiting for a yes, and which sections a company that takes one of the project's jobs is shown. Private to the project's company.
 import { ActForm } from "@/ui/ActForm";
 import { inputClass } from "@/ui/field-class";
-import { editVentureBriefAction, decideVentureBriefAction } from "@/app/_actions/projects";
+import { editVentureBriefAction, decideVentureBriefAction, fillVentureBriefAction } from "@/app/_actions/projects";
 import { LABEL, SECTIONS, SHAREABLE, type VentureBrief as Data } from "../venture";
 import type { BriefProposal } from "../venture-queries";
 
@@ -20,8 +20,9 @@ const FIELDS = [
 
 const valueOf = (b: Data, key: (typeof FIELDS)[number]["key"]) => ({ what: b.what, audience: b.audience, positioning: b.positioning, brand_name: b.brandName, voice: b.voice })[key];
 
-export function VentureBrief({ projectId, brief, proposals, objective, canEdit, gate }: {
+export function VentureBrief({ projectId, brief, proposals, objective, canEdit, gate, fill }: {
   projectId: string; brief: Data; proposals: BriefProposal[]; /** the project's objective, the first words of an empty brief */ objective: string | null; canEdit: boolean; gate: () => Gate;
+  /** filling it from the project: its price in credits, and the pieces finished since it was last filled */ fill?: { price: number; unread: number };
 }) {
   const written = FIELDS.filter((f) => valueOf(brief, f.key));
   return (
@@ -55,6 +56,12 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
           {brief.decisions.length > 0 && <div className="grid gap-1"><dt className={label}>{LABEL.decisions}</dt><dd><ul className="grid gap-1 list-disc pl-5">{brief.decisions.map((d) => <li key={d.text}>{d.text}</li>)}</ul></dd></div>}
         </dl>
       ) : canEdit ? null : <p className="text-[13px] text-ink-2">Nothing written yet.</p>}
+      {canEdit && fill && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <ActForm gate={gate()} action={fillVentureBriefAction} submit={`Fill in from this project${fill.price ? ` · ${fill.price} credits` : ""}`} tone="line" follow={false} busy="Reading the project" className="[&>div]:mt-0"><input type="hidden" name="projectId" value={projectId} /></ActForm>
+          {fill.unread > 0 && <span className="text-[12px] text-ink-3">{fill.unread} finished {fill.unread === 1 ? "piece" : "pieces"} not read yet</span>}
+        </div>
+      )}
       {canEdit && (
         // the form shows only on Edit: the brief once, not twice (client call 2026-12-07, 36:34)
         <details data-fold-action className="group grid gap-3">{/* closed even when empty: the form was ~500px of clutter (UX walk 2026-12-08) */}
@@ -74,7 +81,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
             <textarea name="decisions" rows={3} defaultValue={brief.decisions.map((d) => d.text).join("\n")} placeholder="One per line: Launch in Manchester first. No paid ads before March." className={inputClass} />
           </label>
           <fieldset className="grid gap-2">
-            <legend className="text-[13px] font-semibold mb-1.5">A company that takes one of these jobs sees</legend>
+            <legend className="text-[13px] font-semibold mb-1.5">Companies you invite, and any that take a job, see</legend>
             <div className="flex flex-wrap gap-2">
               {SHAREABLE.filter((k) => k !== "brand_name").map((k) => <label key={k} className={chip}><input type="checkbox" name="shared" value={k} defaultChecked={brief.shared.includes(k)} className="sr-only" /><span>{LABEL[k]}</span></label>)}
               {brief.shared.includes("brand_name") && <input type="hidden" name="shared" value="brand_name" />}

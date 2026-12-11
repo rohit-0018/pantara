@@ -1,0 +1,95 @@
+// @spec client 2026-12-07 · Venture brief: filled in from the project's bricks; shown to invited members at once (design/39)
+import { describe, it, expect, afterEach } from "vitest";
+import { db } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
+import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/core/ports/engine";
+import "../events";
+import { create, inviteCompany, respondToInvite } from "../acts/project";
+import { editVentureBrief, decideVentureBrief } from "../acts/venture-brief";
+import { fillVentureBrief } from "../acts/brief-fill";
+import { briefForMember, ventureBriefOf } from "../venture-queries";
+import { parseFill, suggestionsOf, unreadPieces } from "../brief-fill";
+import type { VentureBrief } from "../venture";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+afterEach(() => setEngineForTests(null));
+async function company(plan: "operator" | "house" = "operator") { const p = await makePerson(); const co = await makeCompany(p.id, { plan }); return { p, co, actor: await actorFor(p.id, co.id, "owner") }; }
+type Co = Awaited<ReturnType<typeof company>>;
+const project = async (me: Co) => shows(await create({ title: "Budget app", objective: "A budgeting app for students", jobIds: [] }, { actor: me.actor })).id as string;
+async function piece(me: Co, projectId: string, title: string, body: string, state = "done") {
+  const planId = uuidv7(), id = uuidv7();
+  await db().insertInto("studio_plans").values({ id: planId, company_id: me.co.id, person_id: me.p.id, project_id: projectId, objective: "A budgeting app for students", rows: JSON.stringify([]) }).execute();
+  await db().insertInto("studio_ai_works").values({ id, plan_id: planId, seq: 1, company_id: me.co.id, person_id: me.p.id, kind: "text", title, body, state, finished_at: new Date() }).execute();
+  return id;
+}
+/** Answers with these changes and keeps what it was asked. */
+function model(answer: unknown) {
+  const asked: ConverseRequest[] = [];
+  setEngineForTests({ name: "claude", converse: async (r: ConverseRequest) => { asked.push(r); return { outcome: "answered", text: typeof answer === "string" ? answer : "```json\n" + JSON.stringify(answer) + "\n```" }; } } as unknown as DecisionEngine);
+  return asked;
+}
+const price = (credits: number) => db().insertInto("credit_prices").values({ kind: "answer_doc", credits }).onConflict((oc) => oc.column("kind").doUpdateSet({ credits })).execute();
+const spent = async (c: Co) => Number((await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("n")).where("company_id", "=", c.co.id).where("reason", "in", ["spend:answer_doc", "refund:answer_doc"]).executeTakeFirstOrThrow()).n ?? 0);
+const RESEARCH = "Students who live on a maintenance loan are the audience. The launch city is Leeds, agreed with the owner. Interviews covered forty students.";
+
+describe("filling the brief from the project", () => {
+  it("reads the finished pieces and leaves suggestions with the piece named; nothing is written until the owner accepts", async () => {
+    const me = await company(); await price(5); const id = await project(me);
+    const work = await piece(me, id, "Audience research", RESEARCH); await piece(me, id, "Half made", "never read, it did not finish at all, whatever it says", "failed");
+    const asked = model({ changes: [{ section: "audience", body: "Students living on a maintenance loan.", piece: 1 }, { section: "decision", body: "Launch in Leeds first." }, { section: "brand_name", body: "Penny" }] });
+    expect(await unreadPieces(id, me.co.id)).toBe(1);
+    const r = await fillVentureBrief({ projectId: id }, { actor: me.actor });
+    expect(r).toMatchObject({ ok: true, says: expect.stringContaining("2 suggestions wait for your yes: audience, decisions made.") });
+    expect(asked[0]!.message).toContain("[Piece 1] Audience research"); expect(asked[0]!.message).toContain("Leeds"); expect(asked[0]!.message).not.toContain("never read");
+    const own = (await ventureBriefOf(id, me.actor))!;
+    expect(own.brief.audience).toBeNull();
+    expect(own.proposals.map((p) => [p.section, p.why, p.source])).toEqual(expect.arrayContaining([["audience", 'From "Audience research".', "ai_work"], ["decision", null, "studio"]]));
+    expect((await db().selectFrom("venture_brief_proposals").select("source_id").where("section", "=", "audience").where("project_id", "=", id).executeTakeFirstOrThrow()).source_id).toBe(work);
+    expect(await spent(me)).toBe(-5); expect(await unreadPieces(id, me.co.id)).toBe(0);
+    await decideVentureBrief({ proposalId: own.proposals.find((p) => p.section === "audience")!.id, accept: true }, { actor: me.actor });
+    expect((await ventureBriefOf(id, me.actor))!.brief.audience).toBe("Students living on a maintenance loan.");
+  });
+  it("costs nothing when it finds nothing new, cannot be read, or there is no model; a dismissed change does not come back", async () => {
+    const me = await company(); await price(5); const id = await project(me); await piece(me, id, "Audience research", RESEARCH);
+    const same = { changes: [{ section: "audience", body: "Students on a loan" }] };
+    model(same); await fillVentureBrief({ projectId: id }, { actor: me.actor });
+    await decideVentureBrief({ proposalId: (await ventureBriefOf(id, me.actor))!.proposals[0]!.id, accept: false }, { actor: me.actor });
+    const asked = model({ changes: [{ section: "audience", body: "students, on a loan." }] });
+    expect(await fillVentureBrief({ projectId: id }, { actor: me.actor })).toMatchObject({ ok: false, code: "nothing-new", says: expect.stringContaining("No credit was taken") });
+    expect(asked[0]!.message).toContain("The owner said no to these");
+    model("Sorry, I cannot."); expect(await fillVentureBrief({ projectId: id }, { actor: me.actor })).toMatchObject({ ok: false, code: "cannot-read" });
+    expect(await spent(me)).toBe(-5); // the first fill only
+    setEngineForTests({ name: "rules" } as unknown as DecisionEngine); expect(await fillVentureBrief({ projectId: id }, { actor: me.actor })).toMatchObject({ ok: false, code: "no-model" });
+  });
+  it("is the project's own company's alone, and reads no other company's work", async () => {
+    const me = await company(), other = await company(); const id = await project(me); const theirs = await project(other); await piece(other, theirs, "Secret research", "A secret plan that belongs to another company entirely.");
+    const asked = model({ changes: [{ section: "what", body: "A budgeting app." }] });
+    expect((await fillVentureBrief({ projectId: id }, { actor: other.actor })).ok).toBe(false); expect(asked).toHaveLength(0);
+    await fillVentureBrief({ projectId: id }, { actor: me.actor }); expect(asked[0]!.message).not.toContain("Secret");
+  });
+  it("keeps only what fits: one change a section, within its length, nothing the brief says or that waits, five decisions at most", () => {
+    const b: VentureBrief = { what: "A budgeting app.", audience: null, positioning: null, brandName: null, voice: null, decisions: [{ text: "iOS first", at: "" }], links: [], shared: [], updatedAt: null };
+    const c = (section: string, body: string) => ({ section, body });
+    const out = suggestionsOf([c("what", "a budgeting app"), c("voice", "Plain"), c("voice", "Warm"), c("audience", "x".repeat(1501)), c("positioning", "Cheaper"), c("decision", "iOS first."), ...Array.from({ length: 8 }, (_, i) => c("decision", `Choice ${i}`)), c("links", "https://x")], b,
+      [{ section: "positioning", body: "Faster", state: "proposed" }], []);
+    expect(out.map((s) => `${s.section}:${s.body}`)).toEqual(["voice:Plain", "decision:Choice 0", "decision:Choice 1", "decision:Choice 2", "decision:Choice 3", "decision:Choice 4"]);
+    expect(parseFill("no json")).toBeNull(); expect(parseFill('{"changes":"x"}')).toBeNull(); expect(parseFill('Here: {"changes":[]}')).toEqual([]);
+  });
+});
+
+describe("the brief for an invited company", () => {
+  it("is read from the invitation on, shared sections only and as they are now, and no longer once it leaves", async () => {
+    const me = await company(), guest = await company(), stranger = await company(); const id = await project(me);
+    await editVentureBrief({ projectId: id, what: "A budgeting app.", decisions: ["No ads"] }, { actor: me.actor });
+    expect(await briefForMember(id, guest.actor)).toBeNull();
+    shows(await inviteCompany({ projectId: id, companyId: guest.co.id, part: "Design" }, { actor: me.actor }));
+    const keys = async () => (await briefForMember(id, guest.actor))?.sections.map((s) => [s.key, s.text]);
+    expect(await keys()).toEqual([["what", "A budgeting app."]]); // invited, not joined yet; the decisions are not shared
+    await respondToInvite({ projectId: id, decision: "join" }, { actor: guest.actor });
+    await editVentureBrief({ projectId: id, what: "A budgeting app for students." }, { actor: me.actor });
+    expect(await keys()).toEqual([["what", "A budgeting app for students."]]);
+    expect(await briefForMember(id, stranger.actor)).toBeNull(); expect(await briefForMember(id, null)).toBeNull();
+    await db().updateTable("project_members").set({ state: "left" }).where("project_id", "=", id).execute();
+    expect(await briefForMember(id, guest.actor)).toBeNull();
+  });
+});

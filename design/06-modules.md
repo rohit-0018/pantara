@@ -382,7 +382,8 @@ still reads the site only: what a document should change in it waits on OPEN-ASK
 ### Venture brief (2026-11-29, client in writing; design/39)
 
 Migration 0119 `venture_briefs`, `venture_brief_proposals`. Acts `projects.editVentureBrief`, `projects.proposeVentureBrief` (the project
-conversation's tool, draft), `projects.decideVentureBrief` (`acts/venture-brief.ts`, owner, `job.poster`). A finished brand piece proposes its
+conversation's tool, draft), `projects.decideVentureBrief` (`acts/venture-brief.ts`, owner, `job.poster`), `projects.fillVentureBrief` (`acts/brief-fill.ts`, 2026-12-11: reads
+the project's finished work once and proposes; an invited company reads the shared sections through `briefForMember`). A finished brand piece proposes its
 name (`jobs.ts` `proposeBrandName`). Reads `venture-queries.ts`: the owner's whole brief, the holder's shared sections while it holds the job,
 the model's text (project conversation through `projectContext`, every Pantara AI piece through `WorkRequest.venture`). Page:
 `ui/VentureBrief.tsx` on the project page, `SharedBrief` on the job page for the holder. Tests: `projects/__tests__/venture-brief.test.ts`.

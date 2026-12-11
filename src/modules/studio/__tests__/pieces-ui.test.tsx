@@ -41,7 +41,7 @@ describe("Insights: a project's readings as sections that open and close (call 2
       reading("p1", {}, [{ kind: "time", label: "Brand identity: about 3 minutes with Pantara AI", detail: "Against about 2 weeks on the Market (estimate).", href: null }, { kind: "market", label: "Shopfront signage", detail: "Open on the Market in Design, £400.00.", href: "/jobs/J-1" }]),
       reading("p2", { network: [], cost: [{ currency: "GBP", jobs: "40000", fee: "2000", pay: "42000", n: 2 }], unpriced: 0, prices: [] }, [{ kind: "market", label: "Shopfront signage", detail: "Open on the Market in Design, £400.00.", href: "/jobs/J-1" }, { kind: "wire", label: "We are hiring designers", detail: "Kiln on the Wire.", href: "/wire/w1" }]),
     ];
-    const s = insightSections({ code: "P-1", interest: interest(), plans });
+    const s = insightSections({ code: "P-1", interest: interest(), plans, found: { all: [], money: [] } });
     expect(s.map((x) => x.title)).toEqual(INSIGHT_TITLES);
     const by = Object.fromEntries(s.map((x) => [x.key, x]));
     expect(by.interest).toMatchObject({ figure: "41", unit: "views" });

@@ -51,3 +51,18 @@ looking for something … someone that you know … then … in more detail with
 - "Posting now" shows the work's price with the fee beside it ("£3k · for the work + £360 fee"), as the card says it.
 - AI answers show only for a brand that is this project's (its venture brief's brand name or its title); otherwise one link to AI answers.
 - Tests: `studio/__tests__/insights-top.test.tsx`, `pieces-ui.test.tsx` (updated).
+
+## Findings (2026-12-11, client call 2026-12-07: "financial checks, and every finding in one place")
+
+Two sections open the Insights page, before Interest. Pure rules in `studio/findings.ts`, rows in `studio/findings-queries.ts`
+(`projectFindings`, the project's own company only).
+
+- **Money checks** (`moneyChecks`): jobs not paid in, delivered and waiting on a tick, in dispute, paid in and held; the budget, over or
+  within; jobs without a price; jobs above the typical price (settled work only, nothing said where there is too little of it); one company
+  holding 60% or more of at least three taken jobs. Amounts in different currencies are listed, never added together.
+- **Findings** (`findingsOf`): those that need something, with jobs past their deadline, pieces Pantara AI could not finish, brief changes
+  waiting for a yes, open business checks and what the last website check failed. What to fix comes first (red), then what to look at (gold);
+  what is fine stays in Money checks (green). Each opens the place it is put right.
+- Nothing here is scored or generated: each line is a stored row, and no model is called.
+- `readingsFor` failed the whole page for a plan whose rows were all taken out (an empty `in ()`); it now reads as nothing to show.
+- Tests: `studio/__tests__/findings.test.tsx`.

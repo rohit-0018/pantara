@@ -33,6 +33,21 @@ export async function ventureBriefOf(projectId: string, actor: Actor | null): Pr
 
 export type SharedBrief = { project: string; sections: { key: Shareable; text: string | string[] }[] };
 
+const sharedSections = (b: VentureBrief): SharedBrief["sections"] => {
+  const value: Record<Shareable, string | string[] | null> = { what: b.what, audience: b.audience, positioning: b.positioning, brand_name: b.brandName, voice: b.voice, decisions: b.decisions.map((d) => d.text), links: b.links };
+  return b.shared.flatMap((key) => { const v = value[key]; return v && v.length ? [{ key, text: v }] : []; });
+};
+
+/** What a company the owner invited into the project is shown of its brief, from the invitation on and for as long as it is in the project
+ *  (client call 2026-12-07): the same shared sections a job's holder reads, read live, so an edit shows at once. One that left sees none. */
+export async function briefForMember(projectId: string, actor: Actor | null): Promise<SharedBrief | null> {
+  if (!actor?.companyId) return null;
+  const r = await db().selectFrom("projects as p").innerJoin("venture_briefs as b", "b.project_id", "p.id").innerJoin("project_members as m", "m.project_id", "p.id").select([...briefColumns, "p.title"])
+    .where("p.id", "=", projectId).where("m.company_id", "=", actor.companyId).where("m.state", "in", ["invited", "joined"]).executeTakeFirst();
+  const sections = r ? sharedSections(shape(r)) : [];
+  return r && sections.length ? { project: r.title, sections } : null;
+}
+
 /** What a company holding this job is shown of its project's brief: only the sections the owner shares, only while it holds the job. */
 export async function briefForHolder(jobId: string, actor: Actor | null): Promise<SharedBrief | null> {
   if (!actor?.companyId) return null;
@@ -41,9 +56,7 @@ export async function briefForHolder(jobId: string, actor: Actor | null): Promis
     .where("j.id", "=", jobId).where("j.holder_company_id", "=", actor.companyId).where("j.state", "in", [...HELD]).whereRef("p.company_id", "=", "j.company_id")
     .executeTakeFirst();
   if (!r) return null;
-  const b = shape(r);
-  const value: Record<Shareable, string | string[] | null> = { what: b.what, audience: b.audience, positioning: b.positioning, brand_name: b.brandName, voice: b.voice, decisions: b.decisions.map((d) => d.text), links: b.links };
-  const sections = b.shared.flatMap((key) => { const v = value[key]; return v && v.length ? [{ key, text: v }] : []; });
+  const sections = sharedSections(shape(r));
   return sections.length ? { project: r.title, sections } : null;
 }
 
