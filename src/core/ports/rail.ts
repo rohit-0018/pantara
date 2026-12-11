@@ -130,6 +130,10 @@ export const stripeRail: PaymentRail = {
   },
   async returnPart(h, amount) {
     if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; return the share by hand." };
+    // asked of Stripe itself first, as a transfer is: a share sent back once is never sent again, whatever the retry key remembers
+    const done = ((await stripe(`/refunds?limit=100&payment_intent=${encodeURIComponent(h.railRef)}`, null)).data as { id: string; status?: string; metadata?: { hold_id?: string } }[] | undefined)
+      ?.find((x) => x.metadata?.hold_id === h.id && x.status !== "failed" && x.status !== "canceled");
+    if (done) return { status: "done", ref: done.id, direct: true };
     const r = await stripe("/refunds", { payment_intent: h.railRef, amount: amount.toString(), "metadata[hold_id]": h.id }, `return-part:${h.id}`);
     return { status: "done", ref: String(r.id), direct: true };
   },
