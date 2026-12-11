@@ -32,6 +32,8 @@ export const subscribe = defineAct({
     if (plan.code === "standard") {
       // choosing Free is cancelling: a paid month runs to its end, as Cancel does (25 T-24)
       const live = await tx.selectFrom("subscriptions").select(["id", "period_end", "cancelled_at"]).where("company_id", "=", actor.companyId!).where("state", "=", "active").forUpdate().executeTakeFirst();
+      // open access puts every Free company back on House within the hour, so a move to Free would not last (live QA 2026-12-11 #27)
+      if (env().OPEN_ACCESS && !live) throw new Refused("While testing is open every company is on House at no charge, so there is no move to Free yet. Free comes back when testing ends.", "open-access");
       await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", actor.companyId!).where("state", "in", ["pending", "past_due"]).execute();
       if (live?.period_end && new Date(live.period_end) > new Date()) {
         if (!live.cancelled_at) await tx.updateTable("subscriptions").set({ cancelled_at: new Date() }).where("id", "=", live.id).execute();

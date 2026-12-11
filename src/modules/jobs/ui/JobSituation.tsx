@@ -44,8 +44,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
   else if (d && (!hold || ["pending", "cancelled"].includes(hold.state))) { // decided with nothing held: whose account stands, no money (27 S-1)
     const why = d.reason.replace(/[.!?]+$/, "");
-    text = d.decision === "refund" ? <>An operator decided the dispute: {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} account of the work stands, and it is closed as not delivered. Nothing was held, so no money moves. Reason: {why}.</>
-      : <>An operator decided the dispute: {job.viewerIsHolder ? "your" : `${holder}'s`} account of the work stands, and it is closed as delivered. Nothing was held through Pantara{hold?.state === "pending" ? `; the ${fmt(hold.amount, hold.currency)} hold is still to be paid in` : ""}. Reason: {why}.</>;
+    text = d.decision === "refund" ? <>An operator decided the dispute: {job.viewerIsPoster ? "your" : possessive(job.poster_name)} account of the work stands, and it is closed as not delivered. Nothing was held, so no money moves. Reason: {why}.</>
+      : <>An operator decided the dispute: {job.viewerIsHolder ? "your" : possessive(holder)} account of the work stands, and it is closed as delivered. Nothing was held through Pantara{hold?.state === "pending" ? `; the ${fmt(hold.amount, hold.currency)} hold is still to be paid in` : ""}. Reason: {why}.</>;
   }
   else if (d && hold) {
     const back = BigInt(hold.amount) - (hold.payee_minor != null ? BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0) : 0n);
@@ -54,7 +54,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
     text = d.decision === "refund"
       ? <>An operator decided the dispute: refunded. {fmt(hold.amount, hold.currency)} {landed ? "went back" : "goes back"} to {job.viewerIsPoster ? "you" : job.poster_name}. Reason: {why}.</>
       : d.decision === "split"
-        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {hold.rail === "stripe" ? "goes back to the card that paid" /* never a balance: returnPart sends it to the card (live check 2026-12-11) */ : <>is credited to {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} Pantara balance</>}. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
+        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {hold.rail === "stripe" ? "goes back to the card that paid" /* never a balance: returnPart sends it to the card (live check 2026-12-11) */ : <>is credited to {job.viewerIsPoster ? "your" : possessive(job.poster_name)} Pantara balance</>}. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
         : <>An operator decided the dispute: released to {job.viewerIsHolder ? "you" : holder}, {net ?? price} after the fee. Reason: {why}.{!landed && " An operator confirms it; you are told."}</>;
   }
   // an unfunded hold was cancelled, not refunded: nothing was paid in, so nothing is owed back (walkthrough 2026-10-23 J16)

@@ -29,6 +29,7 @@ describe("the cut's message", () => {
     expect(m).toMatch(/3\. How many seats\?\n {3}Answer: \(not answered: choose what is usual/);
     expect(m).toContain("The member's budget for all of this work: 50,000 GBP.");
     expect(m).toContain("Write every estimate in GBP.");
+    expect(cutMessage({ objective: "A candle shop", currency: "EUR" })).toContain("assume one that uses EUR"); // never England and Wales beside euros (live QA 2026-12-11 #26)
     expect(m).toContain("at most 9 jobs from one brief");
   });
 
