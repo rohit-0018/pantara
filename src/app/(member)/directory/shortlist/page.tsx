@@ -14,7 +14,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { WhyNot } from "@/ui/WhyNot";
 import { MenuRow } from "@/modules/jobs/ui/market/MenuRow";
 import { readParams } from "@/core/params";
-import { comparing } from "@/modules/directory/compare";
+import { comparing, leftOut } from "@/modules/directory/compare";
 import { CompareTable } from "@/modules/directory/ui/CompareTable";
 import { CompanyCard } from "@/modules/directory/ui/CompanyCard";
 
@@ -69,7 +69,7 @@ export default async function Shortlist({ searchParams }: { searchParams: Promis
             </MenuRow>
           )}
       </section>
-      <CompareTable all={shown} on={comparing(sp.compare, shown.map((c) => c.handle))} fieldName={(id) => hue[id]?.name ?? id} />
+      <CompareTable all={shown} on={comparing(sp.compare, shown.map((c) => c.handle))} left={leftOut(sp.compare, shown.map((c) => c.handle))} fieldName={(id) => hue[id]?.name ?? id} />
     </div>
   );
 }

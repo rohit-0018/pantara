@@ -17,6 +17,7 @@ import { escrowConfig } from "@/modules/money/escrow-config";
 import { Amount } from "@/ui/Approx";
 import { takeBackRefusal, HAND_ON_DAYS } from "../../schema";
 import { Asks, type Ask } from "./Asks";
+import { possessive } from "@/ui/labels";
 
 // the card's one move is persimmon, the house's one interactive colour (2026-11-23: on the night's surface the brand-deep door all but vanished)
 const door = "inline-flex items-center justify-center min-h-10 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-semibold whitespace-nowrap hover:bg-brand-lo";
@@ -133,7 +134,7 @@ export function Moves({ r, actor, x }: { r: WorkRow; actor: Actor; /** what the 
       );
     }
     if (r.state === "accepted" && !takeBackRefusal(r, null)) asks.push({ key: "takeback", label: "Take it back", q: "Take it back?", // overdue past the grace (27 S-2)
-      note: `It ends here and any held money goes back to you. It counts as not delivered on ${first(r.holder_name)}'s record. You can post it again.`,
+      note: `It ends here and any held money goes back to you. It counts as not delivered on ${possessive(first(r.holder_name))} record. You can post it again.`,
       form: <ActForm action={A.takeBackAction} submit="Take it back" tone="dark" className="grid gap-2">{hid}<Field label="Why you are taking it back"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> });
     if (["withdrawn", "handed_back", "expired"].includes(r.state) && allowed(actor, "job.post", null).ok) asks.push({ key: "repost", label: "Post it again", q: "Post this again?", // not offered while restricted (27 R-4)
       note: "A new job at a new code, with this one's brief and criteria. The old one stays as it is.",

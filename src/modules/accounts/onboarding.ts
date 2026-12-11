@@ -40,7 +40,9 @@ export function answered(w: Wants, hasWho: boolean): Set<StepId> {
   if (w?.intents.length || w?.intent_note) out.add("intent");
   if (hasWho) out.add("who");
   if (w?.sectors.length || w?.subsectors.length || w?.need_note || w?.fund_stages.length || w?.fund_industries.length) out.add("sectors");
-  if ((w && w.min_job_minor !== null) || w?.accept_kinds.length || w?.cheque_band) out.add("prefs");
+  // posting only: question 4 has nothing to set, so Next answers it (QA 2026-12-11 #23)
+  const t = new Set(w?.intents ?? []), funds = t.has("fund"), works = t.has("do") || (!funds && !t.has("need"));
+  if ((w && w.min_job_minor !== null) || w?.accept_kinds.length || w?.cheque_band || (t.size > 0 && !works && !funds)) out.add("prefs");
   return out;
 }
 

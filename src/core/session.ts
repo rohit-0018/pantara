@@ -72,11 +72,21 @@ export function countryName(code: string | null | undefined): string | null {
   try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; }
 }
 
+const suspendedSays = (reason: string | null) => `This account is suspended: ${(reason ?? "").replace(/[.!?]+$/, "")}. If you think this is wrong, write to support from Help.`;
+/** Why this device's session ended, when an operator suspended its person: the sign-in page says so at once (QA 2026-12-11). */
+export async function suspendedFor(rawToken: string | undefined | null): Promise<string | null> {
+  if (!rawToken) return null;
+  const row = await db().selectFrom("sessions as s").innerJoin("persons as p", "p.id", "s.person_id").select("p.suspended_reason")
+    .where("s.token_hash", "=", sha256(rawToken)).where("p.suspended_at", "is not", null).executeTakeFirst();
+  return row ? suspendedSays(row.suspended_reason) : null;
+}
+export async function suspendedHere(): Promise<string | null> { return suspendedFor((await cookies()).get(SESSION_COOKIE)?.value); }
+
 /** Open a session row for a person; returns the raw token for the cookie. */
 export async function openSession(t: Tx, personId: string, companyId: string | null, device: DeviceInfo): Promise<{ token: string; sessionId: string }> {
   // the one door every sign-in passes: a password, a code, a provider (status report 2026-12-11, B11). The proof was given, so the reason is said
   const stopped = await t.selectFrom("persons").select("suspended_reason").where("id", "=", personId).where("suspended_at", "is not", null).executeTakeFirst();
-  if (stopped) throw new Refused(`This account is suspended: ${(stopped.suspended_reason ?? "").replace(/[.!?]+$/, "")}. If you think this is wrong, write to support from Help.`, "suspended", { href: "/help#reach" });
+  if (stopped) throw new Refused(suspendedSays(stopped.suspended_reason), "suspended", { href: "/help#reach" });
   const token = mintToken(32);
   const id = uuidv7();
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);

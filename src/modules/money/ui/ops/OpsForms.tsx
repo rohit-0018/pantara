@@ -47,7 +47,7 @@ export function DisputeForm({ holdId, jobId, held, amount, currency, payee, paye
     : !held ? (decision === "release" ? "The job closes as delivered. No money moves." : "The job closes as not delivered. No money moves.")
     : decision === "release" ? `All ${fmt(total, currency)} goes to ${payee.name}, less Pantara's fee, into their balance.`
     : decision === "refund" ? `All ${fmt(total, currency)} goes back to ${payer.name}; you then send it under Refunds to send.`
-    : shareOk ? `${payee.name} gets ${fmt(minor!, currency)} less Pantara's fee; the other ${fmt(total - minor!, currency)} goes into ${payer.name}'s Pantara balance.`
+    : shareOk ? `${payee.name} gets ${fmt(minor!, currency)} less Pantara's fee; the other ${fmt(total - minor!, currency)} goes into ${possessive(payer.name)} Pantara balance.`
     : `Say ${possessive(payee.name)} share: more than nothing and less than the ${fmt(total, currency)} held.`;
   return (
     <ActForm action={decideDisputeAction} submit="Decide" tone="dark" className="grid gap-3"

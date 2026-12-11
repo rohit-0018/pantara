@@ -4,7 +4,7 @@ import { withPolicyReview, aiAllowed } from "../cut";
 import type { CutRow } from "../../ports/engine";
 
 const row = (seq: number, title: string, o: Partial<CutRow> = {}): CutRow => ({ seq, typeCode: "GAP", gap: true, field: "GN", title, dependsOn: [], ...o });
-const policy = (seq: number, title = "Privacy policy and terms of use") => row(seq, title, { field: "LE" });
+const policy = (seq: number, title = "Privacy policy and terms of use") => row(seq, title, { field: "LE", ai: { kind: "document", what: null, aiHours: null, marketWeeks: null } });
 
 describe("a person reviews the policies Pantara AI drafts", () => {
   it("adds one market job waiting on every draft, and leaves the other rows alone", () => {
@@ -23,5 +23,9 @@ describe("a person reviews the policies Pantara AI drafts", () => {
     const full = [policy(1), row(2, "Brand website")];
     expect(withPolicyReview(full, 2)).toEqual(full);
     expect(withPolicyReview([policy(1), row(2, "Review of the brand", { field: "DS" })])).toHaveLength(3); // a review of something else is not this one
+  });
+  it("adds nothing when the policy row goes to the Market, not to Pantara AI (QA 2026-12-11)", () => {
+    const market = [row(1, "Brand website"), row(2, "Privacy policy and terms of use", { field: "LE" })];
+    expect(withPolicyReview(market)).toEqual(market);
   });
 });

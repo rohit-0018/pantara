@@ -51,7 +51,7 @@ export default async function PersonDetail({ params }: { params: Promise<{ perso
       </Room>
       <Room>
         <Meta>Operator actions on this person</Meta>
-        {p.actions.length === 0 ? <None>None.</None> : <ul className="mt-2 grid gap-1 text-[13px]">{p.actions.map((a, i) => <li key={i}>{fmtDateTime(a.at, when)} · {actionWords(a.action)} · {a.actor_email}{a.reason && <> · {a.reason}</>}</li>)}</ul>}
+        {p.actions.length === 0 ? <None>None.</None> : <ul className="mt-2 grid gap-1 text-[13px]">{p.actions.map((a, i) => <li key={i}>{fmtDateTime(a.at, when)} · {actionWords(a.action, a.data)} · {a.actor_email}{a.reason && <> · {a.reason}</>}</li>)}</ul>}
       </Room>
       <Room>
         <Meta>What they did lately</Meta>

@@ -68,6 +68,7 @@ export const rowFacts = (r: { typeCode?: string | null; ai?: { kind?: unknown } 
 const HUMAN_TYPES = new Set(["TOKEN.LAUNCH", "GRO.UGC", "LEG.EW.ENTITY"]);
 /** Filing a company: a person does it, but not only a solicitor (status report 2026-12-11, B20). */
 const FILING = /\b(company (set-?up|formation|registration|incorporation)|incorporat\w* (of )?(the |a |your )?(company|business|ltd|limited company)|(register|form|set up|setting up) (the |a |your )?(limited )?company|companies house registration)\b/i;
+const OWN_AML = /^(?!.*\bfca\b).*\b(anti[- ]money[- ]laundering|aml)\b.*\b(registration|supervision)\b.*\bhmrc\b|^(?!.*\bfca\b).*\bhmrc\b.*\b(anti[- ]money[- ]laundering|aml)\b/i;
 /** Beside the filing, work that is a solicitor's. */
 const COUNSEL = /\b(agreements?|opinions?|advice|solicitors?|lawyers?|counsel|shareholders?|contracts?|terms|polic(y|ies)|legal (view|review))\b/i;
 export const isCodeRow = (field: string, shown: string, also?: RowFacts) => { const title = working(shown, also); return CODE_FIELDS.has(field) && !NOT_CODE.test(title) && !DESK.test(title)
@@ -282,7 +283,9 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
     const tradeInOther = (known ? known.field : raw.field) === "GN" && fields.has("CT") && (TRADES.test(title) || TRADES.test(workTitle ?? ""));
     // a company filing the model put in Legal goes to Other work, where its type is: Legal takes only licensed solicitors (B20)
     const filed = !known && raw.field === "LE" && fields.has("GN") && FILING.test(title) && !COUNSEL.test(title);
-    const field = tradeInOther ? "CT" : known ? known.field : filed ? "GN" : (raw.field as string);
+    // a firm's own AML supervision registration with HMRC asks for no FCA licence, so it is not Compliance's (QA 2026-12-11 #6)
+    const ownAml = !known && raw.field === "CM" && fields.has("GN") && OWN_AML.test(title);
+    const field = tradeInOther ? "CT" : known ? known.field : filed || ownAml ? "GN" : (raw.field as string);
     const ai = aiOf(raw, title, field, typeCode, scope, workTitle); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
     const gate = gateOf(raw);
     rows.push({ key: rows.length + 1, seq, ...(gate && { gate }), typeCode: known && !tradeInOther ? typeCode : tradeInOther ? "GAP" : typeCode || "GAP", field, title, ...(workTitle ? { workTitle } : {}), dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap || tradeInOther ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(raw.optional === true ? { optional: true } : {}), ...(field === "CP" ? {} : estimateOf(raw)), ...(Array.isArray(raw.from) ? { from: raw.from as CutRow["from"] } : {}) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
@@ -318,7 +321,8 @@ const LEGAL_WORDS = /\b(legal|polic(y|ies)|terms|privacy|cookies?)\b/i;
  *  added when the plan has one, nor when it is full: the review never pushes out work the member asked for. */
 export function withPolicyReview(rows: CutRow[], max: number = LIMITS.rows): CutRow[] {
   const facts = (r: CutRow): RowFacts => ({ typeCode: r.typeCode, workTitle: r.workTitle });
-  const drafts = rows.filter((r) => DRAFT_POLICY.test(working(r.title, facts(r))) && aiAllowed(r.field, r.title, facts(r)));
+  // only a draft Pantara AI actually makes: a policy row without the AI's mark goes to the Market (QA 2026-12-11)
+  const drafts = rows.filter((r) => !!r.ai && DRAFT_POLICY.test(working(r.title, facts(r))) && aiAllowed(r.field, r.title, facts(r)));
   if (!drafts.length || rows.length >= Math.min(max, LIMITS.rows)) return rows;
   if (rows.some((r) => !drafts.includes(r) && POLICY_REVIEW.test(r.title) && (r.field === "LE" || LEGAL_WORDS.test(r.title)))) return rows;
   return [...rows, { seq: Math.max(...rows.map((r) => r.seq)) + 1, typeCode: "GAP", gap: true, field: "LE", title: "Legal review of terms and privacy", dependsOn: drafts.map((r) => r.seq).sort((a, b) => a - b), phase: "verify",

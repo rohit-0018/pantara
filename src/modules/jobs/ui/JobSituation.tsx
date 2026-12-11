@@ -5,6 +5,7 @@ import { saysItIsSent } from "@/modules/money/escrow-config";
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
+import { possessive } from "@/ui/labels";
 import { STATE_LABEL } from "../schema";
 
 /** Each state's colour token (globals.css: --color-<t>, -room and -deep, each with its night value) and its sign. */
@@ -20,7 +21,7 @@ const SIGN: Record<string, React.ReactNode> = {
 };
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; /** cancelled after it was taken (Take-Rate §5.9; 0129) */ cancelled_by?: string | null; paymentTerms: { hold: string } };
-type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
+type Hold = { /** what Stripe said when it would not send it */ rail_says?: string | null; state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null; /** the poster took it back undelivered (27 S-2) */ takenBack?: boolean };
 
 const andList = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -43,8 +44,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
   else if (d && (!hold || ["pending", "cancelled"].includes(hold.state))) { // decided with nothing held: whose account stands, no money (27 S-1)
     const why = d.reason.replace(/[.!?]+$/, "");
-    text = d.decision === "refund" ? <>An operator decided the dispute: {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} account of the work stands, and it is closed as not delivered. Nothing was held, so no money moves. Reason: {why}.</>
-      : <>An operator decided the dispute: {job.viewerIsHolder ? "your" : `${holder}'s`} account of the work stands, and it is closed as delivered. Nothing was held through Pantara{hold?.state === "pending" ? `; the ${fmt(hold.amount, hold.currency)} hold is still to be paid in` : ""}. Reason: {why}.</>;
+    text = d.decision === "refund" ? <>An operator decided the dispute: {job.viewerIsPoster ? "your" : possessive(job.poster_name)} account of the work stands, and it is closed as not delivered. Nothing was held, so no money moves. Reason: {why}.</>
+      : <>An operator decided the dispute: {job.viewerIsHolder ? "your" : possessive(holder)} account of the work stands, and it is closed as delivered. Nothing was held through Pantara{hold?.state === "pending" ? `; the ${fmt(hold.amount, hold.currency)} hold is still to be paid in` : ""}. Reason: {why}.</>;
   }
   else if (d && hold) {
     const back = BigInt(hold.amount) - (hold.payee_minor != null ? BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0) : 0n);
@@ -53,7 +54,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
     text = d.decision === "refund"
       ? <>An operator decided the dispute: refunded. {fmt(hold.amount, hold.currency)} {landed ? "went back" : "goes back"} to {job.viewerIsPoster ? "you" : job.poster_name}. Reason: {why}.</>
       : d.decision === "split"
-        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {hold.rail === "stripe" ? "goes back to the card that paid" /* never a balance: returnPart sends it to the card (live check 2026-12-11) */ : <>is credited to {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} Pantara balance</>}. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
+        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {hold.rail === "stripe" ? "goes back to the card that paid" /* never a balance: returnPart sends it to the card (live check 2026-12-11) */ : <>is credited to {job.viewerIsPoster ? "your" : possessive(job.poster_name)} Pantara balance</>}. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
         : <>An operator decided the dispute: released to {job.viewerIsHolder ? "you" : holder}, {net ?? price} after the fee. Reason: {why}.{!landed && " An operator confirms it; you are told."}</>;
   }
   // an unfunded hold was cancelled, not refunded: nothing was paid in, so nothing is owed back (walkthrough 2026-10-23 J16)
@@ -89,7 +90,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       const other = job.viewerIsPoster ? holder : job.poster_name;
       // before release the net is not booked yet: the price, less the fee by name
       const fee = net ? (net !== price ? " after the fee" : "") : hold?.fee_bps ? `, less the ${Number(hold.fee_bps) / 100}% fee` : "";
-      const then = otherIn ? (held ? <>; that releases {net ?? price} to {job.viewerIsPoster ? holder : "you"}{fee}</> : "; that closes it") : <>; then it waits on {other}&apos;s tick{held ? " before the money is released" : ""}</>;
+      const then = otherIn ? (held ? <>; that releases {net ?? price} to {job.viewerIsPoster ? holder : "you"}{fee}</> : "; that closes it") : <>; then it waits on {possessive(other)} tick{held ? " before the money is released" : ""}</>;
       if (job.viewerIsPoster && !facts.iConfirmed) { move = true; text = <>Confirm it is done{then}. Dispute it instead if it is not.</>; }
       else if (job.viewerIsHolder && !facts.iConfirmed) { move = true; text = <>Confirm delivery on your side{then}.</>; }
       else if (me) text = <>You ticked it. Waiting on {other} to confirm{held ? "; that releases the money" : ""}.</>;
@@ -106,7 +107,9 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         else text = <>Both confirmed. Waiting on {job.poster_name} to fund {owed}; it is released to {job.viewerIsHolder ? "you" : holder} as soon as it is in.</>;
         break;
       }
-      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
+      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : hold?.needs_account ? (job.viewerIsHolder ? <>Both confirmed. {net ?? price} is yours once your Stripe account is ready: set up Stripe under <Link className="underline" href="/money?tab=payouts#payouts">Money → Payouts</Link> to receive it.</> : <>Both confirmed. {net ?? price} waits for {holder} to set up Stripe; Stripe sends it by itself once it is ready.</>)
+        : hold?.rail === "stripe" && !hold.rail_says ? <>Both confirmed. {net ?? price} is on its way to {job.viewerIsHolder ? "your" : `${possessive(holder)}`} Stripe account; you are told when it lands.</>
+        : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
       break;
     case "paid":
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {feeHeld ? `${fmt(job.price + feeHeld, job.currency)} including Pantara's fee` : price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
