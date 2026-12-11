@@ -10,10 +10,11 @@ import {
 import { MAP } from "../ui/market-map";
 
 const GOOD = `<html lang="en"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{}</script></head><body><h1>Northwind</h1></body></html>`;
+const REACH = { ms: 300, https: true, cert: { left: 60, life: 90 } };
 const NO_LANG = `<html><head><title>Northwind Protocol Labs · rollup engineering</title></head><body><h1>a</h1></body></html>`;
 
 function scanOf(html: string, markets: string[], over: Partial<ScanLike> = {}): ScanLike {
-  const facts = extract(200, html);
+  const facts = { ...extract(200, html), reach: REACH };
   const findings = [...checklist(facts), ...geoFindings(facts, markets)];
   const checks = findings.filter((f) => !f.note);
   return { id: "s1", site: "https://www.northwind.test/", state: "done", markets, error: null, findings: { findings, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }, proposed: propose(findings),
@@ -104,7 +105,7 @@ describe("the card", () => {
 
 describe("the guided check", () => {
   it("SITE_CHECKS is the checklist's own length", () => {
-    expect(checklist(extract(200, GOOD))).toHaveLength(SITE_CHECKS);
+    expect(checklist({ ...extract(200, GOOD), reach: REACH })).toHaveLength(SITE_CHECKS);
   });
   it("a bare host gets https; anything but http(s), or no domain, is refused in words", () => {
     expect(siteFrom(" devco.example ")).toEqual({ ok: true, url: "https://devco.example" });

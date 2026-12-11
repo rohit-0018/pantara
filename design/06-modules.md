@@ -726,7 +726,9 @@ company's public footprint + search presence; stored as findings), `seo.postProp
 Tests: scan produces findings rows or a plain failure; proposed jobs go through the one
 posting act.
 Built 2026-10-14 (`seo.test.ts`): `analyse.ts` (allowlisted bounded fetch: public hosts
-only, 10 s, 1 MB; facts extracted from the HTML; a ten-point checklist; proposals only
+only, 10 s, 1 MB; facts extracted from the HTML; a twelve-point checklist, the last two, `https` (with the
+certificate's days left) and `speed` (time until the page starts answering, over 1.8 s fails and is asked once more first), measured by
+the fetch since 2026-12-10; proposals only
 for what failed, grouped by the field that fixes them), act `seo.scan` (included on paid
 plans, else 12 credits through the engine wrapper; one scan at a time) → job `seo.scan`
 (findings + score + proposals stored; a failed fetch is stored plainly; since 2026-11-24 the scan starts the moment it is asked for,

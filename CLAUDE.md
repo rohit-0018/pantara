@@ -35,14 +35,44 @@ cd legacy && npm run dev           # the prototype, http://localhost:3300
 Verify (a change is not done without a test, GUIDELINES §5):
 
 ```
-npm run check                      # typecheck + lint + all unit/act tests
+npm run check                      # typecheck + lint + all unit/act tests (tsc needs NODE_OPTIONS=--max-old-space-size=4096, as CI sets)
 npm run test                       # vitest on REAL Postgres (docker db must be up; a migrated template database is cloned per test file)
-npx vitest run src/modules/jobs/__tests__/accept.test.ts    # a single test file
+npx vitest run src/modules/jobs/__tests__/bounds.test.ts    # a single test file; add -t "<name>" for one test
 npm run journeys                   # Playwright: production build on :3100, fresh pantara_journey database
 npx playwright test tests/journeys/week-1.spec.ts           # a single journey
 npm run migrate verify             # every migration up and down on a scratch database
 npm run db:types                   # regenerate Kysely types after a migration (commit them)
 ```
+
+The USDC escrow (`contracts/`, Foundry, ADR-016) is its own workspace, built and tested apart
+from the app; `contracts/README.md` has the deployed addresses and deploy steps:
+
+```
+cd contracts && forge soldeer install && forge test    # unit, fuzz and invariant tests
+ESCROW_LIVE_TEST=true npx vitest run src/modules/money/__tests__/escrow-live.test.ts   # app against the deployed contract (Arbitrum Sepolia)
+```
+
+On Windows, `npm run build` (and so `npm run journeys`) needs a POSIX script shell, since the
+script sets `NODE_OPTIONS=` inline: `npm config set script-shell` to Git Bash, or run on Linux.
+
+## The product
+
+A marketplace where companies post work (a *job*, "brick" in the client's words), another
+company takes it, delivers it, and both sides confirm; confirmed work builds a public record
+and a score. The job's state machine is in `design/04-domain-model.md`; most modules react to
+it. The **Studio** is the front door: a conversation that makes a single piece itself, or cuts a
+goal into a plan of rows, some made by Pantara AI for credits, the rest posted as market jobs
+(`design/30-engine-flow.md` is the flowchart). A plan becomes a *project*.
+
+- Money: the buyer pays the price plus Pantara's fee on top (`takeRate` in `core/money.ts`);
+  USDC holds keep the older fee taken from the payee. Pantara never holds funds on its own
+  books; the ledger mirrors the rail (`design/08-payments.md`).
+- Plans are Free, Operator and House (`core/plans.ts`: caps and features); investor plans are
+  a separate track.
+- Finished features can be hidden: `core/features.ts` (the Google connector) and
+  `HIDDEN_PLACES` in `ui/nav-places.ts` (Contacts, the `crm` module). Do not read a hidden page
+  as broken or missing.
+- What waits on the client is in `design/OPEN-ASKS.md`; check it before building around a gap.
 
 ## Architecture
 
@@ -50,24 +80,33 @@ Next 16 App Router, Kysely on Postgres, zod, own sessions. No ORM magic: migrati
 SQL pairs in `db/migrations` (`NNNN_name.up.sql` + `.down.sql`, always both), types
 generated into `src/core/db/types.ts`.
 
-Layers (import direction is one-way; a contract test enforces the rules below):
+Layers (import direction is one-way):
 
 - `src/app` — routes only: `(member)`, `(operator)/ops` (404 to non-operators), `(public)`,
   `api`. A page fetches through a module's `queries.ts` and renders `src/ui` components.
   No business logic, no SQL, no `process.env`.
-- `src/modules/<name>` — one bounded area (28 of them: jobs, money, studio, records, …).
+- `src/modules/<name>` — one bounded area (31 of them: jobs, money, studio, records, …).
   Shape: `schema.ts` (zod), `queries.ts` (reads), `acts/<verb>.ts` (writes), `events.ts`,
   `notify.ts`, `jobs.ts`, `ui/`, `__tests__/`. A module never imports another module —
   except the aggregators `studio`, `assistant`, `search`, `seo`, which compose other
   modules' queries; nothing imports them back. Cross-module reaction happens through
   events: a module registers in-transaction listeners in its own `events.ts` (e.g. money
   reacts to `job.confirmed` without importing jobs). Jobs and listeners are wired in
-  `src/registry/jobs.ts`.
+  `src/registry/jobs.ts`. No test checks module imports, and some exist outside that list
+  (`agent` and `connectors` compose others by design); do not add more.
+- `src/modules/agent` — the Studio conversation: `loop.ts` runs a turn (system prompt, tools,
+  context), `catalogue.ts` turns acts and queries into tools, `tiers.ts` gives each act a risk
+  tier. A new act needs a tier; writes others see, and money, become proposals the member
+  confirms. The model calls are in `src/core/engine` (`converse.ts` the chat, `claude.ts` and
+  `cut.ts` the plan, `work.ts` a made piece, `site-*.ts` websites, ADR-020 to 030).
 - `src/core` — the kernel: db, auth (`authz.ts` / `may()`), `visibility.ts`, `events.ts`,
   `jobs.ts`, `ids.ts`, `env.ts`. Never imports from `modules` or `app`.
 - `src/core/ports` — external services behind interfaces: `engine` (the AI: rules +
-  Claude), `mailer`, `rail` (payments), `chain`, `identity`, `login`, `storage`. Each has a
-  local stand-in (`console`, `manual`, `rules`); tests use fakes, never the network.
+  Claude), `mailer`, `rail` (payments), `chain`, `identity`, `login`, `storage`, `sandbox`
+  (E2B), `stock` (photographs), `shot` (screenshots), `stt`, `google`. Most have a local stand-in (`console`, `manual`, `rules`); tests use fakes, never the network.
+  `chain` is the Arbitrum escrow and the testnet faucet (viem); it is off unless
+  `ESCROW_CONTRACT` is set, and tests reset it to off (`setChainForTests`). With it on, the
+  `usdc` rail settles holds through the escrow's agent key (design/08).
 - `src/ui` — the design system (`design/11-ui-system.md`). Imports only `core/tokens` and
   React/motion.
 - `legacy/` — the prototype. Reference only; never imported by `src/`.
@@ -94,7 +133,9 @@ line in `design/14-decisions.md`.
 
 Deploy is Render (`render.yaml`): one web service, one Postgres, one cron hitting
 `/api/internal/jobs/run` every minute to drain background work. `npm run release`
-(migrations + system seed) runs pre-deploy.
+(migrations + system seed) runs pre-deploy. Deploys go only through
+`scripts/deploy-render.sh` (Render cannot read the private repo, so the script opens it for
+the clone and closes it again); `vercel.json` also exists but Render is the live host.
 
 ## Rules that are easy to forget
 

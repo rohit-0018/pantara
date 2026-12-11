@@ -178,7 +178,7 @@ export function clock(ms: number): string {
 /** At most this many markets a check (ScanInput). */
 export const MAX_MARKETS = 5;
 /** The site checks every scan runs before its markets (analyse.ts checklist); a test holds the two together. */
-export const SITE_CHECKS = 10;
+export const SITE_CHECKS = 12;
 
 /** The address as typed, made into the URL the scan reads: a bare host gets https; anything but http(s) is refused in words. */
 export function siteFrom(typed: string): { ok: true; url: string } | { ok: false; why: string } {

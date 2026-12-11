@@ -4,12 +4,16 @@ import { distribution } from "./geo";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
+import type { TLSSocket } from "node:tls";
 import { env } from "@/core/env";
 
 /** `note`: said, but not a check (a market Pantara cannot place), so it counts in no score. `market`/`lang`: a GEO finding's market (geo.ts). */
 export type Finding = { key: string; ok: boolean; says: string; fix: string | null; field: string | null; note?: boolean; market?: string; lang?: string };
 export type Facts = { status: number; title: string | null; description: string | null; h1: number; schemaOrg: boolean; og: boolean; canonical: boolean; viewport: boolean; links: number; robotsNoindex: boolean; bytes: number; lang: string | null;
-  /** the language versions the page points to (link rel=alternate hreflang), lower case; older stored scans have none */ hreflang: string[] };
+  /** the language versions the page points to (link rel=alternate hreflang), lower case; older stored scans have none */ hreflang: string[];
+  /** how the site answered, measured by the fetch and never read from the page (client call 2026-12-07): absent where nothing was measured */ reach?: Reach };
+/** ms: until the page began to answer; https: the address the page came from in the end; cert: whole days left on its certificate, and how many it was issued for. */
+export type Reach = { ms: number; https: boolean; cert?: { left: number; life: number } };
 
 let fetchImpl: typeof fetch = fetch;
 export function setFetchForTests(f: typeof fetch | null) { fetchImpl = f ?? fetch; }
@@ -67,22 +71,33 @@ async function publicAddress(u: URL): Promise<{ address: string; family: 4 | 6 }
   return { address: pick.address, family: pick.family === 6 ? 6 : 4 };
 }
 
-type Got = { status: number; location: string | null; body: string };
-type GotBytes = { status: number; location: string | null; body: Buffer; type: string | null };
+type Cert = { left: number; life: number };
+type Got = { status: number; location: string | null; body: string; ms?: number; cert?: Cert };
+type GotBytes = { status: number; location: string | null; body: Buffer; type: string | null; ms?: number; cert?: Cert };
+const DAY = 86_400_000;
+/** Pure: a certificate's days left and length from its two dates; undefined when they do not read (a resumed connection carries no certificate). */
+export function certDays(from: string | undefined, to: string | undefined, now: number): Cert | undefined {
+  const a = Date.parse(from ?? ""), b = Date.parse(to ?? "");
+  return Number.isNaN(a) || Number.isNaN(b) ? undefined : { left: Math.floor((b - now) / DAY), life: Math.round((b - a) / DAY) };
+}
 function getPinned(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal): Promise<Got> {
-  return getPinnedBytes(u, pin, signal, 1_000_000, "text/html,*/*;q=0.5").then((r) => ({ status: r.status, location: r.location, body: r.body.toString("utf8") }));
+  return getPinnedBytes(u, pin, signal, 1_000_000, "text/html,*/*;q=0.5").then((r) => ({ ...r, body: r.body.toString("utf8") }));
 }
 function getPinnedBytes(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal, max: number, accept: string): Promise<GotBytes> {
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
+    const t0 = performance.now();
     const req = mod.request(u, {
       method: "GET", signal, headers: { "user-agent": `PantaraScan/1 (+${env().APP_URL})`, accept },
       // the vetted address, whatever DNS says now; Node's happy-eyeballs path asks with { all: true } and wants an array (QA row 25)
       lookup: ((_host: string, opts: { all?: boolean }, cb: (err: null, address: unknown, family?: number) => void) => (opts?.all ? cb(null, [{ address: pin.address, family: pin.family }]) : cb(null, pin.address, pin.family))) as never,
     }, (res) => {
       const chunks: Buffer[] = []; let bytes = 0;
+      const ms = Math.round(performance.now() - t0);
+      const peer = u.protocol === "https:" ? (res.socket as TLSSocket).getPeerCertificate() : undefined; // read now: the socket is gone once the body ends
+      const cert = certDays(peer?.valid_from, peer?.valid_to, Date.now());
       res.on("data", (c: Buffer) => { if (bytes < max) { chunks.push(c.subarray(0, max - bytes)); bytes += c.length; } else res.destroy(); });
-      const done = () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks), type: res.headers["content-type"] ?? null });
+      const done = () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks), type: res.headers["content-type"] ?? null, ms, cert });
       res.on("end", done);
       res.on("error", reject);
       res.on("close", done);
@@ -92,7 +107,7 @@ function getPinnedBytes(u: URL, pin: { address: string; family: 4 | 6 }, signal:
   });
 }
 
-export async function fetchSite(url: string): Promise<{ status: number; body: string; bytes: number }> {
+export async function fetchSite(url: string): Promise<{ status: number; body: string; bytes: number; reach: Reach }> {
   let u = new URL(url);
   const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10_000);
   try {
@@ -100,11 +115,11 @@ export async function fetchSite(url: string): Promise<{ status: number; body: st
     for (let hop = 0; hop <= 5; hop++) {
       const pin = await publicAddress(u);
       const res = fetchImpl !== fetch
-        ? await (async () => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal }); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000) } as Got; })() // tests stub the transport
+        ? await (async (): Promise<Got> => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal }); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000) }; })() // tests stub the transport
         : await getPinned(u, pin, ac.signal);
       if (res.status >= 300 && res.status < 400 && res.location && hop < 5) { u = new URL(res.location, u); continue; }
       if (res.status >= 300 && res.status < 400 && res.location) throw new Error("too many redirects");
-      return { status: res.status, body: res.body, bytes: res.body.length };
+      return { status: res.status, body: res.body, bytes: res.body.length, reach: { ms: res.ms ?? 0, https: u.protocol === "https:", ...(res.cert && { cert: res.cert }) } };
     }
     throw new Error("too many redirects");
   } finally { clearTimeout(timer); }
@@ -173,6 +188,19 @@ export function extract(status: number, html: string): Facts {
   };
 }
 
+/** Past this a page is slow to start answering (Google's own "poor" line for time to first byte). */
+export const SLOW_ANSWER_MS = 1800;
+/** A certificate this close to its end has missed its renewal: two weeks, or a quarter of its life for the short-lived ones renewed every few days. */
+const certLate = (c: Cert) => c.left < Math.min(14, c.life / 4);
+function reachChecks(r: Reach): Finding[] {
+  const late = r.cert && certLate(r.cert), secs = (r.ms / 1000).toFixed(r.ms < 100 ? 2 : 1), days = r.cert ? `${r.cert.left} day${r.cert.left === 1 ? "" : "s"}` : "";
+  return [
+    { key: "https", ok: r.https && !late, says: !r.https ? "The site answers over plain http: browsers call it not secure." : late ? `The site's security certificate runs out in ${days}.` : r.cert ? `Secure (https), its certificate good for ${days} more.` : "Secure (https).",
+      fix: !r.https ? "Serve the site over https and send http visitors there." : late ? "Renew the security certificate and have it renew by itself." : null, field: "IN" },
+    { key: "speed", ok: r.ms <= SLOW_ANSWER_MS, says: `The page started answering in ${secs} seconds.`, fix: r.ms <= SLOW_ANSWER_MS ? null : `Make the page start answering within ${SLOW_ANSWER_MS / 1000} seconds.`, field: "IN" },
+  ];
+}
+
 export function checklist(f: Facts): Finding[] {
   return [
     { key: "reachable", ok: f.status >= 200 && f.status < 400, says: f.status >= 200 && f.status < 400 ? `The site answers (${f.status}).` : `The site answered ${f.status}.`, fix: f.status >= 400 ? "Make the site answer 200 at its address." : null, field: "IN" },
@@ -185,6 +213,7 @@ export function checklist(f: Facts): Finding[] {
     { key: "viewport", ok: f.viewport, says: f.viewport ? "Works on a phone (viewport set)." : "No viewport meta: the page does not adapt to a phone.", fix: f.viewport ? null : "Add the viewport meta and a phone layout.", field: "FE" },
     { key: "indexable", ok: !f.robotsNoindex, says: f.robotsNoindex ? "The page asks engines not to index it." : "The page is indexable.", fix: f.robotsNoindex ? "Remove noindex from pages that should be found." : null, field: "DS" },
     { key: "lang", ok: !!f.lang, says: f.lang ? `Language declared (${f.lang}).` : "No language declared.", fix: f.lang ? null : "Declare the page language on the html element.", field: "FE" },
+    ...(f.reach ? reachChecks(f.reach) : []),
   ];
 }
 
