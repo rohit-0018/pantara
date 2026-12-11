@@ -53,7 +53,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
     text = d.decision === "refund"
       ? <>An operator decided the dispute: refunded. {fmt(hold.amount, hold.currency)} {landed ? "went back" : "goes back"} to {job.viewerIsPoster ? "you" : job.poster_name}. Reason: {why}.</>
       : d.decision === "split"
-        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} is credited to {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} Pantara balance. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
+        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {hold.rail === "stripe" ? "goes back to the card that paid" /* never a balance: returnPart sends it to the card (live check 2026-12-11) */ : <>is credited to {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} Pantara balance</>}. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
         : <>An operator decided the dispute: released to {job.viewerIsHolder ? "you" : holder}, {net ?? price} after the fee. Reason: {why}.{!landed && " An operator confirms it; you are told."}</>;
   }
   // an unfunded hold was cancelled, not refunded: nothing was paid in, so nothing is owed back (walkthrough 2026-10-23 J16)

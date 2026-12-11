@@ -31,6 +31,14 @@ export type Source = { table: string; id: string; label: string; href: string };
 export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[]; /** the plan's board pieces the Studio draws */ board?: { sections: BoardSection[]; board: BoardData }; /** a chart the Studio draws */ chart?: ChartData; /** the questions ask_member put to the member, as the server passed them on */ asked?: { q: string; options: string[]; multi?: boolean }[]; /** a template offered in the conversation, drawn as a card that opens its own questions (design/32) */ template?: { label: string; title: string; jobs: number; questions: number } };
 export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>, actor: Actor): Promise<ToolResult> };
 
+/** Every job the company ever posted, by where it stands: asked how many it posted, the assistant counted only the ongoing ones (live check
+ *  2026-12-11: "104" beside a record that said 167). Counted as the record counts them (records/record-queries.ts): all but drafts. */
+async function postedEver(companyId: string) {
+  const rows = await db().selectFrom("jobs").select((eb) => ["state", eb.fn.countAll<number>().as("n")]).where("company_id", "=", companyId).where("state", "<>", "draft").groupBy("state").orderBy("n", "desc").execute();
+  const total = rows.reduce((t, r) => t + Number(r.n), 0);
+  return total ? `Posted by this company in all: ${total} (${rows.map((r) => `${r.n} ${(STATE_LABEL[r.state] ?? r.state).toLowerCase()}`).join(", ")}). ` : "";
+}
+
 async function fieldByName(nameOrId: string) {
   const f = await db().selectFrom("fields").select(["id", "name"]).where((eb) => eb.or([eb("id", "=", nameOrId.toUpperCase()), eb("name", "ilike", `%${likeTerm(nameOrId)}%`)])).executeTakeFirst();
   return f ?? null;
@@ -125,11 +133,12 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "my_jobs", description: "The asking company's ongoing jobs, both the ones it posted and the ones it holds (open, taken, delivered, disputed), each with its deadline, price and state; the Studio shows them as cards. Optional: text to match in a title or code, state to narrow to one.", input_schema: { type: "object", properties: { text: { type: "string" }, state: { type: "string", enum: ["open", "accepted", "delivered", "disputed"] } } },
+    name: "my_jobs", description: "The asking company's ongoing jobs (its text also gives how many the company ever posted and how those stand: use that for \"how many have I posted\"), both the ones it posted and the ones it holds (open, taken, delivered, disputed), each with its deadline, price and state; the Studio shows them as cards. Optional: text to match in a title or code, state to narrow to one.", input_schema: { type: "object", properties: { text: { type: "string" }, state: { type: "string", enum: ["open", "accepted", "delivered", "disputed"] } } },
     async run(i, actor) {
       const jobs = await ongoingCards(actor.companyId!, { text: i.text ? String(i.text) : undefined, state: i.state ? String(i.state) : undefined });
-      if (!jobs.length) return { rows: 0, thin: true, sources: [], text: "No ongoing jobs match." };
-      return { rows: jobs.length, thin: false, jobs, sources: jobs.map((j) => ({ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: j.href })), text: `${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"}: ${jobs.map((j) => `${j.code} "${j.title}" (${j.side === "posted" ? "you posted" : "you hold"}, ${j.stateWord}, ${fmt(BigInt(j.price), j.currency)}${j.deadline ? `, due ${fmtDate(j.deadline)}` : ""}${j.next ? `; ${j.next}` : ""})`).join("; ")}.` };
+      const all = i.text || i.state ? "" : await postedEver(actor.companyId!);
+      if (!jobs.length) return { rows: 0, thin: true, sources: [], text: `${all}No ongoing jobs match.` };
+      return { rows: jobs.length, thin: false, jobs, sources: jobs.map((j) => ({ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: j.href })), text: `${all}${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"}: ${jobs.map((j) => `${j.code} "${j.title}" (${j.side === "posted" ? "you posted" : "you hold"}, ${j.stateWord}, ${fmt(BigInt(j.price), j.currency)}${j.deadline ? `, due ${fmtDate(j.deadline)}` : ""}${j.next ? `; ${j.next}` : ""})`).join("; ")}.` };
     },
   },
   {

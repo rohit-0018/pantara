@@ -31,8 +31,8 @@ export async function elsewhere(actor: Actor, threadId: string, limit = 8, /** r
   return rows.map((r) => `- ${plain((r.title ?? "Untitled").slice(0, 80))}${r.goal ? ` (${r.goal})` : ""}${r.plans.length ? `: ${r.plans.map((p) => `${plain(p.objective)} [${p.state}]`).join("; ")}` : ""}`).join("\n").slice(0, 2400);
 }
 
-export const TALK_CHARS = 9_000;
-const TALK_THREADS = 4, TALK_TURNS = 60, TALK_EACH = 3_600;
+export const TALK_CHARS = 12_000;
+const TALK_THREADS = 4, TALK_TURNS = 60, TALK_EACH = 6_000;
 /** This person's other conversations about a project, the one it was planned in too, newest first: what was asked, what Pantara AI
  *  suggested and what was settled (plan review 2026-12-09; status report 2026-12-11, B06). */
 export async function projectTalk(actor: Actor, projectId: string, threadId: string): Promise<{ text: string; ids: string[] }> {

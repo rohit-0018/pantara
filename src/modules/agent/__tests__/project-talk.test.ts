@@ -65,6 +65,15 @@ describe("the project's other conversations", () => {
     expect(PROJECT_TALK_LINE).toContain("never guess it and never answer with another project's details");
   });
 
+  it("keep a suggestion made late in a long reply, after a refusal said several times (live check 2026-12-11)", async () => {
+    const b = await bakery();
+    const no = "Pantara AI does not make that on its own: it is work for a supplier. Describe the goal and I can plan it as jobs. ";
+    await said(b.planning, [["member", "Go with what is usual", day(2)], ["assistant", `${no.repeat(4)}${"Here is one more thing about how the jobs would run. ".repeat(3)}${"x".repeat(700)}. I can retry them with navy and green.`, day(2)]]);
+    const t = await projectTalk(b.actor, b.projectId, b.column);
+    expect(t.text).toContain("I can retry them with navy and green.");
+    expect(t.text.match(/it is work for a supplier/g)).toHaveLength(1);
+  });
+
   it("a teammate's and another company's conversations about the same plan add nothing", async () => {
     const b = await bakery();
     const mate = await makePerson();

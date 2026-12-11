@@ -14,7 +14,8 @@ import * as A from "@/app/_actions/jobs";
 import type { cardFacts } from "@/modules/jobs/market-queries";
 import type { Typical } from "@/modules/prices/queries";
 
-export type Facts = Awaited<ReturnType<typeof cardFacts>>;
+type Read = Awaited<ReturnType<typeof cardFacts>>;
+export type Facts = Omit<Read, "funded"> & { /** the jobs paid in and held; left out where it was not read, so a card never says "not paid in" from no reading */ funded?: Read["funded"] };
 type Tz = Parameters<typeof fmtDate>[1];
 export type CardRow = {
   id: string; code: string; title: string; state: string; field_id: string; field_name: string; hue_room: string; hue_deep: string; price: bigint; currency: string;

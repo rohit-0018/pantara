@@ -1,5 +1,6 @@
 // Stripe webhooks: verify, store (idempotent by event id), process; never 500 to the provider (design/08; review 13 A4).
 import { NextResponse } from "next/server";
+import "@/registry/jobs"; // listeners must exist in the bundle that applies the event
 import { env } from "@/core/env";
 import { verifyStripeSignature } from "@/core/ports/rail";
 import { storeWebhook } from "@/modules/money/acts/webhooks";
