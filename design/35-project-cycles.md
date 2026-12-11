@@ -134,3 +134,14 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   `projects/__tests__/activity.test.ts`.
 - **When money is held, 2026-12-11** (design/44 B03). The confirm sheet asks "When your money is held" for the jobs it posts; the choice is kept
   for those the run posts later. Test: `projects/__tests__/post-sheet.test.tsx`.
+- **Who gets each job, 2026-12-11** (client call 2026-12-07, brick routes; the part that needs no rule from Jamie). Every job in the confirm
+  sheet has "Who gets it": anyone on the Market (the default), one company by its handle, or one of the poster's societies. One company is
+  a direct offer as the job form makes it (`jobs/acts/post.ts` `offeredTo`, `writeOffer`), never on the market; a society's job is seen in
+  that room only. `studio.postPlan` takes the routes as `__to`, set by the sheet alone; a handle nobody has is refused before an edit is
+  saved or a credit spent, and a route that cannot be used posts nothing. The choice is kept for jobs that post later while the page is
+  open. Still to come, waiting on Jamie: a default route, who may change it, own team and In-House. Tests:
+  `projects/__tests__/routes.test.ts`, `post-sheet.test.tsx`.
+- **Monitoring, 2026-12-11** (client call 2026-12-07, always-on monitoring). A fold on the owner's project page switches two weekly checks:
+  the website in the project's first reference link, and the AI answers of the brand whose own website that is (`seo/project-watch.ts`,
+  `seo/ui/ProjectWatch.tsx`). They are Business analytics' own schedules (`seo.watchSite`, `seo.setWeekly`), so a switch in either place is
+  the same switch. A website not checked yet is sent to its first check. Test: `seo/__tests__/project-watch.test.tsx`.

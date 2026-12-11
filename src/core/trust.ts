@@ -31,6 +31,15 @@ export const verifiedCompany = (id: unknown) => sql<boolean>`(exists (select 1 f
   and (vp.company_id = ${id} or vp.person_id in (select vm.person_id from memberships vm where vm.company_id = ${id} and vm.removed_at is null)))
   and (coalesce((select vc.kind from companies vc where vc.id = ${id}), '') = 'individual' or exists (select 1 from identity_checks ve where ve.kind = 'entity' and ve.state = 'passed' and ve.company_id = ${id})))`;
 
+/** Work both sides confirmed that its holder's score leaves out only because the company that posted it is not verified (records/score.ts,
+ *  rules 3): it counts from the day that company passes its checks. False for demonstration work, and for a job an operator closed. */
+export async function waitsOnPoster(q: Kysely<DB>, jobId: string): Promise<boolean> {
+  const r = await q.selectFrom("jobs as j").innerJoin("companies as p", "p.id", "j.company_id").innerJoin("companies as h", "h.id", "j.holder_company_id").select("j.id")
+    .where("j.id", "=", jobId).where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).where("j.demo", "=", false).where("p.demo", "=", false).where("h.demo", "=", false)
+    .where(sql<boolean>`not ${verifiedCompany(sql.ref("j.company_id"))}`).executeTakeFirst();
+  return !!r;
+}
+
 /** The investor badge (Capital Tab "Badges"): silver for Investor, gold for Investor Pro, shown publicly only once the checks have passed
  *  (someone on the account passed the identity check, and the company the investor check) and only if the company chose to show it. A
  *  plan read through open testing earns no badge: only one paid for. `id` is the company's id or an SQL reference to it. */

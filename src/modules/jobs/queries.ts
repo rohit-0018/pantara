@@ -3,7 +3,7 @@ import { cache } from "react";
 import { sql, type Kysely, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
-import { trustOf, accreditedRaiserSql, raiseInPlanSql, type Trust } from "@/core/trust";
+import { trustOf, accreditedRaiserSql, raiseInPlanSql, waitsOnPoster, type Trust } from "@/core/trust";
 import { allowed, jobNeeds } from "@/core/authz";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
@@ -656,3 +656,6 @@ export async function raiseCompleteness(jobIds: string[]): Promise<Map<string, n
   return new Map(rows.map((r) => [r.job_id, r.n]));
 }
 
+
+/** Whether its builder's score leaves this confirmed job out until the poster is verified; the page asks it for the builder only. */
+export const unscoredJob = (jobId: string) => waitsOnPoster(db(), jobId);

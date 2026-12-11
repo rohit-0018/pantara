@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const seen: string[] = [];
 const edited: unknown[] = [];
-const posts: { hold?: string }[] = [];
+const posts: { hold?: string; __to?: unknown }[] = [];
+vi.mock("@/modules/companies/queries", () => ({ companyIdFromHandleOrId: async (v: string) => (v.replace("@", "") === "kestrel" ? "c1" : null) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runWithEditsAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
@@ -87,7 +88,7 @@ describe("when the money is held (status report 2026-12-11, B03)", () => {
     const html = draw([row(2, "Company set-up")]);
     expect(html).toContain("When your money is held");
     expect(html).toMatch(/<option value="on_accept" selected="">/);
-    expect(html.match(/<option/g)).toHaveLength(3);
+    expect(html.match(/<option value="(on_accept|on_post|none)"/g)).toHaveLength(3);
     expect(draw([])).not.toContain("When your money is held"); // Pantara AI's alone are paid in credits
     const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
     posts.length = 0;
@@ -149,5 +150,23 @@ describe("the sheet edits the title and what is handed over (QA 2026-12-10 #9)",
     await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 2, title: "Register the company", scope: "The certificate." }], quoteIds: [], post: [2] });
     expect(seen).toEqual(["edit", "post"]);
     expect(edited.at(-1)).toEqual([{ seq: 2, title: "Register the company", scope: "The certificate." }]);
+  });
+});
+
+describe("who gets each job (client call 2026-12-07, brick routes)", () => {
+  it("starts on the Market and offers one company, and a society only to a member of one", () => {
+    const html = draw([row(2, "Company set-up")]);
+    expect(html).toMatch(/Who gets it<select[^>]*><option value="" selected="">Anyone on the Market<\/option><option value="company">One company<\/option><\/select>/);
+    const inOne = renderToStaticMarkup(<PostSheet open={false} onClose={() => {}} market={[row(2, "Company set-up")]} unpriced={[]} ai={{ titles: [], credits: 0 }} rooms={[{ id: "r1", name: "Builders" }]} busy={false} says={null} onConfirm={() => {}} />);
+    expect(inOne).toContain('<optgroup label="Only a society"><option value="r1">Builders</option></optgroup>');
+  });
+  it("stops before anything is saved or spent when no company has the handle, and reaches the post when one does", async () => {
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    seen.length = 0; posts.length = 0;
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 2, price: "9" }], quoteIds: ["q1"], post: [2], routes: [{ seq: 2, kind: "company", to: "@nobody" }] })).toMatchObject({ ok: false, code: "no-company", says: expect.stringContaining("@nobody") });
+    expect(seen).toEqual([]);
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [2, 3], routes: [{ seq: 2, kind: "company", to: "@kestrel" }, { seq: 3, kind: "society", to: "r1" }] });
+    await real.postReadyAction({ planId: "p", seqs: [4], routes: [{ seq: 4, kind: "company", to: "kestrel" }] });
+    expect(posts.map((x) => x.__to)).toEqual([[{ seq: 2, companyId: "c1" }, { seq: 3, societyId: "r1" }], [{ seq: 4, companyId: "c1" }]]);
   });
 });
