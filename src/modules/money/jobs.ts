@@ -17,23 +17,61 @@ import { book, ACCOUNT } from "./acts/ledger";
 import { availableBalance } from "./acts/payouts";
 import { escrow, dealId, toUnits, toMinor } from "@/core/ports/chain";
 import { escrowRef, isEscrowRef, paidToWallets } from "./acts/escrow";
+import { paidByStripe, stripeReady } from "./acts/connect";
+import { payeeAccounts } from "@/core/ports/connect";
 
 const fmtMinor = (n: bigint) => toDecimalString(n);
+
+/** The payee's Stripe account, once it can be paid. One still being filled in is asked about now: nobody has to press anything. */
+async function payeeStripe(companyId: string) {
+  const d = await db().selectFrom("payout_destinations").select(["id", "company_id", "rail_ref", "verified_at"]).where("company_id", "=", companyId).where("rail", "=", "stripe").where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst();
+  if (!d || d.verified_at) return d ?? null;
+  const account = openSecret(d.rail_ref), port = payeeAccounts();
+  if (!account || !port || !(await port.ready(account))) return null;
+  await tx((t) => stripeReady(t, d));
+  return d;
+}
+/** Released, and no account to send it to: the payee is told once. An operator can still send it by hand from /ops/money. */
+async function askForStripe(h: { id: string; code: string; payee_company_id: string | null; payee_minor: string | bigint | null; currency: string }) {
+  await tx(async (t) => {
+    if (await t.selectFrom("events").select("id").where("name", "=", "hold.needs_account").where("subject_id", "=", h.id).executeTakeFirst()) return;
+    const ev = await emitEvent(t, null, { name: "hold.needs_account", subjectType: "hold", subjectId: h.id, data: { code: h.code } });
+    await notifyCompany(t, h.payee_company_id!, { category: "money", kind: "hold.needs_account", title: `Set up Stripe to receive ${fmt(BigInt(h.payee_minor ?? 0), h.currency)} for ${h.code}`, body: "It is sent as soon as your Stripe account is ready.", href: "/money?tab=payouts#payouts", eventId: ev.id });
+  });
+}
+/** Once an hour: accounts whose owner finished on Stripe's pages after leaving Pantara, or whom Stripe took a while to check. */
+async function sweepStripeAccounts() {
+  if (!payeeAccounts()) return;
+  const open = await db().selectFrom("payout_destinations").select("company_id").distinct().where("rail", "=", "stripe").where("verified_at", "is", null).where("removed_at", "is", null).where("created_at", ">", new Date(Date.now() - 30 * 86_400_000)).limit(200).execute();
+  for (const o of open) await payeeStripe(o.company_id).catch((e: unknown) => log.warn({ company: o.company_id, err: String(e) }, "stripe account not read"));
+}
 
 registerJob("money.release", async (payload) => {
   const holdId = String(payload.holdId);
   const h = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).executeTakeFirst();
   if (!h || h.rail_release_ref || (h.state !== "released" && h.state !== "split")) return;
-  const dest = h.payee_company_id ? await db().selectFrom("payout_destinations").select("rail_ref").where("company_id", "=", h.payee_company_id).where("rail", "=", h.rail).where("currency", "=", h.currency).where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst() : null;
+  const payeeMinor = BigInt(h.payee_minor ?? 0), port = rail(h.rail);
+  const back = h.state === "split" ? BigInt(h.amount) - payeeMinor - BigInt(h.fee_minor ?? 0) : 0n;
+  if (back > 0n && port.returnPart) { // the payer's share first: it never waits for the payee to have an account
+    const r = await port.returnPart(railHold(h, h.code), back);
+    if (r.status === "done") {
+      await tx((t) => paidByStripe(t, h.id, { companyId: h.payer_company_id, amount: back, ref: r.ref, destinationId: null, label: `The card that paid ${h.code}` }));
+      if (payeeMinor === 0n) { await tx((t) => finaliseRelease(t, h.id, r.ref, null)); return; }
+    } else { log.info({ hold: h.id, says: "says" in r ? r.says : "" }, "a split's share waits for an operator"); return; }
+  }
+  const stripeDest = h.rail === "stripe" && h.payee_company_id ? await payeeStripe(h.payee_company_id) : null;
+  if (h.rail === "stripe" && h.payee_company_id && payeeAccounts() && !stripeDest) return askForStripe(h);
+  const dest = stripeDest ?? (h.payee_company_id ? await db().selectFrom("payout_destinations").select(["id", "rail_ref"]).where("company_id", "=", h.payee_company_id).where("rail", "=", h.rail).where("currency", "=", h.currency).where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst() : null);
   const destRef = openSecret(dest?.rail_ref);
   if (dest?.rail_ref && !destRef) { // ciphertext that will not open is never sent to the rail as an account (26 Q-18)
     await recordFault({ route: "job:money.release", message: `hold ${h.id}: the payee's payout destination cannot be decrypted (APP_KEY changed?); release left for an operator` });
     return;
   }
-  const r = await rail(h.rail).release(railHold(h, h.code), { payeeMinor: BigInt(h.payee_minor ?? 0), feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: destRef });
+  const r = await port.release(railHold(h, h.code), { payeeMinor, feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: destRef });
   // the escrow paid the wallets as it settled: read which, before the transaction, so the payouts name the addresses the money went to
   const wallets = r.status === "done" && isEscrowRef(h.rail_ref) ? await escrow()?.deal(dealId(h.id)) : null;
-  if (r.status === "done") await tx(async (t) => { await finaliseRelease(t, h.id, r.ref, null); if (wallets) await paidToWallets(t, h.id, r.ref, wallets); });
+  if (r.status === "done") await tx(async (t) => { await finaliseRelease(t, h.id, r.ref, null); if (wallets) await paidToWallets(t, h.id, r.ref, wallets);
+    if (r.direct && dest && h.payee_company_id) await paidByStripe(t, h.id, { companyId: h.payee_company_id, amount: payeeMinor, ref: r.ref, destinationId: dest.id, label: "Stripe" }); });
   else log.info({ hold: h.id, rail: h.rail, says: "says" in r ? r.says : "" }, "release waits for an operator");
 });
 
@@ -202,7 +240,12 @@ export async function processWebhook(webhookId: string) {
   if (!w || w.processed_at) return;
   const p = w.payload as { type?: string; data?: { object?: Record<string, unknown> } };
   const obj = p.data?.object ?? {};
-  const holdId = String((obj.metadata as { hold_id?: string } | undefined)?.hold_id ?? "");
+  let holdId = String((obj.metadata as { hold_id?: string } | undefined)?.hold_id ?? "");
+  // a Stripe dispute carries none of the payment's metadata, only the payment itself: the hold is the one it funded
+  if (!holdId && w.kind.startsWith("charge.") && typeof obj.payment_intent === "string") {
+    holdId = (await db().selectFrom("holds").select("id").where("rail_ref", "=", obj.payment_intent).executeTakeFirst())?.id ?? "";
+    if (!holdId && w.kind === "charge.dispute.created") await recordFault({ route: "webhook:stripe", message: `a chargeback on payment ${obj.payment_intent} matches no hold; an operator must look`, requestId: w.event_id });
+  }
   // faults are collected inside the transaction and written once it ends, committed or not: recordFault writes through db(), and
   // calling it while this transaction held its connection waited on itself when the pool had one (24 L-2). A fault never rolls back.
   const faults: { route: string; message: string; requestId?: string | null }[] = [];
@@ -241,8 +284,9 @@ export async function processWebhook(webhookId: string) {
     } else if (w.kind === "charge.refunded") {
       // a refund of a payment this hold never kept (an unmatched one, refunded above) is not the hold's refund
       const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : null;
-      const h = holdId ? await t.selectFrom("holds").select("rail_ref").where("id", "=", holdId).executeTakeFirst() : null;
-      if (holdId && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
+      const h = holdId ? await t.selectFrom("holds").select(["rail_ref", "state"]).where("id", "=", holdId).executeTakeFirst() : null;
+      // a split's share going back to the card (returnPart) is not the hold's refund
+      if (holdId && h?.state !== "split" && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
       if (holdId) await chargeBack(t, holdId, String(obj.id ?? w.event_id), emit, fault);
     } else if (w.kind.startsWith("identity.verification_session.")) {
@@ -297,14 +341,18 @@ export async function sweepWebhooks() {
 
 registerJob("rails.reconcile", async () => {
   await sweepWebhooks();
+  await sweepStripeAccounts();
   // released holds without a reference older than an hour are the gap review 13 A5 names; they are listed for the operator, never guessed
   // the manual and USDC rails always wait on a person: those holds sit in /ops/money (Releases to confirm, Refunds to send), so asking
   // them again or raising a fault each hour only buried the real faults (Rohit's screenshot, 2026-10-17: the same two holds every hour)
-  const stuck = await db().selectFrom("holds").select(["id", "rail", "state"]).where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null)
+  const stuck = await db().selectFrom("holds").select(["id", "rail", "state", "payee_company_id"]).where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null)
     .where("rail", "not in", ["manual", "usdc"]).where("released_at", "<", new Date(Date.now() - 3600_000)).execute();
   if (stuck.length) log.warn({ n: stuck.length, rails: [...new Set(stuck.map((s) => s.rail))] }, "holds awaiting the rail's confirmation");
   // and the rail is asked again: a queue row per stuck hold unless one is still waiting (a rail that can act retries; the manual rail says "operator" again, which costs nothing)
   for (const h of stuck) {
+    // a release waiting for the payee's own Stripe account is not a rail that failed: it goes when the account is ready (stripeReady)
+    if (h.rail === "stripe" && h.state !== "refunded" && payeeAccounts() && await db().selectFrom("events").select("id").where("name", "=", "hold.needs_account").where("subject_id", "=", h.id).executeTakeFirst()
+      && !(h.payee_company_id && await payeeStripe(h.payee_company_id))) continue;
     const kind = h.state === "refunded" ? "money.refund" : "money.release";
     const rows = await db().selectFrom("jobs_queue").select(["id", "done_at", "failed_at"]).where("kind", "=", kind).where(sql<boolean>`payload->>'holdId' = ${h.id}`).execute();
     if (rows.some((r) => !r.done_at && !r.failed_at)) continue;

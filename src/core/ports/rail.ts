@@ -7,7 +7,7 @@ import { escrow, dealId, toUnits, type Sent, type DealState } from "./chain";
 
 export type RailHold = { id: string; amount: bigint; currency: string; jobCode: string; payerCompanyId: string; payeeCompanyId: string | null; railRef: string | null };
 export type RailResult =
-  | { status: "done"; ref: string }
+  | { status: "done"; ref: string; /** the rail paid the company itself: its share is not waiting in a balance */ direct?: true }
   | { status: "needs_operator"; says: string; ref?: string }
   | { status: "redirect"; href: string; ref: string };
 
@@ -21,6 +21,8 @@ export interface PaymentRail {
   refundPayment?(ref: string, why: string): Promise<RailResult>;
   release(h: RailHold, split: { payeeMinor: bigint; feeMinor: bigint; payeeDestinationRef: string | null }): Promise<RailResult>;
   refund(h: RailHold): Promise<RailResult>;
+  /** A split's share sent back the way it came in, where the rail can. */
+  returnPart?(h: RailHold, amount: bigint): Promise<RailResult>;
   payout(p: { id: string; amount: bigint; currency: string; destinationRef: string }): Promise<RailResult>;
 }
 
@@ -76,11 +78,14 @@ function settled(s: Sent, fine: DealState[]): RailResult {
   return { status: "needs_operator", says: `The escrow deal is ${s.already}, not what Pantara expected; an operator must look at it on chain.` };
 }
 
+/** Pinned: without it each Stripe account answers in the version it was opened with, and two accounts would differ. */
+export const STRIPE_VERSION = "2026-11-18.endive";
+export { stripe as stripeApi };
 async function stripe(path: string, body: Record<string, string> | null, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const key = env().STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
   // a key per hold and verb: Stripe answers a retry with the first result instead of moving the money again. A null body is a read.
-  const res = await fetch(`https://api.stripe.com/v1${path}`, body === null ? { method: "GET", headers: { authorization: `Bearer ${key}` } } : { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
+  const res = await fetch(`https://api.stripe.com/v1${path}`, body === null ? { method: "GET", headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION } } : { method: "POST", headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
   const json = (await res.json()) as Record<string, unknown>;
   if (!res.ok) throw new Error(`stripe ${res.status}: ${JSON.stringify((json as { error?: unknown }).error ?? json).slice(0, 300)}`);
   return json;
@@ -109,8 +114,24 @@ export const stripeRail: PaymentRail = {
   },
   async release(h, split) {
     if (!split.payeeDestinationRef) return { status: "needs_operator", says: "The payee has no connected account yet; the money stays on the platform balance until they add one." };
-    const t = await stripe("/transfers", { amount: split.payeeMinor.toString(), currency: h.currency.toLowerCase(), destination: split.payeeDestinationRef, transfer_group: `hold:${h.id}`, "metadata[hold_id]": h.id }, `release:${h.id}`);
-    return { status: "done", ref: String(t.id) };
+    // one transfer per hold, asked of Stripe itself: its retry key is forgotten after a day, and a payee may have changed account since
+    const sent = (await stripe(`/transfers?limit=1&transfer_group=${encodeURIComponent(`hold:${h.id}`)}`, null)).data as { id: string }[] | undefined;
+    if (sent?.[0]) return { status: "done", ref: sent[0].id, direct: true };
+    if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; send it by hand." };
+    // paid out of the charge that funded it, so it does not wait days for the card's money to clear; Stripe takes it only in the currency
+    // that charge settled in
+    const pi = await stripe(`/payment_intents/${encodeURIComponent(h.railRef)}?expand[]=latest_charge.balance_transaction`, null);
+    const charge = pi.latest_charge as { id?: string; balance_transaction?: { currency?: string } | null } | null;
+    if (!charge?.id) return { status: "needs_operator", says: "The payment has no charge to send from; send it by hand." };
+    const settled = charge.balance_transaction?.currency?.toUpperCase();
+    if (settled && settled !== h.currency.toUpperCase()) return { status: "needs_operator", says: `The payment settled in ${settled}, not ${h.currency}; add a ${h.currency} bank account to Pantara's Stripe account, or send it by hand.` };
+    const t = await stripe("/transfers", { amount: split.payeeMinor.toString(), currency: h.currency.toLowerCase(), destination: split.payeeDestinationRef, source_transaction: charge.id, transfer_group: `hold:${h.id}`, "metadata[hold_id]": h.id }, `release:${h.id}:${split.payeeDestinationRef}`);
+    return { status: "done", ref: String(t.id), direct: true };
+  },
+  async returnPart(h, amount) {
+    if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; return the share by hand." };
+    const r = await stripe("/refunds", { payment_intent: h.railRef, amount: amount.toString(), "metadata[hold_id]": h.id }, `return-part:${h.id}`);
+    return { status: "done", ref: String(r.id), direct: true };
   },
   async refund(h) {
     if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; refund by hand." };

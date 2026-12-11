@@ -179,6 +179,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // ── how it is paid: when, and in what ──
   const upfront = (job.price * BigInt(job.paymentTerms.upfrontPct)) / 100n;
   // the shape of the payment beside the figure, in pantara1's words: what comes on signing and what after; how the hold works is under The price
+  // where a released hold went: the escrow's wallet, the holder's own Stripe account (a transfer), else their Pantara balance
+  const paidTo = hold?.rail_ref?.startsWith("escrow:") ? hold.rail_ref : hold?.rail_release_ref ?? "";
   const payLine = !holdsFunds ? (upfront > 0n ? `${fmt(upfront, job.currency)} up front, the rest after · paid outside Pantara, as agreed` : "Paid outside Pantara, as agreed")
     // an up-front share is the agreed term; held money is not released early yet, so it is never said as paid on signing (walkthrough 2026-10-23)
     : upfront > 0n ? `${fmt(upfront, job.currency)} agreed up front · all ${fmt(job.price, job.currency)} held until you both tick it` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
@@ -279,7 +281,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                         : hold.state === "frozen" ? { v: `${fmt(hold.amount, hold.currency)} frozen`, sub: "Until an operator decides" }
                         // the states the terms list said (2026-11-25, now here): a release an operator has still to confirm, a split, a refund still owed
                         : hold.state === "released" && hold.releasePending ? { v: "Release pending", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} to ${holder}; an operator confirms it` }
-                        : hold.state === "released" ? { v: "Released", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} ${hold.rail_ref?.startsWith("escrow:") ? "to" : "in"} ${job.viewerIsHolder ? "your" : `${holder}'s`} ${hold.rail_ref?.startsWith("escrow:") ? "wallet" : "Pantara balance"}` }
+                        : hold.state === "released" ? { v: "Released", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} ${/^(escrow:|tr_)/.test(paidTo) ? "to" : "in"} ${job.viewerIsHolder ? "your" : `${holder}'s`} ${paidTo.startsWith("escrow:") ? "wallet" : paidTo.startsWith("tr_") ? "Stripe account" : "Pantara balance"}` }
                         : hold.state === "split" ? { v: hold.releasePending ? "Split, release pending" : "Split", sub: `${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back` }
                         : hold.state === "refunded" ? (hold.rail_release_ref ? { v: "Returned", sub: `${fmt(hold.amount, hold.currency)} back to the poster` } : { v: "Refund owed", sub: "An operator sends it back; both sides are told" })
                         : hold.state === "cancelled" ? { v: "Nothing held", sub: "The hold was cancelled before it was paid in" }

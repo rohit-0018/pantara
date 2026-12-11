@@ -1,3 +1,4 @@
+import { CONNECT_COUNTRIES } from "@/core/connect-countries";
 import { z } from "zod";
 import { CURRENCIES } from "@/core/money";
 
@@ -14,13 +15,15 @@ export const DecideDisputeInput = z.object({
   reason: z.string().trim().min(3, "Write the reason; both parties see it.").max(2000),
 }).refine((v) => !!v.holdId || !!v.jobId, { message: "Say which dispute.", path: ["jobId"] });
 export const AddDestinationInput = z.object({
-  rail: z.enum(["manual", "stripe"]).default("manual"),
+  rail: z.literal("manual").default("manual"), // a Stripe account is opened by money.connectStripe, never typed in
   label: z.string().trim().min(1).max(80),
   currency: z.enum(CURRENCIES),
-  details: z.string().trim().min(4, "The account details, or the connected account id.").max(200),
+  details: z.string().trim().min(4, "The account details.").max(200),
 }).refine((v) => v.currency !== "USDC" || /^0x[0-9a-fA-F]{40}$/.test(v.details), { message: "A USDC wallet address on Arbitrum: 0x followed by 40 letters and digits.", path: ["details"] }); // the escrow pays this address directly (ADR-016)
 export const EscrowTermsInput = z.object({ holdId: z.string().uuid(), payer: z.string().trim().regex(/^0x[0-9a-fA-F]{40}$/, "Connect a wallet first.") });
 export const EscrowFundedInput = z.object({ holdId: z.string().uuid(), txHash: z.string().trim().regex(/^0x[0-9a-fA-F]{64}$/, "A transaction hash.") });
+export const ConnectStripeInput = z.object({ country: z.string().refine((c) => c in CONNECT_COUNTRIES, "Choose a country from the list.") });
+export const NothingInput = z.object({});
 export const DestinationIdInput = z.object({ destinationId: z.string().uuid() });
 export const RequestPayoutInput = z.object({ destinationId: z.string().uuid(), amount: minor });
 export const RecordPayoutInput = z.object({ payoutId: z.string().uuid(), reference: z.string().trim().min(2).max(120), state: z.enum(["sent", "settled", "failed"]) });

@@ -8,7 +8,8 @@ import { Money } from "@/ui/proto";
 import { Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { stateWord } from "@/ui/labels";
-import { addDestinationAction, removeDestinationAction, requestPayoutAction } from "@/app/_actions/money";
+import { CONNECT_COUNTRIES } from "@/core/connect-countries";
+import { addDestinationAction, connectStripeAction, removeDestinationAction, requestPayoutAction } from "@/app/_actions/money";
 import type { MoneyBoard } from "../../money-queries";
 import "./money-depth.css";
 
@@ -17,7 +18,31 @@ const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) =
 const PAYOUT_TONE: Record<string, string> = { failed: "var(--color-disputed-deep)", settled: "var(--color-verified-deep)" };
 const card = "rounded-[20px] bg-surface p-5 md:p-6 grid gap-3 content-start text-ink min-w-0";
 
-export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard; tz: Fmt | string; canManage: boolean; gates: { remove: Gate[]; add: Gate; request: Gate }; /** the page has no other bright button in view */ primary: boolean }) {
+/** The company's own Stripe account, where released card money goes by itself (money.connectStripe): none, being filled in, or paying. */
+function StripePays({ dest, gate, removeGate, primary }: { dest: MoneyBoard["destinations"][number] | undefined; gate: Gate; removeGate: Gate | undefined; primary: boolean }) {
+  const at = Object.entries(CONNECT_COUNTRIES).find(([, name]) => dest?.label === `Stripe, ${name}`)?.[0] ?? "GB";
+  return (
+    <div className={card} data-stripe={dest?.verified_at ? "ready" : dest ? "started" : "none"}>
+      <h3 className="text-[15px] font-semibold">{dest?.verified_at ? "Stripe pays you" : "Get paid by Stripe"}</h3>
+      <p className="text-[13.5px] text-ink-2">{dest?.verified_at ? "Released jobs go to your Stripe account, then your bank." : dest ? "Stripe still needs something from you." : "Needed to be paid for jobs funded by card."}</p>
+      {dest?.verified_at ? (
+        <div className="flex gap-3 flex-wrap items-center">
+          <a href="https://connect.stripe.com/express_login" target="_blank" rel="noopener noreferrer" className="inline-flex items-center h-11 px-5 rounded-full border border-line text-[13.5px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open Stripe</a>
+          <ActForm gate={removeGate} action={removeDestinationAction} submit="Remove" tone="line" className="[&>div]:mt-0" follow={false} confirm="Remove this Stripe account? Card jobs cannot pay you until you set one up again."><input type="hidden" name="destinationId" value={dest.id} /></ActForm>
+        </div>
+      ) : (
+        <ActForm gate={gate} action={connectStripeAction} submit={dest ? "Finish on Stripe" : "Set up Stripe"} tone={primary ? "brand" : "dark"} className="grid gap-2">
+          <Field label="Country"><Select name="country" defaultValue={at}>{Object.entries(CONNECT_COUNTRIES).map(([c, name]) => <option key={c} value={c}>{name}</option>)}</Select></Field>
+        </ActForm>
+      )}
+    </div>
+  );
+}
+
+export function WherePaid({ d: board, tz, canManage, gates: every, primary, stripe = false }: { /** the host pays companies by Stripe */ stripe?: boolean; d: MoneyBoard; tz: Fmt | string; canManage: boolean; gates: { remove: Gate[]; add: Gate; request: Gate }; /** the page has no other bright button in view */ primary: boolean }) {
+  // a Stripe account is paid by itself: it has its own card and is no choice in the payout form
+  const own = board.destinations.find((x) => x.rail === "stripe"), bank = board.destinations.flatMap((x, i) => (x.rail === "stripe" ? [] : [i]));
+  const d = { ...board, destinations: bank.map((i) => board.destinations[i]!) }, gates = { ...every, remove: bank.map((i) => every.remove[i]!) };
   const avail = Object.entries(d.available).filter(([, v]) => v > 0n);
   const owes = Object.entries(d.available).filter(([, v]) => v < 0n); // after a chargeback: owed, never shown as a minus to pay out (27 M-7)
   const asked = sums(d.payoutsRequested);
@@ -48,6 +73,7 @@ export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard;
         </div>
       </div>
       <div className="grid gap-4 min-w-0">
+        {(stripe || own) && canManage && <StripePays dest={own} gate={every.add} removeGate={every.remove[board.destinations.findIndex((x) => x.rail === "stripe")]} primary={primary && bank.length === 0} />}
         <div className={card}>
           <h3 className="text-[15px] font-semibold">Bank accounts <span className="text-ink-3 tabular-nums">{d.destinations.length}</span></h3>
           {d.destinations.length > 0 ? (

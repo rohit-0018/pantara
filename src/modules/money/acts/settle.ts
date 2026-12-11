@@ -98,7 +98,7 @@ export async function cancelKeepFee(tx: Tx, holdId: string, emit: Emit, alone: b
     ...(back > 0n ? [{ account: ACCOUNT.company(h.payer_company_id), companyId: h.payer_company_id, amount: back, kind: "split" as const }] : []),
   ], { jobId: h.job_id, holdId: h.id });
   await emit({ name: "hold.release_requested", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, payeeMinor: toWorker.toString(), feeMinor: kept.toString(), back: back.toString(), rail: h.rail, cancelled: alone ? "poster" : "both" } });
-  if (toWorker > 0n) await enqueue("money.release", { holdId: h.id }, { tx });
+  if (toWorker > 0n || (h.rail === "stripe" && back > 0n)) await enqueue("money.release", { holdId: h.id }, { tx });
   else await finaliseRelease(tx, h.id, `no-transfer:${h.id}`, null); // the buyer's price and the fee move between balances only
   return { ...h, toWorker, kept, back };
 }
@@ -120,7 +120,7 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
       await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: h.payer_company_id, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
     }
     if (h.payee_company_id && BigInt(h.payee_minor ?? 0) > 0n) await notifyCompany(tx, h.payee_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours · ${h.title.slice(0, 30)}`, body: "Half of Pantara's fee, because the poster cancelled after taking you on (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
-    await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(back, h.currency)} is back on your balance`, body: "Pantara's fee on it is kept: the introduction was made (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
+    await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(back, h.currency)} ${h.rail === "stripe" ? "is going back the way you paid" : "is back on your balance"}`, body: "Pantara's fee on it is kept: the introduction was made (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
     return h;
   }
   const ev = await emitEvent(tx, null, { name: "job.paid", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, railRef, payeeMinor: h.payee_minor?.toString(), feeMinor: h.fee_minor?.toString() } });

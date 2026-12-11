@@ -89,6 +89,7 @@ export const TIERS: Record<string, Tier | Never> = {
   // money the company moves
   "money.fundHold": "money", "money.markSent": "money", "money.unmarkSent": "money", "money.requestPayout": "money",
   "money.escrowFunded": "money", "money.escrowTerms": "money", "money.removePayoutDestination": "money",
+  "money.connectStripe": { never: "Stripe is set up on Money, never through a conversation." }, "money.checkStripe": { never: "Stripe is set up on Money, never through a conversation." },
   "money.addPayoutDestination": { never: "Bank details are typed on Money, never through a conversation." },
 
   "network.askIntroduction": "commit", "network.setAvailability": "commit",
