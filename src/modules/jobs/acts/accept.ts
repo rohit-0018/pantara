@@ -33,6 +33,8 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   if (job.kind === "competition") throw new Refused(COMPETITION_NOT_TAKEN, "competition");
   if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${STATE_LABEL[job.state] ?? job.state}, not open.`, "already-held");
   if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");
+  // the poster's bank took the payment back: nothing is held and nothing can be, so nobody starts work on it (live check 2026-12-11)
+  if (await tx.selectFrom("holds").select("id").where("job_id", "=", job.id).where("state", "=", "refunded").executeTakeFirst()) throw new Refused("The money paid in for this job went back to the poster, so it cannot be taken. They can post it again.", "money-returned");
   await refuseWhileClosing(tx, actor); // taking work during a close's grace would cancel the close unseen (27 P-11)
   const step = await stepNote(job.id, actor, tx); // a project step that waits on unconfirmed work cannot be taken yet (26 C-12; SPEC L287, L297)
   if (step) throw new Refused(stepWords(step), "blocked-step");

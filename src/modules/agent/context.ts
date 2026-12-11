@@ -8,10 +8,13 @@ export const HISTORY = 40;
 /** Characters of digest kept from turns older than the read-back window, newest first. */
 export const EARLIER_CHARS = 8000;
 const SAID_CHARS = 240, DONE_CHARS = 200;
-/** Of one of Pantara AI's own replies, where a digest keeps them: enough for a suggestion (two colours and why), not a whole plan. */
-export const REPLY_CHARS = 700;
+/** Of one of Pantara AI's own replies, where a digest keeps them: a whole ordinary reply, not a whole plan. 700 cut the colours out of the
+ *  very reply that named them (live check 2026-12-11). */
+export const REPLY_CHARS = 1_600;
 
 const clip = (s: string, n: number) => { const t = s.replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+/** A reply with each sentence said once: a tool's refusal repeated through a reply took the room its own suggestion needed. */
+const once = (s: string) => { const seen = new Set<string>(); return s.replace(/\s+/g, " ").split(/(?<=[.!?])\s/).filter((x) => { const k = x.trim().toLowerCase(); return !seen.has(k) && !!seen.add(k); }).join(" "); };
 /** An assistant turn worth keeping in the digest: an outcome (a press, a decline, a refusal), not the model's prose, which the plan holds. */
 const OUTCOME = /^(Done|Not done|Not now)\b/;
 
@@ -21,7 +24,7 @@ const OUTCOME = /^(Done|Not done|Not now)\b/;
 export function earlierDigest(older: { role: string; body: string }[], cap = EARLIER_CHARS, replies = false): { text: string; turns: number } {
   // a "Not done" a later Done made good is not read back as a refusal (call 2026-12-07, 01:03:56)
   let lastDone = -1; older.forEach((t, i) => { if (t.role !== "member" && /^Done\b/.test(t.body.trim())) lastDone = i; });
-  const lines = older.flatMap((t, i) => (t.role === "member" ? [`- The member said: ${clip(t.body, SAID_CHARS)}`] : OUTCOME.test(t.body.trim()) && !(i < lastDone && /^Not done\b/.test(t.body.trim())) ? [`- ${clip(t.body, DONE_CHARS)}`] : replies && t.body.trim() && !OUTCOME.test(t.body.trim()) ? [`- Pantara AI said: ${clip(t.body, REPLY_CHARS)}`] : []));
+  const lines = older.flatMap((t, i) => (t.role === "member" ? [`- The member said: ${clip(t.body, SAID_CHARS)}`] : OUTCOME.test(t.body.trim()) && !(i < lastDone && /^Not done\b/.test(t.body.trim())) ? [`- ${clip(t.body, DONE_CHARS)}`] : replies && t.body.trim() && !OUTCOME.test(t.body.trim()) ? [`- Pantara AI said: ${clip(once(t.body), REPLY_CHARS)}`] : []));
   const kept: string[] = []; let n = 0;
   for (let i = lines.length - 1; i >= 0; i--) { if (n + lines[i]!.length + 1 > cap) break; kept.unshift(lines[i]!); n += lines[i]!.length + 1; }
   return { text: kept.join("\n"), turns: older.length };

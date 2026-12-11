@@ -11,6 +11,7 @@ import { signStripePayloadForTests, verifyStripeSignature, setRailForTests, manu
 import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
+import "@/modules/jobs/events";
 import { handBack, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
 import { withdraw, edit } from "@/modules/jobs/acts/post";
 import { fundHold, markSent, unmarkSent, confirmReceipt, receiveLate, dismissLate } from "../acts/fund";
@@ -1023,6 +1024,29 @@ describe("money stress (27 M-1 to M-7)", () => {
     expect(await ledgerOf(holder.co.id)).toBe(0n);
     expect((await opsMoney()).refunds.map((h) => h.id)).not.toContain(hold.id);
     for (const who of [poster.p.id, holder.p.id]) expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", who).where("kind", "=", "hold.charged_back").execute()).length).toBe(1);
+    await balanced();
+  });
+
+  // @spec live check 2026-12-11 · a job is never offered as paid in when the money has gone back
+  it("a chargeback before anybody took the job takes it off the market, and a job whose money went back cannot be taken", async () => {
+    await fields();
+    const poster = await company(); const taker = await company(); const op = await operator();
+    const paidJob = async () => {
+      const { jobId } = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+      const hold = (await holdForJob(jobId))!;
+      expect((await confirmReceipt({ holdId: hold.id, reference: `BANK-${hold.id.slice(-6)}` }, { actor: op })).ok).toBe(true);
+      return { jobId: jobId as string, hold };
+    };
+    const a = await paidJob(); await chargeback(a.hold.id, "evt_OPEN");
+    expect(await db().selectFrom("jobs").select(["state", "withdrawn_reason"]).where("id", "=", a.jobId).executeTakeFirstOrThrow()).toEqual({ state: "withdrawn", withdrawn_reason: "The poster's bank took the payment for this job back" });
+    expect(await accept({ jobId: a.jobId }, { actor: taker.actor })).toMatchObject({ ok: false });
+    // one left open from before the fix
+    const b = await paidJob(); await chargeback(b.hold.id, "evt_OLD");
+    await db().updateTable("jobs").set({ state: "open", withdrawn_reason: null }).where("id", "=", b.jobId).execute();
+    expect(await accept({ jobId: b.jobId }, { actor: taker.actor })).toMatchObject({ ok: false, code: "money-returned" });
+    // a job somebody is already working on goes on
+    const c = await funded(); await chargeback(c.hold.id, "evt_TAKEN");
+    expect((await db().selectFrom("jobs").select("state").where("id", "=", c.jobId).executeTakeFirstOrThrow()).state).toBe("delivered");
     await balanced();
   });
 

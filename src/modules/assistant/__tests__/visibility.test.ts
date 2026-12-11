@@ -94,6 +94,9 @@ describe("the assistant tells only what the record shows the asker", () => {
     expect(r.jobs?.map((j) => [j.code, j.side])).toEqual(expect.arrayContaining([[posted.code, "posted"], [taken.code, "working"]]));
     expect(r.jobs).toHaveLength(2);
     expect(r.text).not.toContain(done.code); expect(r.text).not.toContain(hidden.code);
+    // every job posted is counted, the finished one too, or "how many have I posted" was answered with the ongoing ones (live check 2026-12-11)
+    expect(r.text).toMatch(/^Posted by this company in all: 2 \((1 open, 1 both ticked|1 both ticked, 1 open)\)\. 2 ongoing jobs:/);
+    expect((await run("my_jobs", { state: "open" }, a.actor)).text).not.toContain("in all");
     expect((await run("job_status", { code: taken.code }, a.actor)).jobs?.[0]).toMatchObject({ code: taken.code, side: "working" });
     expect((await run("job_status", { code: posted.code }, c.actor)).jobs).toBeUndefined();
     expect((await run("my_jobs", { state: "accepted" }, a.actor)).jobs?.map((j) => j.code)).toEqual([taken.code]);

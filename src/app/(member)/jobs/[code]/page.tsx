@@ -216,7 +216,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const waitingOn = wait?.says ?? null;
 
   const vs = vsTypical(job.price, job.currency, typical);
-  const pays = paysWords(job.paymentTerms, !!sits?.project);
+  const pays = paysWords(job.paymentTerms, !!sits?.project, job.state === "open" ? hold?.state === "held" : undefined);
 
   return (
     <div className="job-page grid gap-10 pt-2 min-w-0">

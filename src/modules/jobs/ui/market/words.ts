@@ -30,10 +30,12 @@ export function vsTypical(price: bigint, currency: string, t: { p50: bigint | nu
 }
 
 /** How a job pays, said on its card: when the money is held (or that it is paid outside Pantara), how much comes up front, and that a
- *  project's step is paid as its own milestone. Read from the job's payment terms; an unknown hold reads as the default, on accept. */
-export function paysWords(terms: unknown, milestone = false) {
+ *  project's step is paid as its own milestone. Read from the job's payment terms; an unknown hold reads as the default, on accept.
+ *  `paidIn`: whether the money of an open job held from posting is really there. False when the payer never paid or the bank took it back:
+ *  "Prepaid" on such a job told a worker the money was safe when there was none (live check 2026-12-11). */
+export function paysWords(terms: unknown, milestone = false, paidIn?: boolean) {
   const t = (terms ?? {}) as { hold?: string; upfrontPct?: number };
-  const hold = t.hold === "on_post" ? "Prepaid, held from posting" : t.hold === "none" ? "Paid outside Pantara" : "Held when taken";
+  const hold = t.hold === "on_post" ? (paidIn === false ? "Not paid in yet" : "Prepaid, held from posting") : t.hold === "none" ? "Paid outside Pantara" : "Held when taken";
   const up = Number(t.upfrontPct ?? 0);
   return [milestone ? "Milestone payment" : null, hold, up > 0 && t.hold !== "none" ? `${up}% up front` : null].filter(Boolean).join(" · ");
 }

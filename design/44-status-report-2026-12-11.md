@@ -62,3 +62,23 @@ repository.
 
 Bricks do drag between Pantara AI and the Market (W4, under Edit on "Run this project") and can be edited (W11); effort levels are in the
 model menu (W13); a drafted policy gets a legal review brick (W14); a website can be checked weekly (W7, on the SEO page).
+
+## Checked on the live site (2026-12-11, evening)
+
+Signed in as the tester's poster, builder and operator. Card payments work through Stripe's test mode, read from ten jobs the tester ran:
+paid and released (£112 in, £100 to the builder's Stripe account, £12 fee), cancelled, split, refunded and charged back, each with the right
+amounts. B02, B04 (the offer), B11, B13 and B19 are fixed there. What was still wrong, and is fixed here:
+
+- **"Prepaid" with no money behind it.** A job held from posting said "Prepaid, held from posting" from its terms alone, so a builder read it
+  on a job never paid for, and on one whose payment the bank had taken back. An open job now says "Not paid in yet" unless its money is held
+  (`paysWords`). A chargeback on an open job takes it off the market (`jobs/events.ts` `jobs.offTheMarket`; re-posting asks for the money
+  again), and a job whose money went back cannot be taken (`accept.ts`, `money-returned`). A competition with entries in stays for an operator.
+- **B06 again.** The project's chat still named the wrong logo colours: the reply that suggested navy and green was cut at 700 characters,
+  just before the colours, after the same refusal four times over. A reply is kept to 1,600 characters with each sentence once, and a cut is
+  told to write choices already suggested into its goal (the plan had assumed navy and white).
+- **The assistant's count.** Asked how many jobs were posted it said 104, the ongoing ones; the record said 167. `my_jobs` now gives every
+  job posted, by state.
+- **A split on a card job** said the buyer's share was credited to its Pantara balance. It goes back to the card, and says so.
+
+Seen, not fixed here: three "Minified React error #441" faults on `/studio` between 12:41 and 12:59 UTC, whose cause needs the Render log;
+and the faults "webhook names hold … which does not exist", which come from tests run against the same Stripe sandbox as the live site.

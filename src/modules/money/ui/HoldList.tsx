@@ -54,13 +54,13 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 <span className="text-[12.5px] text-ink-2 leading-[1.4]">
                   {h.iAmPayer ? <>To {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "nobody yet"}</> : <>From <Faced face={h.payer_face}>{h.payer_name}</Faced></>}
                   {h.released_at && !w && <> · {h.state === "refunded" ? (h.refundPending ? "being returned" : "returned") : h.releasePending ? "released" : "paid"} {fmtDate(h.released_at, tz)}</>}
-                  {h.state === "split" && h.iAmPayer && <> · split: {fmt(h.amount - h.paidMinor, h.currency)} credited to your Pantara balance</>}
+                  {h.state === "split" && h.iAmPayer && <> · split: {fmt(h.amount - h.paidMinor, h.currency)} {h.rail === "stripe" ? "back to your card" : "credited to your Pantara balance"}</>}
                   {inv && <> · <Link className="font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>invoice {inv}</Link></>}
                 </span>
                 <Steps h={h} quiet={h.releasePending} />
                 {h.releasePending && (
                   <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>
-                    {h.state === "split" ? "Split" : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} credited back to you; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara confirms it ${RELEASE_CONFIRM_WITHIN}`) : `on its way to your balance: Pantara confirms it ${RELEASE_CONFIRM_WITHIN}, then you can pay it out`}
+                    {h.state === "split" ? "Split" : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} ${h.rail === "stripe" ? "back to your card" : "credited back to you"}; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara confirms it ${RELEASE_CONFIRM_WITHIN}`) : `on its way to your balance: Pantara confirms it ${RELEASE_CONFIRM_WITHIN}, then you can pay it out`}
                   </span>
                 )}
               </div>

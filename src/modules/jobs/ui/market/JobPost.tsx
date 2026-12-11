@@ -103,7 +103,7 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
                 {open && vs && <span className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: "color-mix(in srgb, var(--face-ink) 82%, transparent)" }} title={vs.title}>{vs.text}</span>}
               </span>
               {/* how it pays, on the right */}
-              <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold backdrop-blur-md whitespace-nowrap" style={{ background: "rgb(var(--face-fade) / .55)", color: "var(--face-ink)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--face-ink) 24%, transparent)" }}>{paysWords(j.payment_terms, !!step)}</span>
+              <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold backdrop-blur-md whitespace-nowrap" style={{ background: "rgb(var(--face-fade) / .55)", color: "var(--face-ink)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--face-ink) 24%, transparent)" }}>{paysWords(j.payment_terms, !!step, open && facts.funded ? facts.funded.has(j.id) : undefined)}</span>
             </span>} />
         </Link>
 

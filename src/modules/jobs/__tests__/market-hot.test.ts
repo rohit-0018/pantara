@@ -61,6 +61,9 @@ describe("the card's words", () => {
   it("says when the money is held, what comes up front and that a project's step is its own milestone", () => {
     expect(paysWords({ hold: "on_accept", upfrontPct: 0 })).toBe("Held when taken");
     expect(paysWords({ hold: "on_post", upfrontPct: 30 })).toBe("Prepaid, held from posting · 30% up front");
+    expect(paysWords({ hold: "on_post" }, false, true)).toBe("Prepaid, held from posting");
+    expect(paysWords({ hold: "on_post" }, false, false)).toBe("Not paid in yet"); // never "prepaid" with no money behind it (live check 2026-12-11)
+    expect(paysWords({ hold: "on_accept" }, false, false)).toBe("Held when taken");
     expect(paysWords({ hold: "none", upfrontPct: 30 })).toBe("Paid outside Pantara"); // nothing is held, so nothing comes up front through Pantara
     expect(paysWords({ hold: "on_accept", upfrontPct: 20 }, true)).toBe("Milestone payment · Held when taken · 20% up front");
     expect(paysWords(null)).toBe("Held when taken");
