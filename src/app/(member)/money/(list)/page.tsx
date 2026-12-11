@@ -19,6 +19,7 @@ import { Held, Refunds, Wallet } from "@/modules/money/ui/money/Side";
 import { Tabs, isTab } from "@/modules/money/ui/money/Tabs";
 import { PaidInWhat } from "@/modules/money/ui/money/PaidInWhat";
 import { Cascade } from "@/modules/money/ui/money/Cascade";
+import { payeeAccounts } from "@/core/ports/connect";
 import { WherePaid } from "@/modules/money/ui/money/WherePaid";
 import { Ledger } from "@/modules/money/ui/money/Ledger";
 import { Journey } from "@/modules/money/ui/money/Journey";
@@ -124,7 +125,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
             <Refunds d={d} tz={tz} more={seeAll("refunds")} />
           </aside>
         </div>)}
-      {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} /></div>}
+      {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} stripe={payeeAccounts() !== null} primary={d.toFund.length === 0} /></div>}
       {tab === "invoices" && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Ledger invoices={d.invoices} companyId={actor.companyId} tz={tz} /></div>}
       {tab === "how" && (
         // the road money travels and, beside it, your last payment as its paper (2026-12-07, the owner: "do how it works the same way")

@@ -584,7 +584,7 @@ Tests: ledger always balances; release only after both confirmations; webhook id
 by `event_id`; dispute freezes.
 Built 2026-10-14 (`money.test.ts`, 6 tests): port `core/ports/rail.ts` (`manual`;
 `stripe` over the REST API with Checkout, Transfers, Refunds and webhook signature
-verification, untested against Stripe until keys exist), `acts/ledger.ts` (`book()` refuses
+verification, run on a Stripe sandbox 2026-12-11), `acts/ledger.ts` (`book()` refuses
 a ref that does not sum to zero; `ledger_balances` view asserted after every money test),
 `events.ts` listeners (hold on `job.posted`/`job.accepted` per terms; release intent on
 `job.confirmed`; refund or cancel on hand back/withdraw/expire; freeze on dispute),
@@ -596,7 +596,8 @@ waits for an operator), `rails.process`, `rails.reconcile`; `/api/webhooks/strip
 first, idempotent, never 500); pages `/money` (four positions opening the holds behind
 them, funding, payouts, invoices), `/money/invoices/[number]` (printable), `/ops/money`.
 `job.paid` and the invoices are written only when the rail's reference is stored (13 A5).
-Not yet: PDF rendering job (the invoice page prints), Stripe Connect onboarding link.
+Not yet: PDF rendering job (the invoice page prints).
+Built 2026-12-11: the payee's Stripe account (`acts/connect.ts`, `core/ports/connect.ts`, `/api/stripe/return`; design/08 §A payee's Stripe account).
 Screens 2026-12-07 and 2026-12-08 (PR #55). `/money` has four tabs (`ui/money/Tabs`: Overview, Payouts, Invoices, How it works):
 - **Overview:** two columns. Left: You owe and Confirm delivery as job cards (the job's own picture face beside the payment details;
   `money-queries` `fieldsFor` also selects `jobs.card_bg`), Coming to you as one card whose stages filter its rows (`ComingBook`), then

@@ -146,7 +146,7 @@ function FundCard({ h, gate, tz, face, to }: { h: HoldRow; gate: Gate | undefine
           {/* a transfer whose details are given shows them above (How to pay), so there is nothing to ask for again; a card goes back to its
               payment page, and a hold with no details yet asks for them */}
           {!(h.rail_ref && h.rail !== "stripe") && (
-            <ActForm gate={gate} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone="brand" /* the same action, the same button on every row (26 V-45) */
+            <ActForm gate={gate} action={fundHoldAction} className="[&>div]:mt-0" follow={h.rail === "stripe" /* to the card page; a transfer's details show here */} tone="brand" /* the same action, the same button on every row (26 V-45) */
               submit={h.rail_ref ? "Back to the payment page" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
               <input type="hidden" name="holdId" value={h.id} />
             </ActForm>

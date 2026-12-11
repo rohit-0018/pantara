@@ -61,6 +61,7 @@ export const requestPayout = defineAct({
     may(actor, "company.money", null);
     const dest = await tx.selectFrom("payout_destinations").selectAll().where("id", "=", input.destinationId).where("company_id", "=", actor.companyId!).where("removed_at", "is", null).executeTakeFirst();
     if (!dest) throw new Refused("No such destination on your account.", "not-found");
+    if (dest.rail === "stripe") throw new Refused("Stripe pays that account by itself when a job is released. Choose a bank account.", "stripe-pays");
     if (input.amount <= 0n) throw new Refused("Say how much.", "input");
     await sql`select pg_advisory_xact_lock(hashtext(${actor.companyId!}))`.execute(tx); // two requests at once cannot both pass the balance check
     const available = await availableBalance(tx, actor.companyId!, dest.currency);

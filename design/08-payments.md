@@ -96,7 +96,7 @@ interface PaymentRail {
 
 | Rail | What it covers | How the hold works | Status in the month |
 |------|----------------|--------------------|---------------------|
-| `stripe` (Stripe Connect, UK platform account) | Card, bank debit, and **neobank-funded** payments (a Revolut/Wise business pays by card or bank transfer); payouts to any UK/EU bank incl. Revolut/Wise accounts; invoices; stablecoin checkout where Stripe offers it | Payment captured to the platform balance; transfer to the connected account (payee) is created only at release; refund before release returns to payer | Build with Stripe test mode; switch keys for prod. Needs the client's Stripe account and KYB (Stripe does the onboarding of payees via Connect Express). |
+| `stripe` (Stripe Connect, UK platform account) | Card, bank debit, and **neobank-funded** payments (a Revolut/Wise business pays by card or bank transfer); payouts to any UK/EU bank incl. Revolut/Wise accounts; invoices; stablecoin checkout where Stripe offers it | Payment captured to the platform balance; transfer to the connected account (payee) is created only at release; refund before release returns to payer | Built and run on a Stripe sandbox 2026-12-11 (§A payee's Stripe account); off on the host. Real money needs the client's activated Stripe account. |
 | `usdc` | Pay in USDC | As built (26 Q-22): a manual direct transfer. The payer sends the USDC to the treasury address (`USDC_TREASURY_ADDRESS`, or the operator's published `usdc_address`) quoting the hold's memo; an operator confirms the transfer by its transaction hash and the hold is `held`; release, refund and payouts are sent by an operator, who records each hash (core/ports/rail.ts `usdcRail`). No checkout provider and no contract. `RAIL_CRYPTO=off` offers no USDC. With `ESCROW_CONTRACT` set: the escrow contract on Arbitrum (ADR-016, §The USDC escrow contract below) | Manual rail built; escrow built, wired into every money flow and running on Arbitrum Sepolia; not audited |
 | `manual` | Bank transfer agreed outside, confirmed by an operator with a reference | Hold is `held` when the operator records receipt; release/refund are operator acts | Built in week 2 as the fallback and for the demo walkthroughs |
 
@@ -286,6 +286,30 @@ as payee; the release follows the two confirmations (the pick is the poster's). 
 returned as an expired job's is. A competition is never "paid outside": `writeJob` overrides the terms.
 
 
+
+## A payee's Stripe account (built 2026-12-11)
+
+A job funded by card is paid out by Stripe, straight to the payee's own Stripe account. The card payment sits on Pantara's Stripe
+balance; releasing sends the payee's share and leaves the fee behind.
+- **Setting it up:** Money, Payouts, "Get paid by Stripe" (`money.connectStripe`, the owner; `core/ports/connect.ts`, Accounts v2). It opens
+  the account and goes to Stripe's own page, which asks for identity and bank details; Pantara never sees them. Coming back
+  (`/api/stripe/return` → `money.checkStripe`) marks it ready only when Stripe says it can be paid; `sweepStripeAccounts` asks again every
+  hour. One account covers every currency. Countries: UK, EEA, Switzerland, US, Canada (`core/connect-countries.ts`). The account is kept
+  sealed as a `payout_destinations` row with rail `stripe`; nobody can type an account id in.
+- **Releasing** (`money.release`): a transfer out of the charge that funded the hold, so it does not wait for the card's money to clear.
+  With no account yet the payee is told once (`hold.needs_account`) and the release waits; it goes by itself when the account is ready.
+  Stripe is asked for an earlier transfer first, so a hold is never sent twice.
+- **The balance:** what Stripe sent is booked as a settled payout too, so it cannot be paid out a second time. `money.requestPayout`
+  refuses a Stripe destination.
+- **Money going back:** a split and a cancelled job return the buyer's share to the card (`returnPart`), whether or not the payee has an
+  account.
+- **Chargebacks** name only the payment, so the hold is found by it; one that matches no hold raises a fault.
+- **A limit:** a payment that settled in another currency than the job's (dollars into a pound account) cannot be sent on by Stripe and
+  waits for an operator. A bank account in that currency on Pantara's Stripe account removes it. A buyer paying in their own currency
+  on Stripe's page is fine: the hold still settles in the job's currency.
+- **Switching on:** `RAIL_FIAT=stripe` with both Stripe secrets. The webhook needs `checkout.session.completed`,
+  `payment_intent.succeeded`, `charge.refunded` and `charge.dispute.created`.
+- Tests: `money/__tests__/connect.test.ts`; on a real sandbox, `STRIPE_LIVE_TEST=true npx vitest run stripe-connect-live stripe-live`.
 
 ## Cancelling a taken job (Take-Rate §5.9, built 2026-12-09)
 
