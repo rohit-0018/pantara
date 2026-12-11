@@ -67,6 +67,13 @@ describe("business checks", () => {
     expect(c.website!.ask).toBeNull();
   });
 
+  it("a bank-account job on the map is Planned, as the other checks' bricks are (QA 2026-12-10 #11)", async () => {
+    const me = await owner(); const id = await project(me);
+    await plan(me, id, [{ seq: 2, title: "Open a business bank account", fieldId: "GN", postedJobId: null }]);
+    const c = by(await businessChecksOf(id, me.actor));
+    expect(c.bank).toMatchObject({ state: "open", planned: true, says: 'Planned: "Open a business bank account" is on the map, not started', href: "/money#payouts" });
+  });
+
   it("a security or legal draft by Pantara AI is in progress, not done", async () => {
     const me = await owner(); const id = await project(me); const pl = await plan(me, id);
     await work(me, pl, { kind: "text", title: "Cybersecurity checklist", state: "done", seq: 1 });

@@ -37,7 +37,7 @@ export function ProjectFacts({ p, tz, gate, insights, taken, plan, sold, now, of
   const mine = sold ? sold.bricks.length : p.jobs.filter((j) => j.mine).length;
   return (
     <>
-      <Fold title="Summary" short={<Sums by={worth} none="Nothing yet" />} line={<><Sums by={worth} none="Nothing yet" /> {posted ? "posted" : "planned"} · {offers} {offers === 1 ? "offer" : "offers"} · {now.made} of {plan?.ai.total ?? 0} made by Pantara AI</>}>
+      <Fold title="Summary" short={<Sums by={worth} none="Nothing yet" />} line={<><Sums by={worth} none="Nothing yet" /> {posted ? "posted" : "planned"} · {offers} {offers === 1 ? "offer" : "offers"} · {plan?.ai.made ?? 0} of {plan?.ai.total ?? 0} made by Pantara AI</>}>
         <div className="grid gap-5 md:grid-cols-2 items-start"><div className="min-w-0"><Summary p={p} insights={insights} plan={plan} now={now} /></div>{sequence(p.jobs).length > 0 && <div className="min-w-0"><Sequence p={p} tz={tz} /></div>}</div>
       </Fold>
       <Fold title="Companies" line={`${p.company_name}, the owner${joined ? ` and ${joined} more` : ""}${p.members.length > joined ? ` · ${p.members.length - joined} invited` : ""}`} action={p.isOwner ? { label: "Invite a company" } : undefined}>

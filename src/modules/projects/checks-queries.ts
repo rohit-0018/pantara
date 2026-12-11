@@ -16,7 +16,7 @@ type Kind = { key: CheckKey; name: string; words?: RegExp; field?: string; ask?:
 export const CHECKS: Kind[] = [
   { key: "website", name: "Website", words: /\b(web ?sites?|landing pages?|home ?page|web pages?)\b/i, ask: "Make a website for this business", brick: { title: "Build the business website", fieldId: "FE" } },
   { key: "brand", name: "Logo and brand", words: /\b(logos?|brand(ing)?|visual identity)\b/i, ask: "Draw a logo and brand look for this business", brick: { title: "Logo and brand identity", fieldId: "DS" } },
-  { key: "bank", name: "Business bank account" },
+  { key: "bank", name: "Business bank account", words: /\bbank(ing)? accounts?\b/i }, // a bank-account job on the map reads Planned, as the others do (QA 2026-12-10 #11)
   { key: "identity", name: "Identity check" },
   { key: "security", name: "Cybersecurity", field: "SC", words: /\b(cyber\w*|security|pen(etration)? ?test\w*)\b/i, ask: "Write a cybersecurity checklist for this business", brick: { title: "Cybersecurity review", fieldId: "SC" } },
   { key: "legal", name: "Legal (terms and privacy)", field: "LE", words: /\b(terms( of (service|use))?|privacy|legal)\b/i, ask: "Draft the terms of service and privacy policy for this business", brick: { title: "Legal review of terms and privacy", fieldId: "LE" } },
@@ -56,7 +56,8 @@ export async function businessChecksOf(projectId: string, actor: Actor | null): 
   return CHECKS.map((k): BusinessCheck => {
     const base = { key: k.key, name: k.name, ask: null, brick: null };
     if (k.key === "bank") {
-      const b = bank[0];
+      const b = bank[0], onMap = rows.find((r) => k.words!.test(r.title ?? ""));
+      if (!b && onMap) return { ...base, state: "open", planned: true, says: `Planned: "${onMap.title}" is on the map, not started`, href: "/money#payouts" };
       return b?.verified_at ? { ...base, state: "met", says: `Account ${b.masked} on Money`, href: "/money#payouts" }
         : b ? { ...base, state: "doing", says: `Account ${b.masked} added, not verified yet`, href: "/money#payouts" }
         : { ...base, state: "open", says: "No bank account on Money yet", href: "/money#payouts" };

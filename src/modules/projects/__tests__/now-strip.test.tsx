@@ -30,7 +30,7 @@ const now = nowOf(p, plan, 0);
 
 describe("the project's one count source", () => {
   it("counts making, made, waiting on you and the Market from the plan and the jobs", () => {
-    expect(now).toMatchObject({ ai: 5, making: 1, made: 2, waiting: 2, market: 1, readyToPost: 3, done: 3, all: 10 });
+    expect(now).toMatchObject({ ai: 5, making: 1, made: 3, waiting: 2, market: 1, readyToPost: 2, done: 3, all: 10 });
     expect(plan.names.making).toEqual(["Stickers"]);
     expect(plan.names.waiting).toEqual(["Marketing plan", "Money raise"]);
   });
@@ -39,7 +39,7 @@ describe("the project's one count source", () => {
     const cells = [...html.matchAll(/<button[^>]*aria-pressed="false"[^>]*>(.*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
     expect(cells).toHaveLength(4);
     expect(cells[0]).toMatch(/^1 Making Stickers/);
-    expect(cells[1]).toMatch(/^2 Made Market research, Supply plan/);
+    expect(cells[1]).toMatch(/^3 Made Market research, Supply plan/);
     expect(cells[2]).toMatch(/^2 Waiting on you 1 need a price · 1 stopped/);
     expect(cells[3]).toMatch(/^1 On the Market/);
   });
@@ -53,6 +53,7 @@ describe("the project's one count source", () => {
     expect(run).toContain("1 job still needs a price");
   });
   it("a brick's state word is the strip's word, once", () => {
+    expect(brickState(bricks[9]!).kind).toBe("made");
     expect(bricks.map((b) => brickState(b).word)).toEqual(["Made", "Made", "Making", "Stopped", "Next", "Not posted", "Not posted", "Needs a price", "On the Market", "Done"]);
     expect(brickState(bricks[3]!).kind).toBe("waiting");
   });
@@ -67,5 +68,27 @@ describe("the project's one count source", () => {
     expect(html).not.toContain("Review and run");
     expect(html).toContain("On the Market");
     expect(html).toContain(">Made<");
+  });
+  // @spec QA 2026-12-10 #3 · the line, the ring, the card and the map count by one rule
+  it("never counts an unpriced brick as ready to post", () => {
+    const three = [brick(1, "Logo"), brick(2, "Site", { price: null }), brick(3, "Copy", { price: null }), brick(4, "Ads", { price: null })];
+    const n = nowOf({ ...p, jobs: [], figures: { ...p.figures, closed: 0, total: 0, stopped: 0 } } as unknown as ProjectView, planFigures([{ planId: "p", at: "now", done: [], market: [], bricks: three }]));
+    expect(n).toMatchObject({ readyToPost: 1, unpriced: 3 });
+  });
+  it("counts a closed market job as Made and says what was posted when nothing is live", () => {
+    const posted = [brick(1, "A", { postedJobId: "a", jobState: "confirmed" }), brick(2, "B", { postedJobId: "b", jobState: "withdrawn" }), brick(3, "C", { postedJobId: "c", jobState: "withdrawn" })];
+    const q = { ...p, jobs: [{ state: "confirmed" }, { state: "withdrawn" }, { state: "withdrawn" }], figures: { ready: 0, waiting: 0, held: 0, closed: 1, total: 3, stopped: 2 } } as unknown as ProjectView;
+    const n = nowOf(q, planFigures([{ planId: "p", at: "now", done: [], market: [], bricks: posted }]));
+    expect(n).toMatchObject({ made: 1, market: 0, done: 1, all: 1 });
+    const cells = renderToStaticMarkup(<NowStrip now={n} names={{ making: [], made: [], waiting: [] }} notPosted />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(cells).toContain("1 Made 1 done on the Market");
+    expect(cells).toContain("0 On the Market 1 done · 2 withdrawn");
+    expect(nodeKind({ kind: "job", state: "done", price: "1", ai: null }, null)).toBe("made");
+  });
+  it("counts a raise brick in the whole work, as the map draws it", () => {
+    const raise = [brick(1, "Logo"), brick(2, "Money raised for the set-up costs", { price: null, capital: { locked: false } as Brick["capital"] })];
+    const f = planFigures([{ planId: "p", at: "now", done: [], market: [], bricks: raise }]);
+    expect(f.capital).toBe(1);
+    expect(nowOf({ ...p, jobs: [], figures: { ...p.figures, closed: 0, total: 0, stopped: 0 } } as unknown as ProjectView, f).all).toBe(2);
   });
 });

@@ -176,7 +176,7 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
   const icon = fieldIcon(id);
   const inner = (
     <span className="inline-flex items-center gap-2 min-w-0" style={{ minWidth: size }}>{/* never narrower than its mark, beside a long title (My Work QA, 13 Nov) */}
-      <span title={name ?? undefined} className="grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>
+      <span title={name ?? undefined} className="relative grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>
         {icon ? <svg aria-hidden width={Math.round(size * 0.68)} height={Math.round(size * 0.68)} viewBox="0 0 24 24">{icon}</svg> : id}
         {icon && <span className="sr-only">{id}</span>}
       </span>

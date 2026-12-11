@@ -30,7 +30,7 @@ export function BusinessChecks({ projectId, checks, canAct }: { projectId: strin
   const doing = checks.find((c) => c.state === "doing"), planned = checks.filter((c) => c.planned).length;
   return (
     <section aria-label="Business checks" className="min-w-0">
-      <Fold title="Business checks" bar={checks.length ? met / checks.length : 0} short={`${met} of ${checks.length}`} line={`${met} of ${checks.length} done${doing ? ` · the ${doing.name.toLowerCase()} check is in progress` : ""}${planned ? ` · ${planned} planned` : ""}`}>
+      <Fold title="Business checks" bar={checks.length ? met / checks.length : 0} short={`${met} of ${checks.length}`} line={`${met} of ${checks.length} done${doing ? ` · the ${doing.name.toLowerCase().replace(/\s+check$/, "")} check is in progress` : ""}${planned ? ` · ${planned} planned` : ""}`}>
       <ul className="@container grid divide-y divide-line rounded-[20px] border border-line bg-surface overflow-hidden ">
         {checks.map((c) => (
           <li key={c.key} className="grid gap-2 px-4 py-3.5 md:px-5 @min-[640px]:grid-cols-[minmax(0,1fr)_auto] @min-[640px]:items-center">

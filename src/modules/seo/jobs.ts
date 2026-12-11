@@ -6,7 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { sql } from "kysely";
 import { recordFault } from "@/core/faults";
-import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN } from "./analyse";
+import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN, isChallenge, BLOCKED } from "./analyse";
 import { geoFindings } from "./geo";
 import "./mail";
 import { afterEvent } from "@/core/events";
@@ -43,6 +43,7 @@ export async function runScan(id: string) {
   const s = claimed;
   try {
     const r = await fetchSite(s.site!);
+    if (isChallenge(r.status, r.body)) throw new Error(BLOCKED);
     // an error page is not the site: its missing title or schema are not findings (GEO spec §4.3, audit 2026-11-27)
     if (r.status >= 400) throw new Error(`site answered ${r.status}`);
     await at(id, 2);

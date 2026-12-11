@@ -46,7 +46,7 @@ export function MadeHere({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean })
       <div className="flex items-baseline gap-x-3 flex-wrap"><h2 id="mh-h" className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">Made for this project</h2><span className="text-[12.5px] text-ink-3 tabular-nums">{n(made.length, "piece")} made{way.length ? ` · ${way.length} on the way` : ""}</span></div>
       <div className={`grid gap-5 ${made.length && way.length ? "md:grid-cols-[auto_minmax(0,1fr)]" : ""} items-start`}>
         {made.length > 0 ? (
-          <ul className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap md:max-w-[560px]">
+          <ul className={`flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap ${way.length ? "md:max-w-[560px]" : ""}`}>{/* capped only beside On the way (QA 2026-12-10 #13) */}
             {made.map(({ b, planId }) => (
               <li key={`${planId}-${b.seq}`} className="shrink-0 w-[148px] md:w-[134px] grid gap-1.5 content-start">
                 <span aria-hidden className="grid place-items-center h-[92px] md:h-24 rounded-[10px] border border-line overflow-hidden" style={{ background: `color-mix(in srgb, ${b.hue.solid} 14%, var(--color-surface))` }}><Still b={b} /></span>
@@ -65,7 +65,7 @@ export function MadeHere({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean })
                 <li key={`${planId}-${b.seq}`} className="grid grid-cols-[36px_1fr_auto] items-center gap-3 min-h-[52px] py-1.5 border-b border-line last:border-b-0">
                   <span aria-hidden className={`grid place-items-center size-9 rounded-[8px] border ${st ? "border-line" : "border-dashed border-line"}`} style={st ? { background: `color-mix(in srgb, ${b.hue.solid} 18%, var(--color-surface))` } : undefined}>{st === "running" ? <Mark size={18} className="mark-think" /> : <FieldMark id={b.fieldId} hue={b.hue} size={28} />}</span>
                   <span className="grid gap-0.5 min-w-0">
-                    {st === "failed" ? <span className="text-[13.5px] leading-snug">{b.title} stopped before it finished. {b.workSays ? `${b.workSays} ` : ""}No credits were taken.</span> : <span className="font-medium text-[13.5px] leading-snug">{b.title}</span>}
+                    {st === "failed" ? <span className="text-[13.5px] leading-snug">{b.title} stopped before it finished. {b.workSays && /credit|charged/i.test(b.workSays) ? b.workSays : `${b.workSays ? `${b.workSays} ` : ""}No credits were taken.`}</span> : <span className="font-medium text-[13.5px] leading-snug">{b.title}</span>}
                     {st === "running" && <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-ink"><Dot tone="bg-brand" />Making</span>}
                     {!st && <span className="text-[12px] text-ink-3">{next(b)}</span>}
                   </span>

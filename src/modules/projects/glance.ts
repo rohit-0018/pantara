@@ -40,6 +40,10 @@ const short = (t: string, n = 28) => (t.length > n ? `${t.slice(0, n - 1).trimEn
 /** A project's plan not yet posted: its bricks, Pantara AI's ready to make, the ones ready to post and the unpriced. */
 export type PlanNow = { bricks: number; ai: number; post: number; unpriced: number; made?: string | null };
 
+/** The ask that posts the ready jobs: a project's Studio opens the page's confirm sheet for it instead of sending it (QA 2026-12-10 #2). */
+export const postAsk = (k: number) => `Post the ${k} job${k === 1 ? "" : "s"} that ${k === 1 ? "is" : "are"} ready`;
+export const isPostAsk = (a: string) => /^Post the \d+ jobs? that (is|are) ready$/.test(a);
+
 /** Three things worth asking the Studio next, read from where the project stands; the first fits the most pressing state. */
 export function nextAsks(rows: Row[], now: number, plan: PlanNow = { bricks: 0, ai: 0, post: 0, unpriced: 0 }): string[] {
   const live = rows.filter((r) => !ENDED.has(r.state));
@@ -55,7 +59,7 @@ export function nextAsks(rows: Row[], now: number, plan: PlanNow = { bricks: 0, 
     else if (plan.made) out.push(`Improve the ${short(plan.made, 40)}`); // made already: improve it, never make it again (Kirill, Telegram 2026-12-07)
     else out.push("Which of these jobs can Pantara AI make?");
     if (plan.unpriced) out.push(`Price the ${n(plan.unpriced, "job")} with no price`);
-    if (plan.post) out.push(`Post the ${n(plan.post, "job")} that ${plan.post === 1 ? "is" : "are"} ready`);
+    if (plan.post) out.push(postAsk(plan.post));
   }
   if (!live.length && !plan.bricks) out.push("Break this project into jobs", "What would it cost?", "How long would it take?");
   else if (live.length && live.every((r) => DONE.has(r.state))) out.push("Write a wrap-up of this project", "What could come next?"); // nothing posted yet is not all done

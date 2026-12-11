@@ -56,6 +56,26 @@ describe("cantLast (client call 2026-12-07, 01:26: it says no, then it does)", (
     expect(c[0]!.text).toBe(code);
   });
 
+  it("moves a limit joined to the answer by ', and' in the opening sentence; a real no stays (QA 2026-12-10 #12)", () => {
+    const joined = [{ type: "text" as const, text: `Your LinkedIn analytics aren't something I can reach from here, and a logo price from a freelance designer is about $500 to $1,500. ${long}` }];
+    cantLast(joined as never);
+    expect(joined[0]!.text.startsWith("A logo price from a freelance designer")).toBe(true);
+    expect(joined[0]!.text.endsWith("Your LinkedIn analytics aren't something I can reach from here.")).toBe(true);
+    const plain = [{ type: "text" as const, text: `I can't see your till data, and ${long}` }];
+    cantLast(plain as never);
+    expect(plain[0]!.text.endsWith("I can't see your till data.")).toBe(true);
+    const no = [{ type: "text" as const, text: "I can't clone apple.com, and its design belongs to Apple. I can build an original store instead." }];
+    cantLast(no as never);
+    expect(no[0]!.text.startsWith("I can't clone")).toBe(true);
+    const consequence = `I can't see your account, so I can't tell whether the invoice was paid. ${long}`;
+    const kept = [{ type: "text" as const, text: consequence }];
+    cantLast(kept as never);
+    expect(kept[0]!.text).toBe(consequence); // review of QA 2026-12-10: the "so I can't tell…" stays with its limit
+    const work = [{ type: "text" as const, text: `A logo costs about $500, and ${long}` }];
+    cantLast(work as never);
+    expect(work[0]!.text.startsWith("A logo costs")).toBe(true);
+  });
+
   it("the rules ask for the work first and keep plain answers complete", () => {
     expect(BRIEF_LINE).toContain("Never open with what you cannot do");
     expect(BRIEF_LINE).toContain("read from their tool each time they are asked"); // the same after a context reset (call 2026-11-24)

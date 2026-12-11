@@ -438,7 +438,7 @@ const NEW_PROJECT_READ: ReadTool = {
   name: "offer_new_project",
   description: "In a project's conversation, when the member asks for a different business or goal that this project's venture brief does not cover: shows a button that starts it as a new project with their words. Read only; nothing is planned or made here.",
   input_schema: { type: "object", properties: { ask: { type: "string", description: "The member's own words that asked for it, quoted exactly." } }, required: ["ask"] },
-  async run() { return { rows: 0, thin: false, sources: [], text: "A button to start it as a new project is shown under your words. Say in one line that it belongs in its own project; do not plan or make it here." }; },
+  async run() { return { rows: 0, thin: false, sources: [], text: "A button to start it as a new project is shown with your answer. Say once, in one line, that it belongs in its own project, without saying where the button is and without repeating what you already wrote; do not plan or make it here." }; },
 };
 /** The member's stored SEO checks (visibility_scans), the same figures as /seo: each site's latest score, what fails with its fix and the jobs
  *  it proposed. Read every time it is asked, never re-judged from memory, so the answer is the same after the conversation's context resets

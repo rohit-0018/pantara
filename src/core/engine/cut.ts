@@ -288,3 +288,24 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
   if (renumbered) for (const [seq, key] of bySeq) renumbered.set(seq, renumber.get(key)!);
   return placed.map((r) => { const { key, ...rest } = r; void key; return { ...rest, seq: renumber.get(r.key)!, dependsOn: r.dependsOn.map((d) => renumber.get(d)!).sort((a, b) => a - b) }; });
 }
+
+const NO_COMPANY = /\b(?:no|without(?: an?| any)?|(?:don'?t|do not|haven'?t|have not)(?: got| have| yet have)?(?: an?| any| my own)?) (?:registered |limited |legal |own )?(?:company|business entity|legal entity|ltd|limited company)\b|\b(?:company|business) (?:is )?not (?:yet )?(?:registered|set up|formed)\b/i;
+const COMPANY_Q = /\b(?:have|got|own|run|set up|registered|formed)\b[^?]*\b(?:company|business entity|legal entity|ltd|limited company|sole trader)\b|\b(?:company|sole trader)\b[^?]*\b(?:registered|set up|formed|yet)\b/i;
+const NO_ANSWER = /^\s*(?:no|nope|none|not yet|no,? not yet|no,? i don'?t|no,? we don'?t|i don'?t|we don'?t|i haven'?t|we haven'?t)\s*[.!]?\s*$/i;
+const SET_UP_ROW = /\b(?:compan(?:y|ies)|entity|incorporat\w*|formation|sole trader|legal (?:form|structure)|companies house|ltd)\b/i;
+/** Pure: "no company" always plans its set-up (a sole-trader registration counts), within the plan's cap (QA 2026-12-10 #10). */
+export function withCompanySetUp(rows: CutRow[], said: { objective: string; brief?: { q: string; a: string }[] }, registry: Registry, max: number = LIMITS.rows): CutRow[] {
+  const none = NO_COMPANY.test(said.objective) || (said.brief ?? []).some((b) => NO_COMPANY.test(b.a) || (COMPANY_Q.test(b.q) && NO_ANSWER.test(b.a)));
+  if (!none || !rows.length || max < 1) return rows;
+  if (rows.some((r) => r.typeCode === "LEG.EW.ENTITY" || SET_UP_ROW.test(`${r.title} ${r.workTitle ?? ""} ${r.scope ?? ""}`))) return rows;
+  const type = registry.find((r) => r.code === "LEG.EW.ENTITY" && r.active);
+  if (!type) return rows;
+  const setUp: CutRow = { seq: Math.max(...rows.map((r) => r.seq)) + 1, typeCode: type.code, field: type.field, title: "Company set-up", dependsOn: [], phase: "ground",
+    scope: "Choose the legal form (a limited company, or registering as a sole trader) and register it in your name.", criteria: ["Legal form chosen", "Registration confirmed in your name"] };
+  const cap = Math.min(max, LIMITS.rows);
+  if (rows.length < cap) return [...rows, setUp];
+  // at the cap the rows past it are cut anyway: the set-up takes the place of the last kept row that no kept row waits on
+  const kept = rows.slice(0, cap), needed = new Set(kept.flatMap((r) => r.dependsOn));
+  const at = kept.map((r, n) => (needed.has(r.seq) ? -1 : n)).filter((n) => n >= 0).pop();
+  return at === undefined ? rows : rows.map((r, n) => (n === at ? setUp : r));
+}

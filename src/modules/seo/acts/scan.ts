@@ -57,6 +57,6 @@ export const postProposed = defineAct({
     let project: { id: string; code: string } | null = null;
     if (posted.length > 1) project = await createProject(tx, actor, { title: `Visibility of ${new URL(s.site!).hostname}`, objective: `Fix what the scan found at ${s.site}`, jobIds: posted.map((x) => x.jobId) });
     await emit({ name: "seo.proposals_posted", subjectType: "company", subjectId: actor.companyId!, data: { scanId: s.id, jobs: posted.map((x) => x.code), project: project?.code ?? null } });
-    return did(project ? `Posted ${posted.length} jobs as project ${project.code}.` : `Posted ${posted[0]!.code}.`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
+    return did(project ? `Posted ${posted.length} job${posted.length === 1 ? "" : "s"} as project ${project.code}.` : `Posted ${posted[0]!.code}.`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
   },
 });

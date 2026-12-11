@@ -91,6 +91,18 @@ describe("SEO & GEO", () => {
     } finally { setFetchForTests(null); }
   });
 
+  it("a bot-protection page is not the site: the scan says it was blocked, with no score (QA 2026-12-10 #12)", async () => {
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const me = await actorFor(p.id, co.id, "owner");
+    setFetchForTests((async () => new Response(`<html><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"></head><body><iframe src="/_Incapsula_Resource?x=1"></iframe></body></html>`, { status: 200 })) as typeof fetch);
+    try {
+      shows(await scan({ site: "https://example.com/guarded" }, { actor: me }));
+      for (let i = 0; i < 50 && ["queued", "running"].includes((await scansOf(co.id))[0]!.state); i++) await new Promise((r) => setTimeout(r, 20));
+      const s = (await scansOf(co.id))[0]!;
+      expect(s).toMatchObject({ state: "failed", findings: null, proposed_jobs: null });
+      expect(s.error).toMatch(/^The site blocked our check/);
+    } finally { setFetchForTests(null); }
+  });
+
   it("a failed scan reads as a plain sentence for each known cause (26 Q-3)", () => {
     expect(scanFailure(new Error("no such host"))).toContain("No website answers");
     expect(scanFailure(new Error("that address is not public"))).toContain("not a public website");

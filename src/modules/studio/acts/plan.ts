@@ -28,7 +28,7 @@ import { acyclic, dropRow } from "../reshape";
 import { gateWhy } from "../gates";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow, rowFacts } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow, rowFacts, withCompanySetUp } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { planCost, planWeeks, madeByAi } from "../board";
@@ -174,7 +174,8 @@ export const decompose = defineAct({
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => {
       const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template, input.__answers) : null)
         ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }));
-      return r.outcome === "answered" && r.path !== "model" ? ({ ...r, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : r; // only a model's cut is weighed (user 2026-11-17)
+      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry, Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined) } : r;
+      return fit.outcome === "answered" && fit.path !== "model" ? ({ ...fit, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : fit; // only a model's cut is weighed (user 2026-11-17)
     }, CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
     return ready;
@@ -568,7 +569,7 @@ export const postPlan = defineAct({
     if (home && input.pieces?.length) await tx.updateTable("studio_plans").set({ project_id: home }).where("id", "in", input.pieces).where("company_id", "=", actor.companyId!).where("person_id", "=", actor.personId).where("path", "=", "piece").where("project_id", "is", null).execute();
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
     const keptWords = kept ? " Kept as your trade for next time." : "";
-    return did(project ? `Posted ${posted.length} jobs as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
+    return did(project ? `Posted ${posted.length} job${posted.length === 1 ? "" : "s"} as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
   },
 });
 

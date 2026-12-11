@@ -5,13 +5,28 @@ import type { Brick } from "../workspace-queries";
 export const OPEN_BRICK = "project:open-brick";
 /** Asks the Run section to open its confirm-before-post sheet (design/35): nothing posts without it. */
 export const REVIEW_RUN = "project:review-run";
+export type ReviewAsk = { planId?: string; took: "opened" | "busy" | null };
+/** Opens the confirm sheet of the plan's Run section (any Run when no plan is named): "busy" when that sheet cannot open now, "none" when
+ *  the page has no Run for it. */
+/** A Run section's answer to an ask: it opens its sheet only for its own plan, and says "busy" when its sheet cannot open now. */
+export function takeReview(d: ReviewAsk | null | undefined, planId: string, can: boolean): boolean {
+  if (!d || d.took === "opened" || (d.planId && d.planId !== planId)) return false;
+  if (!can) { d.took ??= "busy"; return false; }
+  d.took = "opened";
+  return true;
+}
+export function askReviewRun(planId?: string): "opened" | "busy" | "none" {
+  const detail: ReviewAsk = { planId, took: null };
+  window.dispatchEvent(new CustomEvent<ReviewAsk>(REVIEW_RUN, { detail }));
+  return detail.took ?? "none";
+}
 /** Asks the page to show only the bricks in one Now-strip state, or all again. */
 export type NowKind = "making" | "made" | "waiting" | "market";
 
 /** One state word for a brick, the same words as the Now strip (design/35): said once, never as a second story. */
 export function brickState(b: Pick<Brick, "postedJobId" | "ai" | "price" | "jobState" | "capital">): { kind: NowKind | "next"; word: string } {
   const w = b.ai?.work?.state;
-  if (b.postedJobId) return { kind: "market", word: b.jobState && b.jobState !== "open" ? ({ accepted: "In hand", delivered: "Delivered", confirmed: "Done", paid: "Done", disputed: "Disputed" } as Record<string, string>)[b.jobState] ?? "On the Market" : "On the Market" };
+  if (b.postedJobId) return { kind: b.jobState === "confirmed" || b.jobState === "paid" ? "made" : "market", word: b.jobState && b.jobState !== "open" ? ({ accepted: "In hand", delivered: "Delivered", confirmed: "Done", paid: "Done", disputed: "Disputed" } as Record<string, string>)[b.jobState] ?? "On the Market" : "On the Market" };
   if (w === "running") return { kind: "making", word: "Making" };
   if (w === "done") return { kind: "made", word: "Made" };
   if (w === "failed") return { kind: "waiting", word: "Stopped" };
@@ -41,6 +56,15 @@ export function runPlan<B extends Run>(bricks: B[]) {
     unpriced: bricks.filter((b) => !b.postedJobId && b.ai?.by !== "ai" && !b.capital && !priced(b)),
     held: human.filter((b) => waitsOnAi(b)),
   };
+}
+
+/** A held row whose Pantara AI pieces are neither being made nor starting now: it cannot post by itself (QA 2026-12-10 #6). */
+export function stalledHeld<B extends Run>(bricks: B[], seq: number, starting: number[] = []): boolean {
+  const by = new Map(bricks.map((b) => [b.seq, b]));
+  const pieces: B[] = []; const seen = new Set<number>();
+  const walk = (s: number) => { for (const a of by.get(s)?.after ?? []) { if (seen.has(a.seq)) continue; seen.add(a.seq); const x = by.get(a.seq); if (!x) continue; if (aiOpen(x)) pieces.push(x); else if (!x.postedJobId) walk(x.seq); } };
+  walk(seq);
+  return pieces.length > 0 && pieces.every((x) => x.ai?.work?.state !== "running" && !starting.includes(x.seq));
 }
 
 export type RunMode = "all" | "ai" | "pick";
@@ -91,11 +115,11 @@ export const projectHomeOf = (plan: { state: string; project: { code: string } |
 export const workIdOf = (href: string | null): string | null => href?.split("/").pop() || null;
 
 /** The Now-strip kind of a map node, for the Now strip's filter (design/35). */
-export function nodeKind(n: { kind: string; price: string | null; ai: unknown; field?: { name: string } }, ai: { state: string } | null): NowKind | "next" {
+export function nodeKind(n: { kind: string; price: string | null; ai: unknown; field?: { name: string }; state?: string }, ai: { state: string } | null): NowKind | "next" {
   if (ai?.state === "running") return "making";
   if (ai?.state === "done") return "made";
   if (ai?.state === "failed") return "waiting";
-  if (n.kind === "job") return "market";
+  if (n.kind === "job") return n.state === "done" ? "made" : "market"; // a closed job is Made, as the Now strip counts it (QA 2026-12-10 #3)
   if (n.ai) return "next";
   return n.price || n.field?.name === "Capital" ? "next" : "waiting"; // a raise has no price and is not Run's unpriced (runPlan skips capital)
 }

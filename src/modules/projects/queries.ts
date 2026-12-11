@@ -12,6 +12,8 @@ import { sql } from "kysely";
 import { fmt } from "@/core/money";
 import { businessChecksOf } from "./checks-queries";
 import { documentsForModel } from "./document-queries";
+import { workspaceOf } from "./workspace-queries";
+import { workIdOf } from "./ui/map-model";
 
 const DONE = new Set(["confirmed", "paid"]);
 /** A step that ended without delivery and was not re-posted: it neither runs nor costs, so a project can still finish without it. */
@@ -107,16 +109,20 @@ export async function projectStateFor(projectId: string, actor: Actor): Promise<
     .orderBy("s.created_at", "desc").limit(12).execute()).reverse();
   const rowsOf = (x: { rows: unknown }) => (Array.isArray(x.rows) ? (x.rows as StateRow[]) : []);
   const jobIds = plans.flatMap((x) => rowsOf(x).flatMap((r) => (r.postedJobId ? [r.postedJobId] : [])));
-  const [works, jobs, venture, checks, docs] = await Promise.all([
+  const [works, jobs, venture, checks, docs, ws, posted] = await Promise.all([
     plans.length ? db().selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "title", "state", "version", "error", sql<string | null>`left(body, 400)`.as("head"), sql<string | null>`meta->>'name'`.as("name")])
       .where("company_id", "=", c).where("plan_id", "in", plans.map((x) => x.id)).where("state", "in", ["running", "done", "failed"]).orderBy("created_at", "desc").limit(300).execute() : [],
     jobIds.length ? db().selectFrom("jobs").select(["id", "code", "state"]).where("company_id", "=", c).where("id", "in", jobIds).execute() : [],
-    ventureBriefForModel(p.id, c), businessChecksOf(p.id, actor), documentsForModel(c, p.id),
+    ventureBriefForModel(p.id, c), businessChecksOf(p.id, actor), documentsForModel(c, p.id), workspaceOf(p.id, actor), projectJobs(c, p.id),
   ]);
   // the newest made version of each brick; a later run that failed or is still running never hides it
   const work = new Map<string, (typeof works)[number]>();
   for (const w of works) { const k = `${w.plan_id}:${w.seq}`; const had = work.get(k); if (!had || (had.state !== "done" && w.state === "done")) work.set(k, w); }
-  const head = venture ? `Venture brief:\n${venture.slice(0, 1200)}` : "";
+  // made and posted as the project page counts them (MadeHere, the Now strip), so a chat answer never disagrees with the page (QA 2026-12-10 #4)
+  const made = ws.flatMap((w) => (w.bricks ?? [...w.done, ...w.market]).filter((b) => b.ai?.by === "ai" && b.ai.mode !== "preview" && !b.postedJobId && b.ai.work?.state === "done"));
+  const facts = [`Made for this project (${made.length}): ${made.map((b) => `"${line(b.title, 60)}" /projects/${p.code}?open=${workIdOf(b.ai?.work?.href ?? null)}`).join("; ") || "nothing yet"}`,
+    posted.length ? `Posted to the Market (${posted.length}): ${posted.map((j) => `${j.code} ${line(j.title, 50)} (${j.state})`).join("; ")}` : ""].filter(Boolean).join("\n").slice(0, 1400);
+  const head = [venture ? `Venture brief:\n${venture.slice(0, 1200)}` : "", facts].filter(Boolean).join("\n");
   const blocks = plans.map((pl) => {
     const basis = pl.basis as Basis; const out: string[] = [];
     out.push(`Plan "${line(pl.objective, 140)}" (${pl.state})${pl.budget_minor && pl.budget_currency ? `, budget ${fmt(pl.budget_minor, pl.budget_currency)}` : ""}`);

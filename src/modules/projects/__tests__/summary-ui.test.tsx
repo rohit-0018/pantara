@@ -12,7 +12,7 @@ const project = (o: Partial<{ closed: number; total: number; cost: Record<string
   figures: { ready: 0, waiting: 0, held: 0, closed: o.closed ?? 0, total: o.total ?? 0, stopped: 0 },
 }) as unknown as ProjectView;
 
-const fig = (f: Pick<PlanFigures, "toPost" | "ai" | "planned">): PlanFigures => ({ failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, ...f });
+const fig = (f: Pick<PlanFigures, "toPost" | "ai" | "planned">): PlanFigures => ({ ready: 0, capital: 0, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, ...f });
 const NONE = fig({ toPost: 0, ai: { total: 0, made: 0, making: 0 }, planned: {} });
 describe("the project's Summary", () => {
   it("with nothing posted: counts Pantara AI's pieces and the bricks to post, and says what the plan comes to", () => {

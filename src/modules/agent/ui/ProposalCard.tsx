@@ -18,6 +18,7 @@ import { confirmProposalAction, declineProposalAction } from "@/app/_actions/age
 import { setAiVersionsAction } from "@/app/_actions/studio-ai";
 import { Button } from "@/ui/prim";
 import { FailLine, TryAgain, AgainIcon, LOST } from "./Failed";
+import { askReviewRun } from "@/modules/projects/ui/map-model";
 
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
@@ -98,7 +99,7 @@ export function Versions({ quoteId, n }: { quoteId: string; n: number }) {
   );
 }
 
-export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, compact, versions }: { /** a new logo's directions, picked here (call 2026-11-26, 17:39) */ versions?: { quoteId: string; n: number }; /** one line of a batch of Pantara AI's jobs (AiBatch): its title, what it makes, Make and Skip (owner 2026-11-28) */ compact?: boolean; /** a break-down drawn in the newest answer, or a project the member asked for, starts by itself (user 2026-11-26; owner 2026-12-03) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, planId, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, compact, versions }: { /** a new logo's directions, picked here (call 2026-11-26, 17:39) */ versions?: { quoteId: string; n: number }; /** one line of a batch of Pantara AI's jobs (AiBatch): its title, what it makes, Make and Skip (owner 2026-11-28) */ compact?: boolean; /** a break-down drawn in the newest answer, or a project the member asked for, starts by itself (user 2026-11-26; owner 2026-12-03) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the plan a post card is for: its own Run section opens the confirm sheet */ planId?: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -112,6 +113,9 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
 
   const decide = async (yes: boolean) => {
     if (flying.current) return;
+    const sheet = yes && act === "studio.postPlan" ? askReviewRun(planId) : "none"; // the plan's own confirm sheet posts it when the page shows one (QA 2026-12-10 #2)
+    if (sheet === "opened") return;
+    if (sheet === "busy") { setS((was) => ({ ...was, says: "This plan's confirm sheet can't open now: close it, or tick a job in Run this project, then press again." })); return; }
     flying.current = true; setBusy(true); setRanOut(false);
     const d = new FormData(); d.set("proposalId", id); d.set(OP_FIELD, crypto.randomUUID()); d.set(AS_FIELD, as);
     // a dropped connection or a server error says so on the card in one line, never the page's error screen (design/38 #23)

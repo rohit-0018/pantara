@@ -6,6 +6,7 @@ import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import { visibleTo, CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
 import type { PlanFigures } from "./plan-figures";
+import { runPlan } from "./ui/map-model";
 import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 import { stepsOf } from "./steps";
 
@@ -64,7 +65,7 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
   if (!plans.length) return out;
   const made = await db().selectFrom("studio_ai_works").select(["plan_id", "seq", "state"]).where("plan_id", "in", plans.map((p) => p.id)).where("company_id", "=", companyId).where("state", "in", ["done", "running", "failed"]).execute();
   for (const p of plans) {
-    const f = out.get(p.project_id!) ?? { toPost: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
+    const f = out.get(p.project_id!) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
     for (const r of (Array.isArray(p.rows) ? p.rows : []) as { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null }[]) {
       if (r.postedJobId) continue;
       // Pantara AI's as the board reads it (studio/board rowMarks): it may make the row, not as a preview, and the row is set to it (design/38 #5)
@@ -77,8 +78,17 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
         f.toPost++;
         if (!r.price || BigInt(r.price) <= 0n) f.unpriced++;
         if (r.price && BigInt(r.price) > 0n) { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
-      }
+      } else f.capital++;
     }
+    // ready by Run's own rule (runPlan): priced, and waiting on no piece Pantara AI has still to make, as the project page counts it
+    const all = (Array.isArray(p.rows) ? p.rows : []) as { seq: number; title?: string; price?: string | null; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] }[];
+    f.ready += runPlan(all.map((r) => {
+      const mode = r.ai ? aiMode(r.fieldId ?? "", r.title ?? "", rowFacts({ typeCode: r.typeCode, ai: r.ai as { kind?: string }, scope: r.scope, workTitle: r.workTitle })) : null;
+      const w = made.filter((m) => m.plan_id === p.id && m.seq === r.seq);
+      const state = w.some((m) => m.state === "running") ? "running" : w.some((m) => m.state === "done") ? "done" : w.some((m) => m.state === "failed") ? "failed" : null;
+      return { seq: r.seq, after: (r.dependsOn ?? []).map((seq) => ({ seq })), postedJobId: r.postedJobId ?? null, price: r.price ?? null, capital: r.fieldId === CAPITAL_FIELD ? {} : null,
+        ai: r.ai && r.by === "ai" && mode ? { by: "ai", mode, can: true, work: state ? { state } : null } : null };
+    }) as Parameters<typeof runPlan>[0]).post.length;
     out.set(p.project_id!, f);
   }
   return out;
