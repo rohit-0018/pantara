@@ -192,7 +192,7 @@ export function custodyGeneral(currency: string, card = false): string {
 
 export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null;
   /** read when the row carries them (holdForJob does): the rail it is paid on, and when it was held and released */
-  rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null } | null;
+  rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null; /** what Stripe said when it would not send it */ rail_says?: string | null } | null;
 
 /** A stop's colours from the state tokens: the solid, its room and its deep ink, re-inked by the night theme. */
 type Tone = "open" | "held" | "delivered" | "verified" | "disputed";
@@ -242,7 +242,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   const waits = at === 0 || at === 5 ? null
     : at === 1 ? (hold?.payer_sent_at ? "an operator" : poster)
     : at === 2 ? (frozen ? "an operator" : jobState !== "delivered" ? holder : ticks.poster && !ticks.holder ? holder : ticks.holder && !ticks.poster ? poster : "both sides")
-    : hold?.needs_account ? holder : "an operator";
+    : hold?.needs_account ? holder : hold?.rail === "stripe" && !hold.rail_says ? "Stripe" : "an operator"; // the payee's own account is ready: Stripe sends it (live QA 2026-12-11)
 
   const head: { say: string; tone: Tone } = !hold ? { say: jobState === "open" ? "Not taken yet" : "No hold yet", tone: "open" }
     : s === "pending" ? { say: hold.payer_sent_at ? "Said to be sent" : "To pay in", tone: "delivered" }
@@ -286,7 +286,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     if (payee !== null && fee > 0n) facts.push({ say: `Fee ${cash(fee)}`, tone: "wait" });
     if (split && payee !== null) facts.push({ say: `Share ${cash(payee + fee)} of ${cash(hold.amount)}`, tone: "wait" });
     if (!split) facts.push({ say: byTicks ? "On both ticks" : "Operator decision", tone: "wait" });
-    if (!sent) facts.push(hold.needs_account ? { say: `Waits for ${holder} to set up Stripe`, tone: "wait" } : { say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
+    if (!sent) facts.push(hold.needs_account ? { say: `Waits for ${holder} to set up Stripe`, tone: "wait" } : hold.rail === "stripe" && !hold.rail_says ? { say: "Stripe sends it in a minute or two", tone: "wait" } : { say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
   }
   if (hold && back) {
     facts.push({ say: `Back to ${poster}`, tone: sent ? "done" : "wait" });
