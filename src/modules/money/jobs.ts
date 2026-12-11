@@ -52,7 +52,11 @@ registerJob("money.release", async (payload) => {
   if (!h || h.rail_release_ref || (h.state !== "released" && h.state !== "split")) return;
   const payeeMinor = BigInt(h.payee_minor ?? 0), port = rail(h.rail);
   const back = h.state === "split" ? BigInt(h.amount) - payeeMinor - BigInt(h.fee_minor ?? 0) : 0n;
-  if (back > 0n && port.returnPart) { // the payer's share first: it never waits for the payee to have an account
+  // the payer's share first: it never waits for the payee to have an account. Sent once: this job runs again when the payee's account is
+  // ready, days later, when Stripe's retry key is long forgotten, so the share already recorded as paid back is never asked for twice
+  const returned = back > 0n && port.returnPart ? await db().selectFrom("payouts").select("rail_ref").where("hold_id", "=", h.id).where("company_id", "=", h.payer_company_id).executeTakeFirst() : undefined;
+  if (returned && payeeMinor === 0n) { await tx((t) => finaliseRelease(t, h.id, returned.rail_ref ?? `returned:${h.id}`, null)); return; }
+  if (back > 0n && !returned && port.returnPart) {
     const r = await port.returnPart(railHold(h, h.code), back);
     if (r.status === "done") {
       await tx((t) => paidByStripe(t, h.id, { companyId: h.payer_company_id, amount: back, ref: r.ref, destinationId: null, label: `The card that paid ${h.code}` }));

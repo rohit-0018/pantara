@@ -114,6 +114,20 @@ describe("a release on Stripe", () => {
     expect((await hold(j.holdId)).rail_release_ref).toBeNull();
     expect(await db().selectFrom("faults").select("id").where("message", "like", `%${j.holdId}%`).execute()).toEqual([]);
   });
+  it("a split's card share goes back once: not again when the holder's account is ready and the release runs again", async () => {
+    const j = await held(); await deliver({ jobId: j.jobId }, { actor: j.holder.actor });
+    await dispute({ jobId: j.jobId, reason: "Two of the five pages are missing." }, { actor: j.poster.actor });
+    expect((await decideDispute({ holdId: j.holdId, decision: "split", payeeMinor: "6000", reason: "Three of five came." }, { actor: j.op })).ok).toBe(true);
+    await drain();
+    expect(sent).toEqual(["card 4480"]);
+    await connect(j.holder); const acct = openSecret((await dests(j.holder))[0]!.rail_ref)!; live.add(acct);
+    await checkStripe({}, { actor: j.holder.actor }); await drain();
+    expect(sent).toEqual(["card 4480", `${acct} 6000`]); // the holder paid, the card not refunded a second time
+    expect((await hold(j.holdId)).rail_release_ref).toMatch(/^tr_/);
+    await db().insertInto("jobs_queue").values({ id: crypto.randomUUID(), kind: "money.release", payload: JSON.stringify({ holdId: j.holdId }) }).execute(); await drain();
+    expect(sent).toHaveLength(2);
+    expect([await free(j.poster), await free(j.holder)]).toEqual([0n, 0n]);
+  });
   it("a job both sides cancel sends the price back to the card and keeps the fee", async () => {
     const j = await held();
     for (const side of [j.poster, j.holder]) expect((await cancelTogether({ jobId: j.jobId, reason: "The launch moved to next year." }, { actor: side.actor })).ok).toBe(true);

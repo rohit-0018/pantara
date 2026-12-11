@@ -302,7 +302,9 @@ balance; releasing sends the payee's share and leaves the fee behind.
 - **The balance:** what Stripe sent is booked as a settled payout too, so it cannot be paid out a second time. `money.requestPayout`
   refuses a Stripe destination.
 - **Money going back:** a split and a cancelled job return the buyer's share to the card (`returnPart`), whether or not the payee has an
-  account.
+  account. It goes back once: the release runs again when the payee's account is ready, often after Stripe's one-day retry key has lapsed,
+  so `money.release` skips a share already recorded as paid back, and `returnPart` asks Stripe for a refund tagged with the hold before
+  making one (review of #73).
 - **Chargebacks** name only the payment, so the hold is found by it; one that matches no hold raises a fault.
 - **A limit:** a payment that settled in another currency than the job's (dollars into a pound account) cannot be sent on by Stripe and
   waits for an operator. A bank account in that currency on Pantara's Stripe account removes it. A buyer paying in their own currency
