@@ -305,6 +305,15 @@ balance; releasing sends the payee's share and leaves the fee behind.
   account. It goes back once: the release runs again when the payee's account is ready, often after Stripe's one-day retry key has lapsed,
   so `money.release` skips a share already recorded as paid back, and `returnPart` asks Stripe for a refund tagged with the hold before
   making one (review of #73).
+- **Waiting, said where it waits** (live QA 2026-12-11): a hold whose release waits for the payee's account carries `needs_account`;
+  the job, its money road, My Work and Money say it waits for the payee to set up Stripe (the payee: "set up Stripe under Money →
+  Payouts"), never "an operator confirms it". /ops/money marks it "Waiting for X to set up Stripe; Stripe sends it by itself once
+  ready" and keeps the manual confirm under "Send it by hand instead" (a confirmed release is never sent by Stripe after). A release
+  Stripe refuses (the payment settled in another currency) keeps Stripe's sentence as `hold.needs_operator` and /ops/money shows it.
+- **The buyer is told at once** when their share goes back to the card (`payout.card_refund`, once per hold), and Money lists it under
+  "Refunds to your card", not as a payout asked for. A split with nothing for the payee reads as returned to the poster.
+- **Pending account:** Money → Payouts asks Stripe again whether an unverified account can be paid (at most once a minute per company),
+  and while Stripe is still checking it reads "Stripe is checking your details; this can take a minute."
 - **Chargebacks** name only the payment, so the hold is found by it; one that matches no hold raises a fault.
 - **A limit:** a payment that settled in another currency than the job's (dollars into a pound account) cannot be sent on by Stripe and
   waits for an operator. A bank account in that currency on Pantara's Stripe account removes it. A buyer paying in their own currency
