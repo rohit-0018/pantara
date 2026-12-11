@@ -246,7 +246,8 @@ export async function processWebhook(webhookId: string) {
   // a Stripe dispute carries none of the payment's metadata, only the payment itself: the hold is the one it funded
   if (!holdId && w.kind.startsWith("charge.") && typeof obj.payment_intent === "string") {
     holdId = (await db().selectFrom("holds").select("id").where("rail_ref", "=", obj.payment_intent).executeTakeFirst())?.id ?? "";
-    if (!holdId && w.kind === "charge.dispute.created") await recordFault({ route: "webhook:stripe", message: `a chargeback on payment ${obj.payment_intent} matches no hold; an operator must look`, requestId: w.event_id });
+    // its payment's own event may not be applied yet: retried by the queue, and raised for an operator once its retries run out (live QA 2026-12-11)
+    if (!holdId && w.kind === "charge.dispute.created") throw new Error(`a chargeback on payment ${obj.payment_intent} matches no hold yet`);
   }
   // faults are collected inside the transaction and written once it ends, committed or not: recordFault writes through db(), and
   // calling it while this transaction held its connection waited on itself when the pool had one (24 L-2). A fault never rolls back.

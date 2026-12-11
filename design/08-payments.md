@@ -314,7 +314,9 @@ balance; releasing sends the payee's share and leaves the fee behind.
   "Refunds to your card", not as a payout asked for. A split with nothing for the payee reads as returned to the poster.
 - **Pending account:** Money → Payouts asks Stripe again whether an unverified account can be paid (at most once a minute per company),
   and while Stripe is still checking it reads "Stripe is checking your details; this can take a minute."
-- **Chargebacks** name only the payment, so the hold is found by it; one that matches no hold raises a fault.
+- **Chargebacks** name only the payment, so the hold is found by it. One that arrives before its payment's own event is applied is
+  retried by the queue until that payment is recorded (live QA 2026-12-11: Stripe's instant-dispute test card did this); one that still
+  matches no hold when its retries run out is raised for an operator.
 - **A limit:** a payment that settled in another currency than the job's (dollars into a pound account) cannot be sent on by Stripe and
   waits for an operator. A bank account in that currency on Pantara's Stripe account removes it. A buyer paying in their own currency
   on Stripe's page is fine: the hold still settles in the job's currency.

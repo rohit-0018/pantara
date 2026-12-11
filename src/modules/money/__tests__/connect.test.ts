@@ -143,8 +143,19 @@ describe("a chargeback", () => {
     const said = async (id: string, payment_intent: string) => processWebhook((await storeWebhook("stripe", id, "charge.dispute.created", JSON.stringify({ id, type: "charge.dispute.created", data: { object: { id: `dp_${id}`, payment_intent, metadata: {} } } }))).id);
     await said(`evt_d${j.holdId}`, pi);
     expect(await hold(j.holdId)).toMatchObject({ state: "refunded", rail_release_ref: `chargeback:dp_evt_d${j.holdId}` });
-    await said("evt_stranger", "pi_stranger");
-    expect(await db().selectFrom("faults").select("id").where("message", "like", "%pi_stranger%").execute()).toHaveLength(1);
+    await expect(said("evt_stranger", "pi_stranger")).rejects.toThrow(/matches no hold yet/); // left for the queue's retries, not dropped
+    expect((await db().selectFrom("rail_webhooks").select("processed_at").where("event_id", "=", "evt_stranger").executeTakeFirstOrThrow()).processed_at).toBeNull();
+  });
+  it("that arrives before its payment is recorded is booked once the payment is (live QA 2026-12-11)", async () => {
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const poster = await company(), op = await actorFor((await makePerson({ operator: true })).id);
+    const { jobId } = shows(await post({ title: "Write the launch copy", description: "Five pages.", fieldId: "PR", price: "10000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Five pages" }], paymentTerms: { hold: "on_post", kinds: ["fiat"] } }, { actor: poster.actor })) as { jobId: string };
+    const { id: holdId } = await db().updateTable("holds").set({ rail: "stripe" }).where("job_id", "=", jobId).returning("id").executeTakeFirstOrThrow();
+    const w = await storeWebhook("stripe", "evt_early", "charge.dispute.created", JSON.stringify({ id: "evt_early", type: "charge.dispute.created", data: { object: { id: "dp_early", payment_intent: "pi_early", metadata: {} } } }));
+    await expect(processWebhook(w.id)).rejects.toThrow(/matches no hold yet/);
+    expect((await confirmReceipt({ holdId, reference: "pi_early" }, { actor: op })).ok).toBe(true);
+    await processWebhook(w.id);
+    expect(await hold(holdId)).toMatchObject({ state: "refunded", rail_release_ref: "chargeback:dp_early" });
   });
 });
 
