@@ -1,4 +1,5 @@
 // Every move a job allows, rendered only when may() allows it; the same forms serve /jobs/[code] and /work (SPEC §The work list · 5, U2; §Every screen · 7).
+import { DeliverFields } from "./job/Delivered";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { Field, Input, Textarea, Pill, Button } from "@/ui/prim";
@@ -105,7 +106,7 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
       {job.state === "accepted" && holder && (
         <>
           {unfunded && <p className="text-[12.5px] text-ink-2">Not funded yet: you can deliver, but at your own risk until the poster pays the hold in.</p>}
-          <ActForm action={A.deliverAction} submit="Declare done" tone={unfunded ? "line" : "brand"} className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note for the poster (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
+          <ActForm action={A.deliverAction} submit="Declare done" tone={unfunded ? "line" : "brand"} className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <DeliverFields />}</ActForm>
           {side("Hand it back", <ActForm action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Why you are handing it back" hint="It goes on the job. Handing back before you deliver is not a failure."><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
           {side("Hand it on", <ActForm action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
         </>

@@ -218,16 +218,20 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   const model = env().ENGINE_MODEL_CHEAP;
   const messages: unknown[] = [...historyMessages(req.history), { role: "user", content: req.question.slice(0, 2000) }];
   const sources: Source[] = [];
-  let usage = { inputTokens: 0, outputTokens: 0, model };
+  let usage = { inputTokens: 0, outputTokens: 0, model }, nudged = false;
   for (let turn = 0; turn < 6; turn++) {
+    // max_tokens is a ceiling over the model's own reasoning too: at 1,200 a long list read could end with no words written
     // the tools, the standing orders and the conversation so far are cached: a second round re-reads them at a tenth of the price
-    const res = await anthropic({ model, max_tokens: 1200, tools: tools(req.tools), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: answerSystem(req.screen), cache_control: { type: "ephemeral" } }] }, req.signal);
+    const res = await anthropic({ model, max_tokens: 4000, tools: tools(req.tools), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: answerSystem(req.screen), cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok) { const e = await modelError(res); if (isUnavailable(e) && turn === 0) return { ...(await answerByRules(req)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; throw e; } // out of reach: the rules answer
     const body = (await res.json()) as { content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
     usage = { inputTokens: usage.inputTokens + billedInput(body.usage), outputTokens: usage.outputTokens + (body.usage?.output_tokens ?? 0), model };
     const uses = body.content.filter((c) => c.type === "tool_use");
     if (!uses.length || body.stop_reason !== "tool_use") {
       const text = body.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n").trim();
+      // rows read and nothing written (status report 2026-12-11, B02): asked once more for the words; a second silence is the caller's to refuse
+      const last = messages.at(-1) as { role: string; content: unknown };
+      if (!text && sources.length && !nudged && Array.isArray(last.content)) { nudged = true; last.content.push({ type: "text", text: "Write the answer now in plain sentences from the rows above; call no more tools." }); continue; }
       if (!sources.length) return { outcome: "refused", reason: text || "The record is too thin to answer that.", usage };
       return { outcome: "answered", text, sources, usage };
     }

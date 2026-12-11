@@ -29,7 +29,8 @@ export async function projectByCode(code: string, viewer: Viewer) {
   const jobs = await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").innerJoin("fields as f", "f.id", "j.field_id").leftJoin("companies as h", "h.id", "j.holder_company_id")
     .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.holder_company_id", "j.visibility", "pj.position", "f.name as field_name", "f.hue_room", "f.hue_deep", "h.name as holder_name", "h.handle as holder_handle", faceSql("h.id").as("holder_face")])
     .where("pj.project_id", "=", p.id).orderBy("pj.position").execute();
-  const holds = viewer?.operator || isMember || !!invitation || jobs.some((j) => j.holder_company_id === viewer?.companyId);
+  // a viewer with no company holds nothing: null matched a job nobody has taken, and opened the project to anyone signed in (status report 2026-12-11, B12)
+  const holds = viewer?.operator || isMember || !!invitation || (!!viewer?.companyId && jobs.some((j) => j.holder_company_id === viewer.companyId));
   if (!holds) return null;
   const deps0 = await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", p.id).execute();
   // each step keeps its own job's visibility: a holder of one step, an invited or a joined company sees the steps it could open anywhere

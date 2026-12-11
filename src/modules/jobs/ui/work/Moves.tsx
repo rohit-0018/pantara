@@ -1,6 +1,7 @@
 // The moves on one My Work card, the prototype's way (legacy WorkActs): Hand back · Hand on · Declare done, each opening a panel that
 // says what the move does before it runs. The same acts and the same may() gate as the job page's controls.
 // Funding, answering a question and deciding an offer or a hand-on open a panel too (walkthrough 2026-10-24 W2).
+import { DeliverFields } from "../job/Delivered";
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -103,7 +104,7 @@ export function Moves({ r, actor, x }: { r: WorkRow; actor: Actor; /** what the 
         form: <ActForm action={A.proposeHandOnAction} submit="Send the offer" tone="dark" className="grid gap-2">{hid}<Field label="Hand it to (their handle)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> },
       { key: "done", label: "Declare done", primary: !r.fundWait, q: "Declare it done?",
         note: <>This tells {r.poster_name} the work is delivered. Then each of you confirms it against the criteria, and neither of you can confirm for the other.{r.fundWait && <> It is not funded yet, so delivering now is at your own risk.</>}</>,
-        form: <ActForm action={A.deliverAction} submit="Declare done" tone="brand" className={flat}>{hid}</ActForm> },
+        form: <ActForm action={A.deliverAction} submit="Declare done" tone="brand" className="grid gap-2">{hid}<DeliverFields /></ActForm> },
     );
   } else if (r.state === "delivered" && (poster || holder)) {
     const them = first(poster ? r.holder_name : r.poster_name);

@@ -31,10 +31,12 @@ export const requestExport = defineAct({
   },
 });
 
+/** Closing (and keeping) your own account needs your password, not a confirmed address: an account made with a mistyped one could never be
+ *  closed (status report 2026-12-11, B07). */
 export const requestDeletion = defineAct({
   name: "accounts.requestDeletion",
   input: z.object({ password: z.string().min(1, "Enter your password.").max(200), confirm: z.literal(CLOSE_PHRASE, { errorMap: () => ({ message: `Type "${CLOSE_PHRASE}" exactly, in small letters, to close the account.` }) }) }),
-  requires: "verified",
+  requires: "session",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const p = await tx.selectFrom("persons").select(["password_hash", "state", "email"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
@@ -64,7 +66,7 @@ export const requestDeletion = defineAct({
 export const cancelDeletion = defineAct({
   name: "accounts.cancelDeletion",
   input: z.object({}),
-  requires: "verified",
+  requires: "session",
   async run({ actor, tx, emit }) {
     may(actor, "person.self", null);
     const r = await tx.selectFrom("deletion_requests").select("id").where("person_id", "=", actor.personId).where("state", "=", "scheduled").executeTakeFirst();

@@ -1,9 +1,13 @@
 // @spec QA 2026-12-10 #10 · "I have no company" always plans its set-up (a sole-trader registration counts), whatever the cut assumed
 import { describe, it, expect } from "vitest";
-import { withCompanySetUp } from "../cut";
+import { withCompanySetUp, normaliseCut, aiMode } from "../cut";
+import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
+import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
+import { BASE_TEMPLATES } from "../../../../db/seed/system/cuts-base";
+import { STARTER_TEMPLATES } from "../../../../db/seed/system/cuts-starters";
 import type { CutRow, Registry } from "../../ports/engine";
 
-const registry: Registry = [{ code: "LEG.EW.ENTITY", field: "LE", name: "Entity formation and structuring", active: true }, { code: "GEN.BOOKS", field: "GN", name: "Bookkeeping and accounts", active: true }];
+const registry: Registry = [{ code: "LEG.EW.ENTITY", field: "GN", name: "Entity formation and structuring", active: true }, { code: "GEN.BOOKS", field: "GN", name: "Bookkeeping and accounts", active: true }];
 const row = (seq: number, title: string, o: Partial<CutRow> = {}): CutRow => ({ seq, typeCode: "GEN.BOOKS", field: "GN", title, dependsOn: [], ...o });
 const SAID = "I want to start a small bookkeeping business in Manchester. I have no company, no business bank account and no website yet.";
 
@@ -11,7 +15,7 @@ describe("a member with no company", () => {
   it("gets a company set-up job when the cut assumed one and planned none", () => {
     const out = withCompanySetUp([row(1, "Business bank account"), row(2, "Website", { dependsOn: [1] })], { objective: SAID }, registry);
     expect(out).toHaveLength(3);
-    expect(out[2]).toMatchObject({ seq: 3, typeCode: "LEG.EW.ENTITY", field: "LE", title: "Company set-up", dependsOn: [] });
+    expect(out[2]).toMatchObject({ seq: 3, typeCode: "LEG.EW.ENTITY", field: "GN", title: "Company set-up", dependsOn: [] });
     expect(out.slice(0, 2)).toEqual([row(1, "Business bank account"), row(2, "Website", { dependsOn: [1] })]);
   });
   it("keeps the plan as it is when it already has the set-up, a sole-trader registration included", () => {
@@ -39,5 +43,30 @@ describe("a member with no company", () => {
     expect(withCompanySetUp(one, { objective: "Start a candle shop", brief: [{ q: "Is your domain registered?", a: "No" }] }, registry)).toHaveLength(1);
     expect(withCompanySetUp(one, { objective: "Start a candle shop", brief: [{ q: "Do you have a registered company?", a: "No preference" }] }, registry)).toHaveLength(1);
     expect(withCompanySetUp(one, { objective: "Sell my candles at fairs; this is not a company, it's a hobby" }, registry)).toHaveLength(1);
+  });
+});
+
+describe("a company set-up can be taken without a solicitor's licence (status report 2026-12-11, B20)", () => {
+  const all: Registry = JOB_TYPES.map((j) => ({ code: j.code, field: j.field, name: j.name, active: !j.gap }));
+  it("its type, and every template's row of it, sits in a field that asks for no licence", () => {
+    const field = JOB_TYPES.find((j) => j.code === "LEG.EW.ENTITY")!.field;
+    expect(FIELDS.find((f) => f.id === field)!.requires).toBeNull();
+    const rows = [...CUT_TEMPLATES, ...BASE_TEMPLATES, ...STARTER_TEMPLATES].flatMap((t) => [...t.rows, ...((t as { questions?: { options: { add?: CutRow[] }[] }[] }).questions ?? []).flatMap((q) => q.options.flatMap((o) => o.add ?? []))]);
+    const set = rows.filter((r) => r.typeCode === "LEG.EW.ENTITY");
+    expect(set.length).toBeGreaterThan(5);
+    expect(set.every((r) => r.field === field)).toBe(true);
+  });
+  it("a filing the model puts in Legal moves; a solicitor's work stays", () => {
+    const [a, b, c] = normaliseCut([
+      { seq: 1, typeCode: "GAP", gap: true, field: "LE", title: "Company set-up", dependsOn: [] },
+      { seq: 2, typeCode: "GAP", gap: true, field: "LE", title: "Company formation and shareholder agreement", dependsOn: [] },
+      { seq: 3, typeCode: "GAP", gap: true, field: "LE", title: "Legal review of the lease", dependsOn: [] },
+    ], all);
+    expect([a!.field, b!.field, c!.field]).toEqual(["GN", "LE", "LE"]);
+  });
+  it("Pantara AI still never files one", () => {
+    expect(aiMode("GN", "Company set-up")).toBeNull();
+    expect(aiMode("GN", "Register the company")).toBeNull();
+    expect(aiMode("GN", "Legal wrapper for the DAO", { typeCode: "LEG.EW.ENTITY" } as never)).toBeNull();
   });
 });

@@ -17,7 +17,7 @@ type InvestorPlan = { code: string; name: string; currency: string; raise_cap_mi
 export type QuestionTopic = "pay" | "get" | "same";
 export type Question = { q: string; a: string; topic: QuestionTopic };
 
-export function questionsOf(all: PlanRow[], use: Awaited<ReturnType<typeof creditUse>>, investors: InvestorPlan[] = []): Question[] {
+export function questionsOf(all: PlanRow[], use: Pick<Awaited<ReturnType<typeof creditUse>>, "prices">, investors: InvestorPlan[] = []): Question[] {
   const cost = (kind: string) => use.prices.find((p) => p.kind === kind)?.credits ?? 0;
   const costs = ([["a question", cost("answer")], ["a cut", cost("decompose")], ["a full piece by Pantara AI", cost("ai_work_std")]] as const)
     .filter(([, c]) => c > 0).map(([what, c], i) => (i === 0 ? `${what} costs ${n(c)}` : `${what} ${n(c)}`));

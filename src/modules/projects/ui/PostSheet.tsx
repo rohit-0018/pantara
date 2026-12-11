@@ -7,7 +7,14 @@ import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import { fmt, toInputString, toMinor } from "@/core/money";
 
-export type SheetRow = { seq: number; title: string; field: string; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean; /** waits on a Pantara AI piece nobody has started, so it cannot post by itself */ stalled?: boolean };
+export type SheetRow = { seq: number; title: string; field: string; /** only a company with this licence may take it */ licence?: string | null; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean; /** waits on a Pantara AI piece nobody has started, so it cannot post by itself */ stalled?: boolean };
+/** When the buyer pays the price into the hold: the job form's own three choices (jobs/schema.ts). */
+export type HeldWhen = "on_accept" | "on_post" | "none";
+const HELD_WHEN: { v: HeldWhen; label: string; says: string }[] = [
+  { v: "on_accept", label: "When a company takes the job", says: "You pay each price into a hold when somebody takes the job." },
+  { v: "on_post", label: "As soon as it is posted", says: "You pay each price into a hold now; each job shows whether its money is in." },
+  { v: "none", label: "Not held, paid outside Pantara", says: "You pay the company yourself. Pantara holds nothing." },
+];
 export type SheetEdit = { seq: number; title?: string; scope?: string | null; price?: string; due?: string; criteria?: string[] };
 export type Line = { title: string; scope: string; price: string; due: string; criteria: string[] };
 
@@ -16,6 +23,7 @@ const day = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "num
 export const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 const field = "w-full min-h-11 px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
+const licenceName = (kind: string) => (kind.length <= 4 ? kind.toUpperCase() : kind.replace(/-/g, " ")); // as authz.jobNeeds says it
 export function lineOf(r: SheetRow): Line { return { title: r.title, scope: r.scope ?? "", price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
 function problem(l: Line): string | null {
   if (l.title.trim().length < 3) return "Give the job a title of at least 3 letters.";
@@ -41,10 +49,11 @@ export function sheetEdits(rows: SheetRow[], line: (r: SheetRow) => Line): Sheet
 
 export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onConfirm }: {
   open: boolean; onClose: () => void; market: SheetRow[]; unpriced: { seq: number; title: string; field: string; hue: string }[];
-  ai: { titles: string[]; credits: number; /** the model line of the first quote, said once so the price is explained */ model?: string }; busy: boolean; says: string | null; onConfirm: (edits: SheetEdit[]) => void;
+  ai: { titles: string[]; credits: number; /** the model line of the first quote, said once so the price is explained */ model?: string }; busy: boolean; says: string | null; onConfirm: (edits: SheetEdit[], heldWhen: HeldWhen) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [lines, setLines] = useState<Record<number, Line>>({});
+  const [held, setHeld] = useState<HeldWhen>("on_accept");
   const line = (r: SheetRow) => lines[r.seq] ?? lineOf(r);
   const set = (r: SheetRow, patch: Partial<Line>) => setLines((m) => ({ ...m, [r.seq]: { ...line(r), ...patch } }));
   useEffect(() => {
@@ -112,11 +121,17 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
                   <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Price ({r.currency})<input inputMode="decimal" value={l.price} onChange={(e) => set(r, { price: e.target.value })} aria-invalid={!!why} className={field} /></label>
                 </div>
                 {why && <p role="alert" className="text-[13px] text-disputed-deep">{why}</p>}
-                <p className="text-[13.5px] text-ink-2 pt-3 border-t border-dashed border-line"><b className="text-ink">If you dispute:</b> the {fmt(toMinor(l.price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency)} stays held and a Pantara operator decides against {l.criteria.filter((c) => c.trim()).length === 1 ? "this check" : `these ${l.criteria.filter((c) => c.trim()).length} checks`}.</p>
+                {r.licence && <p className="text-[13.5px] text-delivered-deep">Only a company with a confirmed {licenceName(r.licence)} licence can take this.</p>}
+                <p className="text-[13.5px] text-ink-2 pt-3 border-t border-dashed border-line"><b className="text-ink">If you dispute:</b> the {fmt(toMinor(l.price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency)} {held === "none" ? "was never held by Pantara, so it is between you and the company; a Pantara operator still decides" : "stays held and a Pantara operator decides"} against {l.criteria.filter((c) => c.trim()).length === 1 ? "this check" : `these ${l.criteria.filter((c) => c.trim()).length} checks`}.</p>
               </div>
             </details>
           );
         })}
+        {live.length > 0 && <div className="mt-3 rounded-[12px] border border-line px-4 py-3.5 grid gap-2">
+          <label htmlFor="ps-held" className="text-[12px] font-semibold text-ink-3">When your money is held</label>
+          <select id="ps-held" value={held} onChange={(e) => setHeld(e.target.value as HeldWhen)} aria-describedby="ps-held-s" className={field}>{HELD_WHEN.map((h) => <option key={h.v} value={h.v}>{h.label}</option>)}</select>
+          <p id="ps-held-s" className="text-[13.5px] text-ink-2">{HELD_WHEN.find((h) => h.v === held)!.says}</p>
+        </div>}
         {unpriced.map((u) => (
           <div key={u.seq} className="mt-2 rounded-[12px] border border-dashed border-line px-4 py-3 min-h-[60px] grid gap-1">
             <span className="font-semibold text-[15px] leading-snug">{u.title}</span>
@@ -134,7 +149,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
       </div>
       <div className="border-t border-line px-4 md:px-7 pt-4 pb-5 grid gap-2.5">
         {says && <p role="alert" className="text-[13px] text-disputed-deep">{says}</p>}
-        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving)} onClick={() => onConfirm(edits())} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
+        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving)} onClick={() => onConfirm(edits(), held)} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
         <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{after}</span><button type="button" onClick={onClose} className="tap-44 shrink-0 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
       </div>
     </dialog>

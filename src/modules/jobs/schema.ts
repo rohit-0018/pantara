@@ -124,5 +124,13 @@ export function takeBackRefusal(job: { state: string; deadline: Date | string | 
 
 export const TickCriterionInput = z.object({ jobId: z.string().uuid(), criterion: z.coerce.number().int().min(0).max(49), on: z.boolean() });
 export const NoteInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(2000).optional() });
+/** What a delivery may carry (0133): a link, a file, a note, or none of them. */
+export const DELIVERY_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain"];
+export const DELIVERY_ACCEPT = [...DELIVERY_TYPES, ".txt", ".md", ".csv"].join(",");
+const WHOLE_LINK = "Write the whole address of the work, starting with https://.";
+export const DeliverInput = NoteInput.extend({
+  link: z.string().trim().max(500).url(WHOLE_LINK).regex(/^https?:\/\//i, WHOLE_LINK).optional(),
+  file: z.instanceof(Uint8Array).transform((b) => Buffer.from(b)).optional(), // a Buffer is one
+});
 export const SaveSearchInput = z.object({ name: z.string().trim().min(1).max(80), params: z.object({ state: z.string().max(20).optional(), dueBefore: z.string().max(30).optional(), q: z.string().max(120).optional(), field: z.string().regex(/^[A-Za-z0-9]{1,8}(,[A-Za-z0-9]{1,8}){0,11}$/).optional() /* one field, or up to twelve picked together (M7) */, priceMin: z.string().regex(/^\d+$/).optional(), priceMax: z.string().regex(/^\d+$/).optional(), currency: z.enum(CURRENCIES).optional(), paymentKind: z.string().max(10).optional() }) });
 export const SearchIdInput = z.object({ searchId: z.string().uuid() });

@@ -216,6 +216,22 @@ describe("the assistant", () => {
     } finally { setEngineForTests(null); }
   });
 
+  it("an answer with no words is a refusal and costs nothing, never an empty reply (status report 2026-12-11, B02)", async () => {
+    // @spec §The assistant · 4, U6
+    await fields();
+    const me = await company("Silent");
+    const before = (await quote(me.co.id)).balance;
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; }, async answer(req) { const t = await req.call("my_money", {}); return { outcome: "answered", text: "  \n", sources: t!.sources }; } });
+    try {
+      const r = await ask({ question: "What am I owed?" }, { actor: me.actor });
+      expect(r.ok).toBe(false);
+      expect(said(r)).toContain("no answer was written");
+      expect((await quote(me.co.id)).balance).toBe(before);
+      const turns = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select("u.body").where("t.company_id", "=", me.co.id).where("u.role", "=", "assistant").execute();
+      expect(turns.every((u) => u.body.trim().length > 0)).toBe(true);
+    } finally { setEngineForTests(null); }
+  });
+
   it("money held for work not yet delivered is 'held for your work', never 'owed' (26 C-26)", async () => {
     await fields();
     const me = await company("Holder"); const poster = await company("Poster");

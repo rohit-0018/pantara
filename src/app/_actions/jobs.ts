@@ -73,7 +73,7 @@ export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promi
 export async function decideHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
 export async function respondHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return respondToHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
 export async function withdrawHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawHandOn({ handOnId: str(d, "handOnId") }); }
-export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deliver({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
+export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deliver({ jobId: str(d, "jobId"), note: opt(d, "note"), link: opt(d, "link"), file: await fileOf(d, "file") }); }
 export async function tickCriterionAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return tickCriterion({ jobId: str(d, "jobId"), criterion: Number(str(d, "criterion")), on: str(d, "on") === "1" }); }
 export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
 export async function disputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dispute({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }

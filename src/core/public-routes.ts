@@ -11,6 +11,8 @@ export const PUBLIC_ROUTES = [
   "/reset",
   "/help",
   "/promises",
+  "/premium", // what each plan costs and includes, read before joining; choosing one needs an owner signed in (status report 2026-12-11, B13)
+  "/support", // goes to Help
   "/faucet", // test USDC and ETH for trying the escrow on Arbitrum Sepolia; closed unless a faucet key is set (ADR-016)
   "/directory",
   "/market",

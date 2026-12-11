@@ -12,7 +12,7 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { fmt, takeRate, takeRateSays } from "@/core/money";
-import { raiseDocumentsOf, jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
+import { raiseDocumentsOf, jobByCode, historyOf, invitationFor, confirmationsOf, deliveriesOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
 import { Disagreement } from "@/modules/jobs/ui/job/Disagreement";
@@ -49,6 +49,7 @@ import { entriesFor } from "@/modules/jobs/competition-queries";
 import { myAskOn } from "@/modules/jobs/ask-queries";
 import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { RaiseDocs } from "@/modules/jobs/ui/job/RaiseDocs";
+import { Delivered } from "@/modules/jobs/ui/job/Delivered";
 import { RaisePipeline } from "@/modules/jobs/ui/job/RaisePipeline";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
@@ -84,7 +85,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     if (!actor) redirect(`/enter?to=${encodeURIComponent(`/jobs/${code}`)}`); // a members-only job, or none: a stranger meets the sign-in gate, not a dead end
     notFound();
   }
-  const [history, invitation, confirmations, saved, hold, ticks] = await Promise.all([historyOf(job.id, actor), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id, actor)]);
+  const [deliveries, history, invitation, confirmations, saved, hold, ticks] = await Promise.all([deliveriesOf(job.id, actor), historyOf(job.id, actor), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id, actor)]);
   // the reasons Accept would refuse, known before the button is drawn (SPEC §Every screen · 7)
   const enterGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
   const competing = job.kind === "competition";
@@ -278,7 +279,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                         : hold.state === "frozen" ? { v: `${fmt(hold.amount, hold.currency)} frozen`, sub: "Until an operator decides" }
                         // the states the terms list said (2026-11-25, now here): a release an operator has still to confirm, a split, a refund still owed
                         : hold.state === "released" && hold.releasePending ? { v: "Release pending", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} to ${holder}; an operator confirms it` }
-                        : hold.state === "released" ? { v: "Released", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} paid out` }
+                        : hold.state === "released" ? { v: "Released", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} ${hold.rail_ref?.startsWith("escrow:") ? "to" : "in"} ${job.viewerIsHolder ? "your" : `${holder}'s`} ${hold.rail_ref?.startsWith("escrow:") ? "wallet" : "Pantara balance"}` }
                         : hold.state === "split" ? { v: hold.releasePending ? "Split, release pending" : "Split", sub: `${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back` }
                         : hold.state === "refunded" ? (hold.rail_release_ref ? { v: "Returned", sub: `${fmt(hold.amount, hold.currency)} back to the poster` } : { v: "Refund owed", sub: "An operator sends it back; both sides are told" })
                         : hold.state === "cancelled" ? { v: "Nothing held", sub: "The hold was cancelled before it was paid in" }
@@ -409,6 +410,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   })}
                 </ol>
               )}
+              {job.holder_name && <Delivered items={deliveries} who={job.viewerIsHolder ? "you" : job.holder_name} />}
               {/* how it closes (the two sides' confirmations, once "Two ticks close this" lower down): confirming ticks every check left on
                   that side, and the two together close the job and release what is held */}
               {job.holder_name && !["handed_back", "withdrawn", "expired"].includes(job.state) && (() => {

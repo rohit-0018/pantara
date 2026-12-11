@@ -125,6 +125,39 @@ export async function companyForOps(id: string) {
   return { ...c, members, actions };
 }
 
+/** What the operator's People page can be narrowed to. */
+export const PEOPLE_FILTERS: Record<string, string> = { none: "On no company", unconfirmed: "Email not confirmed", suspended: "Suspended" };
+/** Every account, on a company or on none, by name or email, newest first (status report 2026-12-11, B11). For an operator's page only. */
+export async function peoplePage(opts: { q?: string; only?: string; before?: string; limit?: number } = {}) {
+  const limit = Math.max(1, Math.min(opts.limit ?? OPS_PAGE, 500));
+  const before = opts.before && UUID.test(opts.before) ? opts.before : null;
+  const find = term(opts.q);
+  const on = sql<boolean>`exists (select 1 from memberships m where m.person_id = p.id and m.removed_at is null)`;
+  const got = await db().selectFrom("persons as p").select(["p.id", "p.name", "p.email", "p.state", "p.verified_at", "p.suspended_at", "p.is_operator", "p.created_at",
+    sql<string[]>`coalesce((select array_agg(c.name order by m.created_at) from memberships m join companies c on c.id = m.company_id where m.person_id = p.id and m.removed_at is null), '{}')`.as("companies")])
+    .$if(opts.only === "none", (q) => q.where((eb) => eb.not(on)).where("p.state", "<>", "deleted"))
+    .$if(opts.only === "unconfirmed", (q) => q.where("p.verified_at", "is", null).where("p.state", "<>", "deleted"))
+    .$if(opts.only === "suspended", (q) => q.where("p.suspended_at", "is not", null))
+    .$if(!!find, (q) => q.where((eb) => eb.or([eb("p.name", "ilike", `%${likeTerm(find)}%`), eb(sql<string>`p.email::text`, "ilike", `%${likeTerm(find)}%`)])))
+    .$if(!!before, (q) => q.where(sql<boolean>`exists (select 1 from persons b where b.id = ${before}::uuid and (p.created_at, p.id) < (b.created_at, b.id))`))
+    .orderBy("p.created_at", "desc").orderBy("p.id", "desc").limit(limit + 1).execute();
+  const rows = got.slice(0, limit);
+  return { rows, next: got.length > limit ? rows[rows.length - 1]!.id : null };
+}
+
+/** One person, with the companies they are on, where they are signed in and what was done about them (B11). For an operator's page only. */
+export async function personForOps(id: string) {
+  const p = await db().selectFrom("persons").select(["id", "name", "email", "state", "verified_at", "suspended_at", "suspended_reason", "is_operator", "totp_enabled_at", "created_at"]).where("id", "=", id).executeTakeFirst();
+  if (!p) return null;
+  const [companies, sessions, actions, trail] = await Promise.all([
+    db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select(["c.id", "c.name", "c.handle", "c.state", "m.role", "m.removed_at"]).where("m.person_id", "=", id).orderBy("m.created_at").execute(),
+    db().selectFrom("sessions").select(["id", "device_label", "last_seen_at"]).where("person_id", "=", id).where("revoked_at", "is", null).where("expires_at", ">", new Date()).orderBy("last_seen_at", "desc").limit(50).execute(),
+    db().selectFrom("admin_actions as a").innerJoin("persons as o", "o.id", "a.actor_person_id").select(["a.at", "a.action", "a.reason", "o.email as actor_email"]).where("a.subject_type", "=", "person").where("a.subject_id", "=", id).orderBy("a.at", "desc").limit(100).execute(),
+    db().selectFrom("events").select(["id", "name", "at"]).where("actor_person_id", "=", id).orderBy("at", "desc").limit(50).execute(),
+  ]);
+  return { ...p, companies, sessions, actions, trail };
+}
+
 export async function opsCounts() {
   const [openFaults, pendingChecks, openTickets, failedMail, dueJobs, failedJobs] = await Promise.all([
     db().selectFrom("faults").select(sql<number>`count(*)`.as("n")).where("cleared_at", "is", null).executeTakeFirst(),

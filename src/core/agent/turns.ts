@@ -18,7 +18,7 @@ export type PlanBasis = CutBasis & { brief: BriefItem[]; budget?: { amount: numb
 
 /** One row of a plan, as the thread draws it in the plan brick's look; price is minor units as text. */
 export type PlanCard = {
-  planId: string; seq: number; title: string; price: string | null; currency: string; fieldId: string; fieldName: string; hue: { solid: string; room: string; deep: string };
+  planId: string; seq: number; title: string; price: string | null; currency: string; fieldId: string; fieldName: string; /** only a company with this confirmed licence may take its job */ licence?: string | null; hue: { solid: string; room: string; deep: string };
   typeName: string | null; typeCode: string | null; scope: string | null; criteria: string[]; phase: string | null; postedJobId: string | null;
   after: { seq: number; title: string }[]; unlocks: { seq: number; title: string }[];
   /** a test of demand the rows after it wait on, and its recorded result (client feedback 2026-11-29) */ gate?: { measure: string; pass: string; result?: "passed" | "failed" | null };

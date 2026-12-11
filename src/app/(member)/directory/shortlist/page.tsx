@@ -13,11 +13,15 @@ import Link from "next/link";
 import { EmptyState } from "@/ui/EmptyState";
 import { WhyNot } from "@/ui/WhyNot";
 import { MenuRow } from "@/modules/jobs/ui/market/MenuRow";
+import { readParams } from "@/core/params";
+import { comparing } from "@/modules/directory/compare";
+import { CompareTable } from "@/modules/directory/ui/CompareTable";
 import { CompanyCard } from "@/modules/directory/ui/CompanyCard";
 
 export const metadata = { title: "Shortlist" };
 
-export default async function Shortlist() {
+export default async function Shortlist({ searchParams }: { searchParams: Promise<{ compare?: string }> }) {
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/directory/shortlist");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Your shortlist" />;
@@ -65,6 +69,7 @@ export default async function Shortlist() {
             </MenuRow>
           )}
       </section>
+      <CompareTable all={shown} on={comparing(sp.compare, shown.map((c) => c.handle))} fieldName={(id) => hue[id]?.name ?? id} />
     </div>
   );
 }

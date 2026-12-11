@@ -90,3 +90,8 @@ export async function creditUse(companyId: string, now = new Date()) {
   const kinds = [...net].filter(([, n]) => n > 0).map(([kind, n]) => ({ kind, label: SPEND_WORDS[kind] ?? kind, n })).sort((a, z) => z.n - a.n || a.kind.localeCompare(z.kind));
   return { kinds, used: kinds.reduce((t, k) => t + k.n, 0), left, monthly: plan.creditsMonthly, once: plan.creditsOnce, seoIncluded: plan.features.seo_scan, prices: prices.map((p) => ({ ...p, label: SPEND_WORDS[p.kind] ?? p.kind })) };
 }
+
+/** What Pantara AI's work costs in credits, for a reader with no company: the Plans page signed out. */
+export async function creditPrices() {
+  return (await db().selectFrom("credit_prices").select(["kind", "credits"]).orderBy("credits").execute()).map((p) => ({ ...p, label: SPEND_WORDS[p.kind] ?? p.kind }));
+}

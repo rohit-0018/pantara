@@ -36,7 +36,7 @@ async function bakery() {
 }
 
 describe("the project's other conversations", () => {
-  it("reach the column under their own line, after the state, dated in order with the later-wins rule, never as background", async () => {
+  it("reach the column under their own line, after the state, dated in order with the later-wins rule, and no other project's conversation does", async () => {
     const b = await bakery();
     const other = await thread(b.actor, "Wallet app"); // the same person's other work stays background
     await said(other, [["member", "Plan a crypto wallet", day(2)]]);
@@ -50,11 +50,19 @@ describe("the project's other conversations", () => {
     const talk = sys.slice(talkAt, sys.indexOf("</record>", talkAt));
     expect(talk).toContain("We'll sell sourdough only");
     expect(talk.indexOf('Earlier conversation "Menu talk", last on 2026-12-03')).toBeLessThan(talk.indexOf('Planned in "Bakery idea", last on 2026-12-01'));
-    const background = sys.slice(sys.indexOf(ELSEWHERE_LINE));
-    expect(background).toContain("Wallet app");
-    expect(background).not.toContain("Bakery idea");
-    expect(background).not.toContain("Menu talk");
+    expect(sys).not.toContain(ELSEWHERE_LINE); // another project's plans are never read here (status report 2026-12-11, B06)
+    expect(sys).not.toContain("Wallet app");
     expect(sys.slice(0, (req as unknown as ConverseRequest).staticChars)).not.toContain("sourdough"); // never in the cached rules
+  });
+
+  it("keep what Pantara AI suggested while planning, so the project's chat can say it back (B06)", async () => {
+    const b = await bakery();
+    await said(b.planning, [["member", "Suggest two brand colours", day(2)], ["assistant", "Navy #1B2A49 for trust and green #2E7D32 for growth. Shall I plan it with these?", day(2)]]);
+    const t = await projectTalk(b.actor, b.projectId, b.column);
+    expect(t.text).toContain("- Pantara AI said: Navy #1B2A49 for trust and green #2E7D32 for growth.");
+    expect(t.text).toContain("- Done: the menu is sourdough only."); // an outcome stays an outcome, never quoted as a reply
+    expect(t.text.match(/Pantara AI said: Done/)).toBeNull();
+    expect(PROJECT_TALK_LINE).toContain("never guess it and never answer with another project's details");
   });
 
   it("a teammate's and another company's conversations about the same plan add nothing", async () => {

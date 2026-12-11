@@ -211,6 +211,8 @@ at confirmation, so the component measures funding promptness: the payer who lea
 
 A release moves the held money from custody to the holder's **Pantara balance** (`ledger_entries`, `ACCOUNT.company(payee)`). It is not a transfer to their bank. On the manual and USDC rails the operator *confirms* the release (`money.recordRelease`, reference kept on the job; that is when `job.paid` is written and the invoice issued). The money reaches a bank only through a **payout** the holder asks for (`payouts`), which the operator sends and records.
 
+2026-12-11 (design/44 B14): the job says a released hold is in that balance, never "paid out"; an escrow release says the wallet.
+
 Screens must say exactly that.
 - **Ops › Money:** "Releases to confirm" with a "Confirm the release" button and "do not send it to their bank now". "Payouts asked for" is where money is sent.
 - **/money:** "released to your balance, being confirmed".

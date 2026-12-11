@@ -264,6 +264,7 @@ unverified, licence required, capital check), `jobs.counterOffer`, `jobs.decideC
 delivery), `jobs.proposeHandOn`, `jobs.decideHandOn`, `jobs.deliver`, `jobs.confirm` (each
 side; flips to `confirmed` when both), `jobs.dispute(reason)`, `jobs.saveJob`,
 `jobs.unsaveJob`, `jobs.saveSearch`, `jobs.deleteSearch`, `jobs.exportWorkList` (job → CSV).
+2026-12-11 (design/44 B16): `jobs.deliver` takes a note, a link and a file; `deliveriesOf(job, viewer)` reads them for the job's two sides and an operator.
 Queries: `market(params, viewer)` — ONE query: filters (field, price range, deadline,
 state, payment terms, society), search (tsvector), sort (price, deadline, age), paging
 (cursor), visibility in `WHERE` (public, or members, or society where viewer is a member);
@@ -453,6 +454,7 @@ an open job through `jobs.invite`, supplier suggestions on the poster's open job
 Week 3 close 2026-10-26: each card's name carries its face (`companiesPage` face).
 Week 3 close 2026-10-26: `/directory`'s first page notes each company shown to a signed-in member of another company (`core/views.noteAppearances`, once a searcher a day, 0066; Plans p2).
 Screens 2026-12-08 (PR #55): Companies' "How companies and jobs meet" keeps its three ways as titles with their doors (Open the Market, Your shortlist, Your posted jobs), each without its sentence; a card's score bar grows in once seen.
+2026-12-11 (design/44 B17): the shortlist compares two to four companies (`directory/compare.ts`, `ui/CompareTable`), chosen in the address (`?compare=`), from the rows the viewer may already see.
 
 ## 11. `societies` — §Societies (14+7)
 
@@ -700,6 +702,7 @@ from the prototype's prices; acts `premium.subscribe` (rail checkout or a manual
 reference; the plan column moves only when the payment is confirmed),
 `premium.cancel`, `admin.activateSubscription` (operator, audited; also the webhook's
 path later); `/premium`; pending plan payments in `/ops/money`.
+2026-12-11 (design/44 B13): `/premium` is public; signed out it shows the plans, the comparison and the questions, and each card joins.
 2026-10-23 (pantara1 parity, reads only): `/premium` adds the line "Money buys capacity. It cannot buy a better place in
 anything anybody sees", bars for each cap you are against with the next plan's cap on the same axis (`ui/Ceiling`), "What
 each plan allows" as one log axis per cap with every plan's dot and your own tick (`ui/Ladder`, `#ladder`), the credit pool by
@@ -824,6 +827,8 @@ to SUPPORT_EMAIL, fault code attached only when it matches a row), `support.repl
 removed because its Suspense boundary flushed a 200 before the operator layout could 404.
 Reports and appeals land with the content they report (jobs, messages, feed) in week 2–3.
 Restricted state is enforced on posting/accepting by the jobs module (week 2).
+2026-12-11 (design/44 B11): `/ops/people` and `/ops/people/[person]` (`peoplePage`, `personForOps`), act `admin.setPersonState`; `/ops/disputes` goes to
+`/ops/money#disputes`. `openSession` refuses a suspended person with the reason and `actorForToken` reads none for one.
 
 ## 26. `public` — §Signed out (7+5)
 

@@ -242,6 +242,11 @@ export async function fileForViewer(id: string, actor: Actor | null) {
       .where(raiseInPlanSql(actor.companyId, sql.ref("j.price"))).executeTakeFirst();
     return ok ? file : null;
   }
+  if (file.kind === "job_delivery" && actor?.companyId) { // what came with a delivery (0133): the job's two sides
+    const side = await db().selectFrom("job_deliveries as d").innerJoin("jobs as j", "j.id", "d.job_id").select("d.id").where("d.file_id", "=", file.id)
+      .where((eb) => eb.or([eb("j.company_id", "=", actor.companyId!), eb("j.holder_company_id", "=", actor.companyId!)])).executeTakeFirst();
+    return side ? file : null;
+  }
   if ((isDocument || isImage) && file.owner_company_id) {
     // a document, logo or photo follows its record's visibility (default public), decided by the resolver: a logo hidden from strangers
     // is not served at its /f/ address either, even from a link copied earlier (P1-4)

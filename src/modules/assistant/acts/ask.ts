@@ -72,6 +72,8 @@ export const ask = defineAct({
       // decided inside the meter, so a refusal is refunded (SPEC §Assistant · 4, U6): an "answer" with nothing behind it, or one drawn only
       // from records too thin to say anything ("too thin… I won't estimate" from one or two rows), is a refusal and costs nothing
       if (r.outcome !== "answered") return r;
+      // an answer with no words is no answer: never kept as an empty bubble, never charged (status report 2026-12-11, B02)
+      if (!r.text.trim()) return { outcome: "refused" as const, reason: "I read your record but no answer was written. Ask again.", usage: r.usage };
       if (r.sources.length === 0) return { outcome: "refused" as const, reason: "The record is too thin to answer that.", usage: r.usage };
       if (read.length > 0 && read.every((x) => !x || x.thin)) return { outcome: "refused" as const, reason: r.text || "The record is too thin to answer that.", usage: r.usage };
       return r;

@@ -19,6 +19,7 @@
 import { LazyMotion, domMax, m, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
+import Link from "next/link";
 import { Approx } from "@/ui/Approx";
 import { fmt } from "@/core/money";
 import { ActForm, type FormAction } from "@/ui/ActForm";
@@ -103,11 +104,11 @@ const spot = (e: React.PointerEvent<HTMLElement>) => { const r = e.currentTarget
 
 type CardProps = {
   p: Priced; i: number; term: Term; still: boolean; swept: number; mine: boolean; pending: boolean; pick: boolean; tag?: React.ReactNode;
-  can: boolean; action: FormAction; submit: string; held: string;
+  can: boolean; action: FormAction; submit: string; held: string; /** signed out: where Join goes, in place of the act */ join?: string;
 };
 
 /** One price card: its mark and name, the price, who it is for and the button; its slot (i) is its place in the switch's transition. */
-function Card({ p, i, term, still, swept, mine, pending, pick, tag, can, action, submit, held }: CardProps) {
+function Card({ p, i, term, still, swept, mine, pending, pick, tag, can, action, submit, held, join }: CardProps) {
   const look = PLAN[p.code] ?? PLAN.standard!;
   const lead = PLAN_LEAD[p.code];
   const company = p.code === "standard" || p.code === "operator" || p.code === "house"; // the company cards keep a line for the lead, so their prices align
@@ -141,7 +142,7 @@ function Card({ p, i, term, still, swept, mine, pending, pick, tag, can, action,
       <Price p={p} term={term} />
       <m.p className="pq text-[14.5px] leading-snug min-h-[2.6em]" {...after({ y: 14 })} transition={{ duration: 0.7, ease: EASE, delay: base + 0.36 + i * 0.1 }}>{whoOf(p)}</m.p>
       <m.div className="pass-cta mt-auto min-h-12" data-look={pick ? "pick" : house ? "light" : "ink"} {...after({ y: 18 })} transition={{ duration: 0.7, ease: EASE, delay: base + 0.5 + i * 0.1 }}>
-        {can ? (
+        {join ? <Link href={join} className={`btn-depth flex items-center justify-center h-12 rounded-full text-[14.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${pick ? "bg-brand text-[#1b1420]" : "btn-dark bg-ink text-paper"}`}>{p.monthly_minor === 0n ? "Join free" : `Join for ${p.name}`}</Link> : can ? (
           <ActForm action={action} submit={submit.replace("{six}", months === 6 ? " for six months" : "")} tone={pick ? "brand" : "dark"} className="[&>div]:mt-0" follow={false}>
             <input type="hidden" name="plan" value={p.code} /><input type="hidden" name="months" value={String(months)} />
           </ActForm>
@@ -242,7 +243,7 @@ function InvestorIncludes({ plans }: { plans: InvestorRow[] }) {
   );
 }
 
-export function Stage({ all, me, canManage, pendingCode, investors = null, initialFor = "companies" }: { all: PlanRow[]; me: Mine; canManage: boolean; pendingCode: string | null;
+export function Stage({ all, me, canManage, pendingCode, investors = null, initialFor = "companies" }: { all: PlanRow[]; /** null: read signed out, each card's button joins */ me: Mine | null; canManage: boolean; pendingCode: string | null;
   /** the investor plans, a page of their own on the switch */ investors?: Investors | null; /** the plans the address asked for (?for=investor) */ initialFor?: PlansFor }) {
   const [term, setTerm] = useState<Term>(1);
   const [swept, setSwept] = useState(0);
@@ -279,7 +280,8 @@ export function Stage({ all, me, canManage, pendingCode, investors = null, initi
     if (!doc.startViewTransition || still) { go(); return; }
     doc.startViewTransition(() => flushSync(go));
   };
-  const mineAt = all.findIndex((p) => p.code === me.plan.code);
+  const mineAt = me ? all.findIndex((p) => p.code === me.plan.code) : -1;
+  const join = me ? undefined : "/join?to=/premium";
   const nextUp = all[mineAt + 1]?.code ?? null;
   const shown: Priced[] = view === "investors" ? investors?.plans ?? [] : all;
   const best = shown.map((p) => ({ p, s: savingOf(p) })).filter((x) => x.s !== null).sort((a, z) => (z.s! > a.s! ? 1 : -1))[0];
@@ -306,11 +308,11 @@ export function Stage({ all, me, canManage, pendingCode, investors = null, initi
         {view === "companies" ? (
           <div id="plans" className="grid md:grid-cols-3 gap-4 md:gap-5 items-stretch scroll-mt-6 [perspective:1400px]">
             {all.map((p, i) => {
-              const mine = p.code === me.plan.code;
+              const mine = p.code === me?.plan.code;
               return (
                 <Card key={p.code} p={p} i={i} term={term} still={still || moved} swept={swept} mine={mine} pending={p.code === pendingCode} pick={p.code === nextUp && !pendingCode}
                   tag={noLimits(p) ? <span className="pq text-[12.5px] font-bold">No limits</span> : null}
-                  can={!mine && canManage && !pendingCode} action={subscribeAction} submit={p.code === "standard" ? "Move to Free" : `Choose ${p.name}{six}`}
+                  join={join} can={!mine && canManage && !pendingCode} action={subscribeAction} submit={p.code === "standard" ? "Move to Free" : `Choose ${p.name}{six}`}
                   held={!canManage ? "Only an owner changes the plan" : `Held while ${pendingName} waits for payment`} />
               );
             })}
@@ -325,7 +327,7 @@ export function Stage({ all, me, canManage, pendingCode, investors = null, initi
                 return (
                   <Card key={p.code} p={p} i={i} term={term} still={still || moved} swept={swept} mine={mine} pending={p.code === investors.pending} pick={false}
                     tag={p.code === "investor_pro" ? <span className="pq text-[12.5px] font-bold">Every raise</span> : null}
-                    can={!mine && canManage && !investors.pending} action={subscribeInvestorAction} submit={`Choose ${p.name}{six}`}
+                    join={join} can={!mine && canManage && !investors.pending} action={subscribeInvestorAction} submit={`Choose ${p.name}{six}`}
                     held={!canManage ? "Only an owner changes the plan" : `Held while ${investorWaits} waits for payment`} />
                 );
               })}
