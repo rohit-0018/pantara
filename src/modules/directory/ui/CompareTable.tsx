@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { COMPARE_MAX, compareRows, toggled, type Compared } from "../compare";
 
-export function CompareTable({ all, on, fieldName }: { all: Compared[]; on: string[]; fieldName: (id: string) => string }) {
+export function CompareTable({ all, on, fieldName, left = [] }: { all: Compared[]; on: string[]; fieldName: (id: string) => string; left?: string[] }) {
   if (all.length < 2) return null;
   const cs = on.flatMap((h) => all.find((c) => c.handle === h) ?? []);
   const rows = compareRows(cs, fieldName);
@@ -18,16 +18,17 @@ export function CompareTable({ all, on, fieldName }: { all: Compared[]; on: stri
           return <Link key={c.handle} scroll={false} replace aria-current={picked ? "true" : undefined} href={`/directory/shortlist?compare=${toggled(on, c.handle).join(",")}`} className={`${look} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}><span className="sr-only">{picked ? "Take off " : "Add "}</span><span className="truncate">{c.name}</span></Link>;
         })}
       </div>
+      {(left.length > 0 || full) && <p role="status" className="text-[14px] text-ink-2">Compare up to four{left.length ? `; ${left.map((h) => all.find((c) => c.handle === h)?.name ?? h).join(", ")} ${left.length === 1 ? "was" : "were"} left out` : ""}. Take one off to add another.</p>}
       {cs.length < 2 ? <p className="text-[14px] text-ink-2">Pick two or more.</p> : (
         <div role="region" aria-label="The companies side by side" tabIndex={0} className="rounded-[22px] bg-surface border border-line overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <table className="w-full border-collapse text-[14px] table-fixed" style={{ minWidth: `${96 + cs.length * 130}px` }}>
             <thead><tr className="border-b border-line">
-              <th scope="col" className="w-[96px] md:w-[140px] px-3 md:px-4 py-4 text-left"><span className="sr-only">What is compared</span></th>
+              <th scope="col" className="sticky left-0 z-[1] bg-surface w-[96px] md:w-[140px] px-3 md:px-4 py-4 text-left"><span className="sr-only">What is compared</span></th>
               {cs.map((c) => <th key={c.handle} scope="col" className="px-3 md:px-4 py-4 text-left align-top font-display font-[800] text-[16px] tracking-[-0.02em] break-words"><Link href={`/record/${c.handle}`} className="hover:underline">{c.name}</Link></th>)}
             </tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.label} className="border-t border-line first:border-t-0 align-top">
-                <th scope="row" className="px-3 md:px-4 py-3 text-left font-normal text-ink-2">{r.label}</th>
+                <th scope="row" className="sticky left-0 z-[1] bg-surface px-3 md:px-4 py-3 text-left font-normal text-ink-2">{r.label}</th>
                 {r.cells.map((v, i) => <td key={i} className={`px-3 md:px-4 py-3 break-words ${r.best.includes(i) ? "font-bold text-verified-deep" : v === "Private" || v === "Not said" ? "text-ink-3" : "text-ink"}`}>{v}{r.best.includes(i) && <span className="sr-only"> (highest)</span>}</td>)}
               </tr>
             ))}</tbody>

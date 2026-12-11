@@ -8,6 +8,7 @@ import { PostFace } from "@/modules/jobs/ui/market/PostFace";
 import { Money } from "@/ui/proto";
 import { fmtDate } from "@/core/when";
 import { moneyStates } from "@/modules/money/state-queries";
+import { payeeStripeOnView } from "@/modules/money/acts/connect";
 import { isHoldList, MONEY_LIST, type HoldList as List } from "@/modules/money/queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { HoldList, paidPick } from "@/modules/money/ui/HoldList";
@@ -47,6 +48,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;
   const tab = isTab(sp.tab) ? sp.tab : "now";
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
+  if (tab === "payouts" && payeeAccounts()) await payeeStripeOnView(actor.companyId).catch(() => null); // Stripe may have finished checking since the return (QA 2026-12-11)
   const [d, s, paged, owed, bank] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId), platformText("bank_details")]);
   // where a USDC transfer is sent, as fundHold says it (acts/fund): the host's own address, else the one an operator published
   const usdcTo = tab === "now" && d.toFund.some((h) => h.rail === "usdc") ? env().USDC_TREASURY_ADDRESS || await platformText("usdc_address") : null;

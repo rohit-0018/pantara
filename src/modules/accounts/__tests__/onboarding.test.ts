@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { finishOnboarding } from "../acts/onboarding";
 import { onboardedAt } from "../queries";
-import { stepsFor, STEPS } from "../onboarding";
+import { stepsFor, STEPS, answered } from "../onboarding";
 import { actorFor, makePerson, makeCompany } from "../../../../tests/setup/helpers";
 
 describe("onboarding", () => {
@@ -27,5 +27,11 @@ describe("onboarding", () => {
   it("is refused to someone whose address is not confirmed yet", async () => {
     const p = await makePerson({ verified: false });
     expect((await finishOnboarding({}, { actor: await actorFor(p.id) })).ok).toBe(false);
+  });
+  it("counts question 4 answered for a member who only posts work, so Next does not send them back to it (QA 2026-12-11 #23)", () => {
+    const w = { intents: ["need"], intent_note: null, sectors: [], subsectors: [], need_note: null, fund_stages: [], fund_industries: [], min_job_minor: null, min_job_currency: null, accept_kinds: [], cheque_band: null } as unknown as Parameters<typeof answered>[0];
+    expect(answered(w, true).has("prefs")).toBe(true);
+    expect(answered({ ...(w as object), intents: ["do"] } as typeof w, true).has("prefs")).toBe(false); // someone who works still chooses
+    expect(answered({ ...(w as object), intents: ["fund"] } as typeof w, true).has("prefs")).toBe(false);
   });
 });

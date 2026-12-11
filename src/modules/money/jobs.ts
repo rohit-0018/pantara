@@ -17,26 +17,24 @@ import { book, ACCOUNT } from "./acts/ledger";
 import { availableBalance } from "./acts/payouts";
 import { escrow, dealId, toUnits, toMinor } from "@/core/ports/chain";
 import { escrowRef, isEscrowRef, paidToWallets } from "./acts/escrow";
-import { paidByStripe, stripeReady } from "./acts/connect";
+import { paidByStripe, payeeStripe } from "./acts/connect";
 import { payeeAccounts } from "@/core/ports/connect";
 
 const fmtMinor = (n: bigint) => toDecimalString(n);
 
-/** The payee's Stripe account, once it can be paid. One still being filled in is asked about now: nobody has to press anything. */
-async function payeeStripe(companyId: string) {
-  const d = await db().selectFrom("payout_destinations").select(["id", "company_id", "rail_ref", "verified_at"]).where("company_id", "=", companyId).where("rail", "=", "stripe").where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst();
-  if (!d || d.verified_at) return d ?? null;
-  const account = openSecret(d.rail_ref), port = payeeAccounts();
-  if (!account || !port || !(await port.ready(account))) return null;
-  await tx((t) => stripeReady(t, d));
-  return d;
-}
 /** Released, and no account to send it to: the payee is told once. An operator can still send it by hand from /ops/money. */
 async function askForStripe(h: { id: string; code: string; payee_company_id: string | null; payee_minor: string | bigint | null; currency: string }) {
   await tx(async (t) => {
     if (await t.selectFrom("events").select("id").where("name", "=", "hold.needs_account").where("subject_id", "=", h.id).executeTakeFirst()) return;
     const ev = await emitEvent(t, null, { name: "hold.needs_account", subjectType: "hold", subjectId: h.id, data: { code: h.code } });
     await notifyCompany(t, h.payee_company_id!, { category: "money", kind: "hold.needs_account", title: `Set up Stripe to receive ${fmt(BigInt(h.payee_minor ?? 0), h.currency)} for ${h.code}`, body: "It is sent as soon as your Stripe account is ready.", href: "/money?tab=payouts#payouts", eventId: ev.id });
+  });
+}
+/** What the rail said it needs from a person, kept on the hold for /ops/money; said again only when it changes (QA 2026-12-11). */
+async function railSays(holdId: string, says: string) {
+  await tx(async (t) => {
+    const last = await t.selectFrom("events").select("data").where("name", "=", "hold.needs_operator").where("subject_id", "=", holdId).orderBy("at", "desc").executeTakeFirst();
+    if ((last?.data as { says?: string } | undefined)?.says !== says) await emitEvent(t, null, { name: "hold.needs_operator", subjectType: "hold", subjectId: holdId, data: { says } });
   });
 }
 /** Once an hour: accounts whose owner finished on Stripe's pages after leaving Pantara, or whom Stripe took a while to check. */
@@ -61,7 +59,7 @@ registerJob("money.release", async (payload) => {
     if (r.status === "done") {
       await tx((t) => paidByStripe(t, h.id, { companyId: h.payer_company_id, amount: back, ref: r.ref, destinationId: null, label: `The card that paid ${h.code}` }));
       if (payeeMinor === 0n) { await tx((t) => finaliseRelease(t, h.id, r.ref, null)); return; }
-    } else { log.info({ hold: h.id, says: "says" in r ? r.says : "" }, "a split's share waits for an operator"); return; }
+    } else { log.info({ hold: h.id, says: "says" in r ? r.says : "" }, "a split's share waits for an operator"); if ("says" in r) await railSays(h.id, r.says); return; }
   }
   const stripeDest = h.rail === "stripe" && h.payee_company_id ? await payeeStripe(h.payee_company_id) : null;
   if (h.rail === "stripe" && h.payee_company_id && payeeAccounts() && !stripeDest) return askForStripe(h);
@@ -76,7 +74,7 @@ registerJob("money.release", async (payload) => {
   const wallets = r.status === "done" && isEscrowRef(h.rail_ref) ? await escrow()?.deal(dealId(h.id)) : null;
   if (r.status === "done") await tx(async (t) => { await finaliseRelease(t, h.id, r.ref, null); if (wallets) await paidToWallets(t, h.id, r.ref, wallets);
     if (r.direct && dest && h.payee_company_id) await paidByStripe(t, h.id, { companyId: h.payee_company_id, amount: payeeMinor, ref: r.ref, destinationId: dest.id, label: "Stripe" }); });
-  else log.info({ hold: h.id, rail: h.rail, says: "says" in r ? r.says : "" }, "release waits for an operator");
+  else { log.info({ hold: h.id, rail: h.rail, says: "says" in r ? r.says : "" }, "release waits for an operator"); if (h.rail === "stripe" && "says" in r) await railSays(h.id, r.says); }
 });
 
 /** Escrow holds only: what the agent tells the contract as the job moves (ADR-016). Each is idempotent on chain (a deal already past the
@@ -248,7 +246,8 @@ export async function processWebhook(webhookId: string) {
   // a Stripe dispute carries none of the payment's metadata, only the payment itself: the hold is the one it funded
   if (!holdId && w.kind.startsWith("charge.") && typeof obj.payment_intent === "string") {
     holdId = (await db().selectFrom("holds").select("id").where("rail_ref", "=", obj.payment_intent).executeTakeFirst())?.id ?? "";
-    if (!holdId && w.kind === "charge.dispute.created") await recordFault({ route: "webhook:stripe", message: `a chargeback on payment ${obj.payment_intent} matches no hold; an operator must look`, requestId: w.event_id });
+    // its payment's own event may not be applied yet: retried by the queue, and raised for an operator once its retries run out (live QA 2026-12-11)
+    if (!holdId && w.kind === "charge.dispute.created") throw new Error(`a chargeback on payment ${obj.payment_intent} matches no hold yet`);
   }
   // faults are collected inside the transaction and written once it ends, committed or not: recordFault writes through db(), and
   // calling it while this transaction held its connection waited on itself when the pool had one (24 L-2). A fault never rolls back.

@@ -70,7 +70,9 @@ export function dataWords(data: unknown): string {
 }
 
 /** An operator's act, in words, for the audit log. */
-export function actionWords(action: string): string {
+export function actionWords(action: string, data?: unknown): string {
+  const to = (data as { to?: string } | null | undefined)?.to;
+  if (action === "admin.setPersonState" && to) return to === "suspended" ? "Suspended a person" : "Restored a person";
   const KNOWN: Record<string, string> = {
     "money.confirmReceipt": "Confirmed a receipt", "money.receiveLate": "Recorded a late transfer and sent it back", "money.dismissLate": "Cleared a late transfer that never arrived", "money.recordRelease": "Recorded a release sent", "money.recordRefund": "Recorded a refund sent", "money.decideDispute": "Decided a dispute", "money.settlePayout": "Recorded a payout sent",
     "admin.takeReport": "Took a report", "admin.decideReport": "Decided a report", "admin.decideAppeal": "Decided an appeal", "admin.setMemberState": "Changed a member's state", "admin.setPersonState": "Suspended or restored a person", "admin.faultSeen": "Marked a fault seen", "admin.faultClear": "Cleared a fault", "admin.makeInvite": "Made an invitation link", "admin.revokeInvite": "Revoked an invitation link",

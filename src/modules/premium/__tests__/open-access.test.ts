@@ -7,6 +7,7 @@ import { openAccess } from "@/core/plans";
 import { creditsAvailable } from "@/core/ports/engine";
 import { enqueue, runOnce } from "@/core/jobs";
 import { createCompany } from "@/modules/companies/acts/create";
+import { subscribe } from "../acts/plans";
 import "../jobs";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -47,5 +48,12 @@ describe("open access for testing", () => {
     const p = await makePerson();
     const out = shows(await createCompany({ kind: "company", name: "Open Testing Co", handle: `open-testing-${Date.now() % 1e6}` }, { actor: await actorFor(p.id) })) as { companyId: string };
     expect(await planOf(out.companyId)).toBe("house");
+  });
+  it("on, a move to Free is refused with why, since the hourly job would put the company back on House (live QA 2026-12-11 #27)", async () => {
+    open(true);
+    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
+    await tx((t) => openAccess(t, co.id));
+    expect(await subscribe({ plan: "standard" }, { actor })).toMatchObject({ ok: false, code: "open-access" });
+    expect(await planOf(co.id)).toBe("house");
   });
 });

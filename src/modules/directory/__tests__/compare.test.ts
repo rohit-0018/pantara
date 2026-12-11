@@ -1,6 +1,6 @@
 // @spec §Directory · status report 2026-12-11, B17: shortlisted companies side by side, saying only what the reader may see
 import { describe, it, expect } from "vitest";
-import { comparing, toggled, compareRows, COMPARE_MAX, type Compared } from "../compare";
+import { comparing, leftOut, toggled, compareRows, COMPARE_MAX, type Compared } from "../compare";
 
 const co = (handle: string, o: Partial<Compared> = {}): Compared => ({ handle, name: handle, score: 60, deliveries: 2, trade: "Design", location: "Leeds", size: "2 to 10", fields: ["DS"], available: null, hidden: [], ...o });
 const rows = (cs: Compared[]) => Object.fromEntries(compareRows(cs, (id) => ({ DS: "Design", PR: "Engineering" })[id] ?? id).map((r) => [r.label, r]));
@@ -15,6 +15,9 @@ describe("which companies are compared", () => {
     expect(toggled(["a", "b"], "a")).toEqual(["b"]);
     expect(toggled(["a", "b"], "c")).toEqual(["a", "b", "c"]);
     expect(toggled(["a", "b", "c", "d"], "e")).toEqual(["a", "b", "c", "d"]);
+    expect(leftOut("a,b,c,d,e", all)).toEqual(["e"]);
+    expect(leftOut("a,b", all)).toEqual([]);
+    expect(leftOut(undefined, all)).toEqual([]);
   });
 });
 

@@ -3,7 +3,7 @@
 // so the client parts only draw and press.
 import { fmtDate, fmtDateTime, type Fmt } from "@/core/when";
 import type { SeoBoard } from "../seo-queries";
-import { cardOf, hostOf, inFlight, reportOf, tookWords, type CardView, type ReportData } from "../report";
+import { cardOf, hostOf, inFlight, recentSites, reportOf, tookWords, type CardView, type ReportData } from "../report";
 import { Head } from "./Head";
 import { NewCheck } from "./NewCheck";
 import { Checks } from "./Checks";
@@ -26,7 +26,7 @@ export function SeoDesk({ b: board, plan, fmt, gate, site }: { b: SeoBoard; plan
   const checkGate = plan.included ? gate() : null; // the guided check reads the reason first; the fixes' forms then stay quiet
   const postGate: Gate = sample ? { ok: false, why: "This is a sample check, so its fixes cannot be added. Checks of your own site come with House." } : gate();
   // the head's counts and the sites checked before stay the company's own: the sample is drawn below them, never counted as theirs
-  const recent = [...new Set(board.scans.map((s) => s.site).filter((x): x is string => !!x))].slice(0, 3);
+  const recent = recentSites(board.scans);
   return (
     <div className="grid gap-6 md:gap-8 pt-2">
       <SeoMotion />

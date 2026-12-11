@@ -67,6 +67,23 @@ export function stalledHeld<B extends Run>(bricks: B[], seq: number, starting: n
   return pieces.length > 0 && pieces.every((x) => x.ai?.work?.state !== "running" && !starting.includes(x.seq));
 }
 
+/** Each row's due date: the member's own, else its weeks after the latest due of every row it waits on, never before tomorrow (QA 2026-12-11 #4). */
+export function chainDues(bricks: { seq: number; weeks?: number | null; after: { seq: number }[] }[], dues: Record<number, string>, now = Date.now()): Record<number, string> {
+  const by = new Map(bricks.map((b) => [b.seq, b]));
+  const out: Record<number, string> = {}, walking = new Set<number>();
+  const dueOf = (seq: number): number => {
+    if (out[seq]) return Date.parse(out[seq]);
+    const b = by.get(seq)!;
+    walking.add(seq);
+    const start = Math.max(now, ...b.after.filter((a) => by.has(a.seq) && !walking.has(a.seq)).map((a) => dueOf(a.seq)));
+    walking.delete(seq);
+    out[seq] = dues[seq] ?? new Date(Math.max(now + 864e5, start + (b.weeks ?? 2) * 7 * 864e5)).toISOString().slice(0, 10);
+    return Date.parse(out[seq]);
+  };
+  for (const b of bricks) dueOf(b.seq);
+  return out;
+}
+
 export type RunMode = "all" | "ai" | "pick";
 /** What one press runs (client call 2026-11-07): everything; Pantara AI's bricks only, the rest posted later; or only the bricks picked. */
 export function runPick(run: ReturnType<typeof runPlan>, mode: RunMode, picked: number[]) {

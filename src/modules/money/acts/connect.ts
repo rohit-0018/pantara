@@ -9,7 +9,9 @@ import { uuidv7 } from "@/core/ids";
 import { encrypt, openSecret } from "@/core/secret";
 import { enqueue } from "@/core/jobs";
 import { emitEvent } from "@/core/events";
-import type { Tx } from "@/core/db/client";
+import { notifyCompany } from "@/core/notify";
+import { fmt } from "@/core/money";
+import { db, tx as inTx, type Tx } from "@/core/db/client";
 import { payeeAccounts } from "@/core/ports/connect";
 import { CONNECT_COUNTRIES } from "@/core/connect-countries";
 import { ConnectStripeInput, NothingInput } from "../schema";
@@ -26,6 +28,19 @@ export async function stripeReady(t: Tx, dest: { id: string; company_id: string 
   await emitEvent(t, null, { name: "payout_destination.ready", subjectType: "company", subjectId: dest.company_id, data: { destinationId: dest.id, rail: "stripe" } });
   const waiting = await t.selectFrom("holds").select("id").where("payee_company_id", "=", dest.company_id).where("rail", "=", "stripe").where("state", "in", ["released", "split"]).where("rail_release_ref", "is", null).execute();
   for (const h of waiting) await enqueue("money.release", { holdId: h.id }, { tx: t });
+}
+
+const lastLook = new Map<string, number>();
+/** The Money page's look at an unverified Stripe account, at most once a minute per company (QA 2026-12-11). */
+export const payeeStripeOnView = (companyId: string) => { const now = Date.now(); if (now - (lastLook.get(companyId) ?? 0) < 60_000) return Promise.resolve(null); lastLook.set(companyId, now); return payeeStripe(companyId); };
+/** The payee's Stripe account, once it can be paid. One still being filled in is asked about now: nobody has to press anything. */
+export async function payeeStripe(companyId: string) {
+  const d = await db().selectFrom("payout_destinations").select(["id", "company_id", "rail_ref", "verified_at"]).where("company_id", "=", companyId).where("rail", "=", "stripe").where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst();
+  if (!d || d.verified_at) return d ?? null;
+  const account = openSecret(d.rail_ref), port = payeeAccounts();
+  if (!account || !port || !(await port.ready(account))) return null;
+  await inTx((t) => stripeReady(t, d));
+  return d;
 }
 
 /** Stripe sent it straight to the company (its own account, or the card that paid): the share the release credited to its balance is a payout
@@ -46,7 +61,11 @@ export async function paidByStripe(t: Tx, holdId: string, p: { companyId: string
     { account: ACCOUNT.company(p.companyId), companyId: p.companyId, amount: -p.amount, kind: "payout" },
     { account: ACCOUNT.external("stripe"), amount: p.amount, kind: "payout" },
   ], { holdId: h.id, jobId: h.job_id });
-  await emitEvent(t, null, { name: "payout.settled", subjectType: "company", subjectId: p.companyId, data: { payoutId: id, holdId: h.id, reference: p.ref, stripe: true } });
+  const ev = await emitEvent(t, null, { name: "payout.settled", subjectType: "company", subjectId: p.companyId, data: { payoutId: id, holdId: h.id, reference: p.ref, stripe: true } });
+  if (!p.destinationId) { // the payer's share goes back now, before the rest of the hold settles (QA 2026-12-11)
+    const job = await t.selectFrom("jobs").select("code").where("id", "=", h.job_id).executeTakeFirstOrThrow();
+    await notifyCompany(t, p.companyId, { category: "money", kind: "payout.card_refund", title: `${fmt(p.amount, h.currency)} is going back to the card that paid ${job.code}`, body: "Your card provider shows it within a few working days.", href: `/jobs/${job.code}`, eventId: ev.id });
+  }
 }
 
 export const connectStripe = defineAct({

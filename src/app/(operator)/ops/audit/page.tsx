@@ -43,7 +43,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
               <tr key={r.id} className="border-t border-line align-top max-md:grid max-md:gap-0.5 max-md:py-2">
                 <td className="py-1.5 pr-3 whitespace-nowrap max-md:p-0 max-md:text-ink-3 max-md:text-[12px]">{fmtDateTime(r.at, when)}</td>
                 <td className="pr-3 max-md:p-0 [overflow-wrap:anywhere]">{r.actor_name ?? r.actor_email}</td>
-                <td className="pr-3 max-md:p-0 font-semibold md:font-normal" title={r.action}>{actionWords(r.action)}</td>
+                <td className="pr-3 max-md:p-0 font-semibold md:font-normal" title={r.action}>{actionWords(r.action, r.data)}</td>
                 <td className="pr-3 max-md:p-0">{stateWord("subject", r.subject_type)} <Mono className="whitespace-nowrap">{shortRef(({ report: "RP", hold: "HD", ticket: "TK", company: "CO", fault: "FT", plan: "PL", invite: "IN", subscription: "SB", society: "RM" } as Record<string, string>)[r.subject_type] ?? r.subject_type.slice(0, 2).toUpperCase(), r.subject_id)}</Mono></td>
                 <td className="max-md:p-0 text-ink-2 [overflow-wrap:anywhere]">{extra}</td>
               </tr>

@@ -24,7 +24,7 @@ function StripePays({ dest, gate, removeGate, primary }: { dest: MoneyBoard["des
   return (
     <div className={card} data-stripe={dest?.verified_at ? "ready" : dest ? "started" : "none"}>
       <h3 className="text-[15px] font-semibold">{dest?.verified_at ? "Stripe pays you" : "Get paid by Stripe"}</h3>
-      <p className="text-[13.5px] text-ink-2">{dest?.verified_at ? "Released jobs go to your Stripe account, then your bank." : dest ? "Stripe still needs something from you." : "Needed to be paid for jobs funded by card."}</p>
+      <p className="text-[13.5px] text-ink-2">{dest?.verified_at ? "Released jobs go to your Stripe account, then your bank." : dest ? "Stripe is checking your details; this can take a minute." : "Needed to be paid for jobs funded by card."}</p>
       {dest?.verified_at ? (
         <div className="flex gap-3 flex-wrap items-center">
           <a href="https://connect.stripe.com/express_login" target="_blank" rel="noopener noreferrer" className="inline-flex items-center h-11 px-5 rounded-full border border-line text-[13.5px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open Stripe</a>
@@ -91,18 +91,20 @@ export function WherePaid({ d: board, tz, canManage, gates: every, primary, stri
             </details>
           ))}
         </div>
-        <div className={card}>
-          <h3 className="text-[15px] font-semibold">Payouts asked for <span className="text-ink-3 tabular-nums">{d.payouts.length}</span></h3>
-          {d.payouts.length === 0 ? <p className="text-[13.5px] text-ink-2">None yet.</p> : (
-            <ul className="grid">{d.payouts.map((p) => (
+        {/* a card refund is the payer's own money going back, not a payout asked for (QA 2026-12-11) */}
+        {([["Payouts asked for", d.payouts.filter((p) => p.masked !== "card")], ["Refunds to your card", d.payouts.filter((p) => p.masked === "card")]] as const).map(([title, rows]) => (title === "Payouts asked for" || rows.length > 0) && (
+        <div key={title} className={card}>
+          <h3 className="text-[15px] font-semibold">{title} <span className="text-ink-3 tabular-nums">{rows.length}</span></h3>
+          {rows.length === 0 ? <p className="text-[13.5px] text-ink-2">None yet.</p> : (
+            <ul className="grid">{rows.map((p) => (
               <li key={p.id} data-payout={p.state} className="m-row grid gap-x-3 gap-y-1 items-baseline py-2.5 border-b border-line last:border-0 text-[13px]" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
                 <Money minor={p.amount} currency={p.currency} size={16} weight={800} />
                 <span className="text-ink-2 min-w-0">{fmtDate(p.created_at, tz)} · to {p.label}{p.rail_ref && <> · {p.rail_ref}</>}{p.error && <> · {p.error}</>}</span>
-                <span className="text-[12px] font-bold" style={{ color: PAYOUT_TONE[p.state] ?? "var(--color-ink-2)" }}>{stateWord("payout", p.state)}</span>
+                <span className="text-[12px] font-bold" style={{ color: PAYOUT_TONE[p.state] ?? "var(--color-ink-2)" }}>{p.masked === "card" ? "Refunded" : stateWord("payout", p.state)}</span>
               </li>
             ))}</ul>
           )}
-        </div>
+        </div>))}
         <Link href="/help" className="justify-self-start text-[13px] font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">Something wrong? Get help</Link>
       </div>
     </section>

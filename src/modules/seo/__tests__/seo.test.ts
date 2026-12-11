@@ -5,6 +5,7 @@ import "../jobs";
 import { setFetchForTests, extract, checklist, propose, fetchSite, scanFailure } from "../analyse";
 import { scan, postProposed } from "../acts/scan";
 import { scansOf } from "../queries";
+import { recentSites } from "../report";
 import { jobByCode } from "@/modules/jobs/queries";
 import { projectByCode } from "@/modules/projects/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -103,6 +104,11 @@ describe("SEO & GEO", () => {
     } finally { setFetchForTests(null); }
   });
 
+  it("Checked before offers only finished, scored checks, never a blocked or failed one (QA 2026-12-11)", () => {
+    const done = { score: 70 };
+    expect(recentSites([{ site: "https://g2.com", findings: null }, { site: "https://a.example", findings: done }, { site: "https://expired-rsa-dv.ssl.com", findings: null }, { site: "https://a.example", findings: done }, { site: "https://b.example", findings: done }]))
+      .toEqual(["https://a.example", "https://b.example"]);
+  });
   it("a failed scan reads as a plain sentence for each known cause (26 Q-3)", () => {
     expect(scanFailure(new Error("no such host"))).toContain("No website answers");
     expect(scanFailure(new Error("that address is not public"))).toContain("not a public website");
@@ -110,6 +116,11 @@ describe("SEO & GEO", () => {
     expect(scanFailure(Object.assign(new Error("This operation was aborted"), { name: "AbortError" }))).toContain("within 10 seconds");
     expect(scanFailure(Object.assign(new Error("connect ECONNREFUSED 1.2.3.4:443"), { code: "ECONNREFUSED" }))).toBe("The site could not be reached.");
     expect(scanFailure(new TypeError("fetch failed"))).toBe("Something went wrong while scanning.");
+    for (const code of ["CERT_HAS_EXPIRED", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "DEPTH_ZERO_SELF_SIGNED_CERT", "ERR_TLS_CERT_ALTNAME_INVALID", "SELF_SIGNED_CERT_IN_CHAIN"]) {
+      expect(scanFailure(Object.assign(new Error("tls failed"), { code }))).toBe("The site's security certificate could not be trusted.");
+      expect(scanFailure(new TypeError("fetch failed", { cause: Object.assign(new Error("x"), { code }) }))).toBe("The site's security certificate could not be trusted.");
+    }
+    expect(scanFailure(new Error("unable to verify the first certificate"))).toBe("The site's security certificate could not be trusted.");
   });
   it("a public site that redirects to a private address is refused at the hop, and a redirect loop stops", async () => {
     // design/07 §risks (third audit, SHOULD 8)

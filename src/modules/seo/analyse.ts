@@ -152,7 +152,8 @@ export function scanFailure(e: unknown): string {
   if (m === "only http and https") return "Only http and https addresses can be scanned.";
   if (m === "too many redirects") return "The site sent the scan through more than five redirects.";
   if ((e as { name?: string })?.name === "AbortError" || /abort|timeout|ETIMEDOUT/i.test(m + code)) return "The site did not answer within 10 seconds.";
-  if (/CERT|SSL|TLS/.test(m + code)) return "The site's security certificate could not be trusted.";
+  const cause = String((e as { cause?: { code?: string } })?.cause?.code ?? ""); // undici's fetch carries the TLS code on its cause (QA 2026-12-11)
+  if (/CERT|SSL|TLS|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/.test(m + code + cause) || /certificate/i.test(m)) return "The site's security certificate could not be trusted.";
   if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|refused|reset|unreachable/i.test(m + code)) return "The site could not be reached.";
   if (m === BLOCKED) return "The site blocked our check: a bot-protection page answered instead of the site, so nothing was scored and the check costs nothing.";
   const down = /^site answered (\d{3})$/.exec(m);

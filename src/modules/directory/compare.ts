@@ -6,6 +6,10 @@ export function comparing(asked: string | undefined, handles: string[]): string[
   if (asked === undefined) return handles.slice(0, 3);
   return [...new Set(asked.split(","))].filter((h) => handles.includes(h)).slice(0, COMPARE_MAX);
 }
+/** The handles asked for past the first four, which the comparison leaves out (QA 2026-12-11: a fifth was dropped silently). */
+export function leftOut(asked: string | undefined, handles: string[]): string[] {
+  return asked === undefined ? [] : [...new Set(asked.split(","))].filter((h) => handles.includes(h)).slice(COMPARE_MAX);
+}
 export function toggled(on: string[], handle: string): string[] { return on.includes(handle) ? on.filter((h) => h !== handle) : on.length >= COMPARE_MAX ? on : [...on, handle]; }
 
 export type Compared = { handle: string; name: string; score: number | null; deliveries: number; trade: string | null; location: string | null; size: string | null; fields: string[]; available: boolean | null; hidden: readonly string[] };

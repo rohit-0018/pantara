@@ -19,6 +19,10 @@ export function hostOf(site: string | null | undefined): string {
   if (!site) return "No address";
   try { return new URL(site).hostname.replace(/^www\./, ""); } catch { return site; }
 }
+/** The sites offered as "Checked before": finished, scored checks only, the weekly list's rule (latestChecksOf), newest first, three at most. */
+export function recentSites(scans: { site: string | null; findings: unknown }[]): string[] {
+  return [...new Set(scans.filter((s) => s.findings).map((s) => s.site).filter((x): x is string => !!x))].slice(0, 3);
+}
 
 /* ── Areas: the score broken down. Kirill still owes the full list of checks, so the areas are a table, and a check the table does
       not know lands in "Other checks" instead of disappearing. ── */
