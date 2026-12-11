@@ -49,7 +49,10 @@ repository.
 
 ## Not a code change
 
-- **B01** (payment provider) and the bank details: Stripe is built and switched off; it needs the client's keys (OPEN-ASKS).
+- **B01** (payment provider) and the bank details: taking a payment into a hold, releasing and refunding through Stripe are written and
+  switched off. Checked 2026-12-11 with a test key: a hold makes a Stripe checkout for the right amount. Not checked: a paid checkout, its
+  webhook, a release, a refund. **Not built:** a payee setting up its own Stripe account (Connect). Today it could only type an account id,
+  and without one a release stays with an operator. It needs a Stripe account for Pantara alone, with Connect on (OPEN-ASKS).
 - **B05** (identity provider) and **B18** (final terms): the client's choice and counsel's text.
 - **B08** (score parts read 0 once): not reproduced by the tester or here.
 - **B10** (502s): the host's logs and metrics are needed; the repository shows one web instance on the starter plan.
