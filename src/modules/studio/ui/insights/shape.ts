@@ -8,6 +8,7 @@ import { fmt } from "@/core/money";
 import type { BoardData } from "@/core/agent/turns";
 import type { IconName } from "@/ui/icons";
 import type { Readings } from "../../insights";
+import type { Finding, Tone } from "../../findings";
 import type { Row } from "../analytics/types";
 import { S, short } from "../analytics/format";
 
@@ -95,13 +96,29 @@ function around(plans: PlanReading[]): InsightSection {
   return { key: "around", title: "Around the project", icon: "market", accent: C.around, figure: String(rows.length), unit: "jobs and posts", rows, /* jobs open on the Market and Wire posts in its fields (design/38 #27) */ empty: "Nothing open around it yet." };
 }
 
-/** The six sections in the order they are read: who looked, who can do it, what it costs, what it is worth, the time saved, what is near. */
-export function insightSections(o: { code: string; interest: Interest; plans: PlanReading[] }): InsightSection[] {
-  return [interest(o.interest, o.code), people(o.plans), posting(o.plans), prices(o.plans), time(o.plans), around(o.plans)];
+const TONE: Record<Tone, string> = { fix: "var(--color-brand)", watch: "var(--color-gold)", ok: "var(--color-verified)" }; // --color-held is the brand's own red, so the two read the same
+const line = (f: Finding, tag?: string): Row => ({ label: f.label, color: TONE[f.tone], ...(f.sub && { sub: f.sub }), ...(f.value && { value: f.value }), ...(tag && { tag }), ...(f.href && { href: f.href }) });
+
+/** Everything found, what to fix first (client call 2026-12-07: "every finding in one place"). */
+function findings(rows: Finding[]): InsightSection {
+  const fix = rows.filter((f) => f.tone === "fix").length;
+  return { key: "findings", title: "Findings", icon: "checklist", accent: TONE.fix, figure: String(fix || rows.length), unit: fix ? `to fix${rows.length > fix ? ` of ${rows.length}` : ""}` : "to look at",
+    rows: rows.map((f) => line(f, f.area)), empty: "Nothing to fix." };
+}
+
+function money(rows: Finding[]): InsightSection {
+  const ok = rows.filter((f) => f.tone === "ok").length;
+  return { key: "money", title: "Money checks", icon: "money", accent: C.money, figure: String(ok), unit: `of ${rows.length} fine`, rows: rows.map((f) => line(f)), empty: "No money in this project to check yet." };
+}
+
+/** The sections in the order they are read: what was found and the money first (2026-12-11), then who looked, who can do it, what it costs,
+ *  what it is worth, the time saved, what is near. */
+export function insightSections(o: { code: string; interest: Interest; plans: PlanReading[]; found?: { money: Finding[]; all: Finding[] } }): InsightSection[] {
+  return [...(o.found ? [findings(o.found.all), money(o.found.money)] : []), interest(o.interest, o.code), people(o.plans), posting(o.plans), prices(o.plans), time(o.plans), around(o.plans)];
 }
 
 /** The sections' names, for the page without House: what Insights reads, with no figure beside any of them. */
-export const INSIGHT_TITLES = ["Interest", "Who you know", "Posting now", "Prices", "Pantara AI time", "Around the project"];
+export const INSIGHT_TITLES = ["Findings", "Money checks", "Interest", "Who you know", "Posting now", "Prices", "Pantara AI time", "Around the project"];
 
 export type Headline = { text: string; href?: string; tone: "good" | "money" | "time" | "people" | "watch" };
 

@@ -143,7 +143,8 @@ export async function readingsFor(planId: string, loaded?: Plan | null): Promise
   // the plan the page already read, when it is this company's; else read with the viewer: today's prices, not the cut's (design/38 #2, #20)
   const p = loaded && loaded.id === planId && loaded.company_id === actor.companyId ? loaded : await planById(planId, actor.companyId, actor);
   if (!p) return null;
-  const names = await db().selectFrom("fields").select(["id", "name"]).where("id", "in", [...new Set(p.rows.map((r) => r.fieldId))]).execute();
+  const ids = [...new Set(p.rows.map((r) => r.fieldId))]; // a plan with every row taken out has none, and "in ()" is not SQL
+  const names = ids.length ? await db().selectFrom("fields").select(["id", "name"]).where("id", "in", ids).execute() : [];
   const { cost, unpriced } = costReadings(p);
   return { prices: priceReadings(p), network: await networkReadings(p, Object.fromEntries(names.map((f) => [f.id, f.name]))), cost, unpriced };
 }

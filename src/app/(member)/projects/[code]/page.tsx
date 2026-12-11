@@ -25,8 +25,9 @@ import { projectSpan, nextAsks } from "@/modules/projects/glance";
 import { ProjectHead } from "@/modules/projects/ui/ProjectHead";
 import { Invitation } from "@/modules/projects/ui/Companies";
 import { Brief, Documents } from "@/modules/projects/ui/Brief";
-import { VentureBrief } from "@/modules/projects/ui/VentureBrief";
-import { ventureBriefOf } from "@/modules/projects/venture-queries";
+import { VentureBrief, SharedBrief } from "@/modules/projects/ui/VentureBrief";
+import { ventureBriefOf, briefForMember } from "@/modules/projects/venture-queries";
+import { unreadPieces } from "@/modules/projects/brief-fill";
 import { Order } from "@/modules/projects/ui/Order";
 import { MapSection } from "@/modules/projects/ui/MapSection";
 import { ProjectStudio, ProjectFacts } from "@/modules/projects/ui/ProjectPanel";
@@ -107,7 +108,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   ]);
   const gate = sayOnce(canAct);
   const logAfter = cursorFrom(sp.log);
-  const [bizChecks, activity] = await Promise.all([businessChecksOf(p.id, actor), projectActivityOf(p.id, actor, logAfter)]); // the project's own company only (design/35 business checks, Activity)
+  const [bizChecks, activity, sharedBrief, unread] = await Promise.all([businessChecksOf(p.id, actor), projectActivityOf(p.id, actor, logAfter), p.isOwner ? null : briefForMember(p.id, actor), mine ? unreadPieces(p.id, mine) : 0]); // the project's own company only (design/35 business checks, Activity)
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
   const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
   const meter = chat?.id ? await contextFor(chat.id, actor, pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null; // the meter as the server assembles the next turn
@@ -144,6 +145,7 @@ export default async function Project({ params, searchParams }: { params: Promis
       <div className="contents lg:grid gap-5 min-w-0 lg:col-start-1 lg:row-start-1">
         <ProjectHead p={p} plan={planNowAll} now={counts} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
         <Invitation p={p} gate={gate} />
+        {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
         {p.isOwner && <MadeHere ws={ws} canEdit={canEdit} />}
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} bricks={bricks} canEdit={canEdit} openable />)}
         <div className="grid gap-5 min-w-0">
@@ -153,7 +155,7 @@ export default async function Project({ params, searchParams }: { params: Promis
           <section aria-label="More about this project" className="border-t border-line min-w-0">
             {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK} open={typeof sp.open === "string"}><AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} /></Fold>}
             {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
-            {venture && <Fold title="Venture brief" line={venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} /></Fold>}
+            {venture && <Fold title="Venture brief" line={venture.proposals.length ? `${venture.proposals.length} ${venture.proposals.length === 1 ? "suggestion waits" : "suggestions wait"} for your yes` : venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} fill={{ price: readPrice, unread }} /></Fold>}
             {activity && <div id="activity" className="scroll-mt-4"><Fold title="Activity" line={activity.rows[0] ? `${activity.rows[0].says}${activity.rows[0].about ? ` · ${activity.rows[0].about}` : ""} · ${fmtDate(activity.rows[0].at, tz)}` : "Nothing yet"} open={!!logAfter}><Activity code={p.code} rows={activity.rows} older={activity.older} paged={!!logAfter} tz={tz} /></Fold></div>}
             <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} sold={sold} />
           </section>

@@ -25,15 +25,32 @@ Migration 0119.
 |---|---|---|---|
 | `projects.editVentureBrief` | the owner (`job.poster`) | commit | Writes the sections sent; an empty one clears it, one not sent stays. Decisions one per line; a decision kept keeps its date. Sets `shared`. |
 | `projects.proposeVentureBrief` | the owner's Studio | draft | Proposes one section's new text or one decision. Refused when the brief already says it (`unchanged`) or the same one waits (`duplicate`). Changes nothing. |
+| `projects.fillVentureBrief` | the owner | never (a button, not a Studio tool) | Reads the project once and proposes what the brief does not say yet (below). Writes nothing into the brief. |
 | `projects.decideVentureBrief` | the owner | commit | Accept writes the proposal into the brief (a decision is appended, at most 30); dismiss leaves the brief. A decided proposal is refused (`decided`). |
 
-Pantara AI proposes in two ways:
+Pantara AI proposes in three ways:
 
 1. **The project's conversation** has the tool `projects_proposeVentureBrief` (project scope only; the projectId is the conversation's).
    The project line in the system prompt tells the model to keep answers and pieces to the brief and to propose when the member settles a
    section in the conversation.
 2. **A finished brand piece** (`studio/jobs.ts`, kind `visual` with a brand name) proposes that name as `brand_name`
    (`projects/jobs.ts` `proposeBrandName`, in the piece's own transaction; nothing when the plan has no project or the brief already says it).
+
+3. **The owner presses "Fill in from this project"** (next section).
+
+## Filled from the project (2026-12-11, client call 2026-12-07)
+
+`projects.fillVentureBrief` (`acts/brief-fill.ts`, reading and checks in `brief-fill.ts`). One model call reads what the project has settled
+(`fillRecord`, its own company's rows only): the goal and the business details, what each plan was built on, the newest version of each piece
+Pantara AI finished (12 at most), the jobs confirmed on the Market by title, and the documents already read. It answers with changes to what
+it is, the audience, the positioning, the voice and the decisions, each naming the piece it came from.
+
+- Every change waits for the owner's yes, as any proposal does. One the brief already says, one already waiting and one the owner dismissed
+  are left out. The brand name is never suggested here: a finished brand piece does that.
+- It costs what reading a document costs (`answer_doc`, 5 credits). Finding nothing new (`nothing-new`) or an answer that cannot be read
+  (`cannot-read`) costs nothing. With no model it is refused (`no-model`) before anything is spent. At most 20 an hour for a company.
+- The button says how many finished pieces were made since the last fill, and the fold's line says when suggestions wait.
+- A delivered Market job counts by its title only: the files the worker handed over are not read.
 
 ## On the project page
 
@@ -47,6 +64,9 @@ page keeps it and whether it is shared.
 - `briefForHolder(jobId, actor)`: the sections in `shared`, for the company in `jobs.holder_company_id` of a job in the project, while the
   job is accepted, delivered, disputed, confirmed or paid. An open, handed back, withdrawn or expired job shows nothing, and so does a
   company that is not the holder (the owner included: the owner reads it on the project page).
+- `briefForMember(projectId, actor)`: the same shared sections, for a company the owner invited into the project (`project_members`), from the
+  invitation on and while it is in the project (client call 2026-12-07). Read live, so an edit shows at once. A company that declined or left
+  sees nothing. Decisions stay out unless the owner shares them.
 - `ventureBriefForModel(projectId, companyId)`: the whole brief as text (`briefText`), for the model.
 
 Where it lands:
@@ -56,6 +76,7 @@ Where it lands:
 | Project page | `ui/VentureBrief.tsx` under the AI results, owner only: the brief, "Waiting for your yes" with Accept and Dismiss, and the form behind "Edit brief" (open only while the brief is empty), so the brief shows once (client call 2026-12-07, 36:34). An empty brief's "What it is" starts from the project's objective. |
 | Project conversation | `projectContext` → `brief.ventureBrief`, read through `studio_project`. |
 | Pantara AI pieces | `WorkRequest.venture`; `work.ts` `brief()` puts it inside `<record>` as data, after the names. |
+| Project page, invited company | "About ‹project›" above the bricks (`SharedBrief`). |
 | Job page | "About ‹project›" above What counts as done, for the holder only (`SharedBrief`). |
 
 Nothing of it reaches the Market, search, the public record or another company.
@@ -64,11 +85,11 @@ Nothing of it reaches the Market, search, the public record or another company.
 
 - Each brick gets the shared sections, not the parts chosen for that brick; choosing per brick (by the model) waits on how the first
   briefs are used.
-- Proposals from pieces other than a brand (a positioning or audience research report): only the conversation proposes those today.
+- A fill that starts by itself when a piece finishes: the owner presses the button, since each read costs credits.
 - Files on the brief itself (a brand kit upload); brand assets are the project's documents and Pantara AI's own pieces.
 - Shared across the company's team: the brief is the company's, so every member who can open the project reads it; the Studio's memory
   and files are still per person (design/31 G4, G5).
 
 Tests: `projects/__tests__/venture-brief.test.ts` (7: write and clear, outsider, propose then accept or dismiss, refusals, holder
 visibility across states and companies and the shared choice, the model's text in the conversation and in a piece's prompt, the brand
-piece's proposal once).
+piece's proposal once) and `brief-fill.test.ts` (the fill, its refusals and refunds, and who an invited company's view is for).

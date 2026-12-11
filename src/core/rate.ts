@@ -39,6 +39,7 @@ export const LIMITS = {
   "invites": [50, "1d"],
   "vouches.offer": [10, "30d"],
   "assistant.ask": [60, "1h"],
+  "projects.fillBrief": [20, "1h"],
   "support.ticket": [5, "1d"],
   // each its own budget: five reports must never use up the day's appeal against one's own suspension (24 L-17)
   "reports": [5, "1d"],

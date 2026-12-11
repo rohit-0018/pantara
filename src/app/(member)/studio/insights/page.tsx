@@ -13,6 +13,7 @@ import { planById } from "@/modules/studio/queries";
 import { boardExtras, readingsFor } from "@/modules/studio/insights";
 import { projectInsightsOf } from "@/modules/projects/workspace-queries";
 import { projectPlanIds } from "@/modules/agent/queries";
+import { projectFindings } from "@/modules/studio/findings-queries";
 import { insightSections, headlines, INSIGHT_TITLES, type PlanReading } from "@/modules/studio/ui/insights/shape";
 import { pickFigures } from "@/modules/studio/ui/analytics/figures";
 import { short } from "@/modules/studio/ui/analytics/format";
@@ -40,14 +41,16 @@ export default async function Insights({ searchParams }: { searchParams: Promise
   const ids = await projectPlanIds(pick.id, actor);
   const [interest, read] = await Promise.all([
     projectInsightsOf(pick.id),
-    Promise.all(ids.map(async (id): Promise<PlanReading | null> => {
+    Promise.all(ids.map(async (id) => {
       const plan = await planById(id, companyId, actor);
       if (!plan) return null;
       const [extras, readings] = await Promise.all([boardExtras(plan), readingsFor(id, plan)]); // the plan read above, not again (design/38 #20)
-      return { planId: id, readings, insights: extras.insights ?? [] };
+      return { plan, planId: id, readings, insights: extras.insights ?? [] };
     })),
   ]);
-  const plans = read.filter((x): x is PlanReading => !!x);
+  const own = read.filter((x) => !!x);
+  const plans: PlanReading[] = own;
+  const found = await projectFindings(pick.id, actor, { plans: own.map((x) => x.plan), unpriced: own.reduce((t, x) => t + (x.readings?.unpriced ?? 0), 0), toPost: own.reduce((t, x) => t + (x.readings?.cost ?? []).reduce((a, c) => a + c.n, 0), 0) });
   // the card's own figures first, so the page opens on what the card said (user 2026-11-29)
   const f = pickFigures(pick);
   const money = f.worth.map((c) => short(BigInt(c.minor), c.currency)).join(" + ");
@@ -67,7 +70,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
     <div className="grid gap-8 pt-2">
       <ProjectHead place="insights" p={{ id: pick.id, code: pick.code, title: pick.title }} facts={facts} hue={pick.hue} projects={home.projects} />
       <InsightsTop figures={top} headlines={headlines({ code: pick.code, interest, plans })} />
-      <InsightsView sections={insightSections({ code: pick.code, interest, plans })} />
+      <InsightsView sections={insightSections({ code: pick.code, interest, plans, ...(found && { found }) })} />
       {/* AI answers for this project's own brand (GEO G5: "all logical ecosystem integrations … with insights"); the company's others are one link away */}
       {ours.length > 0 ? <AiGlance title={`${ours.length === 1 ? ours[0]!.name : "This project"} in AI answers`} rows={ours} />
         : glance.length > 0 && <Link href="/seo/ai" className="justify-self-start text-[13px] font-semibold text-ink-2 hover:text-ink underline-offset-2 hover:underline">Your company in AI answers →</Link>}
