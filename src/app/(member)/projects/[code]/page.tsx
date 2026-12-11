@@ -38,6 +38,10 @@ import { Fold } from "@/modules/projects/ui/Fold";
 import { AiResults } from "@/modules/projects/ui/AiResults";
 import { BusinessChecks } from "@/modules/projects/ui/BusinessChecks";
 import { businessChecksOf } from "@/modules/projects/checks-queries";
+import { projectActivityOf } from "@/modules/projects/activity-queries";
+import { cursorFrom } from "@/modules/projects/activity";
+import { Activity } from "@/modules/projects/ui/Activity";
+import { fmtDate } from "@/core/when";
 import { runPlan } from "@/modules/projects/ui/map-model";
 import { sttConfigured } from "@/core/ports/stt";
 import { cookies } from "next/headers";
@@ -85,7 +89,7 @@ const brickLooks = (ws: Workspace[], looks: Record<string, CSSProperties>) => {
   return looks;
 };
 
-export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[]; open?: string | string[] }> }) {
+export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[]; open?: string | string[]; log?: string | string[] }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/projects/${code}`);
@@ -102,7 +106,8 @@ export default async function Project({ params, searchParams }: { params: Promis
     takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null, jobCards(p, actor), p.isOwner ? ventureBriefOf(p.id, actor) : null,
   ]);
   const gate = sayOnce(canAct);
-  const bizChecks = await businessChecksOf(p.id, actor); // the project's own company only (design/35 business checks)
+  const logAfter = cursorFrom(sp.log);
+  const [bizChecks, activity] = await Promise.all([businessChecksOf(p.id, actor), projectActivityOf(p.id, actor, logAfter)]); // the project's own company only (design/35 business checks, Activity)
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
   const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
   const meter = chat?.id ? await contextFor(chat.id, actor, pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null; // the meter as the server assembles the next turn
@@ -149,6 +154,7 @@ export default async function Project({ params, searchParams }: { params: Promis
             {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK} open={typeof sp.open === "string"}><AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} /></Fold>}
             {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
             {venture && <Fold title="Venture brief" line={venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} /></Fold>}
+            {activity && <div id="activity" className="scroll-mt-4"><Fold title="Activity" line={activity.rows[0] ? `${activity.rows[0].says}${activity.rows[0].about ? ` · ${activity.rows[0].about}` : ""} · ${fmtDate(activity.rows[0].at, tz)}` : "Nothing yet"} open={!!logAfter}><Activity code={p.code} rows={activity.rows} older={activity.older} paged={!!logAfter} tz={tz} /></Fold></div>}
             <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} sold={sold} />
           </section>
         </div>

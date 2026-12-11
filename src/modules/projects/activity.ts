@@ -1,0 +1,40 @@
+// What each thing that happened on a project reads as, on the project's Activity (client call 2026-12-07: action records, reviewed in the
+// project). Pure. Only what is named here is shown: an event with no words is bookkeeping (activity.test.ts holds the job words to the list).
+type Data = Record<string, unknown>;
+type Words = string | ((d: Data) => string);
+
+const CHANGED: [string, string][] = [["brief", "Brief edited"], ["added", "Job added"], ["removed", "Job taken out"], ["order", "Order changed"], ["dependency", "Order changed"], ["undepend", "Order changed"]];
+
+export const ACTIVITY: Record<string, Words> = {
+  "project.created": "Project started",
+  "project.changed": (d) => CHANGED.find(([k]) => k in d)?.[1] ?? "Project edited",
+  "project.invited": "Company invited to the project", "project.joined": "Joined the project", "project.declined": "Declined the project",
+  "project.document_added": "Document added", "project.document_removed": "Document removed",
+  "project.venture_brief_edited": "Venture brief edited", "project.venture_brief_proposed": "Change to the venture brief proposed",
+  "project.venture_brief_accepted": "Proposed brief change accepted", "project.venture_brief_dismissed": "Proposed brief change dismissed",
+  "project.sold_added": "Sale added", "project.sold_removed": "Sale taken out",
+  "studio.decomposed": (d) => `Plan made${typeof d.rows === "number" ? `: ${d.rows} bricks` : ""}`, "studio.plan_tailored": "Plan fitted to the answers",
+  "studio.plan_saved": "Plan edited", "studio.rows_edited": "Bricks edited", "studio.budget_fitted": "Prices fitted to the budget",
+  "studio.row_by": (d) => (d.by === "ai" ? "Brick moved to Pantara AI" : "Brick moved to the Market"),
+  "studio.ai_work_started": "Pantara AI started", "work.done": "Pantara AI finished", "work.failed": "Pantara AI could not finish",
+  "job.posted": "Posted", "job.edited": "Job edited", "job.withdrawn": "Withdrawn", "job.taken_down": "Taken down by Pantara", "job.reposted": "Posted again",
+  "job.invited": "Company invited to a job", "job.invitation_declined": "Job invitation declined", "job.entered": "Entry sent", "job.entry_withdrawn": "Entry withdrawn", "job.winner_picked": "Winner picked",
+  "job.take_requested": "Asked to take it", "job.accepted": "Job taken", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided",
+  "job.question": "Question asked", "job.answered": "Question answered", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Confirmed by both sides",
+  "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.cancel_asked": "Asked to cancel", "job.cancelled": "Cancelled", "job.overdue": "Past its deadline", "job.expired": "Expired",
+  "job.disputed": "Disputed", "dispute.decided": "Dispute decided", "job.paid": "Settled",
+};
+export const ACTIVITY_NAMES = Object.keys(ACTIVITY);
+
+export function activityWords(name: string, data: unknown): string {
+  const w = ACTIVITY[name];
+  return typeof w === "function" ? w((data && typeof data === "object" ? data : {}) as Data) : w ?? "";
+}
+
+/** A page's place in the log: the time as Postgres wrote it (a Date would drop its microseconds and repeat or skip rows) and the row's id. */
+export type Cursor = { at: string; id: string };
+export const cursorText = (c: Cursor) => `${c.at}_${c.id}`;
+export function cursorFrom(v: unknown): Cursor | null {
+  const m = typeof v === "string" ? /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,6})?)_([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.exec(v) : null;
+  return m && !Number.isNaN(Date.parse(`${m[1]!.replace(" ", "T")}Z`)) ? { at: m[1]!, id: m[2]! } : null;
+}

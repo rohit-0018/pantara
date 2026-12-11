@@ -93,7 +93,7 @@ describe("the guided check's gates", () => {
 });
 
 describe("a plan without SEO & GEO (2026-11-23)", () => {
-  const empty = { scans: [], hues, price: 5, behind: { sites: 0, score: null, failing: null, checks: null, proposed: null } };
+  const empty = { scans: [], hues, weekly: [], price: 5, behind: { sites: 0, score: null, failing: null, checks: null, proposed: null } };
   it("sees one sample check, said so, its report open with the fixes closed by a plain reason, and nothing counted as its own", () => {
     const html = renderToStaticMarkup(<SeoDesk b={empty} plan={{ name: "Free", included: false }} fmt={DEFAULT_FMT} gate={() => ({ ok: true })} />);
     expect(html).toContain("A sample check");

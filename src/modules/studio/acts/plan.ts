@@ -28,7 +28,7 @@ import { acyclic, dropRow } from "../reshape";
 import { gateWhy } from "../gates";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow, rowFacts, withCompanySetUp } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { planCost, planWeeks, madeByAi } from "../board";
@@ -174,7 +174,8 @@ export const decompose = defineAct({
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => {
       const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template, input.__answers) : null)
         ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }));
-      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry, Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined) } : r;
+      const max = Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined;
+      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry, max), max) } : r;
       return fit.outcome === "answered" && fit.path !== "model" ? ({ ...fit, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : fit; // only a model's cut is weighed (user 2026-11-17)
     }, CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
@@ -274,7 +275,7 @@ export const tailorPlan = defineAct({
     const answers = answersFor(t.questions, input.answers);
     const cut = tailor(t.rows, t.questions, answers, registry);
     if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
-    const capped = await toCap(tx, actor, planRows(cut, actor));
+    const capped = await toCap(tx, actor, planRows(withPolicyReview(cut, (await planFor(tx, actor.companyId!)).caps.studio_jobs), actor));
     const est = await estimate(capped.rows, actor);
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), why: null, assumed: null, basis: null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: capped.rows.length } });

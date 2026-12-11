@@ -53,7 +53,7 @@ describe("GEO", () => {
       for (let i = 0; i < 100 && (await scansOf(co.id))[0]!.state !== "done"; i++) await new Promise((r) => setTimeout(r, 20));
       const done = (await scansOf(co.id))[0]!;
       expect(done.state).toBe("done");
-      expect(done.findings!.score).toBe(91); // ten checks pass, Brazil fails; the note about Narnia is no check
+      expect(done.findings!.score).toBe(92); // twelve checks pass, Brazil fails; the note about Narnia is no check
       expect(done.proposed.map((x) => x.title)).toEqual(["The core pages written in Portuguese, for Brazil", "The Portuguese pages served for Brazil, with hreflang", "Visibility in Brazil, measured before and after"]);
       const out = shows(await postProposed({ scanId: s.scanId, price: "40000" }, { actor: me })) as { jobs: { code: string }[] };
       expect((await jobByCode(out.jobs[0]!.code, me))!.job_type_code).toBe("DES.DOC");

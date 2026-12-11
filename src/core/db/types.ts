@@ -1656,6 +1656,15 @@ export interface Shortlists {
   person_id: string;
 }
 
+export interface SiteWatches {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  markets: Generated<Json>;
+  next_at: Timestamp;
+  person_id: string;
+  site: string;
+}
+
 export interface SocialCards {
   causes: Generated<string[]>;
   charities: Generated<string[]>;
@@ -1916,6 +1925,7 @@ export interface VisibilityScans {
   started_at: Timestamp | null;
   state: Generated<string>;
   step: Generated<number>;
+  weekly: Generated<boolean>;
 }
 
 export interface Vouches {
@@ -2076,6 +2086,7 @@ export interface DB {
   settings_kv: SettingsKv;
   shortlist_items: ShortlistItems;
   shortlists: Shortlists;
+  site_watches: SiteWatches;
   social_cards: SocialCards;
   social_links: SocialLinks;
   societies: Societies;

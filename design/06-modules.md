@@ -726,7 +726,9 @@ company's public footprint + search presence; stored as findings), `seo.postProp
 Tests: scan produces findings rows or a plain failure; proposed jobs go through the one
 posting act.
 Built 2026-10-14 (`seo.test.ts`): `analyse.ts` (allowlisted bounded fetch: public hosts
-only, 10 s, 1 MB; facts extracted from the HTML; a ten-point checklist; proposals only
+only, 10 s, 1 MB; facts extracted from the HTML; a twelve-point checklist, the last two, `https` (with the
+certificate's days left) and `speed` (time until the page starts answering, over 1.8 s fails and is asked once more first), measured by
+the fetch since 2026-12-10; proposals only
 for what failed, grouped by the field that fixes them), act `seo.scan` (included on paid
 plans, else 12 credits through the engine wrapper; one scan at a time) → job `seo.scan`
 (findings + score + proposals stored; a failed fetch is stored plainly; since 2026-11-24 the scan starts the moment it is asked for,
@@ -736,6 +738,11 @@ then completed"), act
 `seo.postProposed` (→ `writeJob` with `job.posted`, a project when more than one, under
 the open-jobs cap), `/seo/site`. Markets are stored for the search-presence step, which lands
 with the client's choice of engines (SCOPE §08.1 "refined with the client").
+Weekly site check 2026-12-10 (call 2026-12-07, always-on monitoring): `seo.watchSite` switches one checked site to a weekly check (House,
+three sites a company; its markets are the last check's), shown as "Weekly check" on `/seo/site`. The hourly job `seo.watch`
+(`runWatches`) starts each due scan as its member's, marked `weekly`. A weekly scan sends no "ready" mail: it is compared with the site's
+last finished check (`seo/watch.ts` `changeOf`) and speaks only when a check broke or came right, or when the site could not be read. It
+ends when the member left the company, or when the plan has no scans (said once). Tests: `seo/__tests__/watch.test.ts`.
 Screens 2026-12-08 (PR #55): AI answers (`/seo/ai`; `ui/AiRun`, `AiFigures`, `AiFindings`, `AiEvidence`, `AiHistory`, `AiSide`, `AiSetup`,
 `ai-ui`, replacing most of `AiAnswers`) has Report and Setup tabs. The report: four figure tiles (the rest folded under them), who the
 engines name as a ranked share with the tone about you as a bar (`#ai-share`), each engine on its own, findings as cards, the answers as

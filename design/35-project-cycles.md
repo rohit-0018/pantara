@@ -126,3 +126,9 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
     (`AskBar`) leads to it. The map: a making brick has a slow persimmon sweep down its left edge, a made one the green ring, the legend says
     the strip's words; reduced motion keeps both still.
   - Tested in `projects/__tests__/now-strip.test.tsx`, `post-sheet.test.tsx` and `sheet-posts.test.ts`.
+
+- **Activity, 2026-12-10** (client call 2026-12-07: action records, reviewed in the project). A fold on the project page lists what was done
+  on the project, its plans and its jobs, newest first, twenty at a time (`?log=` cursor). Read from `events` and Pantara AI's finished
+  pieces (`projects/activity-queries.ts`); nothing new is stored. Only events named in `projects/activity.ts` show, so bookkeeping stays
+  out. The project's own company only: its people by name, another company as the company, the rest as Pantara or Pantara AI. Test:
+  `projects/__tests__/activity.test.ts`.
