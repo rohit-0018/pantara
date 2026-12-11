@@ -33,7 +33,7 @@ export const makePiece = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
     const piece = pieceOf(input.title);
-    if (!piece) throw new Refused("Pantara AI does not make that on its own: it is work for a supplier. Describe the goal and I can plan it as jobs.", "not-ai");
+    if (!piece) throw new Refused(`"${input.title}" is work for a supplier, not a piece Pantara AI makes. I can plan it as a job for the Market.`, "not-ai");
     const open = await tx.selectFrom("fields").select("id").where("id", "=", piece.fieldId).where("open", "=", true).executeTakeFirst();
     const currency = CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
     const row: PlanRow = { seq: 1, title: input.title, fieldId: open ? piece.fieldId : "GN", typeCode: null, price: null, currency, scope: input.scope ?? null, phase: "build", criteria: aiCriteria(piece.kind), dependsOn: [], gap: true,

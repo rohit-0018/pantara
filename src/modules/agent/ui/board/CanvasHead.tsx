@@ -48,7 +48,7 @@ export function CanvasHead({ b, actions }: { b: HeadData; /** the way on, at the
             <span className={`rounded-full h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap ${state.c}`}>{state.t}</span>
             <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.total}</b> job{b.total === 1 ? "" : "s"}</span>
             <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.cost || (b.credits ? `${b.credits} credits` : "No price yet")}</b>{b.cost && ` ${totalWord(b)}`}</span>
-            {b.weeks && <span className="whitespace-nowrap">{saved(b) && <s className="text-ink-3">{b.marketWeeks} wk </s>}<b className="text-[14px] font-semibold text-ink">{b.weeks} wk</b>{b.roughWeeks ? " rough" : ""}</span>}
+            {b.weeks && <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.weeks} wk</b>{b.roughWeeks ? " rough" : ""}{saved(b) && `, ${b.marketWeeks} wk without Pantara AI`}</span>}
             {b.unpriced.length > 0 && <span className="rounded-full bg-delivered-room text-delivered-deep h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap">{b.unpriced.length} unpriced</span>}
             {b.budget && <span className="whitespace-nowrap"><Budget b={b} short /></span>}
           </span>
@@ -108,8 +108,8 @@ function HeadMore({ b }: { b: HeadData }) {
         </div>
         <div className={tile}>
           <dt className={`${label} text-ink-3`}>Time</dt>
-          <dd className="flex items-baseline gap-1.5">{saved(b) && <s className="text-[15px] font-semibold text-ink-3">{b.marketWeeks} wk</s>}<span className="font-display font-[800] text-[26px] leading-none text-ink">{b.weeks ? <CountUp to={b.weeks} /> : "Not known"}</span>{b.weeks && <span className="text-[13px] font-semibold text-ink-2">weeks</span>}</dd>
-          <dd className="text-[12.5px] text-ink-2">{b.weeks ? `${saved(b) ? "Time saved with Pantara AI. " : ""}End to end${b.roughWeeks ? ", a rough estimate" : ""}` : "Not known until the jobs have times"}</dd>
+          <dd className="flex items-baseline gap-1.5"><span className="font-display font-[800] text-[26px] leading-none text-ink">{b.weeks ? <CountUp to={b.weeks} /> : "Not known"}</span>{b.weeks && <span className="text-[13px] font-semibold text-ink-2">weeks</span>}</dd>
+          <dd className="text-[12.5px] text-ink-2">{b.weeks ? `${saved(b) ? `${b.marketWeeks} weeks without Pantara AI. ` : ""}End to end${b.roughWeeks ? ", a rough estimate" : ""}` : "Not known until the jobs have times"}</dd>
         </div>
       </dl>
       {b.unpriced.length > 0 && (

@@ -31,9 +31,10 @@ export async function elsewhere(actor: Actor, threadId: string, limit = 8, /** r
   return rows.map((r) => `- ${plain((r.title ?? "Untitled").slice(0, 80))}${r.goal ? ` (${r.goal})` : ""}${r.plans.length ? `: ${r.plans.map((p) => `${plain(p.objective)} [${p.state}]`).join("; ")}` : ""}`).join("\n").slice(0, 2400);
 }
 
-export const TALK_CHARS = 4_000;
-const TALK_THREADS = 4, TALK_TURNS = 60, TALK_EACH = 1_200;
-/** This person's other conversations about a project, the one it was planned in too, newest first: what was asked and settled (plan review 2026-12-09). */
+export const TALK_CHARS = 9_000;
+const TALK_THREADS = 4, TALK_TURNS = 60, TALK_EACH = 3_600;
+/** This person's other conversations about a project, the one it was planned in too, newest first: what was asked, what Pantara AI
+ *  suggested and what was settled (plan review 2026-12-09; status report 2026-12-11, B06). */
 export async function projectTalk(actor: Actor, projectId: string, threadId: string): Promise<{ text: string; ids: string[] }> {
   if (!actor.companyId || !UUID.test(projectId)) return { text: "", ids: [] };
   // index 0068 is partial on project_id, so the plan_ids branch scans one person's studio threads, as elsewhere() does
@@ -48,7 +49,7 @@ export async function projectTalk(actor: Actor, projectId: string, threadId: str
   const plain = (t: string) => t.replace(/[<>]/g, " ");
   const blocks: string[] = []; const ids: string[] = []; let n = 0;
   for (const t of threads) {
-    const said = earlierDigest(turns.rows.filter((u) => u.thread_id === t.id).reverse(), TALK_EACH).text;
+    const said = earlierDigest(turns.rows.filter((u) => u.thread_id === t.id).reverse(), TALK_EACH, true).text;
     if (!said) continue;
     const block = `- ${t.project_id === projectId ? "Earlier conversation" : "Planned in"} "${plain((t.title ?? "Untitled").slice(0, 80))}", last on ${new Date(t.last_at).toISOString().slice(0, 10)}:\n${plain(said)}`;
     if (n + block.length + 1 > TALK_CHARS) break;

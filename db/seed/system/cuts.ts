@@ -111,7 +111,7 @@ export const CUT_TEMPLATES: CutTemplate[] = [
     label: "raise", title: "Raising money, and the paperwork under it", field: "CP", confidence: 0.42,
     matches: ["raise", "round", "investor", "safe", "equity", "fundraise", "seed", "diligence"],
     rows: [
-      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "LE", title: "The entity the money goes into", phase: "ground", dependsOn: [],
+      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "GN", title: "The entity the money goes into", phase: "ground", dependsOn: [],
         scope: "The company structure that receives the investment, set up or confirmed, in England and Wales.",
         criteria: ["The entity incorporated or confirmed, with its number", "The cap table as of today", "Articles that allow the instrument"] },
       { seq: 2, typeCode: "CAP.SAFE", field: "CP", title: "The instrument, and what converts when", phase: "ground", dependsOn: [1],

@@ -45,7 +45,7 @@ export const JOB_TYPES: { code: string; field: string; name: string; gap?: boole
   { code: "INFRA.RELEASE", field: "IN", name: "Release engineering" },
   { code: "LEG.EW.TOKEN", field: "LE", name: "Token issuance opinion, England and Wales" },
   { code: "LEG.EW.CONTRIB", field: "LE", name: "Contributor agreement, England and Wales" },
-  { code: "LEG.EW.ENTITY", field: "LE", name: "Entity formation and structuring" },
+  { code: "LEG.EW.ENTITY", field: "GN", name: "Entity formation and structuring" }, // Other work: filing a company is not reserved legal work, and Legal needs an SRA licence (status report 2026-12-11, B20)
   { code: "LEG.EW.IP", field: "LE", name: "Intellectual property assignment" },
   { code: "RES.MEASURE", field: "RS", name: "Measurement study" },
   { code: "RES.DATASET", field: "RS", name: "Dataset construction" },

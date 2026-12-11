@@ -21,6 +21,7 @@ import { TwoFactor } from "./two-factor";
 import { ConnectedLogins } from "./connected-logins";
 import { GoogleSettings } from "@/modules/connectors/ui/GoogleSettings";
 import { disconnectGoogleAction } from "@/app/_actions/connectors";
+import { correctEmailAction } from "@/app/_actions/auth";
 import { googleConnectionOf } from "@/modules/connectors/queries";
 import { googlePort } from "@/core/ports/google";
 import { MemoryRoom, StyleRoom } from "./memory-room";
@@ -231,6 +232,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                     <ActForm action={A.resendEmailChangeAction} submit="Send the code again" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
                     <ActForm action={A.cancelEmailChangeAction} submit="Cancel the change" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
                   </div>
+                </div>
+              ) : !me.verified_at ? (
+                // not confirmed yet: the address is corrected without the old one's code (B07)
+                <div className="grid gap-3 max-w-[420px] justify-items-start">
+                  <ActForm action={correctEmailAction} submit="Use this address" tone="dark" className="grid gap-3 w-full"><Field label="Correct email"><Input name="email" type="email" autoComplete="off" required /></Field></ActForm>
+                  <a href="/verify" className="text-[13.5px] font-semibold underline">Enter the code</a>
                 </div>
               ) : me.has_password ? (
                 <ActForm action={A.emailAction} submit="Change email" tone="dark" className="grid md:grid-cols-2 gap-3 max-w-[760px]">

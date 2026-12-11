@@ -248,7 +248,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     : frozen ? { say: "Frozen", tone: "disputed" }
     : s === "held" ? { say: "Held", tone: "held" }
     : back ? { say: sent ? "Returned" : "Refund owed", tone: "open" }
-    : sent ? { say: "Paid out", tone: "verified" }
+    : sent ? { say: "Released", tone: "verified" }
     : { say: split ? "Split, release pending" : "Release pending", tone: "open" };
 
   const stops: { name: string; icon: IconName; meta: string | null; now: Tone; done: Tone }[] = [

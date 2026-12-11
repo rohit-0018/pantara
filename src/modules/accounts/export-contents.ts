@@ -46,6 +46,7 @@ export const EXPORTED: Part[] = [
   { table: "identity_checks", col: "person_id", group: "signing", says: "Your identity and company checks and their outcome" },
   { table: "events", col: "actor_person_id", group: "work", says: "Everything you did on Pantara, in order" },
   { table: "counter_offers", col: "by_person_id", group: "work", says: "Offers and counter-offers you made" },
+  { table: "job_deliveries", col: "by_person_id", group: "work", says: "Work you delivered: the note and the link you gave with it" },
   { table: "confirmations", col: "by_person_id", group: "work", says: "Work you confirmed as done" },
   { table: "criterion_ticks", col: "by_person_id", group: "work", says: "Criteria you ticked" },
   { table: "raise_ratings", col: "person_id", group: "work", says: "Ratings you gave raises in Capital" },

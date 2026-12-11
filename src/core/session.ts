@@ -6,6 +6,7 @@ import { sha256, ipHash } from "./secret";
 import { uuidv7, token as mintToken } from "./ids";
 import { SESSION_COOKIE } from "./public-routes";
 import { env } from "./env";
+import { Refused } from "./errors";
 import { countryOfIp } from "./geo";
 
 export const SESSION_DAYS = 30;
@@ -73,6 +74,9 @@ export function countryName(code: string | null | undefined): string | null {
 
 /** Open a session row for a person; returns the raw token for the cookie. */
 export async function openSession(t: Tx, personId: string, companyId: string | null, device: DeviceInfo): Promise<{ token: string; sessionId: string }> {
+  // the one door every sign-in passes: a password, a code, a provider (status report 2026-12-11, B11). The proof was given, so the reason is said
+  const stopped = await t.selectFrom("persons").select("suspended_reason").where("id", "=", personId).where("suspended_at", "is not", null).executeTakeFirst();
+  if (stopped) throw new Refused(`This account is suspended: ${(stopped.suspended_reason ?? "").replace(/[.!?]+$/, "")}. If you think this is wrong, write to support from Help.`, "suspended", { href: "/help#reach" });
   const token = mintToken(32);
   const id = uuidv7();
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
@@ -207,7 +211,7 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
     .leftJoin("companies as mc", "mc.id", "s.moved_from_company_id")
     .select([
       "s.id as session_id", "s.company_id", "s.last_seen_at", "s.created_at as session_created",
-      "p.id as person_id", "p.email", "p.name as person_name", "p.verified_at", "p.is_operator", "p.state as person_state",
+      "p.id as person_id", "p.email", "p.name as person_name", "p.verified_at", "p.is_operator", "p.state as person_state", "p.suspended_at",
       "p.timezone", "p.currency", "p.date_format", "p.best_quality",
       "c.handle as company_handle", "c.name as company_name", "c.kind as company_kind", "c.state as company_state", "c.state_reason as company_state_reason",
       "m.role", "mc.name as moved_from_name",
@@ -217,7 +221,7 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
     .where("s.expires_at", ">", now)
     .executeTakeFirst();
   if (!row) return null;
-  if (row.person_state === "deleted") return null;
+  if (row.person_state === "deleted" || row.suspended_at) return null;
   const age = now.getTime() - new Date(row.session_created).getTime();
   if (age > SESSION_ABSOLUTE_DAYS * 86400_000) return null;
   if (now.getTime() - new Date(row.last_seen_at).getTime() > 60_000) {

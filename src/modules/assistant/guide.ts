@@ -85,6 +85,8 @@ const G: Guide[] = [
   { path: "/ops/money", name: "Operator money", what: "Transfers to look for (the payer has the reference; confirm only what arrived), releases and refunds to send, disputes to decide, payouts, plan payments.", can: ["Record a reference for each", "Decide a dispute: release, refund or split"], next: ["/ops/platform"] },
   { path: "/ops/members", name: "Members", what: "Every company and its state.", can: ["Restrict or set active", "Open a company"], next: ["/ops/reports", "/ops/checks"] },
   { path: "/ops/members/:company", name: "Member", what: "One company as the operator sees it: people, state, history.", can: ["Change its state with a reason"], next: ["/ops/members"] },
+  { path: "/ops/people", name: "People", what: "Every account, on a company or on none.", can: ["Find a person by name or email", "Show those on no company, unconfirmed or suspended"], next: ["/ops/members"] },
+  { path: "/ops/people/:person", name: "Person", what: "One person as the operator sees them: their companies, where they are signed in, what was done about them.", can: ["Suspend them, or let them back, with a reason"], next: ["/ops/people"] },
   { path: "/ops/invites", name: "Invites", what: "Invitation links with caps.", can: ["Make a link", "Revoke one"], next: ["/ops/members"] },
   { path: "/ops/audit", name: "Audit", what: "Every operator act, who did it and when.", can: ["Read"], next: ["/ops"] },
   { path: "/ops/settings", name: "Host", what: "Plans, their prices and caps; fields; host keys present or missing.", can: ["Edit a plan", "Open or close a field"], next: ["/ops/platform"] },
@@ -100,8 +102,11 @@ export function guideFor(path: string): Guide | null {
   return g && !isHidden(g.path) ? g : null; // a hidden place is no screen the assistant describes or links
 }
 /** The guide entry for a path, hidden places included: only for the check that every page has one. */
+/** Addresses that only send the reader on: the screen they land on answers for them. */
+const SENDS_TO: Record<string, string> = { "/support": "/help", "/ops/disputes": "/ops/money" };
 export function anyGuideFor(path: string): Guide | null {
-  const clean = path.split("?")[0]!.replace(/\/+$/, "") || "/";
+  const asked = path.split("?")[0]!.replace(/\/+$/, "") || "/";
+  const clean = SENDS_TO[asked] ?? asked;
   const segs = clean.split("/");
   // the most literal match wins: /inbox/requests is its own screen, not a room called "requests"
   const hits = G.filter((g) => { const p = g.path.split("/"); return p.length === segs.length && p.every((s, i) => s.startsWith(":") ? segs[i]!.length > 0 : s === segs[i]); });

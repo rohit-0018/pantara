@@ -7,7 +7,7 @@ const esc = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&g
 
 export async function GET() {
   const base = env().APP_URL;
-  const fixed = ["/welcome", "/directory", "/market", "/promises", "/help"];
+  const fixed = ["/welcome", "/directory", "/market", "/promises", "/premium", "/help"];
   const [companies, jobs] = await Promise.all([sitemapCompanies(), sitemapJobs()]);
   const urls = [
     ...fixed.map((p) => `<url><loc>${esc(base + p)}</loc></url>`),

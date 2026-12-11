@@ -920,6 +920,17 @@ export interface Invoices {
   void_reason: string | null;
 }
 
+export interface JobDeliveries {
+  by_company_id: string;
+  by_person_id: string;
+  created_at: Generated<Timestamp>;
+  file_id: string | null;
+  id: string;
+  job_id: string;
+  link: string | null;
+  note: string | null;
+}
+
 export interface JobDrafts {
   body: Generated<Json>;
   company_id: string;
@@ -1270,6 +1281,8 @@ export interface Persons {
   state: Generated<string>;
   studio_memory: Generated<boolean>;
   studio_style: Generated<string>;
+  suspended_at: Timestamp | null;
+  suspended_reason: string | null;
   timezone: Generated<string>;
   totp_enabled_at: Timestamp | null;
   totp_secret_enc: string | null;
@@ -2018,6 +2031,7 @@ export interface DB {
   invite_links: InviteLinks;
   invite_uses: InviteUses;
   invoices: Invoices;
+  job_deliveries: JobDeliveries;
   job_drafts: JobDrafts;
   job_invitations: JobInvitations;
   job_looks: JobLooks;

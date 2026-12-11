@@ -81,3 +81,4 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 - [20 · QA round of 2026-10-16](20-qa-2026-10-16.md) — the team's sheet verified row by row, with the cause and the fix for each.
 - [42 · Contacts, the umbrella CRM](42-contacts-crm.md) — Kirill's chat of 2026-12-03 as ten requirements, what is built for each and what waits on whom.
 - [43 · Live QA of 2026-12-10](43-qa-2026-12-10.md) — the live check after PR #59, bug by bug: cause, fix, test.
+- [44 · Status report of 2026-12-11](44-status-report-2026-12-11.md) — a tester's twenty bugs on the live site: cause, fix, test, and what waits on whom.

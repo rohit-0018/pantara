@@ -111,7 +111,7 @@ describe("a hand-back before the money was paid in owes nothing back (walkthroug
     expect(frozen).not.toMatch(/A dispute froze it|An operator decides/);
     const settled = road({ rail_release_ref: "r" }, "paid", { poster: true, holder: true });
     expect(settled.match(/data-s="done"/g)?.length).toBe(5);
-    expect(settled).toContain("Paid out");
+    expect(settled).toContain("Released");
     expect(settled).not.toContain("Both ticks released it");
     expect(renderToStaticMarkup(<MoneyRoad hold={null} holds={false} jobState="open" poster="R26 Works" holder="Kestrel Audits" invoice={null} ticks={{ poster: false, holder: false }} />)).toContain("Paid outside Pantara");
   });

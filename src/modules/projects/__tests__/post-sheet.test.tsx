@@ -4,12 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const seen: string[] = [];
 const edited: unknown[] = [];
+const posts: { hold?: string }[] = [];
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runWithEditsAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/modules/studio/acts/plan", () => ({
   editRows: async (i: { set: unknown[] }) => { seen.push("edit"); edited.push(i.set); return seen.includes("refuse") ? { ok: false, says: "Row 2: The deadline must be in the future." } : { ok: true, says: "Saved", n: i.set.length }; },
-  postPlan: async () => { seen.push("post"); return { ok: true, says: "Posted" }; }, addBrick: vi.fn(),
+  postPlan: async (i: { hold?: string }) => { seen.push("post"); posts.push(i); return { ok: true, says: "Posted" }; }, addBrick: vi.fn(),
 }));
 vi.mock("@/modules/studio/acts/ai-work", () => ({ quoteAiWork: vi.fn(), runAiWorks: async () => { seen.push("run"); return { ok: true, says: "Started" }; } }));
 vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) }));
@@ -78,6 +79,26 @@ describe("what the sheet sends (#59 review 2026-12-10)", () => {
     seen.length = 0;
     await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 5, price: "900" }], quoteIds: ["q1"], post: [2], hold: [4] });
     expect(seen).not.toContain("edit"); // a row the sheet did not show is never edited
+  });
+});
+
+describe("when the money is held (status report 2026-12-11, B03)", () => {
+  it("is asked once for the jobs going to the Market, held when taken unless changed, and reaches the post", async () => {
+    const html = draw([row(2, "Company set-up")]);
+    expect(html).toContain("When your money is held");
+    expect(html).toMatch(/<option value="on_accept" selected="">/);
+    expect(html.match(/<option/g)).toHaveLength(3);
+    expect(draw([])).not.toContain("When your money is held"); // Pantara AI's alone are paid in credits
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    posts.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [2], heldWhen: "on_post" });
+    await real.postReadyAction({ planId: "p", seqs: [4], heldWhen: "none" });
+    await real.postReadyAction({ planId: "p", seqs: [4], heldWhen: "free money" });
+    expect(posts.map((x) => x.hold)).toEqual(["on_post", "none", undefined]);
+  });
+  it("a job only a licensed company may take says so before it is posted (B20)", () => {
+    expect(text(draw([row(2, "Legal view", { licence: "sra" })]))).toContain("Only a company with a confirmed SRA licence can take this.");
+    expect(text(draw([row(2, "Company set-up")]))).not.toContain("licence can take this");
   });
 });
 

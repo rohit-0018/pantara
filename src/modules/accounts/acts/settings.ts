@@ -40,10 +40,11 @@ export const updateSettings = defineAct({
   },
 });
 
+/** Your own name and words, before the address is confirmed too (B07). */
 export const updateProfile = defineAct({
   name: "accounts.updateProfile",
   input: ProfileInput,
-  requires: "verified",
+  requires: "session",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const bad = input.name && input.name !== actor.personName ? personNameProblem(input.name, actor.operator) : null; // 25 I-1

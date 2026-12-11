@@ -126,7 +126,7 @@ const WRITTEN: Base[] = [
     matches: ["stablecoin", "peg", "pegged", "dollar", "backed", "reserves", "collateralised", "redeem", "redemption", "emoney", "usd"],
     confidence: 0.55,
     rows: [
-      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "LE", title: "Issuing company in England and Wales", phase: "ground", dependsOn: [],
+      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "GN", title: "Issuing company in England and Wales", phase: "ground", dependsOn: [],
         scope: "The company that issues the coin and holds or controls whatever backs it, set up or confirmed. Licences from regulators are out.",
         criteria: ["The company incorporated or confirmed, with its number", "A chart of who owns and controls it", "Articles that allow it to issue the coin"] },
       { seq: 2, typeCode: "LEG.EW.TOKEN", field: "LE", title: "Legal opinion on what the coin is in law, England and Wales", phase: "ground", dependsOn: [1],
@@ -232,7 +232,7 @@ const WRITTEN: Base[] = [
     matches: ["validator", "validators", "staking", "stake", "staker", "nodes", "uptime", "slashing", "delegation", "delegators", "commission", "solana", "ethereum"],
     confidence: 0.6,
     rows: [
-      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "LE", title: "Operating company for the staking business, England and Wales", phase: "ground", dependsOn: [],
+      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "GN", title: "Operating company for the staking business, England and Wales", phase: "ground", dependsOn: [],
         scope: "The company that runs the validators and takes commission, set up or confirmed. Customer identity checks and licences are out.",
         criteria: ["The company incorporated or confirmed, with its number", "A chart of who owns and controls it", "Articles that allow it to run the business"] },
       { seq: 2, typeCode: "INFRA.NODE", field: "IN", title: "Validator nodes on the chosen networks with safe key handling", phase: "build", dependsOn: [1],
@@ -381,7 +381,7 @@ const WRITTEN: Base[] = [
     matches: ["dao", "governance", "multisig", "proposals", "voting", "quorum", "treasury", "contributors", "delegates", "members", "wrapper", "snapshot"],
     confidence: 0.6,
     rows: [
-      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "LE", title: "Legal wrapper for the DAO, formed in England and Wales", phase: "ground", dependsOn: [],
+      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "GN", title: "Legal wrapper for the DAO, formed in England and Wales", phase: "ground", dependsOn: [],
         scope: "The legal body that signs contracts, holds assets and limits members' personal liability, with rules that tie it to the DAO's votes. Tax advice is not included.",
         criteria: ["The entity formed, with its registration number", "Founding rules that state how DAO votes bind it", "A list of who its officers are"] },
       { seq: 2, typeCode: "TOKEN.MECH", field: "TK", title: "Voting rules: who votes, on what, and how many must agree", phase: "ground", dependsOn: [1],
@@ -435,7 +435,7 @@ const WRITTEN: Base[] = [
     matches: ["rwa", "tokenise", "tokenize", "tokenisation", "tokenization", "fractional", "fractionalise", "property", "invoices", "realestate", "spv", "realworld"],
     confidence: 0.55,
     rows: [
-      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "LE", title: "Holding company that owns the asset on behalf of holders", phase: "ground", dependsOn: [],
+      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "GN", title: "Holding company that owns the asset on behalf of holders", phase: "ground", dependsOn: [],
         scope: "A separate company, formed in England and Wales, that owns the property, invoices or fund interest so holders' rights are tied to it. Buying the asset itself is not included.",
         criteria: ["The company formed, with its registration number", "Proof the asset is held by or agreed to pass to it", "Founding rules that recognise the digital holder register"] },
       { seq: 2, typeCode: "LEG.EW.TOKEN", field: "LE", title: "Legal opinion on what the digital shares are under the law of England and Wales", phase: "ground", dependsOn: [1],
@@ -486,7 +486,7 @@ const WRITTEN: Base[] = [
     matches: ["payments", "payment", "merchant", "merchants", "checkout", "acquiring", "pos", "paylink", "refunds", "gateway", "invoicing", "tills"],
     confidence: 0.6,
     rows: [
-      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "LE", title: "Company that signs merchants, formed in England and Wales", phase: "ground", dependsOn: [],
+      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "GN", title: "Company that signs merchants, formed in England and Wales", phase: "ground", dependsOn: [],
         scope: "The company that contracts with merchants and runs the service. Registration with the financial regulator and checks on merchants are separate jobs not covered here.",
         criteria: ["The company formed, with its registration number", "Founding rules that allow the business", "A list of who its officers are"] },
       { seq: 2, typeCode: "PROTO.SOL.CORE", field: "PR", title: "Payment contract that takes payments, refunds them and pays merchants out", phase: "build", dependsOn: [],
@@ -533,7 +533,7 @@ const WRITTEN: Base[] = [
     matches: ["incorporate", "incorporation", "company", "ltd", "limited", "founders", "cofounder", "entity", "formation", "startup", "england", "wales", "trademark"],
     confidence: 0.6,
     rows: [
-      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "LE", title: "The company itself, formed in England and Wales", phase: "ground", dependsOn: [],
+      { seq: 1, typeCode: "LEG.EW.ENTITY", field: "GN", title: "The company itself, formed in England and Wales", phase: "ground", dependsOn: [],
         scope: "A private limited company incorporated at Companies House, with articles, share classes and the founders' shareholdings set. Tax registration and bank account opening are out.",
         criteria: ["Certificate of incorporation with the company number", "Articles of association adopted", "The cap table at formation, signed off by each founder"] },
       { seq: 2, typeCode: "LEG.EW.IP", field: "LE", title: "Founder work assigned to the company", phase: "ground", dependsOn: [1],

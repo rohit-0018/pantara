@@ -439,6 +439,10 @@ insert/update (SPEC §Search · U3). One query unions the four with visibility p
 | `crm_topics` | A person's topics for Reading | (person, topic) |
 | `crm_channel_asks` | Who asked for which channel to be connected | (person, channel) |
 
+0131 (2026-12-11): the job type `LEG.EW.ENTITY` (company set-up) is in Other work, not Legal; open untaken jobs, plan rows and drafts moved with it.
+0132 (2026-12-11): `persons.suspended_at` and `suspended_reason` (never one without the reason), set only by `admin.setPersonState`; apart from `state`, so an account that is closing keeps closing.
+0133 (2026-12-11): `job_deliveries(id, job_id, by_company_id, by_person_id, note, link, file_id, created_at)`: what came with a delivery. The file's kind is `job_delivery`.
+
 ## Roles at the database level
 
 Two Postgres roles: `pantara_app` (DML only; no `UPDATE`/`DELETE` on `events`,

@@ -1,8 +1,7 @@
-import { redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { plans, premiumOf, creditUse, investorPlans, investorOf } from "@/modules/premium/queries";
+import { plans, premiumOf, creditUse, creditPrices, investorPlans, investorOf } from "@/modules/premium/queries";
 import { capHolders } from "@/modules/premium/premium-queries";
 import { platformText } from "@/modules/admin/queries";
 import { Stage } from "@/modules/premium/ui/Stage";
@@ -16,7 +15,7 @@ import { HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 import { plansFor } from "@/modules/premium/ui/plan-views";
 import { readParams } from "@/core/params";
 
-export const metadata = { title: "Plans" };
+export const metadata = { title: "Plans", description: "What each Pantara plan costs and what it includes." };
 
 // Plans, made clear (user 2026-11-28: "make it clear, concise and up to the point, no need to show the features in the main price cards;
 // below it in a div you can show what features we have in all 3 tiers"): the three price cards, or the two investor plans on their own page
@@ -25,7 +24,7 @@ export const metadata = { title: "Plans" };
 export default async function Premium({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
-  if (!actor) redirect("/enter?to=/premium");
+  if (!actor) return <SignedOut asked={sp.for} />;
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Plans" />;
   const [all, me, holders, use, inv, invMe] = await Promise.all([plans(), premiumOf(actor.companyId), capHolders(actor.companyId), creditUse(actor.companyId), investorPlans(), investorOf(actor.companyId)]);
   const canManage = allowed(actor, "company.plan", null);
@@ -36,11 +35,25 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
     // one column the page's width, never its content's: the free belt and the comparison would otherwise widen it past the screen
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 md:gap-16 pt-2 pb-8 min-w-0">
       <Stage all={all} me={me} canManage={canManage.ok} pendingCode={pendingCode} initialFor={plansFor(sp.for)}
-        investors={{ plans: inv.map((p) => ({ code: p.code, name: p.name, monthly_minor: p.monthly_minor, six_months_minor: p.six_months_minor, currency: p.currency, raise_cap_minor: p.raise_cap_minor })), mine: invMe.plan, pending: invMe.subscriptions.find((s) => s.state === "pending")?.plan_code ?? null }} />
+        investors={{ plans: investorRows(inv), mine: invMe.plan, pending: invMe.subscriptions.find((s) => s.state === "pending")?.plan_code ?? null }} />
       <Compare plans={all.map((p) => ({ code: p.code, name: p.name }))} groups={compareRows(all, extra)} mine={me.plan.code} />
       <YourPlan all={all} me={me} live={live} canCancel={canManage.ok} holders={holders} bank={live?.state === "pending" && live.rail === "manual" ? await platformText("bank_details") : null} tz={actor.settings} />
       <Pool u={use} plans={false} id="credits" chart />
       <Faq items={questionsOf(all, use, inv)} />
+    </div>
+  );
+}
+
+const investorRows = (inv: Awaited<ReturnType<typeof investorPlans>>) => inv.map((p) => ({ code: p.code, name: p.name, monthly_minor: p.monthly_minor, six_months_minor: p.six_months_minor, currency: p.currency, raise_cap_minor: p.raise_cap_minor }));
+
+/** Read before joining (status report 2026-12-11, B13): the same cards, comparison and questions; each button joins. */
+async function SignedOut({ asked }: { asked?: string }) {
+  const [all, inv, prices] = await Promise.all([plans(), investorPlans(), creditPrices()]);
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-12 md:gap-16 pt-2 pb-8 min-w-0">
+      <Stage all={all} me={null} canManage={false} pendingCode={null} initialFor={plansFor(asked)} investors={{ plans: investorRows(inv), mine: null, pending: null }} />
+      <Compare plans={all.map((p) => ({ code: p.code, name: p.name }))} groups={compareRows(all, { houseRaises: HOUSE_FREE_RAISES })} mine="" />
+      <Faq items={questionsOf(all, { prices }, inv)} />
     </div>
   );
 }

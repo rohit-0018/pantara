@@ -672,6 +672,7 @@ What changed on the server:
 - **Context across chats** (E5; 52:40): every turn of a Studio or project conversation reads the person's own eight latest other
   conversations (title, goal, the plans they made and their state) as background (`agent/queries.ts elsewhere`, `ELSEWHERE_LINE`, inside
   `<record>`), never a colleague's; a held job's conversation reads none.
+  Since 2026-12-11 a project's conversation reads none either (design/44 B06): another project's details were answered as this one's.
 - **Pantara AI's piece in the conversation** (E2, E3; 52:00, 01:40:28): Confirm on a run or a change card adds a `work` part
   (`cards.ts partsAfter`); the chat follows it (`agent/ui/WorkPart.tsx`, `workLiveAction` → `studio/ai-queries.ts workLive`, the company's
   own only) every 4 s while it runs and the tab is visible, with a bar from the median time of this company's done work of the same

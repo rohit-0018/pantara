@@ -4,11 +4,13 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
+import { within } from "@/core/rate";
+import { takeFile, prepareFile } from "@/core/files";
 import { whyCannotHold, otherSideOf } from "../hold-gate";
 import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
 import { fmtDate } from "@/core/when";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure, CANNOT_TAKE_WORK, THIS_CANNOT_TAKE_WORK } from "../schema";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, DeliverInput, DELIVERY_TYPES, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure, CANNOT_TAKE_WORK, THIS_CANNOT_TAKE_WORK } from "../schema";
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
  *  closes as withdrawn, and a receiver already asked hears it no longer applies (review 23 R-2). Returns how many closed. */
@@ -206,8 +208,15 @@ async function handOver(tx: Tx, jobId: string, h: { from_company_id: string; to_
 
 export const deliver = defineAct({
   name: "jobs.deliver",
-  input: NoteInput,
+  input: DeliverInput,
   requires: "company",
+  async prepare(input, actor) {
+    if (!input.file) return input;
+    may(actor, "company.act", null);
+    const ok = await within("files.upload", actor.personId);
+    if (!ok.ok) throw new Refused(ok.says, "rate-limited");
+    return { ...input, file: await prepareFile(input.file, DELIVERY_TYPES) };
+  },
   async run({ input, actor, tx, emit }) {
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
@@ -216,8 +225,13 @@ export const deliver = defineAct({
     const now = new Date();
     await tx.updateTable("jobs").set({ state: "delivered", delivered_at: now }).where("id", "=", job.id).execute();
     await closeHandOns(tx, job, "The holder delivered the job.");
-    const ev = await emit({ name: "job.delivered", subjectType: "job", subjectId: job.id, data: { code: job.code, note: input.note ?? null } });
-    await notifyCompany(tx, job.company_id, { names: [actor.companyName], category: "jobs", kind: "job.delivered", title: `${actor.companyName ?? "The holder"} delivered ${job.code}`, body: input.note ?? "Confirm it against the criteria, or raise what is missing.", href: `/jobs/${job.code}`, eventId: ev.id });
+    if (input.note || input.link || input.file) {
+      const f = input.file ? await takeFile(tx, input.file, { kind: "job_delivery", ownerCompanyId: actor.companyId, allow: DELIVERY_TYPES }) : null;
+      await tx.insertInto("job_deliveries").values({ id: uuidv7(), job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, note: input.note || null, link: input.link ?? null, file_id: f?.id ?? null }).execute();
+    }
+    const came = input.file && input.link ? "a file and a link" : input.file ? "a file" : input.link ? "a link" : null;
+    const ev = await emit({ name: "job.delivered", subjectType: "job", subjectId: job.id, data: { code: job.code, note: input.note ?? null, link: !!input.link, file: !!input.file } });
+    await notifyCompany(tx, job.company_id, { names: [actor.companyName], category: "jobs", kind: "job.delivered", title: `${actor.companyName ?? "The holder"} delivered ${job.code}`, body: input.note || `${came ? `It came with ${came}. ` : ""}Confirm it against the criteria, or raise what is missing.`, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Delivered. Both sides now confirm it against the criteria.", { href: `/jobs/${job.code}` });
   },
 });

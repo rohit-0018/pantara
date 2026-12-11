@@ -79,3 +79,13 @@ describe("the gate's own headers and what it skips (28 K-3)", () => {
     expect(proxy(new NextRequest("http://localhost/jobs/x.png")).headers.get("content-security-policy")).toMatch(/script-src/);
   });
 });
+
+describe("pages read before joining, and the addresses people type (status report 2026-12-11, B13 and B19)", () => {
+  it("opens Plans signed out, sends /support to Help, and keeps an operator's address behind sign in", async () => {
+    // @spec §Signed out · U4
+    for (const p of ["/premium", "/support"]) { expect(isPublic(p), p).toBe(true); expect(proxy(new NextRequest(`http://localhost${p}`)).headers.get("location"), p).toBeNull(); }
+    expect(proxy(new NextRequest("http://localhost/ops/disputes")).headers.get("location")).toBe("http://localhost/enter?to=%2Fops%2Fdisputes");
+    const { default: Support } = await import("@/app/(public)/support/page");
+    expect(() => Support()).toThrowError(expect.objectContaining({ digest: expect.stringContaining(";/help;") }));
+  });
+});

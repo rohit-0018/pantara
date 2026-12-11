@@ -1,6 +1,7 @@
 import { viewer } from "@/core/session";
 import { companyIdFromHandleOrId } from "@/modules/companies/queries";
 import { fmtDateTime } from "@/core/when";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { companyForOps } from "@/modules/admin/queries";
 import { whoDid } from "@/modules/companies/queries";
@@ -42,7 +43,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ compa
       <Room>
         <Meta>People</Meta>
         <div className="grid gap-2 mt-3">
-          {c.members.map((m) => <Card key={m.person_id} tone="sunk" className="py-2 text-[13px]">{m.name ?? m.email} <span className="text-ink-3">{m.email}</span> <Pill className="ml-1">{m.role}</Pill> {m.removed_at && <Pill className="ml-1">removed</Pill>} {!m.verified_at && <Pill className="ml-1">unconfirmed email</Pill>}</Card>)}
+          {c.members.map((m) => <Card key={m.person_id} tone="sunk" className="py-2 text-[13px]"><Link href={`/ops/people/${m.person_id}`} className="underline">{m.name ?? m.email}</Link> <span className="text-ink-3">{m.email}</span> <Pill className="ml-1">{m.role}</Pill> {m.removed_at && <Pill className="ml-1">removed</Pill>} {!m.verified_at && <Pill className="ml-1">unconfirmed email</Pill>}</Card>)}
         </div>
       </Room>
       <Room>

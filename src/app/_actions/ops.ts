@@ -3,6 +3,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { markFaultSeen, clearFault } from "@/modules/admin/acts/faults";
 import { setMemberState } from "@/modules/admin/acts/members";
+import { setPersonState } from "@/modules/admin/acts/people";
 import { makeInviteLink, revokeInviteLink } from "@/modules/admin/acts/invites";
 import { reply, close } from "@/modules/support/acts/tickets";
 import { takeReport, decideReport } from "@/modules/admin/acts/reports";
@@ -15,6 +16,7 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 export async function faultSeenAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return markFaultSeen({ code: str(d, "code") }); }
 export async function faultClearAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return clearFault({ code: str(d, "code") }); }
 export async function memberStateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setMemberState({ companyId: str(d, "companyId"), state: str(d, "state"), reason: str(d, "reason") }); }
+export async function personStateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setPersonState({ personId: str(d, "personId"), state: str(d, "state"), reason: str(d, "reason") }); }
 export async function makeInviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return makeInviteLink({ cap: str(d, "cap"), note: str(d, "note") }); }
 export async function revokeInviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return revokeInviteLink({ linkId: str(d, "linkId") }); }
 export async function ticketReplyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return reply({ ticketId: str(d, "ticketId"), body: str(d, "body"), close: d.get("close") === "on" }); }

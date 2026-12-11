@@ -336,6 +336,14 @@ export async function criterionTicksOf(jobId: string, viewer: Viewer = null) {
 export async function confirmationsOf(jobId: string) {
   return db().selectFrom("confirmations as c").innerJoin("companies", "companies.id", "c.by_company_id").select(["c.by_company_id", "c.at", "c.note", "companies.name"]).where("c.job_id", "=", jobId).execute();
 }
+export type Delivery = { id: string; note: string | null; link: string | null; fileId: string | null; at: Date };
+/** What came with the job's deliveries, newest first: for its two sides and an operator only, anyone else reads none (0133). */
+export async function deliveriesOf(jobId: string, actor: { companyId: string | null; operator: boolean } | null): Promise<Delivery[]> {
+  if (!actor?.companyId && !actor?.operator) return [];
+  const rows = await db().selectFrom("job_deliveries as d").innerJoin("jobs as j", "j.id", "d.job_id").select(["d.id", "d.note", "d.link", "d.file_id", "d.created_at"]).where("d.job_id", "=", jobId)
+    .$if(!actor.operator, (q) => q.where((eb) => eb.or([eb("j.company_id", "=", actor.companyId!), eb("j.holder_company_id", "=", actor.companyId!)]))).orderBy("d.created_at", "desc").execute();
+  return rows.map((r) => ({ id: r.id, note: r.note, link: r.link, fileId: r.file_id, at: r.created_at }));
+}
 export async function isSaved(jobId: string, companyId: string | null) {
   if (!companyId) return false;
   return !!(await db().selectFrom("saved_jobs").select("job_id").where("job_id", "=", jobId).where("company_id", "=", companyId).executeTakeFirst());

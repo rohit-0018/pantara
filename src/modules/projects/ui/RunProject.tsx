@@ -11,7 +11,7 @@ import { quoteRunAction, runWithEditsAction, postReadyAction, type RunQuote } fr
 import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
 import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState, stalledHeld, takeReview, type ReviewAsk } from "./map-model";
-import { PostSheet, tomorrow, type SheetRow, type SheetEdit } from "./PostSheet";
+import { PostSheet, tomorrow, type SheetRow, type SheetEdit, type HeldWhen } from "./PostSheet";
 
 const POLL_MS = 4000;
 const FIRST = 6; // rows in view per lane before "Show all"
@@ -179,6 +179,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   const [quotes, setQuotes] = useState<{ list: RunQuote[]; total: number; skipped: { seq: number; says: string }[]; later: number; post: number[]; hold: number[] } | null>(null);
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
   const [queue, setQueue] = useState<number[]>([]); // human bricks held for AI work, posted when it lands
+  const heldWhen = useRef<HeldWhen>("on_accept"); // how the confirmed run is paid, kept for its jobs that post later (B03)
   const sending = useRef(false);
   const review = useRef<HTMLButtonElement>(null), opened = useRef(false);
   const [fail, setFail] = useState<string | null>(null);
@@ -194,7 +195,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
     if (!dueKey || sending.current) return;
     sending.current = true;
     const seqs = dueKey.split(",").map(Number);
-    void postReadyAction({ planId, seqs }).then((o) => {
+    void postReadyAction({ planId, seqs, heldWhen: heldWhen.current }).then((o) => {
       setQueue((q) => q.filter((s) => !seqs.includes(s)));
       setSays({ ok: o.ok, text: o.says });
       router.refresh();
@@ -213,9 +214,9 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
     if (!q.ok) { setSays({ ok: false, text: q.says }); return; }
     setQuotes({ list: q.quotes, total: q.total, skipped: q.skipped, later: q.later, post: plan.post, hold: plan.hold });
   });
-  const go = (edits: SheetEdit[]) => start(async () => {
-    setFail(null);
-    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold });
+  const go = (edits: SheetEdit[], when: HeldWhen) => start(async () => {
+    setFail(null); heldWhen.current = when;
+    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when });
     if (!o.ok) { setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
     setSays({ ok: true, text: o.says });
     setQueue(quotes!.hold); setOff([]);
@@ -274,7 +275,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
           <button ref={review} type="button" disabled={busy || !anything} onClick={ask} aria-describedby={`${id}-sum`} className={`w-full @md:w-auto ${dark}`}>{busy ? "Checking…" : "Review and run"}</button>
         </div>
       </>}
-      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: dues[seq] ?? dueFrom(b.weeks), dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
+      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, licence: b.licence, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: dues[seq] ?? dueFrom(b.weeks), dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
         unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} busy={busy} says={fail} onConfirm={go} />}
       {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}

@@ -8,6 +8,13 @@ export const MemberStateInput = z.object({
   reason: z.string().trim().min(3, "Write the reason; it is shown to them.").max(1000),
 });
 
+/** One person, on a company or on none (B11). */
+export const PersonStateInput = z.object({
+  personId: z.string().uuid(),
+  state: z.enum(["active", "suspended"]),
+  reason: z.string().trim().min(3, "Write the reason; it is shown to them.").max(1000),
+});
+
 export const MakeInviteLinkInput = z.object({
   cap: z.coerce.number().int().min(1).max(1000),
   note: z.string().trim().max(200).optional(),

@@ -236,4 +236,21 @@ describe("projects", () => {
     await db().updateTable("events").set({ at: new Date(Date.now() - (REINVITE_DAYS + 1) * 86400_000) }).where("name", "=", "project.declined").where("subject_id", "=", p.id).execute();
     expect((await inviteCompany({ projectId: p.id, companyId: them.co.id, part: "Review" }, { actor: me.actor })).ok).toBe(true);
   });
+
+  it("somebody signed in with no company reads nothing of a project that has an untaken job; the company that holds a job does (status report 2026-12-11, B12)", async () => {
+    // @spec §Projects · U3
+    await fields();
+    const me = await company(), h = await company();
+    const a = await job(me.actor, "Secret launch site");
+    const p = shows(await create({ title: "The launch", jobIds: [a.jobId] }, { actor: me.actor }));
+    const solo = await makePerson();
+    const nobody = await actorFor(solo.id, null);
+    expect(await projectByCode(p.code, nobody)).toBeNull(); // the job has no holder and they have no company: null is not null's holder
+    expect(await projectView(p.code, nobody)).toBeNull();
+    expect(await projectByCode(p.code, null)).toBeNull();
+    expect(await projectByCode(p.code, h.actor)).toBeNull();
+    await acceptNow({ jobId: a.jobId }, { actor: h.actor });
+    expect((await projectByCode(p.code, h.actor))?.code).toBe(p.code);
+    expect(await projectByCode(p.code, nobody)).toBeNull();
+  });
 });

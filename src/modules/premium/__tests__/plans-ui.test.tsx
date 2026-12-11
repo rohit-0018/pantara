@@ -388,3 +388,14 @@ describe("the credits, one colour and fewer words (Kirill 2026-11-26: \"this pur
     expect(ring).not.toMatch(/<Icon name="crown" size=\{15\} \/>Upgrade/);
   });
 });
+
+describe("read signed out (status report 2026-12-11, B13)", () => {
+  it("every card says its price and joins; nothing can be bought or said to be yours", () => {
+    // @spec §Signed out · U4
+    const html = renderToStaticMarkup(<Stage all={ALL} me={null} canManage={false} pendingCode={null} initialFor="companies" investors={{ plans: [], mine: null, pending: null }} />);
+    for (const say of ["Join free", "Join for Operator", "Join for House"]) expect(html).toContain(say);
+    expect(html.match(/href="\/join\?to=\/premium"/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(html).not.toContain("<form");
+    expect(html).not.toMatch(/Your plan|only an owner/i);
+  });
+});

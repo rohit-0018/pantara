@@ -132,3 +132,5 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   pieces (`projects/activity-queries.ts`); nothing new is stored. Only events named in `projects/activity.ts` show, so bookkeeping stays
   out. The project's own company only: its people by name, another company as the company, the rest as Pantara or Pantara AI. Test:
   `projects/__tests__/activity.test.ts`.
+- **When money is held, 2026-12-11** (design/44 B03). The confirm sheet asks "When your money is held" for the jobs it posts; the choice is kept
+  for those the run posts later. Test: `projects/__tests__/post-sheet.test.tsx`.
