@@ -74,6 +74,7 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | PAY-44 | Unsent after an hour | A Stripe release still unsent an hour after release | The operator's on the job, Money and /ops/money, and stays so; automation never posts it again | N/T |
 | PAY-45 | Stripe already sent it | A transfer or refund Stripe made but Pantara never heard of | The job, reconcile or the hand record finds it and records Stripe's reference; nothing sent by hand | N/T |
 | PAY-46 | No hand path while Stripe sends | /ops/money on a release or refund Stripe is sending; a crafted record request | No hand form; the act refuses "Stripe is still sending it" / "right now" | NEW |
+| PAY-49 | Stripe sent it to an account since removed | Stripe already sent the payee's share; the payee removed its Stripe account; an operator records by hand | Refused: Stripe already sent it, send nothing by hand | N/T |
 | PAY-47 | Unpaid checkout | A checkout completed with payment_status unpaid | Never held; held only when the payment succeeds | N/T |
 | PAY-48 | Dispute with nothing paid in, Money | Held when taken, delivered, disputed, nothing paid | Not under "You owe" or "Needs your payment" | NEW |
 
@@ -198,7 +199,7 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | INS-03 | Waiting on a tick | A delivered job | "N jobs delivered, waiting on your tick" | PASS |
 | INS-04 | In dispute | A disputed job | "N jobs in dispute", frozen amount | N/T |
 | INS-05 | No price | Plan rows to post without a price | "N jobs without a price" | PASS |
-| INS-06 | Above typical | A job priced far above settled work | "N jobs priced above typical" | PASS* |
+| INS-06 | Above typical | A posted job priced far above settled work; a plan row above its suggestion | Findings "N posted jobs priced above typical"; What matters now "N jobs still to post priced above the suggested price" | PASS* |
 | INS-07 | One supplier | 3+ taken jobs, 60%+ with one company | "<Company> has most of the work"; else "Spread across suppliers" | PASS |
 | INS-08 | Other findings | Late job, failed piece, brief changes waiting, open business check, failing site check | Each its own line with a link | PASS |
 | INS-09 | Two currencies | £ and € jobs not paid in | "£X + €Y", never one total | PASS |

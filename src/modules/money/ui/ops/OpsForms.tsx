@@ -30,7 +30,6 @@ export function ReceiptForm({ holdId, expected, amount, currency, late = false }
   );
 }
 
-
 /** Decide a dispute: nothing chosen until the operator chooses; a split says both shares; the press asks once more, since it cannot be undone. */
 export function DisputeForm({ holdId, jobId, held, amount, currency, payee, payer, card = false, feeHeld = null }: {
   holdId?: string; jobId?: string; /** money is frozen on the job; without it the decision moves nothing */ held: boolean;
