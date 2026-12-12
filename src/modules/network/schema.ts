@@ -7,3 +7,5 @@ export const AvailabilityInput = z.object({ available: z.boolean(), note: z.stri
 export const handleOf = (v: string) => v.trim().replace(/^.*\/record\//i, "").replace(/^@+/, "").replace(/[/?#].*$/, "").trim().toLowerCase();
 /** A network scan takes nothing: it reads the company's own fields, work and reach. */
 export const ScanInput = z.object({}).strict();
+/** The weekly scan on or off; a form's checkbox reads "on". */
+export const WatchScansInput = z.object({ on: z.preprocess((v) => v === true || v === "1" || v === "true" || v === "on", z.boolean()) });

@@ -85,15 +85,30 @@ function Item({ i, names, tz }: { i: ScanItem; names: (ids: string[]) => string;
   );
 }
 
-export function Scan({ view, action, gate, tz }: { view: ScanView | null; action: FormAction; gate: { ok: true } | { ok: false; why: string }; tz: Actor["settings"] }) {
+/** The weekly scan, on or off, and who hears about it (client status 2026-12-07, always-on monitoring). */
+export function Weekly({ watch, action, gate, tz, me }: { watch: { next_at: Date | string; person_id: string; person_name: string | null } | null; /** the viewer's person id: "You are told" when it is theirs */ me: string; action: FormAction; gate: { ok: true } | { ok: false; why: string }; tz: Actor["settings"] }) {
+  return (
+    <div className="flex items-center gap-x-4 gap-y-2 flex-wrap rounded-[16px] bg-surface px-4 py-3 text-[13px]">
+      <span className="text-ink-2 min-w-0">{watch
+        ? <>Scanned every week, next on <b className="text-ink">{fmtDate(watch.next_at, tz)}</b>. {watch.person_id === me ? "You are" : `${watch.person_name ?? "The member who switched it on"} is`} told when it finds something new.</>
+        : "Scan every week, and be told when a new supplier, partner, buyer or open job turns up."}</span>
+      <ActForm gate={gate} action={action} submit={watch ? "Stop weekly scans" : "Scan every week"} tone="line" follow={false} className="ml-auto">
+        {watch ? null : <input type="hidden" name="on" value="on" />}
+      </ActForm>
+    </div>
+  );
+}
+
+export function Scan({ view, action, gate, tz, weekly }: { view: ScanView | null; action: FormAction; gate: { ok: true } | { ok: false; why: string }; tz: Actor["settings"]; /** the weekly switch, drawn under the heading */ weekly?: React.ReactNode }) {
   const names = (ids: string[]) => andList(ids.map((id) => view?.fields.get(id)?.name ?? id), NAMED);
   return (
     <section id="scan" className="grid gap-4 scroll-mt-20">
       <H
-        sub={view ? `Last scanned ${fmtDateTime(view.at, tz)}.` : "Suppliers, partners, buyers and open jobs, found from who does what on Pantara and the open Market. Nothing is guessed: each one says why it was found."}
+        sub={view ? `Last scanned ${fmtDateTime(view.at, tz)}${view.weekly ? ", by the weekly scan" : ""}.` : "Suppliers, partners, buyers and open jobs, found from who does what on Pantara and the open Market. Nothing is guessed: each one says why it was found."}
         right={<ActForm gate={gate} action={action} submit={view ? "Scan again" : "Scan now"} busy="Reading the directory and the Market" follow={false}>{null}</ActForm>}
       >Scans</H>
       {view && <p className="text-[12.5px] text-ink-2 max-w-[110ch] -mt-2">{readOf(view.read, names)}</p>}
+      {weekly}
       {view && (
         <div className="grid gap-3.5 md:grid-cols-2 items-start">
           {SECTIONS.map((s) => {

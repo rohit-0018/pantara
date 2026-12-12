@@ -57,6 +57,7 @@ const schedules = [
   { name: "wire.news", cron: "*/10 * * * *", kind: "feed.news" }, // the Wire's breaking news from public feeds (client call 2026-11-26, 35:08)
   { name: "seo.weekly", cron: "45 * * * *", kind: "seo.weekly" }, // AI answers asked again every week, for the companies that switched it on (seo.setWeekly)
   { name: "seo.watch", cron: "50 * * * *", kind: "seo.watch" }, // a site checked again every week, for the companies that switched it on (seo.watchSite)
+  { name: "network.watch", cron: "55 * * * *", kind: "network.watch" }, // a network scanned again every week, for the companies that switched it on (network.watchScans)
   { name: "crm.watch", cron: "0 7 * * *", kind: "crm.watch" }, // each live mutuals watch looked at once a day for its 14 days (design/42 C4)
 ];
 for (const s of schedules) {

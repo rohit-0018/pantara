@@ -1165,6 +1165,14 @@ export interface NetworkScans {
   id: string;
   person_id: string;
   read: Generated<Json>;
+  weekly: Generated<boolean>;
+}
+
+export interface NetworkWatches {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  next_at: Timestamp;
+  person_id: string;
 }
 
 export interface NotificationPrefs {
@@ -2062,6 +2070,7 @@ export interface DB {
   memberships: Memberships;
   messages: Messages;
   network_scans: NetworkScans;
+  network_watches: NetworkWatches;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
   onboarding_preferences: OnboardingPreferences;
