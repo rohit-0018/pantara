@@ -424,3 +424,18 @@ describe("a code row switched to Pantara AI (client 2026-11-30)", () => {
     expect(await setBy({ planId: s.id, seq: 2, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-ai" });
   });
 });
+
+describe("a row stored with no Pantara AI card (live 2026-12-12)", () => {
+  it("names a piece Pantara AI makes: it can be switched to Pantara AI, and keeps the kind the rules give it; a generic or hands-on title cannot", async () => {
+    // @spec client call 2026-12-07 · completion checks for posts: launch-week posts added before #85 could never be made
+    const s = await setUp([row(1, { title: "Launch-week social posts: LinkedIn, X and Instagram", scope: "Two LinkedIn posts, one X post and one Instagram post" }), row(2), row(3, { title: "Launch event at the venue", fieldId: "GR" })]);
+    const rows = await s.stored();
+    expect(aiRowOf(rows, 1)?.ai).toMatchObject({ kind: "social content", mode: "full" });
+    expect(aiRowOf(rows, 2)?.ai).toBeNull();
+    expect(aiRowOf(rows, 3)?.ai).toBeNull();
+    expect(await setBy({ planId: s.id, seq: 1, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await s.stored())[0]).toMatchObject({ by: "ai", ai: { kind: "social content" } });
+    expect(await setBy({ planId: s.id, seq: 2, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-ai" });
+    expect(await setBy({ planId: s.id, seq: 3, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-ai" });
+  });
+});
