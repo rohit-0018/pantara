@@ -7,6 +7,7 @@ import { uuidv7 } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
 import { emitEvent } from "@/core/events";
 import { trustOf } from "@/core/trust";
+import { licenceNote } from "./post";
 import { whyCannotHold, otherSideOf, bothSidesWords } from "../hold-gate";
 import { closeWaiting } from "./move";
 import { canReach, pastDeadline, PAST_DEADLINE } from "../reach";
@@ -224,7 +225,8 @@ export const invite = defineAct({
       .onConflict((oc) => oc.columns(["job_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId, created_at: new Date() })).execute();
     const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: job.id, data: { code: job.code, companyId: target.id } });
     await notifyCompany(tx, target.id, { names: [actor.companyName], category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
-    return did(`${target.name} was offered the job directly. They can accept it from the job page.`, { href: `/jobs/${job.code}`, shows: { invitationId: id } });
+    const note = await licenceNote(tx, job.id, target);
+    return did(`${target.name} was offered the job directly. ${note ? note.trim() : "They can accept it from the job page."}`, { href: `/jobs/${job.code}`, shows: { invitationId: id } });
   },
 });
 

@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-vi.mock("@/app/_actions/projects", () => ({ addSoldAction: async () => ({ ok: true }), removeSoldAction: async () => ({ ok: true }), setDependencyAction: async () => ({ ok: true }), removeDependencyAction: async () => ({ ok: true }), reorderAction: async () => ({ ok: true }), addJobAction: async () => ({ ok: true }), removeJobAction: async () => ({ ok: true }), editPlanBrickAction: async () => ({ ok: true }) }));
+vi.mock("@/app/_actions/projects", () => ({ addSoldAction: async () => ({ ok: true }), removeSoldAction: async () => ({ ok: true }), setDependencyAction: async () => ({ ok: true }), removeDependencyAction: async () => ({ ok: true }), reorderAction: async () => ({ ok: true }), addJobAction: async () => ({ ok: true }), removeJobAction: async () => ({ ok: true }), editPlanBrickAction: async () => ({ ok: true }), inviteCompanyAction: async () => ({ ok: true }), respondProjectAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/project-map", () => ({ moveBrickAction: async () => ({ ok: true }), addBrickAction: async () => ({ ok: true }), quoteRunAction: async () => ({ ok: true, quotes: [], total: 0, skipped: [] }), runProjectAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }), postPlanAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/studio-ai", () => ({ workLiveAction: async () => null }));
@@ -25,6 +25,7 @@ import { Sequence } from "../ui/panel/Sequence";
 import { Steps } from "../ui/Steps";
 import { MapSection } from "../ui/MapSection";
 import { mapOf } from "../map-of";
+import { Companies } from "../ui/Companies";
 import type { Arrange } from "../ui/map/arrange";
 
 const node = (id: string, over: Partial<MapNode> = {}): MapNode => ({
@@ -238,5 +239,17 @@ describe("a Pantara AI job whose piece failed (owner 2026-12-03)", () => {
     expect(html("failed")).toContain("Build it");
     expect(html("running")).not.toContain("Build it");
     expect(html("done")).not.toContain("Build it");
+  });
+});
+
+describe("who is in the project", () => {
+  it("counts as invited only the companies still invited: one that declined or left is not", () => {
+    // @spec tester 2026-12-12: "1 invited" after the company declined
+    const m = (n: string, state: string) => ({ company_id: n, part: "Builds it", state, name: n, handle: n.toLowerCase(), face: null });
+    const p = { id: "p", company_name: "Harbor", company_handle: "harbor", company_face: null, isOwner: false, members: [m("Kestrel", "joined"), m("Tess", "left")] } as unknown as ProjectView;
+    const html = renderToStaticMarkup(<Companies p={p} gate={() => ({ ok: true })} />);
+    expect(html).toContain("2 in it"); expect(html).not.toContain("invited");
+    const one = renderToStaticMarkup(<Companies p={{ ...p, members: [...p.members, m("Halide", "invited")] }} gate={() => ({ ok: true })} />);
+    expect(one).toContain("1 invited");
   });
 });

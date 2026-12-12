@@ -537,7 +537,7 @@ export const postPlan = defineAct({
       if (!parsed.success) throw new Refused(`Row ${r.seq}: ${parsed.error.issues[0]?.message ?? "the job would not post"}`, "bad-job"); // a refusal, not a fault (QA row 35)
       const body = parsed.data;
       const out = await writeJob(tx, actor, body, { direct: !!direct });
-      if (direct) { await writeOffer(tx, actor, emit, { ...out, title: body.title }, direct.id); offers.push(`${out.code} is offered to ${direct.name}.`); }
+      if (direct) { const note = await writeOffer(tx, actor, emit, { ...out, title: body.title }, direct.id); offers.push(`${out.code} is offered to ${direct.name}.${note}`); }
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
       posted.push({ seq: r.seq, ...out });
     }

@@ -75,6 +75,16 @@ describe("filling the brief from the project", () => {
     expect(out.map((s) => `${s.section}:${s.body}`)).toEqual(["voice:Plain", "decision:Choice 0", "decision:Choice 1", "decision:Choice 2", "decision:Choice 3", "decision:Choice 4"]);
     expect(parseFill("no json")).toBeNull(); expect(parseFill('{"changes":"x"}')).toBeNull(); expect(parseFill('Here: {"changes":[]}')).toEqual([]);
   });
+  it("takes a reworded repeat for the same suggestion, so filling again with nothing new costs nothing", () => {
+    // @spec tester 2026-12-12 #4: Fill in charged every time for the same suggestions in other words
+    const b: VentureBrief = { what: "A budgeting app for freelancers who are paid late.", audience: null, positioning: null, brandName: null, voice: null, decisions: [{ text: "Launch on iOS before the web version", at: "" }], links: [], shared: [], updatedAt: null, instructions: null };
+    const c = (section: string, body: string) => ({ section, body });
+    const kept = [{ section: "audience", body: "Freelance designers and developers in the UK who wait on invoices.", state: "dismissed" }];
+    expect(suggestionsOf([c("what", "A budgeting app for freelancers who get paid late"), c("audience", "UK freelance designers and developers who wait on their invoices"),
+      c("decision", "Launch on iOS before the web version.")], b, kept, [])).toEqual([]);
+    // a real change of words is still a suggestion
+    expect(suggestionsOf([c("audience", "Small bakeries in Leeds that sell online")], b, [{ section: "audience", body: "Small bakeries in London that sell online", state: "dismissed" }], [])).toHaveLength(1);
+  });
 });
 
 describe("the brief for an invited company", () => {

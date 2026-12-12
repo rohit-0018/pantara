@@ -91,7 +91,7 @@ export function CountFigure({ text, ms = 900 }: { text: string; ms?: number }) {
     const el = ref.current;
     const m = NUMBER.exec(text);
     if (!el || !m) return;
-    let raf = 0;
+    let raf = 0, end: ReturnType<typeof setTimeout> | undefined;
     const digits = m[2]!; const target = Number(digits.replace(/,/g, ""));
     const dp = digits.includes(".") ? digits.split(".")[1]!.length : 0;
     const fmt = (v: number) => (digits.includes(",") ? v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp }) : v.toFixed(dp));
@@ -106,11 +106,13 @@ export function CountFigure({ text, ms = 900 }: { text: string; ms?: number }) {
       raf = requestAnimationFrame(tick);
       // a hidden tab stops frames, which would leave the count part-way: finish it at once
       document.addEventListener("visibilitychange", finish, { once: true });
+      // and whatever else holds the frames back, the figure is its own number once the count's time is up, never stuck at 0 (tester 2026-12-12)
+      end = setTimeout(() => { cancelAnimationFrame(raf); set((x) => ({ ...x, shown: text })); }, ms + 250);
     }, "0px");
     // it waits at nothing, set before the browser paints: one on screen under the split starts from nothing as the halves part, not from
     // its full figure dropping to nothing
     if (stop) set((x) => ({ ...x, shown: `${m[1]}${fmt(0)}${m[3]}` }));
-    return () => { stop?.(); cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", finish); };
+    return () => { stop?.(); cancelAnimationFrame(raf); clearTimeout(end); document.removeEventListener("visibilitychange", finish); };
   }, [text, ms]);
   return <span ref={ref} className="tabular-nums">{s.shown}</span>;
 }
@@ -127,7 +129,8 @@ export function useCountTo(value: number, phase: SeenPhase, ms = 900) {
     raf = requestAnimationFrame(tick);
     const done = () => { if (document.hidden) { cancelAnimationFrame(raf); setT(1); } };
     document.addEventListener("visibilitychange", done);
-    return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", done); };
+    const end = setTimeout(() => { cancelAnimationFrame(raf); setT(1); }, ms + 250); // never left part-way (tester 2026-12-12)
+    return () => { cancelAnimationFrame(raf); clearTimeout(end); document.removeEventListener("visibilitychange", done); };
   }, [phase, ms]);
   return value * t;
 }

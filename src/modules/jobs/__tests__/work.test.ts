@@ -66,6 +66,22 @@ describe("accepting", () => {
     expect((await acceptNow({ jobId: job.jobId }, { actor: firm.actor })).ok).toBe(true);
   });
 
+  it("offering a licensed field's job to a company without that licence says so; with it confirmed, nothing more is said", async () => {
+    // @spec tester 2026-12-12: an SRA-only job offered to a company with no licence, and no warning
+    await fields();
+    const poster = await company(), firm = await company();
+    const onPost = await post(body({ fieldId: "LE", inviteCompanyId: firm.co.id }), { actor: poster.actor });
+    expect(onPost).toMatchObject({ ok: true, says: expect.stringContaining("has no confirmed SRA licence on Pantara, so they cannot accept it") });
+    const later = await posted(poster.actor, { fieldId: "LE" });
+    expect(await invite({ jobId: later.jobId, companyId: firm.co.id }, { actor: poster.actor })).toMatchObject({ ok: true, says: expect.stringContaining("no confirmed SRA licence") });
+    const plain = await posted(poster.actor);
+    expect(await invite({ jobId: plain.jobId, companyId: firm.co.id }, { actor: poster.actor })).toMatchObject({ ok: true, says: expect.not.stringContaining("licence") });
+    await db().insertInto("jobs").values({ id: crypto.randomUUID(), code: `J-PR${crypto.randomUUID().slice(0, 5).toUpperCase()}`, company_id: poster.co.id, holder_company_id: firm.co.id, field_id: "PR", title: "Earlier work together", price: 1000n, currency: "GBP", state: "confirmed", confirmed_at: new Date() }).execute();
+    await db().insertInto("licences").values({ id: crypto.randomUUID(), company_id: firm.co.id, kind: "sra", number: "SRA-2", confirmed_at: new Date(), confirmed_by_person_id: poster.p.id, confirmed_by_company_id: poster.co.id }).execute();
+    const third = await posted(poster.actor, { fieldId: "LE" });
+    expect(await invite({ jobId: third.jobId, companyId: firm.co.id }, { actor: poster.actor })).toMatchObject({ ok: true, says: expect.not.stringContaining("licence") });
+  });
+
   it("twenty companies accept at the same instant: exactly one holds it, every other is refused with the reason", async () => {
     // @spec §A job · 4, U1, U2
     await fields();
