@@ -5,3 +5,5 @@ export const AvailabilityInput = z.object({ available: z.boolean(), note: z.stri
 
 /** A handle as typed: a leading @ and a pasted record address are dropped, case does not matter (25 T-12). */
 export const handleOf = (v: string) => v.trim().replace(/^.*\/record\//i, "").replace(/^@+/, "").replace(/[/?#].*$/, "").trim().toLowerCase();
+/** A network scan takes nothing: it reads the company's own fields, work and reach. */
+export const ScanInput = z.object({}).strict();

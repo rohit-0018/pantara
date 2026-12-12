@@ -21,7 +21,9 @@ import { Input, Field } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { Faced } from "@/ui/FaceName";
-import { availabilityAction } from "@/app/_actions/network";
+import { availabilityAction, scanNetworkAction } from "@/app/_actions/network";
+import { scanView } from "@/modules/network/scan-queries";
+import { Scan } from "@/modules/network/ui/Scan";
 import { readParams, fieldCode, dayEdge, postCurrency } from "@/core/params";
 import { handleOf } from "@/modules/network/schema";
 
@@ -46,12 +48,13 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const filters = { field: sp.field, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end"), minPrice: minor(sp.min), minCurrency: postCurrency(sp.cur) ?? postCurrency(actor.settings.currency) ?? "GBP" };
   const narrowed = !!(filters.field || filters.from || filters.to || filters.minPrice !== undefined);
   const asking = target && target.company.id !== actor.companyId ? target.company.id : null;
-  const [edges, within, holes, avail, fields, found, able, platform, mapReach, { exportWhy, intros: allowance }] = await Promise.all([
+  const [edges, within, holes, avail, fields, found, able, platform, mapReach, { exportWhy, intros: allowance }, scan] = await Promise.all([
     networkEdges(actor.companyId, filters, actor),
     reach(actor.companyId, depth), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), asking ? routesTo(actor.companyId, asking, depth - 1) : null,
     capabilityOfNetwork(actor.companyId), platformLines(),
     narrowed ? reach(actor.companyId, depth, filters) : null, // the map's outer rings obey the filter as its first ring does (QA row 32)
     networkPlan(actor.companyId),
+    scanView(actor), // the newest network scan, read again for this viewer (client status 2026-12-07)
   ]);
   const facts = asking && !found?.direct ? await reachFacts(actor.companyId, asking, actor) : null;
   const introWhy = introRefusal(allowance, fmtDate(allowance.resets, { ...actor.settings, timezone: "UTC" })); // said where the button would be
@@ -85,6 +88,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           { href: "#available", name: "Free for work", figure: available.length, label: "say so now" },
         ]}
       />
+
+      <Scan view={scan} action={scanNetworkAction} gate={canAct} tz={tz} />
 
       {edges.length === 0 ? (filtered
         // under a filter an empty map says so, not that the member has no network at all (25 T-14)

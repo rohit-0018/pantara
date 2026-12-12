@@ -92,7 +92,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.connectStripe": { never: "Stripe is set up on Money, never through a conversation." }, "money.checkStripe": { never: "Stripe is set up on Money, never through a conversation." },
   "money.addPayoutDestination": { never: "Bank details are typed on Money, never through a conversation." },
 
-  "network.askIntroduction": "commit", "network.setAvailability": "commit",
+  "network.askIntroduction": "commit", "network.setAvailability": "commit", "network.scan": "draft",
   "notifications.read": "draft", "notifications.readAll": "draft", "notifications.setPref": "commit", "notifications.setPrefAll": "commit",
   "pairs.openTo": "commit",
   "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
