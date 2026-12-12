@@ -63,6 +63,10 @@ Two sections open the Insights page, before Interest. Pure rules in `studio/find
 - **Findings** (`findingsOf`): those that need something, with jobs past their deadline, pieces Pantara AI could not finish, brief changes
   waiting for a yes, open business checks and what the last website check failed. What to fix comes first (red), then what to look at (gold);
   what is fine stays in Money checks (green). Each opens the place it is put right.
+- Counted as they read (tester 2026-12-12 #5): Findings says "4 to fix, 2 to watch" (or "2 to watch"), Money checks "1 fine, 1 to fix",
+  never "of N" with the gold rows unsaid. The brief and business-check links open their row on the project page (`Fold` `hash`) and
+  bring it into view; a check with no page of its own opens `#business-checks`. Prices (and "above the suggested price") leave out
+  rows Pantara AI makes for credits, as Posting now does.
 - Nothing here is scored or generated: each line is a stored row, and no model is called.
 - `readingsFor` failed the whole page for a plan whose rows were all taken out (an empty `in ()`); it now reads as nothing to show.
 - Tests: `studio/__tests__/findings.test.tsx`.

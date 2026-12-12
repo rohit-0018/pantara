@@ -67,9 +67,14 @@ describe("findings", () => {
       ["Business", "watch", "Business bank account"], ["Website", "watch", "No description"]]);
     expect(all[1]).toMatchObject({ value: "3 days", href: "/jobs/A" }); expect(all[5]!.href).toBe("/seo/site?site=https%3A%2F%2Fdevco.example%2F");
     const [first, money] = insightSections({ code: "P-1", interest: none, plans: [], found: { all, money: moneyChecks({ ...base, jobs }) } });
-    expect(first).toMatchObject({ title: "Findings", figure: "4", unit: "to fix of 6" }); expect(first!.rows[0]).toMatchObject({ tag: "Money" });
-    expect(money).toMatchObject({ title: "Money checks", figure: "1", unit: "of 2 fine" });
+    expect(first).toMatchObject({ title: "Findings", figure: "4", unit: "to fix, 2 to watch" }); // every row in the line it reads as (tester 2026-12-12 #5) expect(first!.rows[0]).toMatchObject({ tag: "Money" });
+    expect(money).toMatchObject({ title: "Money checks", figure: "1", unit: "fine, 1 to fix" });
     expect(insightSections({ code: "P-1", interest: none, plans: [] })[0]!.title).toBe("Interest");
+    const watchOnly = all.filter((f) => f.tone === "watch");
+    expect(insightSections({ code: "P-1", interest: none, plans: [], found: { all: watchOnly, money: [] } })[0]).toMatchObject({ figure: "2", unit: "to watch" });
+    // a business check with nowhere of its own opens the project's checks, not the top of the page
+    const bare = findingsOf({ code: "P-1", now: new Date("2026-12-04"), money: [], jobs: [], failed: [], proposals: 0, checks: [{ key: "vat", name: "VAT", state: "open", says: "Not registered", href: null }], scan: null });
+    expect(bare[0]!.href).toBe("/projects/P-1#business-checks");
   });
 
   it("reads them from the project's own rows, and only for the company that runs it", async () => {

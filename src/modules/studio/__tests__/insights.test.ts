@@ -24,6 +24,13 @@ describe("price and cost readings", () => {
     expect(out[2]).toMatchObject({ suggested: null, n: 2, pct: null });
   });
 
+  it("leaves a piece Pantara AI makes for credits out of the price comparison", () => {
+    // @spec tester 2026-12-12 #5: an AI piece counted in "above typical"
+    const AI = { kind: "brand identity", what: "Brand guide" };
+    const p = plan([{ seq: 1, price: 150000n }, { seq: 2, price: 150000n, by: "ai", ai: AI }], { 1: { p50: "100000", n: 6, thin: false }, 2: { p50: "100000", n: 6, thin: false } });
+    expect(priceReadings(p).map((x) => x.seq)).toEqual([1]);
+  });
+
   it("totals what posting now costs with the fee on each job, leaving posted and capital rows out", () => {
     const p = plan([{ seq: 1, price: 100000n }, { seq: 2, price: 2000000n }, { seq: 3 }, { seq: 4, price: 5000n, postedJobId: "x" }, { seq: 5, fieldId: "CP", price: 9000n }]);
     const { cost, unpriced } = costReadings(p);

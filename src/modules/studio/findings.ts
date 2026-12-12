@@ -82,7 +82,7 @@ export function findingsOf(o: {
   for (const l of timelineOf(o.jobs, o.now).late) out.push({ key: `late-${l.code}`, area: "Dates", tone: "fix", label: l.title, sub: "Past its deadline", value: n(l.days, "day"), href: `/jobs/${l.code}` });
   for (const w of o.failed) out.push({ key: `piece-${w.id}`, area: "Pieces", tone: "fix", label: w.title, sub: "Pantara AI could not finish it", href: `/projects/${o.code}?open=${w.id}` });
   if (o.proposals) out.push({ key: "brief", area: "Brief", tone: "fix", label: `${n(o.proposals, "change")} to the venture brief waiting for your yes`, href: `/projects/${o.code}#venture-brief` });
-  for (const c of o.checks) if (c.state === "open") out.push({ key: `check-${c.key}`, area: "Business", tone: "watch", label: c.name, sub: c.says, href: c.href ?? project });
+  for (const c of o.checks) if (c.state === "open") out.push({ key: `check-${c.key}`, area: "Business", tone: "watch", label: c.name, sub: c.says, href: c.href ?? `${project}#business-checks` });
   o.scan?.failing.forEach((says, i) => out.push({ key: `site-${i}`, area: "Website", tone: "watch", label: says, sub: o.scan!.host, href: `/seo/site?site=${encodeURIComponent(o.scan!.site)}` }));
   return out.sort((a, b) => ORDER[a.tone] - ORDER[b.tone]);
 }

@@ -101,14 +101,17 @@ const line = (f: Finding, tag?: string): Row => ({ label: f.label, color: TONE[f
 
 /** Everything found, what to fix first (client call 2026-12-07: "every finding in one place"). */
 function findings(rows: Finding[]): InsightSection {
-  const fix = rows.filter((f) => f.tone === "fix").length;
-  return { key: "findings", title: "Findings", icon: "checklist", accent: TONE.fix, figure: String(fix || rows.length), unit: fix ? `to fix${rows.length > fix ? ` of ${rows.length}` : ""}` : "to look at",
+  // every row counted in the line it reads as: "4 to fix, 2 to watch", never "4 to fix of 6" with the yellow ones unsaid (tester 2026-12-12 #5)
+  const fix = rows.filter((f) => f.tone === "fix").length, watch = rows.filter((f) => f.tone === "watch").length;
+  return { key: "findings", title: "Findings", icon: "checklist", accent: TONE.fix, figure: String(fix || watch || rows.length),
+    unit: fix ? `to fix${watch ? `, ${watch} to watch` : ""}` : watch ? "to watch" : rows.length ? "fine" : "to look at",
     rows: rows.map((f) => line(f, f.area)), empty: "Nothing to fix." };
 }
 
 function money(rows: Finding[]): InsightSection {
-  const ok = rows.filter((f) => f.tone === "ok").length;
-  return { key: "money", title: "Money checks", icon: "money", accent: C.money, figure: String(ok), unit: `of ${rows.length} fine`, rows: rows.map((f) => line(f)), empty: "No money in this project to check yet." };
+  const ok = rows.filter((f) => f.tone === "ok").length, fix = rows.filter((f) => f.tone === "fix").length, watch = rows.filter((f) => f.tone === "watch").length;
+  const rest = [fix && `${fix} to fix`, watch && `${watch} to watch`].filter(Boolean).join(", ");
+  return { key: "money", title: "Money checks", icon: "money", accent: C.money, figure: String(ok), unit: `fine${rest ? `, ${rest}` : ""}`, rows: rows.map((f) => line(f)), empty: "No money in this project to check yet." };
 }
 
 /** The sections in the order they are read: what was found and the money first (2026-12-11), then who looked, who can do it, what it costs,
