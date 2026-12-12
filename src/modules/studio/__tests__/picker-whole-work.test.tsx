@@ -11,7 +11,7 @@ const pick = (over: Partial<AnalyticsPick>): AnalyticsPick => ({ id: "00000000-0
 describe("the project picker", () => {
   it("a planned project shows its planned work and worth; one with nothing says so", () => {
     // @spec design/35 cycles 1-2
-    const html = renderToStaticMarkup(<Picker missing={false} projects={[pick({ plan: { toPost: 5, ai: { total: 2, made: 1, making: 0 }, planned: [{ currency: "GBP", minor: 1_700_00n }] } }), pick({ id: "00000000-0000-7000-8000-000000000002", title: "Empty" })]} />);
+    const html = renderToStaticMarkup(<Picker missing={false} projects={[pick({ plan: { toPost: 5, capital: 0, ai: { total: 2, made: 1, making: 0 }, planned: [{ currency: "GBP", minor: 1_700_00n }] } }), pick({ id: "00000000-0000-7000-8000-000000000002", title: "Empty" })]} />);
     expect(html).toContain("1 of 7 done · 7 not posted yet");
     expect(html).toContain("planned");
     expect(html).not.toContain("No jobs yet");

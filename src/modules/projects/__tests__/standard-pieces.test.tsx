@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 import { renderToStaticMarkup } from "react-dom/server";
-import { StandardPieces, missingPieces, STANDARD_PIECES } from "../ui/StandardPieces";
+import { StandardPieces, missingPieces, isSetUp, STANDARD_PIECES } from "../ui/StandardPieces";
 
 describe("standard pieces", () => {
   it("finds what a project already has by its bricks, offers the rest with Add, and hides itself when nothing is missing", () => {
@@ -26,5 +26,17 @@ describe("standard pieces", () => {
     const company = STANDARD_PIECES.find((p) => p.key === "company")!.match;
     for (const t of ["Company registration and business bank account", "Registering a limited company", "Limited company formed", "Incorporation at Companies House"]) expect(company.test(t), t).toBe(true);
     for (const t of ["Food business registration with the council", "Anti-money-laundering registration with HMRC", "VAT registration"]) expect(company.test(t), t).toBe(false);
+  });
+
+  it("knows the set-up the cut planned in other words, by its type or its scope, and does not offer it again (tester 2026-12-12)", () => {
+    // @spec tester 2026-12-12 · "Every business needs these" still said company set-up was missing after it was added
+    const company = STANDARD_PIECES.find((p) => p.key === "company")!.match;
+    for (const t of ["Form the limited company", "Set up a UK limited company", "Register as a sole trader", "Choose your legal structure", "Ltd set-up"]) expect(company.test(t), t).toBe(true);
+    for (const t of ["Register company trademark", "Set up the company bank account", "Company logo"]) expect(company.test(t), t).toBe(false);
+    expect(isSetUp({ title: "Get the business registered", typeCode: "LEG.EW.ENTITY" })).toBe(true);
+    expect(isSetUp({ title: "Get the business registered", scope: "Register it at Companies House in your name." })).toBe(true);
+    expect(isSetUp({ title: "Get the business registered", scope: null, typeCode: null })).toBe(false);
+    expect(missingPieces([], ["company"]).map((p) => p.key)).not.toContain("company");
+    expect(renderToStaticMarkup(<StandardPieces projectId="p-1" titles={["Get the business registered"]} has={["company"]} />)).not.toContain('aria-label="Add Company set-up"');
   });
 });

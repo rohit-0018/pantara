@@ -92,6 +92,25 @@ describe("SEO & GEO", () => {
     } finally { setFetchForTests(null); }
   });
 
+  // @spec tester 2026-12-12 · expired.badssl.com failed the whole scan: an expired certificate is a finding, and the rest is still checked
+  it("an expired certificate finishes the scan with the certificate failing and the page still checked", async () => {
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const me = await actorFor(p.id, co.id, "owner");
+    setFetchForTests((async (_u: string | URL | Request, init?: RequestInit & { insecure?: boolean }) => {
+      if (!init?.insecure) throw new TypeError("fetch failed", { cause: Object.assign(new Error("certificate has expired"), { code: "CERT_HAS_EXPIRED" }) });
+      return new Response(GOOD, { status: 200 });
+    }) as typeof fetch);
+    try {
+      shows(await scan({ site: "https://example.com/expired" }, { actor: me }));
+      for (let i = 0; i < 300 && ["queued", "running"].includes((await scansOf(co.id))[0]!.state); i++) await new Promise((r) => setTimeout(r, 50));
+      const s = (await scansOf(co.id))[0]!;
+      expect(s.state).toBe("done");
+      const fs = s.findings!.findings;
+      expect(fs.find((f) => f.key === "https")).toMatchObject({ ok: false, says: expect.stringContaining("has expired") });
+      expect(fs.find((f) => f.key === "title")!.ok).toBe(true); // the page itself was still read
+      expect(s.proposed.some((x) => x.field === "IN")).toBe(true);
+    } finally { setFetchForTests(null); }
+  });
+
   it("a bot-protection page is not the site: the scan says it was blocked, with no score (QA 2026-12-10 #12)", async () => {
     const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const me = await actorFor(p.id, co.id, "owner");
     setFetchForTests((async () => new Response(`<html><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"></head><body><iframe src="/_Incapsula_Resource?x=1"></iframe></body></html>`, { status: 200 })) as typeof fetch);

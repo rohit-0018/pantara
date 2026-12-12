@@ -133,6 +133,7 @@ Withdraw the open test jobs, void owed fee invoices on the test accounts (/ops/m
 | 10 Company set-up offered again | Matcher covers registration, incorporation, Companies House | `projects/__tests__/standard-pieces.test.tsx` |
 | 11 Due dates ran backwards | `chainDues`: a row is due its own weeks after the latest row it waits on | `projects/__tests__/chain-dues.test.ts` |
 | 13 Expired certificate read as "could not be reached" | Certificate error codes, also on the error's cause, map to the certificate message | `seo/__tests__/seo.test.ts` |
+| Tester 2026-12-12: expired.badssl.com still failed the whole scan | The website check reads the page without trusting it once the certificate is the fault; `https` fails naming it (expired, self-signed, another address, untrusted) and the rest is checked; `speed` says server response (first byte), not page load | `seo/__tests__/reach.test.ts`, `seo/__tests__/seo.test.ts` |
 | 14 /plans 404 | Permanent redirect to /premium | config |
 | 15 Compare: 5th company dropped, labels lost on a phone | Says who was left out; label column sticky | `directory/__tests__/compare.test.ts` |
 | 16 Suspended mid-session, no reason; audit row ambiguous | Sign-in page shows the reason to the cookie's holder; audit says Suspended or Restored | `admin/__tests__/people.test.ts` |

@@ -290,7 +290,8 @@ describe("what is free on every plan, and the questions asked before paying", ()
     expect(qs[3]!.a).toMatch(/^Over the plan below it: 1,000 AI credits a month, 20 open jobs/);
     expect(qs[4]!.a).toMatch(/^Over Operator: 5,000 AI credits a month, no limit on/);
     expect(qs[5]!.a).toBe("Pantara AI and the Studio spend them: a question costs 1, a cut 4 and a full piece by Pantara AI 10. Free starts with 50, Operator adds 1,000 a month and House adds 5,000 a month.");
-    expect(qs[7]!.a).toContain("12% (6% above 10,000)");
+    expect(qs[7]!.a).toContain("12% (6% above 10,000, at least 5 a job)");
+    expect(qs[7]!.a).toContain("a job priced 20 costs 25 in all"); // tester 2026-12-12: the minimum was not said
     // with the investor rows, who may take one, read from their caps
     const inv = questionsOf(ALL, USE, [{ code: "investor", name: "Investor", currency: "GBP", raise_cap_minor: 5000000n }, { code: "investor_pro", name: "Investor Pro", currency: "GBP", raise_cap_minor: null }]);
     expect(inv.find((q) => q.q === "Who can take an investor plan?")!.a).toMatch(/investor check.*Investor reads raises up to £50,000; Investor Pro reads every raise/);

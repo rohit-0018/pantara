@@ -1,19 +1,19 @@
 // @spec client call 2026-12-07 · the site check says how fast the page answers and whether its certificate is sound. Pure but for the scan.
 import { describe, it, expect } from "vitest";
-import { extract, checklist, propose, certDays, fetchSite, setFetchForTests, SLOW_ANSWER_MS, type Reach } from "../analyse";
-import { areaOf } from "../report";
+import { extract, checklist, propose, certDays, certProblem, fetchSite, setFetchForTests, SLOW_ANSWER_MS, type Reach } from "../analyse";
+import { areaOf, AREAS } from "../report";
 
 const check = (reach: Reach, key: string) => checklist({ ...extract(200, "<html></html>"), reach }).find((f) => f.key === key)!;
 const good: Reach = { ms: 420, https: true, cert: { left: 62, life: 90 } };
 
 describe("how the site answers", () => {
   it("a quick page on a sound certificate passes both, with the figures measured", () => {
-    expect(check(good, "speed")).toMatchObject({ ok: true, fix: null, says: "The page started answering in 0.4 seconds." });
-    expect(check(good, "https")).toMatchObject({ ok: true, fix: null, says: "Secure (https), its certificate good for 62 days more." });
+    expect(check(good, "speed")).toMatchObject({ ok: true, fix: null, says: "Server response: it started answering in 0.4 seconds (the first byte; the page's full load time is not measured)." });
+    expect(check(good, "https")).toMatchObject({ ok: true, fix: null, says: "Secure (https), its certificate valid for 62 days more." });
   });
   it("a slow page, plain http and a certificate about to run out each fail with a fix", () => {
     expect(check({ ...good, ms: SLOW_ANSWER_MS }, "speed").ok).toBe(true);
-    expect(check({ ...good, ms: SLOW_ANSWER_MS + 1 }, "speed")).toMatchObject({ ok: false, fix: "Make the page start answering within 1.8 seconds." });
+    expect(check({ ...good, ms: SLOW_ANSWER_MS + 1 }, "speed")).toMatchObject({ ok: false, fix: "Make the server start answering within 1.8 seconds." });
     expect(check({ ms: 300, https: false }, "https")).toMatchObject({ ok: false, fix: "Serve the site over https and send http visitors there." });
     expect(check({ ...good, cert: { left: 1, life: 90 } }, "https")).toMatchObject({ ok: false, says: "The site's security certificate runs out in 1 day." });
   });
@@ -34,5 +34,49 @@ describe("how the site answers", () => {
   it("https is judged on the address the site ends at, after its redirects", async () => {
     setFetchForTests((async (u: string | URL | Request) => String(u).startsWith("http:") ? new Response(null, { status: 301, headers: { location: "https://example.com/" } }) : new Response("ok")) as typeof fetch);
     try { expect((await fetchSite("http://example.com/")).reach.https).toBe(true); } finally { setFetchForTests(null); }
+  });
+
+});
+
+// @spec tester 2026-12-12 · an expired certificate (expired.badssl.com) failed the whole scan; the check now reports the certificate and
+// checks the rest, and "Speed" says it is the server's response, not the page's load.
+describe("a certificate a browser would refuse", () => {
+  const tls = (code: string) => new TypeError("fetch failed", { cause: Object.assign(new Error("tls"), { code }) });
+  it("names the fault from Node's code or undici's cause, and nothing else counts as one", () => {
+    expect(certProblem(Object.assign(new Error("certificate has expired"), { code: "CERT_HAS_EXPIRED" }))).toBe("expired");
+    expect(certProblem(tls("DEPTH_ZERO_SELF_SIGNED_CERT"))).toBe("self-signed");
+    expect(certProblem(tls("SELF_SIGNED_CERT_IN_CHAIN"))).toBe("self-signed");
+    expect(certProblem(Object.assign(new Error("Hostname/IP does not match certificate's altnames"), { code: "ERR_TLS_CERT_ALTNAME_INVALID" }))).toBe("wrong-host");
+    expect(certProblem(tls("UNABLE_TO_VERIFY_LEAF_SIGNATURE"))).toBe("untrusted");
+    expect(certProblem(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }))).toBeNull();
+    expect(certProblem(new Error("no such host"))).toBeNull();
+  });
+  it("each fault fails the https check with what a visitor sees and the fix", () => {
+    expect(check({ ...good, cert: { left: -3, life: 90 }, bad: "expired" }, "https")).toMatchObject({ ok: false, fix: "Renew the security certificate and have it renew by itself.",
+      says: "The site's security certificate has expired (3 days ago): browsers warn visitors away before the page opens." });
+    expect(check({ ...good, bad: "self-signed" }, "https")).toMatchObject({ ok: false, says: expect.stringContaining("self-signed"), fix: expect.stringContaining("trusted issuer") });
+    expect(check({ ...good, bad: "wrong-host" }, "https")).toMatchObject({ ok: false, says: expect.stringContaining("for a different address") });
+    expect(check({ ...good, bad: "untrusted" }, "https").ok).toBe(false);
+  });
+  it("the website check reads the page anyway and says why; every other reader still refuses it", async () => {
+    const calls: boolean[] = [];
+    setFetchForTests((async (_u: string | URL | Request, init?: RequestInit & { insecure?: boolean }) => {
+      calls.push(!!init?.insecure);
+      if (!init?.insecure) throw Object.assign(new Error("certificate has expired"), { code: "CERT_HAS_EXPIRED" });
+      return new Response("<html><title>Expired</title></html>");
+    }) as typeof fetch);
+    try {
+      const r = await fetchSite("https://example.com/", { certs: "report" });
+      expect(r).toMatchObject({ status: 200, reach: { https: true, bad: "expired" } });
+      expect(calls).toEqual([false, true]); // trusted first; untrusted only after the certificate was the fault
+      await expect(fetchSite("https://example.com/")).rejects.toMatchObject({ code: "CERT_HAS_EXPIRED" });
+    } finally { setFetchForTests(null); }
+  });
+  it("a fault that is not the certificate still fails the fetch", async () => {
+    setFetchForTests((async () => { throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }); }) as unknown as typeof fetch);
+    try { await expect(fetchSite("https://example.com/", { certs: "report" })).rejects.toMatchObject({ code: "ECONNREFUSED" }); } finally { setFetchForTests(null); }
+  });
+  it("the area reads server response, not speed", () => {
+    expect(AREAS.find((a) => a.id === "phone")!.label).toBe("Phone and server response");
   });
 });

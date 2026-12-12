@@ -30,7 +30,7 @@ export type AreaId = "search" | "ai" | "phone" | "markets" | "other";
 export const AREAS: { id: AreaId; label: string }[] = [
   { id: "search", label: "Search engines" },
   { id: "ai", label: "AI assistants" },
-  { id: "phone", label: "Phone and speed" },
+  { id: "phone", label: "Phone and server response" }, // "speed" read as page load, which is not measured (tester 2026-12-12)
   { id: "markets", label: "Markets" },
   { id: "other", label: "Other checks" },
 ];

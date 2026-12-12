@@ -3,7 +3,9 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { planCountsOf } from "../project-queries";
-import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
+import { workspaceOf } from "../workspace-queries";
+import { planFigures } from "../plan-figures";
+import { makeCompany, makePerson, actorFor } from "../../../../tests/setup/helpers";
 
 describe("planCountsOf", () => {
   it("counts a held row (it waits on an unmade piece) and an unpriced one as not ready", async () => {
@@ -19,5 +21,30 @@ describe("planCountsOf", () => {
     await db().insertInto("studio_plans").values({ id: uuidv7(), company_id: co.id, person_id: p.id, project_id: projectId, objective: "Sell candles", state: "draft", path: "manual", rows: JSON.stringify(rows) }).execute();
     const f = (await planCountsOf([projectId], co.id)).get(projectId)!;
     expect(f).toMatchObject({ toPost: 3, unpriced: 1, ready: 1, ai: { total: 1 } });
+  });
+});
+
+describe("planCountsOf against the project page", () => {
+  it("counts the same plans and the same piece per row as the page, so the list and the page agree", async () => {
+    // @spec tester 2026-12-12 · a project read "2/8 done" on its page and "1 of 8" in the list: one count of the whole work (design/35)
+    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id);
+    const projectId = uuidv7();
+    await db().insertInto("projects").values({ id: projectId, code: `P-D${projectId.slice(-5).toUpperCase()}`, company_id: co.id, title: "Candles", objective: "Sell candles" }).execute();
+    const own = uuidv7(), talked = uuidv7();
+    const rows = [
+      { seq: 1, title: "Market research report", fieldId: "GN", price: null, currency: "GBP", by: "ai", ai: { kind: "text", what: null }, dependsOn: [], postedJobId: null },
+      { seq: 2, title: "Shop fit-out", fieldId: "LE", price: "41100", currency: "GBP", by: "market", dependsOn: [], postedJobId: null },
+    ];
+    await db().insertInto("studio_plans").values({ id: own, company_id: co.id, person_id: p.id, project_id: projectId, objective: "Sell candles", state: "draft", path: "manual", rows: JSON.stringify(rows) }).execute();
+    // a plan cut in the project's own conversation, not yet tied to it by project_id: the page shows its bricks, so the list counts them
+    await db().insertInto("studio_plans").values({ id: talked, company_id: co.id, person_id: p.id, project_id: null, objective: "Candle fair", state: "draft", rows: JSON.stringify([{ seq: 1, title: "Stall at the fair", fieldId: "LE", price: "9000", currency: "GBP", by: "market", dependsOn: [], postedJobId: null }]) }).execute();
+    await db().insertInto("assistant_threads").values({ id: uuidv7(), company_id: co.id, person_id: p.id, project_id: projectId, plan_ids: [talked] }).execute();
+    // an old run left running, then the piece made: the page reads it made (the newest run), and so must the list
+    await db().insertInto("studio_ai_works").values({ id: uuidv7(), company_id: co.id, person_id: p.id, plan_id: own, seq: 1, kind: "text", title: "Market research report", state: "running", created_at: new Date(Date.now() - 60_000) } as never).execute();
+    await db().insertInto("studio_ai_works").values({ id: uuidv7(), company_id: co.id, person_id: p.id, plan_id: own, seq: 1, kind: "text", title: "Market research report", state: "done", finished_at: new Date() } as never).execute();
+    const list = (await planCountsOf([projectId], co.id)).get(projectId)!;
+    const page = planFigures(await workspaceOf(projectId, actor));
+    expect(list.toPost).toBe(2); // the conversation's plan too
+    expect({ toPost: list.toPost, capital: list.capital, ai: list.ai, failed: list.failed, unpriced: list.unpriced, ready: list.ready }).toEqual({ toPost: page.toPost, capital: page.capital, ai: page.ai, failed: page.failed, unpriced: page.unpriced, ready: page.ready });
   });
 });

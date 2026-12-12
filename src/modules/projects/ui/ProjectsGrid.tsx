@@ -110,7 +110,7 @@ function Card({ c, i }: { c: ProjectCard; i: number }) {
   const all = c.total + (c.plan?.toPost ?? 0) + (c.plan?.capital ?? 0) + (c.plan?.ai.total ?? 0), done = c.done + (c.plan?.ai.made ?? 0);
   const planned = (c.plan?.toPost ?? 0) + (c.plan?.capital ?? 0) + (c.plan?.ai.total ?? 0);
   const chips = [
-    c.total > 0 && <span key="j" className={`${CHIP} bg-sunk text-ink-2`}>{plural(c.total, "job")}</span>,
+    c.total > 0 && <span key="j" className={`${CHIP} bg-sunk text-ink-2`}>{plural(c.total, "job")} posted</span>, // posted only; "x of y done" below is the whole work (tester 2026-12-12)
     c.blocked > 0 && <span key="w" className={`${CHIP} bg-sunk text-ink-2`}>{c.blocked} waiting</span>,
     c.mine > 0 && <span key="m" className={`${CHIP} bg-brand-soft text-brand-ink`}>{c.mine} yours</span>,
     planned > 0 && <span key="p" className={`${CHIP} bg-sunk text-ink-2`}>{planned} planned</span>,
@@ -147,7 +147,7 @@ function Card({ c, i }: { c: ProjectCard; i: number }) {
 
 /** The company's figures, as the Societies list's glance: three cells. */
 function Glance({ cards }: { cards: ProjectCard[] }) {
-  const figures = [{ n: cards.length, label: cards.length === 1 ? "Project" : "Projects" }, { n: cards.reduce((n, c) => n + c.total, 0), label: "Jobs" }, { n: cards.reduce((n, c) => n + c.blocked, 0), label: "Waiting" }];
+  const figures = [{ n: cards.length, label: cards.length === 1 ? "Project" : "Projects" }, { n: cards.reduce((n, c) => n + c.total, 0), label: "Jobs posted" }, { n: cards.reduce((n, c) => n + c.blocked, 0), label: "Waiting" }];
   return (
     <section aria-labelledby="glance-h" className={`${SIDE} arrive`} style={{ "--delay": "140ms" } as React.CSSProperties}>
       <h2 id="glance-h" className={SIDE_H}>At a glance</h2>

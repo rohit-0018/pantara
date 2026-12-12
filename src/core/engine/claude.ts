@@ -171,6 +171,10 @@ function examples(templates: CutTemplate[]): string {
     .join("\n");
 }
 
+/** The mark the answerer starts a reply with when the tools cannot answer the question: such a reply is a refusal and costs nothing
+ *  (tester on live 2026-12-12: "I can't answer that" was charged 1 credit, because it was written after a lookup had returned rows). */
+export const NO_ANSWER = "NO_ANSWER:";
+
 /** The answerer's standing orders. Answer the latest question only: the waiting list was appended to every answer unasked, and the model
  *  then argued with its own earlier turns about whether it had looked anything up (25 T-17). */
 export function answerSystem(screen?: string | null): string {
@@ -178,6 +182,7 @@ export function answerSystem(screen?: string | null): string {
     + " Some reads draw a chart beside your answer from the rows they read: my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs. When the member asks to see, chart, graph, compare or break down figures, call the read that fits so they get the picture; never draw a chart yourself in text (no ASCII bars, no SVG, no image links)."
     + " Answer only the latest question. Do not repeat an earlier answer or list (what waits on the member, their money, their score) unless the latest question asks for it or depends on it."
     + " Earlier answers in this conversation were each read from tool calls made in their own turn; a bracketed note after each says which rows. Never say or suggest that an earlier answer was given without a lookup, and do not comment on how earlier answers were made. When the latest question needs a figure, call the tool for it now, even if an earlier answer mentioned it. Never write such a bracketed note yourself."
+    + ` When the tools cannot answer the question (no tool covers it, or what they return does not say), begin your reply with ${NO_ANSWER} and one sentence saying why, and nothing else; never write ${NO_ANSWER} in an answer. A reply that does not answer is not charged.`
     + " A company may be named by handle or by name; pass either to the company or compare tool as written. A job code is J-, two letters and five characters (seven after the dash); look a code up rather than judging it by its length."
     + (screen ? ` The member asked from the screen ${screen}; for a question about the page itself call screen_help with that path.` : "");
 }
@@ -232,6 +237,8 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
       // rows read and nothing written (status report 2026-12-11, B02): asked once more for the words; a second silence is the caller's to refuse
       const last = messages.at(-1) as { role: string; content: unknown };
       if (!text && sources.length && !nudged && Array.isArray(last.content)) { nudged = true; last.content.push({ type: "text", text: "Write the answer now in plain sentences from the rows above; call no more tools." }); continue; }
+      if (body.stop_reason === "refusal") return { outcome: "refused", reason: "I cannot answer that.", usage };
+      if (text.startsWith(NO_ANSWER)) return { outcome: "refused", reason: text.slice(NO_ANSWER.length).trim() || "I cannot answer that from the record.", usage };
       if (!sources.length) return { outcome: "refused", reason: text || "The record is too thin to answer that.", usage };
       return { outcome: "answered", text, sources, usage };
     }

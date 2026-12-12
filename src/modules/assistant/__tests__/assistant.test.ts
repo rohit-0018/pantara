@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { setEngineForTests, metered } from "@/core/ports/engine";
-import { ask, statusLine, ASK_LIMITS } from "../acts/ask";
+import { ask, statusLine, ASK_LIMITS, cannotAnswer } from "../acts/ask";
 import { askHelp } from "../acts/help";
 import { TOOLS, companyNamed } from "../tools";
-import { answerSystem, historyMessages } from "@/core/engine/claude";
+import { answerSystem, historyMessages, NO_ANSWER } from "@/core/engine/claude";
 import { draftTerms } from "@/core/engine/draft";
 import { isJobCode } from "@/core/ids";
 import type { Outcome } from "@/core/act";
@@ -230,6 +230,31 @@ describe("the assistant", () => {
       const turns = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select("u.body").where("t.company_id", "=", me.co.id).where("u.role", "=", "assistant").execute();
       expect(turns.every((u) => u.body.trim().length > 0)).toBe(true);
     } finally { setEngineForTests(null); }
+  });
+
+  it("a reply that says it cannot answer is a refusal and costs nothing, after a lookup too; the turn is kept with no credit (tester on live 2026-12-12)", async () => {
+    // @spec §The assistant · 4, U6
+    await fields();
+    const me = await company("Cannot");
+    const before = (await quote(me.co.id)).balance;
+    for (const text of [`${NO_ANSWER} No tool reads your calendar.`, "I can't answer that from your record: nothing there covers holidays.", "Sorry, I don't have the data to say."]) {
+      setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; }, async answer(req) { const t = await req.call("my_money", {}); return { outcome: "answered", text, sources: t!.sources }; } });
+      try {
+        const r = await ask({ question: "When is my next holiday?" }, { actor: me.actor });
+        expect(r.ok).toBe(false);
+        expect(said(r)).toContain("No credit was taken.");
+        expect(said(r)).not.toContain(NO_ANSWER);
+      } finally { setEngineForTests(null); }
+    }
+    expect((await quote(me.co.id)).balance).toBe(before);
+    const turns = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.credits", "u.body"]).where("t.company_id", "=", me.co.id).where("u.role", "=", "assistant").execute();
+    expect(turns.length).toBe(3);
+    expect(turns.every((u) => u.credits === 0)).toBe(true);
+    // an answer that only mentions what it cannot find is still an answer, and charged
+    expect(cannotAnswer("You have no late jobs. I can't see any jobs past their due date.")).toBeNull();
+    expect(cannotAnswer("I cannot find any open disputes, so nothing waits on you.")).toBeNull();
+    expect(cannotAnswer("**I cannot answer that** from the record.")).not.toBeNull();
+    expect(answerSystem()).toContain(NO_ANSWER);
   });
 
   it("money held for work not yet delivered is 'held for your work', never 'owed' (26 C-26)", async () => {
