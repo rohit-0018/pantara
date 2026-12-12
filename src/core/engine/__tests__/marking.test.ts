@@ -211,6 +211,14 @@ describe("Pantara AI takes most desk work (client call 2026-11-07, 16:00)", () =
     }
   });
 
+  it("posts for a launch are posts, not a launch event: Pantara AI writes them (live 2026-12-12)", () => {
+    for (const [f, t] of [["DS", "Launch-week social posts: LinkedIn, X and Instagram"], ["GR", "Launch announcement emails"], ["GR", "Instagram posts for the opening week"], ["GR", "Event newsletter"]]) {
+      expect(aiMode(f!, t!), t).toBe("full");
+    }
+    expect(aiKindOf("Launch-week social posts: LinkedIn, X and Instagram", "DS")).toBe("social content");
+    for (const [f, t] of [["GR", "Brand launch event"], ["GR", "Printed launch posts and flyers distributed in town"], ["GR", "Filming the launch social posts"]]) expect(aiMode(f!, t!), t).not.toBe("full");
+  });
+
   it("a written piece or a brand job stays Pantara AI's even when its title names a launch or a shop", () => {
     for (const [f, t, kind] of [["GR", "Short launch note", "document"], ["GR", "Product pages and shop wording", "copy"], ["DS", "Shop name, logo and brand look", "logo concept"]]) {
       expect(aiMode(f!, t!), t).toBe("full");
