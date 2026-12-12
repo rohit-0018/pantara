@@ -26,18 +26,20 @@ export function recentSites(scans: { site: string | null; findings: unknown }[])
 
 /* ── Areas: the score broken down. Kirill still owes the full list of checks, so the areas are a table, and a check the table does
       not know lands in "Other checks" instead of disappearing. ── */
-export type AreaId = "search" | "ai" | "phone" | "markets" | "other";
+export type AreaId = "search" | "ai" | "phone" | "business" | "markets" | "other";
 export const AREAS: { id: AreaId; label: string }[] = [
   { id: "search", label: "Search engines" },
   { id: "ai", label: "AI assistants" },
   { id: "phone", label: "Phone and server response" }, // "speed" read as page load, which is not measured (tester 2026-12-12)
+  { id: "business", label: "Business information" }, // call 2026-12-07: completion checks for business information
   { id: "markets", label: "Markets" },
   { id: "other", label: "Other checks" },
 ];
 const AREA_OF: Record<string, AreaId> = {
   reachable: "search", indexable: "search", canonical: "search", title: "search", description: "search", h1: "search", https: "search", robots: "search", sitemap: "search",
-  schema: "ai", og: "ai", lang: "ai", contact: "ai",
+  schema: "ai", og: "ai", lang: "ai",
   viewport: "phone", speed: "phone",
+  contact: "business", business: "business", name: "business", place: "business",
 };
 export const areaOf = (f: Pick<Finding, "key">): AreaId => (f.key.startsWith("geo:") ? "markets" : AREA_OF[f.key] ?? "other");
 
@@ -182,7 +184,9 @@ export function clock(ms: number): string {
 /** At most this many markets a check (ScanInput). */
 export const MAX_MARKETS = 5;
 /** The site checks every scan runs before its markets (analyse.ts checklist); a test holds the two together. */
-export const SITE_CHECKS = 12;
+export const SITE_CHECKS = 14;
+/** The checks added when the site is the website on the company's own profile (analyse.ts ownerChecks): its name, and its town when set. */
+export const OWN_SITE_CHECKS = 2;
 
 /** The address as typed, made into the URL the scan reads: a bare host gets https; anything but http(s) is refused in words. */
 export function siteFrom(typed: string): { ok: true; url: string } | { ok: false; why: string } {
@@ -221,7 +225,7 @@ export const COMMON_MARKETS = ["UK", "US", "Germany", "France", "Spain", "Brazil
 export const GOALS: { id: string; label: string; reads: AreaId[] }[] = [
   { id: "google", label: "Found on Google", reads: ["search"] },
   { id: "ai", label: "Named by AI assistants", reads: ["ai"] },
-  { id: "local", label: "Local customers", reads: ["phone", "search"] },
+  { id: "local", label: "Local customers", reads: ["business", "phone"] },
   { id: "abroad", label: "Selling abroad", reads: ["markets"] },
 ];
 

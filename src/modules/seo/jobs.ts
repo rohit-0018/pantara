@@ -6,7 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { sql } from "kysely";
 import { recordFault } from "@/core/faults";
-import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN, isChallenge, BLOCKED, SLOW_ANSWER_MS } from "./analyse";
+import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN, isChallenge, BLOCKED, SLOW_ANSWER_MS, ownerChecks, isOwnSite } from "./analyse";
 import { geoFindings } from "./geo";
 import { hostOf } from "./report";
 import "./mail";
@@ -54,7 +54,9 @@ export async function runScan(id: string) {
     // one slow answer may be a cold start or the network: a slow page is asked once more and the better time is the one said
     const again = r.reach.ms > SLOW_ANSWER_MS ? await fetchSite(s.site!, { certs: "report" }).catch(() => null) : null;
     const facts = { ...extract(r.status, r.body), reach: { ...r.reach, ms: Math.min(r.reach.ms, again && again.status < 400 ? again.reach.ms : Infinity) } };
-    const own = checklist(facts);
+    // the company's own website is held to its Pantara profile too: its name and its town (call 2026-12-07, business information)
+    const co = await db().selectFrom("companies").select(["name", "location", "website"]).where("id", "=", s.company_id).executeTakeFirst();
+    const own = [...checklist(facts), ...(co && isOwnSite(s.site!, co.website) ? ownerChecks(r.body, facts, co) : [])];
     await at(id, 3);
     // the markets the member named are checked too (item 35): until now they were asked for and never read
     const findings = [...own, ...geoFindings(facts, Array.isArray(s.markets) ? (s.markets as string[]) : [])];

@@ -12,7 +12,7 @@ import { jobByCode } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 
-const EN = `<html lang="en-GB"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><link rel="alternate" hreflang="es" href="https://x.test/es/"><link rel="alternate" hreflang="x-default" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{}</script></head><body><h1>Northwind</h1></body></html>`;
+const EN = `<html lang="en-GB"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><link rel="alternate" hreflang="es" href="https://x.test/es/"><link rel="alternate" hreflang="x-default" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{"@type":"Organization","name":"Northwind Protocol Labs"}</script></head><body><h1>Northwind</h1><a href="tel:+351210000000">Call</a></body></html>`;
 
 describe("GEO", () => {
   it("places markets by country or language, and says when it cannot", () => {
@@ -53,7 +53,7 @@ describe("GEO", () => {
       for (let i = 0; i < 100 && (await scansOf(co.id))[0]!.state !== "done"; i++) await new Promise((r) => setTimeout(r, 20));
       const done = (await scansOf(co.id))[0]!;
       expect(done.state).toBe("done");
-      expect(done.findings!.score).toBe(92); // twelve checks pass, Brazil fails; the note about Narnia is no check
+      expect(done.findings!.score).toBe(93); // fourteen checks pass, Brazil fails; the note about Narnia is no check
       expect(done.proposed.map((x) => x.title)).toEqual(["The core pages written in Portuguese, for Brazil", "The Portuguese pages served for Brazil, with hreflang", "Visibility in Brazil, measured before and after"]);
       const out = shows(await postProposed({ scanId: s.scanId, price: "40000" }, { actor: me })) as { jobs: { code: string }[] };
       expect((await jobByCode(out.jobs[0]!.code, me))!.job_type_code).toBe("DES.DOC");

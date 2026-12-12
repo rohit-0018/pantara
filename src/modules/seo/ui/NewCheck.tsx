@@ -9,7 +9,7 @@ import { Button, ButtonLink, Field, Input } from "@/ui/prim";
 import { WhyNot } from "@/ui/WhyNot";
 import { Icon } from "@/ui/icons";
 import { scanAction } from "@/app/_actions/seo";
-import { AREAS, COMMON_MARKETS, GOALS, MAX_MARKETS, SITE_CHECKS, addMarket, hostOf, placeMarket, siteFrom } from "../report";
+import { AREAS, COMMON_MARKETS, GOALS, MAX_MARKETS, OWN_SITE_CHECKS, SITE_CHECKS, addMarket, hostOf, placeMarket, siteFrom } from "../report";
 import { MarketChip, SampleTag } from "./bits";
 import { MARKET_NAMES, ALL_MARKETS } from "../geo";
 import { PREFILL_EVENT, type Prefill } from "./prefill";
@@ -240,7 +240,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
                   <Row label="What matters" onEdit={() => go(2)}>
                     <span className="flex flex-wrap items-center gap-1.5">{goals.length ? GOALS.filter((g) => goals.includes(g.id)).map((g) => <MarketChip key={g.id} name={g.label} />) : <span className="text-ink-2">Not picked</span>}<SampleTag what="kept on this screen; the check does not save them yet" /></span>
                   </Row>
-                  <Row label="Runs"><span className="text-ink-2 tabular-nums">{SITE_CHECKS} site checks{markets.includes(ALL_MARKETS) ? " · a check for each language the site declares" : markets.length ? ` · ${markets.length} market check${markets.length === 1 ? "" : "s"}` : ""} · in {planName}</span></Row>
+                  <Row label="Runs"><span className="text-ink-2 tabular-nums">{SITE_CHECKS} site checks ({SITE_CHECKS + OWN_SITE_CHECKS} on the website your profile names){markets.includes(ALL_MARKETS) ? " · a check for each language the site declares" : markets.length ? ` · ${markets.length} market check${markets.length === 1 ? "" : "s"}` : ""} · in {planName}</span></Row>
                 </dl>
                 {busy ? <p role="status" className="text-[13.5px] text-ink-2">A check of <b className="text-ink">{busy}</b> is running. The next one can start when it lands.</p> : (
                   <ActForm action={scanAction} submit="Run check" tone="brand" onDone={done} sayOnLeave={false} after={<Button type="button" tone="quiet" onClick={() => go(2)}>Back</Button>}>

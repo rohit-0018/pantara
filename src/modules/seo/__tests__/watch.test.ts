@@ -9,7 +9,7 @@ import { setFetchForTests, extract, checklist, type Finding } from "../analyse";
 import { changeOf, changeNotice, WATCH_MS, MAX_WATCHED } from "../watch";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
-const GOOD = `<html lang="en"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{}</script></head><body><h1>Northwind</h1></body></html>`;
+const GOOD = `<html lang="en"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{"@type":"Organization","name":"Northwind Protocol Labs"}</script></head><body><h1>Northwind</h1><a href="mailto:hi@x.test">Write to us</a></body></html>`;
 const SITE = "https://example.com/";
 afterEach(() => setFetchForTests(null));
 const serve = (html: string, status = 200) => setFetchForTests((async () => new Response(html, { status })) as typeof fetch);

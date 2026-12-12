@@ -9,7 +9,7 @@ import {
 } from "../report";
 import { MAP } from "../ui/market-map";
 
-const GOOD = `<html lang="en"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{}</script></head><body><h1>Northwind</h1></body></html>`;
+const GOOD = `<html lang="en"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{"@type":"Organization","name":"Northwind Protocol Labs"}</script></head><body><h1>Northwind</h1><a href="mailto:hi@x.test">Write to us</a></body></html>`;
 const REACH = { ms: 300, https: true, cert: { left: 60, life: 90 } };
 const NO_LANG = `<html><head><title>Northwind Protocol Labs · rollup engineering</title></head><body><h1>a</h1></body></html>`;
 
@@ -63,7 +63,7 @@ describe("score by area", () => {
     expect([sorted.fix.length, sorted.pass.length, sorted.notes.length]).toEqual([3, 3, 1]);
   });
   it("an area with nothing checked is not drawn", () => {
-    expect(areasOf(checklist(extract(200, GOOD))).map((a) => a.id)).toEqual(["search", "ai", "phone"]);
+    expect(areasOf(checklist(extract(200, GOOD))).map((a) => a.id)).toEqual(["search", "ai", "phone", "business"]);
   });
 });
 

@@ -737,7 +737,13 @@ the fetch since 2026-12-10. Since 2026-12-12 (tester: expired.badssl.com failed 
 a browser would refuse (expired, self-signed, for another address, untrusted issuer) no longer fails the scan: the website check alone
 (`fetchSite(url, { certs: "report" })`) reads the page once more without trusting it, `https` fails saying which fault a visitor is warned
 about, and every other check still runs; the Studio's page reader keeps refusing such a page. `speed` is said as the server's response
-(time to first byte, "Phone and server response" area), never as page load, which is not measured; proposals only
+(time to first byte, "Phone and server response" area), never as page load, which is not measured. Since 2026-12-12 (call 2026-12-07: "more thorough completion
+checks … for business information") a fourteen-point checklist: `contact` (a mailto: or tel: link, or an email address or phone number in the
+words a visitor reads, or a link to a contact page, as large sites keep their details there) and `business` (schema.org JSON-LD naming an Organization or LocalBusiness, with whether it gives the address and
+phone) on every scan; and when the site's host is the website on the scanning company's Pantara profile (`isOwnSite`), `name` (the profile's
+name, its legal suffix, case and punctuation aside, in the page's words, title, site name or structured data) and `place` (the profile's
+town, when one is set). All four are the "Business information" area, which "Local customers" leads with; a scan stored before has no
+`contact`/`orgs` facts and is not judged on them; proposals only
 for what failed, grouped by the field that fixes them), act `seo.scan` (included on paid
 plans, else 12 credits through the engine wrapper; one scan at a time) → job `seo.scan`
 (findings + score + proposals stored; a failed fetch is stored plainly; since 2026-11-24 the scan starts the moment it is asked for,
