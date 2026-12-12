@@ -1913,6 +1913,7 @@ export interface VentureBriefs {
   brand_name: string | null;
   company_id: string;
   decisions: Generated<Json>;
+  instructions: string | null;
   positioning: string | null;
   project_id: string;
   shared: Generated<string[]>;

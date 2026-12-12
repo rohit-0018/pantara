@@ -2,8 +2,8 @@
 // waiting for a yes, and which sections a company that takes one of the project's jobs is shown. Private to the project's company.
 import { ActForm } from "@/ui/ActForm";
 import { inputClass } from "@/ui/field-class";
-import { editVentureBriefAction, decideVentureBriefAction, fillVentureBriefAction } from "@/app/_actions/projects";
-import { LABEL, SECTIONS, SHAREABLE, type VentureBrief as Data } from "../venture";
+import { editVentureBriefAction, decideVentureBriefAction, fillVentureBriefAction, setProjectInstructionsAction } from "@/app/_actions/projects";
+import { LABEL, SECTIONS, SHAREABLE, INSTRUCTIONS_CHARS, type VentureBrief as Data } from "../venture";
 import type { BriefProposal } from "../venture-queries";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -56,6 +56,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
           {brief.decisions.length > 0 && <div className="grid gap-1"><dt className={label}>{LABEL.decisions}</dt><dd><ul className="grid gap-1 list-disc pl-5">{brief.decisions.map((d) => <li key={d.text}>{d.text}</li>)}</ul></dd></div>}
         </dl>
       ) : canEdit ? null : <p className="text-[13px] text-ink-2">Nothing written yet.</p>}
+      {brief.instructions && <div className="grid gap-1 text-[13.5px]"><span className={label}>Instructions for Pantara AI · only your company sees these</span><p className="leading-[1.55] whitespace-pre-line break-words text-ink">{brief.instructions}</p></div>}
       {canEdit && fill && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <ActForm gate={gate()} action={fillVentureBriefAction} submit={`Fill in from this project${fill.price ? ` · ${fill.price} credits` : ""}`} tone="line" follow={false} busy="Reading the project" className="[&>div]:mt-0"><input type="hidden" name="projectId" value={projectId} /></ActForm>
@@ -87,6 +88,15 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
               {brief.shared.includes("brand_name") && <input type="hidden" name="shared" value="brand_name" />}
             </div>
           </fieldset>
+        </ActForm>
+        {/* the project's standing instructions (0134): their own form and act, so the model never writes what it follows */}
+        <ActForm gate={gate()} action={setProjectInstructionsAction} submit="Save instructions" tone="dark" follow={false} className="grid gap-3 rounded-[16px] border border-line p-4 mt-3">
+          <input type="hidden" name="projectId" value={projectId} />
+          <label className="grid gap-1.5">
+            <span className="text-[13px] font-semibold">Instructions for Pantara AI</span>
+            <span className="text-[12.5px] text-ink-2">Followed in this project&apos;s conversations and in every piece Pantara AI makes for it. Only your company sees them.</span>
+            <textarea name="instructions" rows={4} maxLength={INSTRUCTIONS_CHARS} defaultValue={brief.instructions ?? ""} placeholder="Write in UK English. Never mention prices. Our colours are navy and mint." className={inputClass} />
+          </label>
         </ActForm>
         </details>
       )}

@@ -68,7 +68,7 @@ describe("filling the brief from the project", () => {
     await fillVentureBrief({ projectId: id }, { actor: me.actor }); expect(asked[0]!.message).not.toContain("Secret");
   });
   it("keeps only what fits: one change a section, within its length, nothing the brief says or that waits, five decisions at most", () => {
-    const b: VentureBrief = { what: "A budgeting app.", audience: null, positioning: null, brandName: null, voice: null, decisions: [{ text: "iOS first", at: "" }], links: [], shared: [], updatedAt: null };
+    const b: VentureBrief = { what: "A budgeting app.", audience: null, positioning: null, brandName: null, voice: null, decisions: [{ text: "iOS first", at: "" }], links: [], shared: [], updatedAt: null, instructions: null };
     const c = (section: string, body: string) => ({ section, body });
     const out = suggestionsOf([c("what", "a budgeting app"), c("voice", "Plain"), c("voice", "Warm"), c("audience", "x".repeat(1501)), c("positioning", "Cheaper"), c("decision", "iOS first."), ...Array.from({ length: 8 }, (_, i) => c("decision", `Choice ${i}`)), c("links", "https://x")], b,
       [{ section: "positioning", body: "Faster", state: "proposed" }], []);

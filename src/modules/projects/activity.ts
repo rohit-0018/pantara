@@ -10,7 +10,7 @@ export const ACTIVITY: Record<string, Words> = {
   "project.changed": (d) => CHANGED.find(([k]) => k in d)?.[1] ?? "Project edited",
   "project.invited": "Company invited to the project", "project.joined": "Joined the project", "project.declined": "Declined the project",
   "project.document_added": "Document added", "project.document_removed": "Document removed",
-  "project.venture_brief_edited": "Venture brief edited", "project.venture_brief_filled": "Venture brief suggestions made from the project", "project.venture_brief_proposed": "Change to the venture brief proposed",
+  "project.venture_brief_edited": "Venture brief edited", "project.instructions_set": "Instructions for Pantara AI changed", "project.venture_brief_filled": "Venture brief suggestions made from the project", "project.venture_brief_proposed": "Change to the venture brief proposed",
   "project.venture_brief_accepted": "Proposed brief change accepted", "project.venture_brief_dismissed": "Proposed brief change dismissed",
   "project.sold_added": "Sale added", "project.sold_removed": "Sale taken out",
   "studio.decomposed": (d) => `Plan made${typeof d.rows === "number" ? `: ${d.rows} bricks` : ""}`, "studio.plan_tailored": "Plan fitted to the answers",

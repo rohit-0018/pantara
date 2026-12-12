@@ -10,13 +10,13 @@ export const HELD = ["accepted", "delivered", "disputed", "confirmed", "paid"] a
 const linksOf = (v: unknown) => (Array.isArray(v) ? v.filter((l): l is string => typeof l === "string" && /^https?:\/\//i.test(l)) : []);
 const sharedOf = (v: string[] | null | undefined): Shareable[] => (v ?? SHARED_BY_DEFAULT).filter((s): s is Shareable => (SHAREABLE as readonly string[]).includes(s));
 
-type Row = { what: string | null; audience: string | null; positioning: string | null; brand_name: string | null; voice: string | null; decisions: unknown; shared: string[] | null; updated_at: Date | null; reference_links: unknown };
+type Row = { what: string | null; audience: string | null; positioning: string | null; brand_name: string | null; voice: string | null; decisions: unknown; shared: string[] | null; updated_at: Date | null; reference_links: unknown; instructions: string | null };
 const shape = (r: Row): VentureBrief => ({
   what: r.what, audience: r.audience, positioning: r.positioning, brandName: r.brand_name, voice: r.voice,
-  decisions: decisionsOf(r.decisions), links: linksOf(r.reference_links), shared: sharedOf(r.shared), updatedAt: r.updated_at,
+  decisions: decisionsOf(r.decisions), links: linksOf(r.reference_links), shared: sharedOf(r.shared), updatedAt: r.updated_at, instructions: r.instructions,
 });
 
-const briefColumns = ["b.what", "b.audience", "b.positioning", "b.brand_name", "b.voice", "b.decisions", "b.shared", "b.updated_at", "p.reference_links"] as const;
+const briefColumns = ["b.what", "b.audience", "b.positioning", "b.brand_name", "b.voice", "b.decisions", "b.shared", "b.updated_at", "p.reference_links", "b.instructions"] as const;
 
 export type BriefProposal = { id: string; section: Section | "decision"; body: string; why: string | null; source: "studio" | "ai_work"; createdAt: Date };
 
@@ -66,4 +66,12 @@ export async function ventureBriefForModel(projectId: string | null, companyId: 
   const r = await db().selectFrom("projects as p").innerJoin("venture_briefs as b", "b.project_id", "p.id").select(briefColumns)
     .where("p.id", "=", projectId).where("p.company_id", "=", companyId).executeTakeFirst();
   return r ? briefText(shape(r)) : "";
+}
+
+/** The project's standing instructions as Pantara AI follows them (0134): the project's own company's, and only on its own project. */
+export async function projectInstructionsFor(projectId: string | null, companyId: string): Promise<string> {
+  if (!projectId) return "";
+  const r = await db().selectFrom("projects as p").innerJoin("venture_briefs as b", "b.project_id", "p.id").select("b.instructions")
+    .where("p.id", "=", projectId).where("p.company_id", "=", companyId).executeTakeFirst();
+  return r?.instructions?.trim() ?? "";
 }

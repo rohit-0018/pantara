@@ -36,6 +36,12 @@ export const ProposeVentureBriefInput = z.object({
 
 export const DecideVentureBriefInput = z.object({ proposalId: z.string().uuid(), accept: z.boolean() });
 
+/** The project's standing instructions for Pantara AI (0134): the owner's own directions, followed in every conversation about the project and
+ *  every piece made for it. Never one of the shareable sections, and set only on the project page, never by the model (agent/tiers). */
+export const INSTRUCTIONS_CHARS = 2000;
+export const SetProjectInstructionsInput = z.object({ projectId: z.string().uuid(), instructions: text(INSTRUCTIONS_CHARS) });
+export type SetProjectInstructionsInput = z.input<typeof SetProjectInstructionsInput>;
+
 export type Decision = { text: string; at: string };
 export const decisionsOf = (v: unknown): Decision[] =>
   Array.isArray(v) ? v.flatMap((d) => (d && typeof d === "object" && typeof (d as Decision).text === "string" ? [{ text: (d as Decision).text, at: String((d as Decision).at ?? "") }] : [])) : [];
@@ -43,6 +49,8 @@ export const decisionsOf = (v: unknown): Decision[] =>
 export type VentureBrief = {
   what: string | null; audience: string | null; positioning: string | null; brandName: string | null; voice: string | null;
   decisions: Decision[]; links: string[]; shared: Shareable[]; updatedAt: Date | null;
+  /** the owner's standing instructions for Pantara AI on this project; private to the project's company */
+  instructions: string | null;
 };
 
 /** The brief as the model reads it: only what is written, each section named; empty when nothing is. */
