@@ -45,6 +45,7 @@ export const EXPORTED: Part[] = [
   { table: "login_links", col: "person_id", group: "signing", says: "The Google, Microsoft or LinkedIn logins connected, and when each was last used" },
   { table: "google_connections", col: "person_id", group: "signing", says: "The Google account connected for Gmail in the Studio, its permissions and when; never its tokens" },
   { table: "telegram_links", col: "person_id", group: "signing", says: "The Telegram account linked for the Studio, by name, and when" },
+  { table: "connector_prefs", col: "person_id", group: "signing", says: "For each connected app: whether the Studio uses it in your chats and whether it asks before reading" },
   { table: "telegram_messages", col: "person_id", group: "talk", omit: ["text_enc"], says: "The Telegram messages Pantara kept from the chats you let it read (30 days): the chat, who wrote each one and when; the words are kept sealed and are in your own Telegram" },
   { table: "email_reverts", col: "person_id", group: "signing", says: "Changes of your email address" },
   { table: "identity_checks", col: "person_id", group: "signing", says: "Your identity and company checks and their outcome" },
