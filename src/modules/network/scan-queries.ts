@@ -17,6 +17,14 @@ const YEAR_MS = 365 * 86_400_000;
 /** How many of each a scan shows, best first. */
 export const SCAN_SHOWS = { supplier: 8, partner: 6, opening: 8, buyer: 6 } as const;
 export type ScanKind = keyof typeof SCAN_SHOWS;
+/** A weekly scan's week. */
+export const WATCH_MS = 7 * 86_400_000;
+
+/** Whether the company's network is scanned every week, when next, and who is told. */
+export async function scanWatch(companyId: string) {
+  return (await db().selectFrom("network_watches as w").innerJoin("persons as p", "p.id", "w.person_id").select(["w.next_at", "w.person_id", "p.name as person_name"]).where("w.company_id", "=", companyId).executeTakeFirst()) ?? null;
+}
+
 /** Open jobs one poster may have in a scan's list. */
 export const PER_POSTER = 2;
 /** Scans kept per company: the one before the newest says what is new. */
@@ -189,14 +197,15 @@ export type ScanItem = Omit<Finding, "job" | "company" | "via"> & { fresh: boole
   | { job: { id: string; code: string; title: string; price: bigint; currency: string; deadline: Date | null; field_id: string; poster_handle: string; poster_name: string; poster_face: string | null }; company: null }
   | { job: null; company: Named & { score: number | null; trade: string | null; location: string | null; hidden: string[] } });
 
-const keyOf = (f: Pick<Finding, "job" | "company">) => (f.job ? `job:${f.job}` : `co:${f.company}`);
+/** One finding's identity across scans: the job, or the company. */
+export const keyOf = (f: Pick<Finding, "job" | "company">) => (f.job ? `job:${f.job}` : `co:${f.company}`);
 
 /** The company's newest scan as this viewer may see it now: each company still listed and active, each job still open, what a company
  *  hides from this viewer left out, and what is new since the scan before. Null when the company has never scanned. */
 export async function scanView(viewer: Actor) {
   const co = viewer.companyId;
   if (!co) return null;
-  const [now, before] = await db().selectFrom("network_scans").select(["id", "created_at", "findings", "read"]).where("company_id", "=", co)
+  const [now, before] = await db().selectFrom("network_scans").select(["id", "created_at", "findings", "read", "weekly"]).where("company_id", "=", co)
     .orderBy("created_at", "desc").orderBy("id", "desc").limit(2).execute();
   if (!now) return null;
   const findings = now.findings as Finding[], read = now.read as ScanRead;
@@ -228,6 +237,6 @@ export async function scanView(viewer: Actor) {
     if (c.hidden.includes("fields")) { if (f.delivered || f.posted) items.push({ ...f, lists: false, looking: false, fresh, via, job: null, company: c }); continue; }
     items.push({ ...f, fresh, via, job: null, company: c });
   }
-  return { id: now.id, at: now.created_at, read, items, fields: new Map(fields.map((x) => [x.id, x])), first: !before };
+  return { id: now.id, at: now.created_at, weekly: now.weekly, read, items, fields: new Map(fields.map((x) => [x.id, x])), first: !before };
 }
 export type ScanView = NonNullable<Awaited<ReturnType<typeof scanView>>>;

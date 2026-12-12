@@ -569,6 +569,12 @@ longer quoted on them, and if it was found only on its listing it drops out. Eac
 for.
 After the live check 2026-12-12: at most two open jobs from one poster (`PER_POSTER`), so one busy poster does not fill the list, and a
 reason names three fields and counts the rest ("A, B, C and 3 more"; four are named in full).
+Weekly scans 2026-12-12 (always-on monitoring, "recurring checks beyond these two"; `scan-weekly.test.ts`): act `network.watchScans(on)`
+(tier commit) keeps one `network_watches` row per company, holding the member who switched it on, who is the one told. The hourly
+`network.watch` job (schedule "55 * * * *", `jobs.ts`) claims each due row and moves it on a week before scanning, so a failed scan
+waits a week. It scans as that member and keeps the scan marked `weekly`. It notifies (`network.scan_found`, category system) only
+when the scan found something the scan before it did not, whether that scan was weekly or pressed by hand. It ends when that member has
+left or the company is no longer active. All plans; on `/network` the switch sits under the scan's heading.
 
 ## 15. `pairs` — §Two companies together (7+4)
 
