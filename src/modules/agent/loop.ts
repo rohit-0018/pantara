@@ -533,9 +533,10 @@ export function backAt(iso: string, tz: string | null | undefined, now = new Dat
   return day(d) === day(now) ? time : `${time} tomorrow`;
 }
 
-/** After a turn reads the member's mail or a Doc, nothing may carry it out: no general tool, and after mail no Drive tool (client chat 2026-12-02; security review 2026-12-05). */
+/** After a turn reads the member's mail, their Telegram or a Doc, nothing may carry it out: no general tool, and after mail or chats no Drive
+ *  tool (client chat 2026-12-02; security review 2026-12-05; Telegram 2026-12-12). */
 export function privateGate(name: string, used: string[], general: ReadonlySet<string>): boolean {
-  const mail = used.some((t) => t === "gmail_search" || t === "gmail_read"), doc = used.includes("drive_edit_doc");
+  const mail = used.some((t) => t === "gmail_search" || t === "gmail_read" || t === "telegram_chats" || t === "telegram_read"), doc = used.includes("drive_edit_doc");
   return (general.has(name) && (mail || doc)) || (name.startsWith("drive_") && mail);
 }
 
@@ -672,7 +673,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           for (const o of g.outputs) push(o.image ? { type: "image", fileId: o.fileId, name: o.name } : { type: "file", fileId: o.fileId, name: o.name, mime: o.mime, bytes: o.bytes }, []);
           return g.text;
         }
-        if (CONNECTOR_TOOLS.has(name)) { // the person's own Gmail (client chat 2026-12-02): a draft is a card the member sends, never a send
+        if (CONNECTOR_TOOLS.has(name)) { // the person's own Gmail and Telegram (client chat 2026-12-02, 2026-12-12): a draft is a card the member sends, never a send
           const g = await runConnector(name, input, a.actor, ctx.memberSaid, a.threadId);
           if (!g.ok) trace.failed.push(name);
           if (g.part) { wrote = true; push(g.part, []); } else if (g.line) push({ type: "tool", name, line: g.line, rows: g.rows ?? 0, sources: [] }, []);

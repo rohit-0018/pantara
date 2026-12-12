@@ -1887,6 +1887,37 @@ export interface SupportTickets {
   updated_at: Generated<Timestamp>;
 }
 
+export interface TelegramBusiness {
+  can_reply: Generated<boolean>;
+  connection_id: string;
+  enabled: Generated<boolean>;
+  tg_user_id: Int8;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface TelegramLinks {
+  code_expires_at: Timestamp | null;
+  code_hash: string | null;
+  created_at: Generated<Timestamp>;
+  id: string;
+  person_id: string;
+  tg_name: string | null;
+  tg_user_id: Int8 | null;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface TelegramMessages {
+  at: Timestamp;
+  chat_id: Int8;
+  chat_name: string;
+  from_me: boolean;
+  from_name: string;
+  id: string;
+  message_id: Int8;
+  person_id: string;
+  text_enc: string;
+}
+
 export interface TermsAcceptances {
   at: Generated<Timestamp>;
   id: string;
@@ -2136,6 +2167,9 @@ export interface DB {
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
   support_tickets: SupportTickets;
+  telegram_business: TelegramBusiness;
+  telegram_links: TelegramLinks;
+  telegram_messages: TelegramMessages;
   terms_acceptances: TermsAcceptances;
   terms_versions: TermsVersions;
   topic_follows: TopicFollows;

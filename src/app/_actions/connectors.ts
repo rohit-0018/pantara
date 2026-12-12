@@ -2,6 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { disconnectGoogle, sendMail, writeDoc } from "@/modules/connectors/acts/google";
+import { linkTelegram, disconnectTelegram, sendTelegram } from "@/modules/connectors/acts/telegram";
 import { opFrom } from "@/core/op";
 import { viewer } from "@/core/session";
 import { driveView, docForEdit, type DriveView, type DocEditView } from "@/modules/connectors/queries";
@@ -10,6 +11,9 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 
 export async function disconnectGoogleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectGoogle({}); }
 export async function sendMailAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return sendMail({ to: str(d, "to"), subject: str(d, "subject"), body: str(d, "body"), draftId: str(d, "draftId"), share: d.getAll("share").filter((x) => typeof x === "string") }); }
+export async function linkTelegramAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return linkTelegram({}); }
+export async function disconnectTelegramAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectTelegram({}); }
+export async function sendTelegramAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return sendTelegram({ draftId: str(d, "draftId"), chatId: str(d, "chatId"), text: str(d, "text") }); }
 export async function driveViewAction(fileId: string): Promise<DriveView> { return driveView(await viewer(), fileId); }
 export async function docForEditAction(fileId: string): Promise<DocEditView> { return docForEdit(await viewer(), fileId); }
 // the editor's document arrives as JSON text: ProseMirror's attrs objects are not plain, and React would pass them as references (owner 2026-12-05)

@@ -48,6 +48,9 @@ assistant_turn_branches (id, thread_id → assistant_threads on delete cascade, 
 site_watches (company_id → companies on delete cascade, site ≤300, person_id, markets, next_at, created_at; pk company_id + site)  -- 0130, call 2026-12-07: a site checked again every week, opt-in, three a company; its scans carry visibility_scans.weekly
 network_scans (id, company_id → companies on delete cascade, person_id, findings jsonb array, read jsonb, created_at)  -- 0136, status 2026-12-07: a network scan, ids and reasons only (names and visibility read again when shown); the newest five per company
 network_watches (company_id pk → companies on delete cascade, person_id, next_at, created_at); network_scans.weekly boolean  -- 0137, status 2026-12-07 always-on monitoring: a network scanned again every week, opt-in; its member is told only of what is new
+telegram_links (id, person_id unique → persons on delete cascade, code_hash unique null, code_expires_at, tg_user_id bigint unique null, tg_name)  -- 0138, client 2026-12-12: a member's Telegram account, linked by a one-time /start code kept hashed
+telegram_business (tg_user_id bigint pk, connection_id unique, can_reply, enabled)  -- 0138: the business connection Telegram reports when the member adds the bot under Telegram Business → Chatbots
+telegram_messages (id, person_id → persons on delete cascade, chat_id bigint, chat_name, message_id bigint, from_name, from_me, text_enc, at; unique person+chat+message)  -- 0138: the chats the member allowed, text sealed with APP_KEY, kept 30 days (telegram.sweep)
 ai_vis_schedules (company_id pk → companies on delete cascade, person_id, repeats 1–3, next_at, created_at)  -- 0102, questions-2026-11-27 §15: AI answers asked again every week, opt-in
   -- platform studio_tools {code, fetch, thinking}: the Studio's costly tools on or off (design/31, admin.setStudioTools)
 ```
