@@ -205,7 +205,7 @@ describe("card money said as it is (QA 2026-12-12)", () => {
   });
 });
 
-// @spec design/08 §Stripe; QA 2026-12-12 review: a card payment's settled currency is read once it is held, not when Stripe is asked to send it
+// @spec design/08 §Stripe; QA 2026-12-12 #30: a card payment's settled currency is read once it is held, not when Stripe is asked to send it
 describe("a card payment that settled in another currency", () => {
   const paid = async (holdId: string, kind = "checkout.session.completed", status: string | null = "paid") => {
     const amount = Number((await db().selectFrom("holds").select("amount").where("id", "=", holdId).executeTakeFirstOrThrow()).amount), id = `evt_${kind}_${status}_${holdId}`;
@@ -294,7 +294,7 @@ describe("a card payment that settled in another currency", () => {
   });
 });
 
-// @spec design/08 §Stripe; QA 2026-12-12 review: a Stripe send unconfirmed past the hour reads as an operator's on the job page as on /ops/money
+// @spec design/08 §Stripe; QA 2026-12-12 #30: a Stripe send unconfirmed past the hour reads as an operator's on the job page as on /ops/money
 describe("a card release Stripe has not confirmed within the hour", () => {
   it("reads as waiting for an operator on the job page and in the operator's queue alike", async () => {
     const j = await held(); await ready(j);
@@ -311,7 +311,7 @@ describe("a card release Stripe has not confirmed within the hour", () => {
   });
 });
 
-// @spec design/08 §Stripe; QA 2026-12-12 review: a hold that reads as the operator's is never sent by Stripe as well
+// @spec design/08 §Stripe; QA 2026-12-12 #30: a hold that reads as the operator's is never sent by Stripe as well
 describe("once a card hold is the operator's, automation never asks Stripe for it", () => {
   const later = () => vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 2 * 3600_000 });
   afterEach(() => { vi.useRealTimers(); });
@@ -381,6 +381,14 @@ describe("what Stripe already sent, on a hold that is the operator's", () => {
     const out = await recordRelease({ holdId: j.holdId, reference: "BANK-1" }, { actor: j.op });
     expect(out).toMatchObject({ ok: true }); expect(out.ok && out.says).toContain("Stripe already sent it");
     expect((await holdForJob(j.jobId))?.rail_release_ref).toBe("tr_late");
+  });
+
+  it("a hand record is refused when Stripe already sent it but the payee has no live account to book it to", async () => {
+    const j = await released();
+    later(); sent.release = "tr_gone";
+    await db().updateTable("payout_destinations").set({ removed_at: new Date() }).where("company_id", "=", j.holder.co.id).execute();
+    expect(await recordRelease({ holdId: j.holdId, reference: "BANK-1" }, { actor: j.op })).toMatchObject({ ok: false, code: "stripe-sent" });
+    expect((await holdForJob(j.jobId))?.rail_release_ref).toBeNull();
   });
 
   it("a hand record waits while a release job is mid-call to Stripe, and goes through once it is not", async () => {

@@ -24,7 +24,7 @@ export type Line = { title: string; scope: string; price: string; due: string; c
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 const day = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)) : "No date");
 export const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
-// important: the base input height in globals.css is unlayered and outranks a utility (QA 2026-12-12 #40)
+// the unlayered base input height outranks a utility (QA 2026-12-12 #40)
 const field = "w-full min-h-11! px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
 const licenceName = (kind: string) => (kind.length <= 4 ? kind.toUpperCase() : kind.replace(/-/g, " ")); // as authz.jobNeeds says it

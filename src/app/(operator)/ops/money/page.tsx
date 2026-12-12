@@ -106,13 +106,13 @@ export default async function OpsMoney() {
           {h.needs_account ? <details className="text-[13px]"><summary className="cursor-pointer font-semibold">Send it by hand instead</summary>
             <ActForm action={recordReleaseAction} submit="Confirm the release by hand" tone="line" confirm={`Record this before you send anything outside Stripe: once recorded it moves into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} Pantara balance and Stripe never sends it, so it is paid once.`} className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end mt-2"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>
           </details>
-          : h.byStripe ? null /* no hand path while Stripe sends: a hand payment then would be paid twice (QA 2026-12-12 review) */
+          : h.byStripe ? null /* a hand payment while Stripe sends pays twice (QA 2026-12-12 #30) */
           : <ActForm action={recordReleaseAction} submit="Confirm the release" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>}
         </Item>))}</section>}
 
       {q.refunds.length > 0 && <section id="refunds" className="grid gap-3 scroll-mt-6">{head("refunds")}{q.refunds.map((h) => (
         <Item key={h.id} hue={sec("refunds").hue} amount={h.amount - (h.payeeMinor ?? 0n)} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={h.byStripe ? "nothing yet. Stripe is returning it to the card that paid; it leaves this list once Stripe confirms." : `send it back to ${h.payer_name}, then record the transfer reference.`}>
-          {h.byStripe ? null /* no hand path while Stripe sends: a hand payment then would be paid twice (QA 2026-12-12 review) */
+          {h.byStripe ? null /* a hand payment while Stripe sends pays twice (QA 2026-12-12 #30) */
           : <ActForm action={recordRefundAction} submit="Returned to payer" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Transfer reference"><Input name="reference" required /></Field></ActForm>}
         </Item>))}</section>}
 

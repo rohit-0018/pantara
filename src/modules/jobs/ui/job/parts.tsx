@@ -194,7 +194,7 @@ export function custodyGeneral(currency: string, card = false): string {
 export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null;
   /** read when the row carries them (holdForJob does): the rail it is paid on, and when it was held and released */
   rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null; /** what Stripe said when it would not send it */ rail_says?: string | null;
-  /** the payer's bank pulled the card payment back */ charged_back?: boolean | null } | null;
+  charged_back?: boolean | null } | null;
 
 /** The Money tile of the job at a glance: where the hold is in a word and a line, said as the money road says it. */
 export function moneyTile(h: NonNullable<RoadHold>, o: { holder: string; poster: string; holderIsMe: boolean; posterIsMe: boolean }): { v: string; sub: string } {

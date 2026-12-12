@@ -1,4 +1,4 @@
-// @spec design/08 §Stripe; QA 2026-12-12 review: what Stripe refuses for good waits for an operator, what may pass is retried, nothing hangs
+// @spec design/08 §Stripe; QA 2026-12-12 #30: what Stripe refuses for good waits for an operator, what may pass is retried, nothing hangs
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { _resetEnvForTests } from "@/core/env";
 import { stripeRail, settledElsewhere, type RailHold } from "@/core/ports/rail";

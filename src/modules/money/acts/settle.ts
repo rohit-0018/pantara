@@ -152,22 +152,25 @@ export async function finaliseRefund(tx: Tx, holdId: string, railRef: string) {
   return h;
 }
 
-/** A hand record on a Stripe hold: refused while Stripe sends it, else Stripe is asked first (QA 2026-12-12 review). */
+const SENT_STATES: readonly string[] = ["released", "split", "refunded"];
+/** A hand record on a Stripe hold: refused while Stripe sends it, else Stripe is asked first (QA 2026-12-12 #30). */
 async function stripeFirst(tx: Tx, holdId: string): Promise<Sent | null> {
   const seen = await holdOwner(tx, holdId);
   if (!seen || seen.rail !== "stripe" || seen.rail_release_ref) return null;
-  if (!seen.owned && !seen.needs_account) throw new Refused("Stripe is still sending it. It is yours to record only if Stripe has not confirmed it within the hour.", "stripe-sends");
+  if (SENT_STATES.includes(seen.state) && !seen.owned && !seen.needs_account) throw new Refused("Stripe is still sending it. It is yours to record only if Stripe has not confirmed it within the hour.", "stripe-sends");
   return lookSent(seen, rail("stripe")).catch(() => { throw new Refused("Stripe could not be asked whether it already sent this; try again in a minute.", "stripe-unreachable"); });
 }
 /** Under the lock: re-checked, and what Stripe sent recorded first. */
 async function stripeSentNow(tx: Tx, was: Awaited<ReturnType<typeof lockHold>>, found: Sent | null) {
   if (!found) return null;
   const now = await holdOwner(tx, was.id);
-  if (now && !now.owned && !now.needs_account) throw new Refused("Stripe is still sending it. It is yours to record only if Stripe has not confirmed it within the hour.", "stripe-sends");
-  // a release or refund job mid-call to Stripe (its row locked, as core/jobs marks it): the hour may turn during it (QA 2026-12-12 review)
+  if (now && SENT_STATES.includes(now.state) && !now.owned && !now.needs_account) throw new Refused("Stripe is still sending it. It is yours to record only if Stripe has not confirmed it within the hour.", "stripe-sends");
+  // a Stripe job mid-call: the hour may turn during it (QA 2026-12-12 #30)
   const running = await tx.selectFrom("jobs_queue").select("id").where("kind", "in", ["money.release", "money.refund"]).where(sql<boolean>`payload->>'holdId' = ${was.id}`)
     .where("done_at", "is", null).where("failed_at", "is", null).where("locked_at", ">", sql<Date>`now() - make_interval(secs => ${STALE_LOCK_MS / 1000})`).executeTakeFirst();
   if (running) throw new Refused("Stripe is sending it right now; try again in a minute.", "stripe-busy");
+  if (found.release && was.payee_company_id && !(await tx.selectFrom("payout_destinations").select("id").where("company_id", "=", was.payee_company_id).where("rail", "=", "stripe").where("verified_at", "is not", null).where("removed_at", "is", null).executeTakeFirst()))
+    throw new Refused(`Stripe already sent this (${found.release}), and the payee has no live Stripe account to book it to. Send nothing by hand; check it in Stripe.`, "stripe-sent"); // QA 2026-12-12 #30
   return recordSent(tx, was, found);
 }
 

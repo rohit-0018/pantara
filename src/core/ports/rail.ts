@@ -87,9 +87,9 @@ function settled(s: Sent, fine: DealState[]): RailResult {
 /** Pinned: without it each Stripe account answers in the version it was opened with, and two accounts would differ. */
 export const STRIPE_VERSION = "2026-11-18.endive";
 export { stripe as stripeApi };
-/** A 400 or 402 on a POST is refused for good; the rest is retried (QA 2026-12-12 review). */
-export class StripeRefused extends Error { constructor(message: string, readonly says: string) { super(message); } }
-/** One sentence for the release and the read right after payment (QA 2026-12-12 review). */
+/** A 400 or 402 on a POST is refused for good; the rest is retried (QA 2026-12-12 #30). */
+class StripeRefused extends Error { constructor(message: string, readonly says: string) { super(message); } }
+/** One sentence for the release and the read right after payment (QA 2026-12-12 #30). */
 export const settledElsewhere = (settled: string, currency: string) => `The payment settled in ${settled}, not ${currency}, so Stripe cannot send it on; an operator sends it by hand. A ${currency} bank account on Pantara's Stripe account lets later payments go by themselves.`;
 async function stripe(path: string, body: Record<string, string> | null, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const key = env().STRIPE_SECRET_KEY;

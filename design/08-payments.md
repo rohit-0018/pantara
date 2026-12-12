@@ -335,7 +335,9 @@ balance; releasing sends the payee's share and leaves the fee behind.
 - **The operator's hold** (`operatorOwns`, one rule for the screens and the jobs): Stripe's sentence kept, or a release or refund unsent
   an hour after it was decided (after the payee's first account, for one that waited for it). Once seen, it is written down and stays
   the operator's. Stripe is then only asked what it already sent (`sentRef`, reads only): a transfer or refund found is recorded, nothing
-  is sent. A hand record is refused while Stripe sends it, and records Stripe's reference instead when Stripe already sent it.
+  is sent. A hand record is refused while Stripe sends it or a Stripe job for the hold is mid-call, records Stripe's reference instead
+  when Stripe already sent it, and is refused when Stripe sent it to a payee with no live account left. Known limit: an hour turning in
+  the milliseconds between the last check and Stripe's reply; the next look finds what Stripe sent.
 - **Unpaid checkouts:** `checkout.session.completed` holds money only when `payment_status` is `paid`; a delayed method is held by its
   `payment_intent.succeeded`.
 - **Switching on:** `RAIL_FIAT=stripe` with both Stripe secrets. The webhook needs `checkout.session.completed`,

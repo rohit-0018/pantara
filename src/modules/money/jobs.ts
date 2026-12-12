@@ -45,7 +45,7 @@ async function sweepStripeAccounts() {
   for (const o of open) await payeeStripe(o.company_id).catch((e: unknown) => log.warn({ company: o.company_id, err: String(e) }, "stripe account not read"));
 }
 
-/** Under the hold's lock; gone stale is written down, so it stays the operator's (QA 2026-12-12 review). */
+/** Under the hold's lock; gone stale is written down, so it stays the operator's (QA 2026-12-12 #30). */
 async function whose(holdId: string): Promise<"sent" | "operator" | "rail"> {
   const r = await tx(async (t) => { await lockJobOfHold(t, holdId); await t.selectFrom("holds").select("id").where("id", "=", holdId).forUpdate().executeTakeFirst(); return holdOwner(t, holdId); });
   if (!r || r.rail_release_ref) return "sent";
@@ -67,7 +67,7 @@ async function takeWhatStripeSent(h: Parameters<typeof lookSent>[0], port: Payme
   });
 }
 
-/** A charge settled in another currency is said before anyone confirms (QA 2026-12-12 review). */
+/** A charge settled in another currency is said before anyone confirms (QA 2026-12-12 #30). */
 registerJob("money.readSettlement", async (payload) => {
   const h = await db().selectFrom("holds").select(["id", "state", "rail", "rail_ref", "rail_release_ref", "currency"]).where("id", "=", String(payload.holdId)).executeTakeFirst();
   const port = h && rail(h.rail);
@@ -293,7 +293,7 @@ export async function processWebhook(webhookId: string) {
   try { await tx(async (t) => {
     const emit = (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => emitEvent(t, null, ev);
     if (w.kind === "checkout.session.completed" && obj.payment_status !== "paid") {
-      // a delayed payment method: held only once its payment_intent.succeeded says it is paid (QA 2026-12-12 review)
+      // a delayed payment method: held only once its payment_intent.succeeded says it is paid (QA 2026-12-12 #30)
       log.info({ webhook: w.event_id, status: String(obj.payment_status ?? "") }, "checkout completed unpaid; not held");
     } else if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");

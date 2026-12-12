@@ -1,4 +1,4 @@
-// The dispute decision's words, out of the "use client" form so a server page may call it too (client-boundary.test.ts).
+// Out of the "use client" form so a server page may call it (client-boundary.test.ts).
 import { possessive } from "@/ui/labels";
 import { fmt, takeRate } from "@/core/money";
 

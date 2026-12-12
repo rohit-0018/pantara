@@ -73,7 +73,7 @@ export async function paidByStripe(t: Tx, holdId: string, p: { companyId: string
 type SentHold = { id: string; code: string; state: string; amount: string | bigint; currency: string; payee_minor: string | bigint | null; fee_minor: string | bigint | null; payer_company_id: string; payee_company_id: string | null; rail_ref: string | null };
 export type Sent = { refund?: string | null; release?: string | null; back?: string | null };
 const shares = (h: SentHold) => { const payee = BigInt(h.payee_minor ?? 0); return { payee, back: h.state === "split" ? BigInt(h.amount) - payee - BigInt(h.fee_minor ?? 0) : 0n }; };
-/** Read only, outside any lock: what Stripe already sent for each share (QA 2026-12-12 review). */
+/** Read only, outside any lock: what Stripe already sent for each share (QA 2026-12-12 #30). */
 export async function lookSent(h: SentHold, port: PaymentRail): Promise<Sent> {
   if (!port.sentRef) return {};
   const rh = railHold(h, h.code), { payee, back } = shares(h);

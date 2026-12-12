@@ -17,21 +17,21 @@ const holdRow = (q: Tx | ReturnType<typeof db> = db()) => q.selectFrom("holds as
     // known from the payee's account as soon as it is released, not only once the release job asked Stripe (QA 2026-12-12 #38)
     (payeeAccounts() ? sql<boolean>`(h.rail = 'stripe' and h.state in ('released', 'split') and h.rail_release_ref is null and coalesce(h.payee_minor, 0) > 0 and not exists (select 1 from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at is not null and pd.removed_at is null))` : sql<boolean>`false`).as("needs_account"),
     sql<boolean>`exists (select 1 from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.charged_back')`.as("charged_back"),
-    // a wait for the payee's first account delays the hour; a later account never restarts it (QA 2026-12-12 review)
+    // a wait for the payee's first account delays the hour; a later account never restarts it (QA 2026-12-12 #30)
     sql<Date | null>`(select min(pd.verified_at) from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at >= h.released_at and not exists (select 1 from payout_destinations o where o.company_id = h.payee_company_id and o.rail = 'stripe' and o.verified_at < h.released_at))`.as("payee_ready_at"),
     sql<string | null>`(select e.data->>'says' from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.needs_operator' and (h.state <> 'refunded' or e.at >= h.released_at) order by e.at desc limit 1)`.as("rail_says")]);
 
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
-/** Stripe sends in minutes: unsent after this, a Stripe hold is an operator's (QA 2026-12-12 review). */
-export const STRIPE_STALE_MS = 60 * 60_000;
+/** Stripe sends in minutes: unsent after this, a Stripe hold is an operator's (QA 2026-12-12 #30). */
+const STRIPE_STALE_MS = 60 * 60_000;
 export const STRIPE_STALE_SAYS = "Stripe has not confirmed it within the hour.";
 type Owned = { rail: string; state: string; rail_release_ref: string | null; released_at: Date | string | null; updated_at: Date | string; payee_ready_at: Date | string | null; rail_says: string | null; needs_account: boolean | null };
-export const stripeStale = (r: Owned) => {
+const stripeStale = (r: Owned) => {
   const since = Math.max(new Date(r.released_at ?? r.updated_at).getTime(), r.state !== "refunded" && r.payee_ready_at ? new Date(r.payee_ready_at).getTime() : 0);
   return r.rail === "stripe" && ["released", "split", "refunded"].includes(r.state) && !r.rail_release_ref && !r.needs_account && Date.now() - since >= STRIPE_STALE_MS;
 };
-/** One rule for screens and automation: Stripe never sends an operator's hold (QA 2026-12-12 review). */
-export const operatorOwns = (r: Owned) => r.rail === "stripe" && (!!r.rail_says || stripeStale(r));
+/** One rule for screens and automation: Stripe never sends an operator's hold (QA 2026-12-12 #30). */
+const operatorOwns = (r: Owned) => r.rail === "stripe" && (!!r.rail_says || stripeStale(r));
 /** Who sends it now, said the same on Money, the job page and /ops/money. */
 const owner = <R extends Owned>(r: R) => {
   const owned = operatorOwns(r);

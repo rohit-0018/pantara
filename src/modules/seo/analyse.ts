@@ -28,7 +28,7 @@ export function certProblem(e: unknown): CertProblem | null {
   const code = String((e as { code?: string })?.code ?? "") + " " + String((e as { cause?: { code?: string } })?.cause?.code ?? "");
   const m = String((e as { message?: string })?.message ?? "");
   if (/CERT_HAS_EXPIRED/.test(code) || /certificate has expired/i.test(m)) return "expired";
-  // a chain ending in a root nobody trusts: the site's own certificate is not self-signed (untrusted-root.badssl.com, QA 2026-12-12)
+  // a chain ending in a root nobody trusts: the site's own certificate is not self-signed (QA 2026-12-12 #32)
   if (/SELF_SIGNED_CERT_IN_CHAIN/.test(code) || /self[- ]signed certificate in certificate chain/i.test(m)) return "untrusted";
   if (/DEPTH_ZERO_SELF_SIGNED_CERT/.test(code) || /self[- ]signed certificate/i.test(m)) return "self-signed";
   if (/ERR_TLS_CERT_ALTNAME_INVALID/.test(code) || /Hostname\/IP does not match/i.test(m)) return "wrong-host";
