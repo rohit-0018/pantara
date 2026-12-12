@@ -17,6 +17,8 @@ const YEAR_MS = 365 * 86_400_000;
 /** How many of each a scan shows, best first. */
 export const SCAN_SHOWS = { supplier: 8, partner: 6, opening: 8, buyer: 6 } as const;
 export type ScanKind = keyof typeof SCAN_SHOWS;
+/** Open jobs one poster may have in a scan's list. */
+export const PER_POSTER = 2;
 /** Scans kept per company: the one before the newest says what is new. */
 export const SCANS_KEPT = 5;
 /** How many companies and open jobs one scan reads at most. */
@@ -164,7 +166,14 @@ export async function scanFor(viewer: Actor): Promise<{ findings: Finding[]; rea
     const score = 10 + Math.min(mine.delivered, 5) * 2 + (mine.listed ? 1 : 0) + near(at.hops);
     found.push({ kind: "opening", company: j.company_id, job: j.id, supplies: [], buys: [j.field_id], delivered: 0, posted: 0, lists: false, looking: false, yours: mine, ...at, mutuals: 0, available: false, score });
   }
-  const findings = (Object.keys(SCAN_SHOWS) as ScanKind[]).flatMap((k) => found.filter((f) => f.kind === k).sort((a, z) => z.score - a.score).slice(0, SCAN_SHOWS[k]));
+  // at most PER_POSTER open jobs from one company, so one busy poster does not fill the list (live 2026-12-12: nearly all of eight were one company's)
+  const pick = (k: ScanKind) => {
+    const ranked = found.filter((f) => f.kind === k).sort((a, z) => z.score - a.score);
+    if (k !== "opening") return ranked.slice(0, SCAN_SHOWS[k]);
+    const per = new Map<string, number>();
+    return ranked.filter((f) => { const n = per.get(f.company) ?? 0; per.set(f.company, n + 1); return n < PER_POSTER; }).slice(0, SCAN_SHOWS[k]);
+  };
+  const findings = (Object.keys(SCAN_SHOWS) as ScanKind[]).flatMap(pick);
   return {
     findings,
     read: {

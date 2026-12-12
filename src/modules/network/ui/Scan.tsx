@@ -11,8 +11,14 @@ import type { ScanItem, ScanKind, ScanRead, ScanView } from "../scan-queries";
 
 const panel = "rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0";
 const many = (k: number, one: string, more = `${one}s`) => `${k} ${k === 1 ? one : more}`;
-/** "Design", "Design and Legal", "Design, Legal and Front End". */
-export const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+/** "Design", "Design and Legal", "Design, Legal and Front End"; past `max`, the rest are counted: a company listing ten fields ran on for
+ *  two lines (live 2026-12-12). One more than `max` is named, never "and 1 more". */
+export const andList = (xs: string[], max = Infinity) => {
+  const shown = xs.length > max + 1 ? [...xs.slice(0, max), `${xs.length - max} more`] : xs;
+  return shown.length < 2 ? shown.join("") : `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
+};
+/** How many fields one reason names before it counts the rest. */
+export const NAMED = 3;
 
 /** Why one finding was found, in plain sentences; every one is a fact read from rows. */
 export function reasonsOf(i: ScanItem, names: (ids: string[]) => string): string[] {
@@ -80,7 +86,7 @@ function Item({ i, names, tz }: { i: ScanItem; names: (ids: string[]) => string;
 }
 
 export function Scan({ view, action, gate, tz }: { view: ScanView | null; action: FormAction; gate: { ok: true } | { ok: false; why: string }; tz: Actor["settings"] }) {
-  const names = (ids: string[]) => andList(ids.map((id) => view?.fields.get(id)?.name ?? id));
+  const names = (ids: string[]) => andList(ids.map((id) => view?.fields.get(id)?.name ?? id), NAMED);
   return (
     <section id="scan" className="grid gap-4 scroll-mt-20">
       <H

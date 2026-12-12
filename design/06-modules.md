@@ -567,6 +567,8 @@ company that left the directory or closed, or a job no longer open, drops out. A
 longer quoted on them, and if it was found only on its listing it drops out. Each finding not in the scan before is marked New. On
 `/network` the panel sits under the door. A company two or three steps out links to the path finder, where the introduction is asked
 for.
+After the live check 2026-12-12: at most two open jobs from one poster (`PER_POSTER`), so one busy poster does not fill the list, and a
+reason names three fields and counts the rest ("A, B, C and 3 more"; four are named in full).
 
 ## 15. `pairs` — §Two companies together (7+4)
 
