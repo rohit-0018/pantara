@@ -87,7 +87,9 @@ export function budgetOf(p: { budget_minor?: string | null; budget_currency?: st
   if (!p.budget_minor || !p.budget_currency) return null;
   const total = planCost(p.rows).cost[p.budget_currency] ?? 0n;
   const unpriced = p.rows.filter((r) => r.fieldId !== "CP" && !madeByAi(r) && !r.price).length; // a total with rows still empty is "so far", never "within budget"
-  return { minor: String(p.budget_minor), currency: p.budget_currency, over: total > BigInt(p.budget_minor), totalMinor: total.toString(), unpriced };
+  const work = p.rows.filter((r) => r.fieldId !== "CP" && !madeByAi(r));
+  const apart = work.some((r) => r.currency === p.budget_currency) ? undefined : work[0]?.currency; // work only in another currency: never compared (QA 2026-12-12 #49)
+  return { minor: String(p.budget_minor), currency: p.budget_currency, over: total > BigInt(p.budget_minor), totalMinor: total.toString(), unpriced, ...(apart && { apart }) };
 }
 
 export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<string, string>, x?: BoardExtras): BoardData {

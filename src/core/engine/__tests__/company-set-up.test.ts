@@ -81,6 +81,27 @@ describe("a company set-up can be taken without a solicitor's licence (status re
     const [d] = normaliseCut([{ seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "AML training for staff", scope: "HMRC deadlines are tracked separately.", dependsOn: [] }], all);
     expect(d!.field).toBe("CM"); // AML work that is no registration stays in Compliance
   });
+  it("a registration with a professional body for AML supervision, with no word HMRC, leaves Compliance too (QA 2026-12-12 #46)", () => {
+    const [a, b] = normaliseCut([
+      { seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "Accountancy supervision registration", scope: "Register with a professional body such as the ICB or AAT for anti-money-laundering supervision.", dependsOn: [] },
+      { seq: 2, typeCode: "GAP", gap: true, field: "CM", title: "AML supervision", scope: "Apply to the FCA for authorisation; ACCA is not the supervisor here.", dependsOn: [] },
+    ], all);
+    expect([a!.field, b!.field]).toEqual(["GN", "CM"]);
+    const [c] = normaliseCut([{ seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "AML training for staff", scope: "Our professional body sets the syllabus.", dependsOn: [] }], all);
+    expect(c!.field).toBe("CM");
+  });
+  it.each(["ICB", "AAT", "ACCA", "ICAEW", "ICAS", "CIMA", "CIOT", "ATT", "AIA", "IPA", "a professional body", "a supervisory accountancy body"])("registering with %s for AML supervision is Other work (QA 2026-12-12 #46)", (body) => {
+    const [a] = normaliseCut([{ seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "AML registration", scope: `Register the practice with ${body} for anti-money-laundering supervision.`, dependsOn: [] }], all);
+    expect(a!.field).toBe("GN");
+  });
+  it("a body named beside AML work that is no registration, or beside the FCA, stays in Compliance (QA 2026-12-12 #46)", () => {
+    const [a, b, c] = normaliseCut([
+      { seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "AML policy review", scope: "Update the AML policy to the ACCA's latest guidance.", dependsOn: [] },
+      { seq: 2, typeCode: "GAP", gap: true, field: "CM", title: "AML supervision", scope: "Register with the FCA; the ICAEW is our professional body.", dependsOn: [] },
+      { seq: 3, typeCode: "GAP", gap: true, field: "CM", title: "AML registration", scope: "Register for AML supervision; attend the attestation and paid training at Ipanema.", dependsOn: [] },
+    ], all);
+    expect([a!.field, b!.field, c!.field]).toEqual(["CM", "CM", "CM"]);
+  });
   it("Pantara AI still never files one", () => {
     expect(aiMode("GN", "Company set-up")).toBeNull();
     expect(aiMode("GN", "Register the company")).toBeNull();

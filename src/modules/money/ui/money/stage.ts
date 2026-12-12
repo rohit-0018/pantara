@@ -15,6 +15,7 @@ export const saidSent = (h: Pick<HoldRow, "state" | "rail" | "payer_sent_at">) =
  *  only raised on delivered work), and money an operator decided says so, never "both ticked". */
 export function stagesOf(h: StageHold): Step[] {
   const moved = h.state === "released" || h.state === "split";
+  const cancelled = h.state === "split" && h.job_state === "withdrawn"; // cancelled by the poster: nothing delivered, no ticks (QA 2026-12-12 #44)
   const back = h.state === "refunded";
   const blocked = h.state === "frozen" || h.job_state === "disputed";
   const decided = !!h.decided_by && (moved || back);
@@ -26,7 +27,10 @@ export function stagesOf(h: StageHold): Step[] {
     ["paid", [`${payer} pay in`, `${payer} paid in`], h.state !== "pending" || saidSent(h)],
     ["seen", ["Payment arrives", "Payment arrived"], h.state !== "pending"],
   ];
-  const rest: Raw[] = [
+  const rest: Raw[] = cancelled ? [
+    ["cancelled", ["Cancelled by the poster", "Cancelled by the poster"], true],
+    ["released", h.iAmPayer ? ["Price back to you", "Price back to you"] : ["Half the fee to you", "Half the fee to you"], !h.releasePending],
+  ] : [
     ["delivered", ["Work delivered", "Work delivered"], moved || blocked || ["delivered", "confirmed", "paid"].includes(h.job_state)],
     ["ticked", decided ? ["An operator decides", "An operator decided"] : ["Both tick done", "Both ticked done"], moved || (!blocked && ["confirmed", "paid"].includes(h.job_state))],
     back ? ["returned", [h.iAmPayer ? "Returned to you" : "Returned to the payer", h.iAmPayer ? "Returned to you" : "Returned to the payer"], !h.refundPending]

@@ -194,7 +194,7 @@ export function custodyGeneral(currency: string, card = false): string {
 export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null;
   /** read when the row carries them (holdForJob does): the rail it is paid on, and when it was held and released */
   rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null; /** what Stripe said when it would not send it */ rail_says?: string | null;
-  charged_back?: boolean | null } | null;
+  charged_back?: boolean | null; /** the job's state: a split on a withdrawn job is a cancellation */ job_state?: string | null; /** the payer's card share already went back */ payer_paid_back?: boolean | null } | null;
 
 /** The Money tile of the job at a glance: where the hold is in a word and a line, said as the money road says it. */
 export function moneyTile(h: NonNullable<RoadHold>, o: { holder: string; poster: string; holderIsMe: boolean; posterIsMe: boolean }): { v: string; sub: string } {
@@ -205,6 +205,8 @@ export function moneyTile(h: NonNullable<RoadHold>, o: { holder: string; poster:
   // where a released hold went: the escrow's wallet, the holder's own Stripe account (a transfer), else their Pantara balance
   const paidTo = h.rail_ref?.startsWith("escrow:") ? h.rail_ref : h.rail_release_ref ?? "";
   if (h.charged_back) return { v: "Charged back", sub: `The payer's bank took ${cash(h.amount)} back` }; // QA 2026-12-12 #37
+  if (h.state === "split" && h.job_state === "withdrawn" && payee > 0n) // the poster cancelled alone: price back, half the fee to the worker (QA 2026-12-12 #44)
+    return { v: `Cancelled by ${o.posterIsMe ? "you" : o.poster}`, sub: `${cash(back)} ${!card || sent || h.payer_paid_back ? "back" : "going back"} to ${card ? "the card that paid" : o.posterIsMe ? "your balance" : o.poster}; ${cash(payee)} to ${o.holderIsMe ? "you" : o.holder}${sent ? "" : ` (${sends})`}; Pantara's ${cash(fee)} fee kept` };
   switch (h.state) {
     case "pending": return { v: "Not funded yet", sub: h.rail_ref && !card ? `${cash(h.amount)} · Ref ${h.rail_ref}` : `${cash(h.amount)} to pay in` };
     case "held": return { v: `${cash(h.amount)} held`, sub: h.rail_ref && !card ? `Ref ${h.rail_ref}` : "Releases on both ticks" };
@@ -254,6 +256,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   if (s === "cancelled") return <RoadPlain title="Nothing paid in" chip="Hold cancelled" />;
   // a split with nothing to the payee (both cancelled) went back whole: the payee received nothing (QA 2026-12-11)
   const sent = !!hold?.rail_release_ref, split = s === "split", back = s === "refunded" || (split && hold?.payee_minor != null && BigInt(hold.payee_minor) === 0n), frozen = s === "frozen";
+  const alone = split && !back && hold?.job_state === "withdrawn"; // the poster cancelled alone: a cancellation, not a decided split (QA 2026-12-12 #44)
   // index of the stop the money is on: 0 promised, 1 paid in, 2 held, 3 released, 4 reached (5 = all done)
   const at = !hold ? 0 : s === "pending" ? 1 : s === "held" || frozen ? 2 : (s === "released" || split || back) && !sent ? 3 : 5;
   const cur = Math.min(at, 4);
@@ -276,6 +279,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     : s === "held" ? { say: "Held", tone: "held" }
     : hold.charged_back ? { say: "Charged back", tone: "disputed" }
     : back ? { say: sent ? (split ? "Returned, fee kept" : "Returned") : hold.rail === "stripe" && !hold.rail_says ? "Refund on its way" : "Refund owed", tone: "open" }
+    : alone ? { say: `Cancelled by ${poster}`, tone: "open" }
     : sent ? { say: "Released", tone: "verified" }
     : { say: split ? "Split, release pending" : "Release pending", tone: "open" };
 
@@ -285,11 +289,11 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
       // three moments before it arrives: no details yet, details out and nothing said, said to be sent (0055)
       meta: at > 1 ? day(hold?.held_at) : hold?.payer_sent_at ? `Sent ${day(hold.payer_sent_at)}` : hold?.rail_ref ? "Reference out" : hold ? "Not sent" : null },
     { name: frozen ? "Frozen" : "Held", icon: frozen ? "freeze" : "lock", now: frozen ? "disputed" : "held", done: "verified",
-      meta: frozen ? "Disputed" : back ? null : at > 2 && !(s === "released" && byTicks) ? "Decided" : `${tickN} of 2 ticks` },
-    { name: back ? "Refunded" : split ? "Split" : "Released", icon: back ? "refund" : split ? "split" : "unlock", now: "open", done: back ? "open" : "verified",
+      meta: frozen ? "Disputed" : back ? null : alone ? "Cancelled" : at > 2 && !(s === "released" && byTicks) ? "Decided" : `${tickN} of 2 ticks` },
+    { name: back ? "Refunded" : alone ? "Cancelled" : split ? "Split" : "Released", icon: back || alone ? "refund" : split ? "split" : "unlock", now: "open", done: back ? "open" : "verified",
       meta: day(hold?.released_at) ?? (at === 3 ? "Pending" : null) },
-    { name: back ? "Returned" : at === 5 && !invoice ? "Received" : "Invoiced", icon: back ? "wallet" : "receipt", now: "open", done: back ? "open" : "verified",
-      meta: at === 5 ? (back ? poster : invoice ?? holder) : null },
+    { name: back || alone ? "Returned" : at === 5 && !invoice ? "Received" : "Invoiced", icon: back || alone ? "wallet" : "receipt", now: "open", done: back ? "open" : "verified",
+      meta: at === 5 ? (back || alone ? poster : invoice ?? holder) : null },
   ];
   // the line's colour from one stop to the next: the road walked, running into the colour of the stop the money is on
   const ink = (i: number) => solid(i < at ? stops[i]!.done : stops[i]!.now);
@@ -308,7 +312,14 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     }
   }
   if (frozen) facts.push({ say: "Disputed", tone: "late" });
-  if (hold && at >= 3 && !back) {
+  if (hold && alone && payee !== null) {
+    const card = hold.rail === "stripe";
+    facts.push({ say: `Back to ${card ? "the card that paid" : poster} · ${cash(hold.amount - payee - fee)}`, tone: !card || sent || hold.payer_paid_back ? "done" : "wait" });
+    facts.push({ say: `Half the fee to ${holder} · ${cash(payee)}`, tone: sent ? "done" : "wait" });
+    facts.push({ say: `Fee kept ${cash(fee)}`, tone: "wait" });
+    if (!sent) facts.push(hold.needs_account ? { say: `Waits for ${holder} to set up Stripe`, tone: "wait" } : card && !hold.rail_says ? { say: "Stripe sends it in a minute or two", tone: "wait" } : { say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
+  }
+  if (hold && at >= 3 && !back && !alone) {
     if (payee !== null) facts.push({ say: `To ${holder} · ${cash(payee)}`, tone: sent ? "done" : "wait" });
     if (payee !== null && fee > 0n) facts.push({ say: `Fee ${cash(fee)}`, tone: "wait" });
     if (split && payee !== null) facts.push({ say: `Share ${cash(payee + fee)} of ${cash(hold.amount)}`, tone: "wait" });
@@ -329,7 +340,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
         {hold
           ? <div className="grid gap-1.5 min-w-0">
               <span className="text-[12.5px] font-semibold" style={{ color: `var(--color-${head.tone}-deep)` }}>{head.say}</span>
-              <Money minor={back && split ? hold.amount - fee : hold.amount} currency={hold.currency} size={30} weight={800} exact className="font-display leading-none" />
+              <Money minor={back && split ? hold.amount - fee : alone ? hold.amount - (payee ?? 0n) - fee : hold.amount} currency={hold.currency} size={30} weight={800} exact className="font-display leading-none" />
             </div>
           : <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em]">{head.say}</span>}
         {waits && <span className={clsx(CHIP, "bg-brand-soft text-brand-ink")}>{`Waits on ${waits}`}</span>}

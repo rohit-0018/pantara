@@ -59,7 +59,7 @@ const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.setting
  *  only repeated the chat, user 2026-11-26). The answers themselves are not echoed: the member's own message above shows them, and three repeats of the same
  *  thing was the client's complaint (call 2026-11-24, 46:53); every assumption is listed with the plan once it is made. */
 const cutLines = (i: Record<string, unknown>, actor: Actor) => {
-  return ["", typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : typeof i.__budgetOver === "number" ? `Budget: over ${money(Math.round(i.__budgetOver * 100), ownCurrency(actor)).replace(/\.00$/, "")}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
+  return ["", typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), typeof i.budgetCurrency === "string" ? i.budgetCurrency : ownCurrency(actor))}` : typeof i.__budgetOver === "number" ? `Budget: over ${money(Math.round(i.__budgetOver * 100), typeof i.__budgetOverCurrency === "string" ? i.__budgetOverCurrency : ownCurrency(actor)).replace(/\.00$/, "")}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
   ];
 };
 
@@ -170,7 +170,7 @@ const PLAN_READ: ReadTool = {
     const bud = budgetOf({ ...p, budget_minor: p.budget_minor === null ? null : String(p.budget_minor) });
     // cards only for a row or two asked for, so a whole plan is not a wall of them
     const plan = only || rows.length <= 3 ? await planCardsOf(p, new Set(rows.map((r) => r.seq))) : undefined;
-    return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, budget: bud ? { amount: toDecimalString(BigInt(bud.minor)), currency: bud.currency, over: bud.over } : null, ...(p.basis ? { basis: p.basis } : { why: p.why ?? null, assumed: p.assumed ?? null }), rows, money }) };
+    return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, budget: bud ? { amount: toDecimalString(BigInt(bud.minor)), currency: bud.currency, ...(bud.apart ? { notCompared: `the work is priced in ${bud.apart}` } : { over: bud.over }) } : null, ...(p.basis ? { basis: p.basis } : { why: p.why ?? null, assumed: p.assumed ?? null }), rows, money }) };
   },
 };
 const Board = z.object({ planId: z.string().uuid(), sections: z.array(z.enum(["summary", "phases", "unpriced", "bricks"])).min(1).max(4), seqs: z.array(z.coerce.number().int()).max(60).optional() });
@@ -305,18 +305,23 @@ const BUDGET_ASKED = /\b(budget|spend|afford|paid for)\b/i;
 const PIECE_OR_PLAN = /\bnow\b[^?]*\bor\b[^?]*\bplan\b/i;
 const SAID_MONEY = /[£$€₹]\s?\d|\d[\d,.]*\s?(?:k|m|gbp|usd|eur|inr|lakh|crore)\b/i;
 /** The budget the member picked or typed in answer to a budget question: "Up to £25,000" is 25,000; "Over £100,000" is a floor, never a cap. */
-export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolean } | null {
+const SIGN: Record<string, string> = { "£": "GBP", "€": "EUR", "$": "USD", "₹": "INR" };
+const UNIT = (u: string) => (/^k$/i.test(u) ? 1000 : /^m$/i.test(u) ? 1_000_000 : /^la/i.test(u) ? 100_000 : /^cr/i.test(u) ? 10_000_000 : 1);
+const CURRENCY_WORD: [RegExp, string][] = [[/\busdc\b/i, "USDC"], [/\b(inr|rs\.?|rupees?)(?=\W|$)/i, "INR"], [/\b(usd|dollars?)\b/i, "USD"], [/\b(eur|euros?)\b/i, "EUR"], [/\b(gbp|pounds?|sterling)\b/i, "GBP"]];
+export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolean; currency?: string } | null {
   const said = [...brief].reverse().filter((x) => x.state === "answered");
   const b = said.find((x) => /\bbudget\b/i.test(x.q)) ?? said.find((x) => BUDGET_ASKED.test(x.q)); // "what is your budget" over "what will you spend on ads" (ship-gate 2026-11-16)
   if (!b) return null;
   // the largest figure: a range is held to its top, a date or a month count beside the sum never wins (live check 2026-11-25);
   // a figure with a currency sign or k/m wins over a bare one, and a bare year is never a budget ("£500 by 2026", review of #38)
-  const figures = [...b.a.matchAll(/([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/gi)].map((m) => ({
-    n: Number(m[2]!.replace(/,/g, "")) * (/k/i.test(m[3] ?? "") ? 1000 : /m/i.test(m[3] ?? "") ? 1_000_000 : 1),
+  const figures = [...b.a.matchAll(/([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m|lakhs?|lacs?|crores?|cr)?\b/gi)].map((m) => ({
+    n: Number(m[2]!.replace(/,/g, "")) * UNIT(m[3] ?? ""), sign: m[1] ?? "", indian: /^(la|cr)/i.test(m[3] ?? ""),
     marked: !!m[1] || !!m[3], year: !m[1] && !m[3] && /^(19|20)\d\d$/.test(m[2]!) }));
   const pool = figures.some((f) => f.marked) ? figures.filter((f) => f.marked) : figures.some((f) => !f.year) ? figures.filter((f) => !f.year) : figures; // "2000" alone is still a figure
-  const amount = Math.max(0, ...pool.map((f) => f.n));
-  return amount > 0 ? { amount, over: /\b(over|above|more than|at least)\b|\+/i.test(b.a) } : null;
+  const amount = Math.max(0, ...pool.map((f) => f.n)); const top = pool.find((f) => f.n === amount);
+  // the currency it was said in, kept as said: ₹8 lakh is never £800,000 (QA 2026-12-12 #49)
+  const currency = (top?.sign && SIGN[top.sign]) || CURRENCY_WORD.find(([re]) => re.test(b.a))?.[1] || (top?.indian ? "INR" : undefined);
+  return amount > 0 ? { amount, over: /\b(over|above|more than|at least)\b|\+/i.test(b.a), ...(currency && { currency }) } : null;
 }
 /** A tool outside a project's conversation: said to the model, never shown to the member, who already has its answer in words (user 2026-11-26). */
 export const OUTSIDE_PROJECT = "This conversation is about one project; that is outside it. Start a new conversation for that.";
@@ -601,7 +606,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     const result = await READ_TOOLS.find((t) => t.name === name)!.run(given, ctx.actor);
     if (name !== "my_jobs" || !result.jobs) return { kind: "read", result };
     const jobs = result.jobs.filter((j) => j.id === ctx.jobId);
-    return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => x.id === ctx.jobId), text: `${jobs[0]!.code} "${jobs[0]!.title}"` } : { rows: 0, thin: true, sources: [], text: "This job is not ongoing." } };
+    return { kind: "read", result: jobs.length ? { ...result, counted: undefined, jobs, rows: jobs.length, sources: result.sources.filter((x) => x.id === ctx.jobId), text: `${jobs[0]!.code} "${jobs[0]!.title}"` } : { rows: 0, thin: true, sources: [], text: "This job is not ongoing." } };
   }
   // offered and run alike: BOTH was offered here but refused (user 2026-11-26)
   if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name) || BOTH.has(name) || PROJECT_PLAN.has(name) || PROJECT_READS.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? OUTSIDE_PROJECT : "That works inside a conversation opened from a project in the Studio's sidebar." };
@@ -614,7 +619,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     return { kind: "refused", tool: name, says: "You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first), assuming the usual for anything not said, and say in one line what you assumed." };
   if (name === "ask_member") given.questions = withContact(withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid), turns, ctx.memberSaid);
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
-  if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
+  if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; delete given.budgetCurrency; given.__budgetOver = b.amount; if (b.currency) given.__budgetOverCurrency = b.currency; } else if (b) { given.budget = b.amount; if (b.currency) given.budgetCurrency = b.currency; else delete given.budgetCurrency; } else if (typeof given.budget !== "number") delete given.budgetCurrency; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" || name === "show_piece" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
   const pieces = name === "studio_postPlan" ? await piecePlans(ctx.threadId, ctx.actor) : [];
@@ -633,7 +638,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     const result = await read.run(input, ctx.actor);
     if (mine && name === "my_jobs" && result.jobs) { // only this project's jobs
       const ids = new Set(mine.map((r) => r.id)); const jobs = result.jobs.filter((j) => ids.has(j.id));
-      return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => ids.has(x.id)), text: `${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"} in this project: ${jobs.map((j) => `${j.code} "${j.title}"`).join(", ")}` } : { rows: 0, thin: true, sources: [], text: "No ongoing jobs in this project match." } };
+      return { kind: "read", result: jobs.length ? { ...result, counted: undefined, jobs, rows: jobs.length, sources: result.sources.filter((x) => ids.has(x.id)), text: `${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"} in this project: ${jobs.map((j) => `${j.code} "${j.title}"`).join(", ")}` } : { rows: 0, thin: true, sources: [], text: "No ongoing jobs in this project match." } };
     }
     return { kind: "read", result };
   }

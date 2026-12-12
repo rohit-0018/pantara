@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { setBy, postPlan, decompose, editRows, fitBudget, fitRows, suggestRaise, settledPrice, estimate, savePlan } from "../acts/plan";
 import { planCostChart } from "@/modules/agent/charts";
-import { PlanRow } from "../schema";
+import { PlanRow, DecomposeInput } from "../schema";
 import { post as postJob, edit as editJob } from "@/modules/jobs/acts/post";
 import { overBudget, partsAfter } from "@/modules/agent/cards";
 import { setEngineForTests, type DecisionEngine } from "@/core/ports/engine";
@@ -331,6 +331,34 @@ describe("a whole objective, its raise and its prices (QA 2026-11-08)", () => {
       expect(work.length).toBeGreaterThan(0);
       expect(work.every((r) => r.price !== null && (r.priceFrom === "estimate" || r.priceFrom === "settled"))).toBe(true);
       expect(boardOf(p, {}, {}).budget).toMatchObject({ unpriced: 0 });
+    } finally { setEngineForTests(null); }
+  });
+  it("takes only a currency Pantara can show as the budget's (QA 2026-12-12 #49)", () => {
+    const of = (budgetCurrency: string) => DecomposeInput.safeParse({ objective: "Open a shop in Pune with a website", budget: 800000, budgetCurrency });
+    expect(of("inr").success).toBe(true); expect(of("USD").success).toBe(true);
+    expect(of("XYZ").success).toBe(false); expect(of("ABCD").success).toBe(false);
+  });
+  it("keeps a budget said in another currency as said, never read as pounds (QA 2026-12-12 #49)", async () => {
+    await db().insertInto("cut_templates").values(CUT_TEMPLATES.map((c) => ({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence }))).onConflict((oc) => oc.doNothing()).execute();
+    setEngineForTests(rulesEngine);
+    try {
+      const s = await setUp([row(1)]);
+      const out = await decompose({ objective: "Raising money, and the paperwork under it", template: "raise", budget: 800000, budgetCurrency: "INR" }, { actor: s.actor });
+      const p = (await planById((out as { shows: { planId: string } }).shows.planId, s.co.id))!;
+      expect([String(p.budget_minor), p.budget_currency]).toEqual(["80000000", "INR"]);
+      expect(boardOf(p, {}, {}).budget).toMatchObject({ currency: "INR", over: false, apart: "GBP" });
+      expect(p.rows.filter((r) => r.fieldId !== "CP").every((r) => r.price === null)).toBe(true);
+      expect(await fitBudget({ planId: p.id }, { actor: s.actor })).toMatchObject({ ok: false, code: "other-currency", says: expect.stringContaining("Your budget is in INR") });
+      const g = await decompose({ objective: "Raising money, and the paperwork under it", template: "raise", budget: 800000, budgetCurrency: "GBP" }, { actor: s.actor });
+      const gp = (await planById((g as { shows: { planId: string } }).shows.planId, s.co.id))!;
+      expect(gp.rows.filter((r) => r.fieldId !== "CP").every((r) => r.price !== null)).toBe(true);
+      expect(boardOf(gp, {}, {}).budget).not.toHaveProperty("apart");
+      const usdc = { ...s.actor, settings: { ...s.actor.settings, currency: "USDC" } } as typeof s.actor;
+      const u = await decompose({ objective: "Raising money, and the paperwork under it", template: "raise", budget: 40000, budgetCurrency: "USD" }, { actor: usdc });
+      const up = (await planById((u as { shows: { planId: string } }).shows.planId, s.co.id))!;
+      expect(up.budget_currency).toBe("USDC");
+      expect(up.rows.filter((r) => r.fieldId !== "CP").every((r) => r.price !== null && r.currency === "USDC")).toBe(true);
+      expect(boardOf(up, {}, {}).budget).not.toHaveProperty("apart");
     } finally { setEngineForTests(null); }
   });
 });

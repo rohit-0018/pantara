@@ -303,4 +303,11 @@ describe("one Break this into jobs card at a time (2026-11-25: two waited side b
     expect(states[next.proposal.id]).toBe("pending");
     expect(await confirmProposal(first.proposal.id, actor, actOf)).toMatchObject({ ok: false, says: expect.stringContaining("newer card replaced") });
   });
+  it("never keeps a budget currency without a budget (QA 2026-12-12 #49)", async () => {
+    const { actor } = await company(); const t = await thread(actor);
+    const c = await callTool("studio_decompose", { objective: "A sit-down restaurant in London", intent: CUT, budgetCurrency: "INR" }, { actor, threadId: t, memberSaid: [CUT] });
+    if (c.kind !== "proposed") throw new Error("not drawn");
+    const kept = await db().selectFrom("agent_proposals").select("input").where("id", "=", c.proposal.id).executeTakeFirstOrThrow();
+    expect(kept.input).not.toHaveProperty("budgetCurrency");
+  });
 });

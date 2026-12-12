@@ -229,10 +229,10 @@ function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
   return { text: `Not done: ${c.says}`, sources: [] };
 }
 
-export const LINE: Record<string, (n: number) => string> = {
+export const LINE: Record<string, (n: number, counted?: number) => string> = {
   ai_results: (n) => `checked ${n} piece${n === 1 ? "" : "s"} Pantara AI made`,
   waiting_on_me: (n) => `read what waits on you (${n})`, my_money: (n) => `read your money (${n} held funds)`, my_score: () => "read your score",
-  my_jobs: (n) => `read ${n} ongoing jobs`, my_deliveries: (n) => `read ${n} confirmed deliveries`, market_prices: (n) => `read ${n} settled jobs`, compare_periods: (n) => `read ${n} settled jobs`,
+  my_jobs: (n, counted) => counted && counted > n ? `read ${counted} jobs posted, ${n} ongoing` : `read ${n} ongoing jobs`, my_deliveries: (n) => `read ${n} confirmed deliveries`, market_prices: (n) => `read ${n} settled jobs`, compare_periods: (n) => `read ${n} settled jobs`,
   suppliers_for_field: (n) => `read ${n} suppliers`, search: (n) => `searched: ${n} found`, top_open_jobs: (n) => `read ${n} open jobs`,
   find_template: (n) => n ? `found ${n} template${n === 1 ? "" : "s"} that fit` : "no template fits", job_status: () => "read the job", company: () => "read the record", compare: () => "read both records", screen_help: () => "read the guide", studio_plan: () => "read the plan", draft_job: () => "drafted a job",
   studio_project: () => "read the project", ai_visibility: () => "read what AI answers say about you", my_network: (n) => `read ${n} companies in your network`, find_investors: (n) => `found ${n} investor${n === 1 ? "" : "s"}`, draft_message: () => "drafted a message", show_board: () => "drew the board", show_chart: () => "drew the chart", show_piece: () => "opened the piece",
@@ -244,7 +244,7 @@ export function memberAsk(quoted: unknown, said: string[]): string {
 }
 /** A read with no line of its own: never its raw tool name on screen (call 2026-12-07). */
 export const LOOKED = () => "looked something up";
-const lineOf = (name: string, rows: number) => (LINE[name] ?? LOOKED)(rows);
+export const lineOf = (name: string, r: { rows: number; counted?: { n: number } }) => (LINE[name] ?? LOOKED)(r.rows, r.counted?.n);
 
 /** A reply that reads as a change already made ("I've updated…", "have been set", "now costs £…", "Done."): checked against what the tools did. */
 const SAID_SAVED = new RegExp([
@@ -500,7 +500,7 @@ async function floor(message: string, history: { role: "member" | "assistant"; b
       if (name === "cut_objective") { cutSaid = await offerCut(String(args.objective ?? message)); return { text: cutSaid, sources: [], rows: 1, thin: false }; }
       const c = await callTool(name, args, ctx);
       if (c.kind !== "read") return { text: readBack(c).text, sources: [], rows: 0, thin: true };
-      onPart({ type: "tool", name, line: lineOf(name, c.result.rows), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
+      onPart({ type: "tool", name, line: lineOf(name, c.result), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
       return c.result;
     },
   });
@@ -692,7 +692,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
         else if (c.kind === "read" && name === "show_piece" && c.result.sources[0]) { made.push(c.result.sources[0].label); push({ type: "work", workId: c.result.sources[0].id, open: true }, []); } // a piece shown is not one still to make (owner 2026-12-05)
         else if (c.kind === "read" && c.result.chart) push({ type: "chart", chart: c.result.chart }, c.result.sources);
         else if (c.kind === "read" && name === "offer_new_project") push({ type: "elsewhere", ask: memberAsk(input.ask, ctx.memberSaid) }, []);
-        else if (c.kind === "read" && name !== "ask_member" && name !== "suggest_replies") push({ type: "tool", name, line: lineOf(name, c.result.rows), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
+        else if (c.kind === "read" && name !== "ask_member" && name !== "suggest_replies") push({ type: "tool", name, line: lineOf(name, c.result), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
         else if (r.part) {
           const undo = c.kind === "did" && c.outcome.ok && c.tool === "studio_editRows" ? await undoFor(input, c.outcome.shows, ctx.actor, ctx.threadId).catch(() => null) : null;
           push(undo ? { ...r.part, undo } as Part : r.part, []);

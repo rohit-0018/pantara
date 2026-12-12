@@ -54,7 +54,7 @@ export function Summary({ p, insights, plan, now }: { p: ProjectView; insights: 
         {/* one line under the worth only when there is money to speak of (client call 2026-11-26, 13:22: "Nothing yet. Nothing up front") */}
         {(has(p.upfront) || has(p.totals.remaining)) && <span className="text-[11.5px] text-ink-3 break-words">{has(p.upfront) && <><Sums by={p.upfront} /> up front</>}{has(p.upfront) && has(p.totals.remaining) && " · "}{has(p.totals.remaining) && <><Sums by={p.totals.remaining} /> to confirm</>}</span>}
       </div>
-      {insights && insights.posted > 0 && <p className="text-[12px] text-ink-3">{insights.questions} question{insights.questions === 1 ? "" : "s"} · {insights.saved} save{insights.saved === 1 ? "" : "s"}</p>}
+      {insights && insights.ever > 0 && <p className="text-[12px] text-ink-3">{insights.questions} question{insights.questions === 1 ? "" : "s"} · {insights.saved} save{insights.saved === 1 ? "" : "s"}</p>}
       {yours ? <Link href={`/jobs/${yours.code}`} className="btn-depth h-9 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold grid place-items-center px-3 hover:bg-brand-lo" title={yours.title}><span className="block truncate max-w-full">Open your step: {yours.title}</span></Link>
         : ready ? <Link href={`/jobs/${ready.code}`} className="btn-depth h-9 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold grid place-items-center px-3 hover:bg-brand-lo" title={ready.title}><span className="block truncate max-w-full">Open now: {ready.title}</span></Link> : null}
     </section>

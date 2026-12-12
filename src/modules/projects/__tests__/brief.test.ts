@@ -112,6 +112,20 @@ describe("project brief", () => {
     expect(await projectInsightsOf(projectId)).toMatchObject({ posted: 1, open: 1, views: 3, viewers: 2, viewsWeek: 2, offers: 1 });
   });
 
+  it("leaves withdrawn jobs out of the posted count, as the project's card does (QA 2026-12-12 #47)", async () => {
+    const me = await company(); const projectId = uuidv7();
+    await db().insertInto("fields").values({ id: "PR", name: "Print", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 20 }).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("projects").values({ id: projectId, code: `P-W${projectId.slice(-5)}`, company_id: me.co.id, title: "Third cafe" }).execute();
+    const other = await company(); let gone = "";
+    for (const state of ["open", "expired", "handed_back", "withdrawn"] as const) {
+      const jobId = uuidv7(); if (state === "withdrawn") gone = jobId;
+      await db().insertInto("jobs").values({ id: jobId, code: `J-PRW${jobId.slice(-4)}`, company_id: me.co.id, title: "Shop sign", field_id: "PR", price: 1000, currency: "GBP", state, posted_at: new Date() }).execute();
+      await db().insertInto("project_jobs").values({ project_id: projectId, job_id: jobId }).execute();
+    }
+    await db().insertInto("job_looks").values({ job_id: gone, company_id: other.co.id, day: new Date().toISOString().slice(0, 10) } as never).execute();
+    expect(await projectInsightsOf(projectId)).toMatchObject({ posted: 1, ever: 4, open: 1, views: 1, viewers: 1 });
+  });
+
   it("opens a project from an unposted plan once, links it, and the workspace shows the plan", async () => {
     const me = await company(); const other = await company();
     const id = uuidv7();

@@ -27,7 +27,7 @@ export function Overview({ p, o, insights, ws, seo }: { p: ProjectView; o: Data;
   return (
     <>
       <section aria-label="Figures" className="grid grid-cols-2 sm:grid-cols-4 rounded-[22px] border border-line bg-surface shadow-[var(--lift-1)] divide-x divide-line max-sm:[&>*:nth-child(n+3)]:border-t max-sm:[&>*:nth-child(n+3)]:border-line max-sm:[&>*:nth-child(3)]:border-l-0 overflow-hidden">
-        <Col k="Posted" v={insights.posted} note="on the market or past it" tone="var(--color-ink)" />
+        <Col k="Posted" v={insights.posted} note="not withdrawn or expired" tone="var(--color-ink)" />
         <Col k="Open" v={insights.open} note="waiting for a company" tone="var(--color-open-deep)" />
         <Col k="In hand" v={insights.inHand + insights.delivered} note="being worked on" tone="var(--color-brand-ink)" />
         <Col k="Closed" v={p.figures.closed} note={`of ${n(p.figures.total)}`} tone="var(--color-verified-deep)" />
@@ -35,7 +35,7 @@ export function Overview({ p, o, insights, ws, seo }: { p: ProjectView; o: Data;
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)] items-stretch">
         <div className={tile}><Figure value={o.score?.value ?? "—"} label="average Trust Score" thin={!o.score} n={o.score?.n} source="companies" /></div>
         {p.isOwner ? <div className={tile}><Figure value={o.askers} label={o.askers === 1 ? "company asked to take a job" : "companies asked to take a job"} source={o.askers ? `on ${n(o.askedJobs)}, waiting on your yes` : "none waiting"} /></div> : <span className="hidden md:block" />}
-        {insights.posted > 0 ? (
+        {insights.ever > 0 ? (
           <section aria-label="How its jobs do on the market" className={tile}>
             <h3 className="text-[13px] font-semibold text-ink">On the market</h3>
             <p className="text-[13.5px] leading-snug text-ink-2">

@@ -9,7 +9,8 @@ type Summary = Pick<BoardData, "total" | "ready" | "cost" | "weeks" | "unpriced"
 function Budget({ budget }: { budget?: BoardData["budget"] }) {
   if (!budget) return null;
   const cap = fmt(BigInt(budget.minor), budget.currency);
-  return budget.over
+  return budget.apart ? <span className="text-ink-2">Budget {cap} · work priced in {budget.apart}, not compared</span>
+    : budget.over
     ? <span className="text-disputed-deep font-semibold">Totals {fmt(BigInt(budget.totalMinor), budget.currency)} · over your {cap} budget</span>
     : budget.unpriced > 0 ? <span className="text-delivered-deep">{fmt(BigInt(budget.totalMinor), budget.currency)} so far · {budget.unpriced} job{budget.unpriced === 1 ? "" : "s"} unpriced</span>
     : <span className="text-verified-deep">Within your {cap} budget</span>;
@@ -55,7 +56,7 @@ export function BoardReasons({ board, links = true, ask = links }: { /** false o
     jobs: Object.fromEntries(bricks.map((b) => [b.seq, { title: b.title, solid: b.capital ? "var(--color-gold)" : b.hue.solid }])),
     answers: (basis?.answers ?? []).map((a) => ({ n: a.answer, q: basis!.brief[a.answer - 1]?.q ?? "", a: basis!.brief[a.answer - 1]?.a ?? "", effect: a.effect, rows: a.rows })),
     assumptions: basis?.assumptions ?? [], leftOut: basis?.leftOut ?? [],
-    ...(budget && { budget: { budget: fmt(cap, budget.currency), total: fmt(total, budget.currency), over: budget.over, sofar: budget.unpriced > 0, share: cap > 0n ? Number((total * 1000n) / cap) / 1000 : 0 } }),
+    ...(budget && !budget.apart && { budget: { budget: fmt(cap, budget.currency), total: fmt(total, budget.currency), over: budget.over, sofar: budget.unpriced > 0, share: cap > 0n ? Number((total * 1000n) / cap) / 1000 : 0 } }),
     ...(bricks.length > 1 && { start: { now, waits: bricks.filter((b) => b.after.length).map((b) => ({ seq: b.seq, after: b.after.map((a) => a.seq) })) } }),
   };
   return <WhyJobs d={d} />;

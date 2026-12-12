@@ -43,7 +43,10 @@ under a crypto project it showed a coffee brand's AI answers. Nothing was approv
 looking for something … someone that you know … then … in more detail with data and statistics" (call 2026-11-07, 16:18).
 
 - One count for the card and the page: `studio/ui/analytics/figures.ts` `pickFigures` (jobs, done, held up, not posted yet, planned or cost);
-  the Picker and the page's top both read it, so they cannot disagree.
+  the Picker and the page's top both read it, so they cannot disagree. The "N jobs posted" under the name (`projectInsightsOf` `posted`)
+  leaves withdrawn, expired and handed-back jobs out, as the card and the project page do (QA 2026-12-12 #47); whether anything was
+  ever posted (`ever`, every state) decides the Interest section, the project page's "On the market" tile and the projects list's pulse,
+  so the views of jobs since withdrawn still show.
 - The page opens on those figures, then "What matters now": at most four headlines from the same rows as the sections (`shape.ts`
   `headlines`: what Pantara AI could make, what posting the rest costs with the fee said apart, who you know, prices against settled work,
   offers and views, jobs like these open on the Market).
@@ -58,7 +61,8 @@ Two sections open the Insights page, before Interest. Pure rules in `studio/find
 (`projectFindings`, the project's own company only).
 
 - **Money checks** (`moneyChecks`): jobs not paid in, delivered and waiting on a tick, in dispute, paid in and held; the budget, over or
-  within; jobs without a price; jobs above the typical price (settled work only, nothing said where there is too little of it); one company
+  within, or "Budget in another currency" when the budget was said in a currency the work is not priced in (a ₹8 lakh budget is kept as
+  INR, never read as £800,000, and never compared; "$40k" to a USDC company is its own currency: QA 2026-12-12 #49); jobs without a price; jobs above the typical price (settled work only, nothing said where there is too little of it); one company
   holding 60% or more of at least three taken jobs. Amounts in different currencies are listed, never added together.
 - **Findings** (`findingsOf`): those that need something, with jobs past their deadline, pieces Pantara AI could not finish, brief changes
   waiting for a yes, open business checks and what the last website check failed. What to fix comes first (red), then what to look at (gold);

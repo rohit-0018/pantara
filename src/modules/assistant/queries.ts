@@ -32,14 +32,16 @@ export const creditWords = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}
  *  the order first read, beside the question it answered. Only an answer that read rows; nothing before the first question. */
 export async function lastWorking(companyId: string, personId: string) {
   const a = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id")
-    .select(["u.id", "u.thread_id", "u.sources", "u.credits", "u.created_at", "t.title"])
+    .select(["u.id", "u.thread_id", "u.sources", "u.parts", "u.credits", "u.created_at", "t.title"])
     .where("t.company_id", "=", companyId).where("t.person_id", "=", personId).where("u.role", "=", "assistant")
     .where(sql<boolean>`jsonb_array_length(coalesce(u.sources, '[]'::jsonb)) > 0`)
     .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(1).executeTakeFirst();
   if (!a) return null;
   const q = await db().selectFrom("assistant_turns").select("body").where("thread_id", "=", a.thread_id).where("role", "=", "member").where("created_at", "<=", a.created_at)
     .orderBy("created_at", "desc").orderBy("id", "desc").limit(1).executeTakeFirst();
-  const steps: { table: string; rows: Source[] }[] = [];
-  for (const s of (a.sources ?? []) as Source[]) { const g = steps.find((x) => x.table === s.table); if (g) g.rows.push(s); else steps.push({ table: s.table, rows: [s] }); }
-  return { threadId: a.thread_id, question: q?.body ?? a.title, credits: a.credits, at: a.created_at, rows: steps.reduce((t, g) => t + g.rows.length, 0), steps };
+  const steps: { table: string; rows: Source[]; n: number }[] = [];
+  for (const s of (a.sources ?? []) as Source[]) { const g = steps.find((x) => x.table === s.table); if (g) { g.rows.push(s); g.n++; } else steps.push({ table: s.table, rows: [s], n: 1 }); }
+  // a count over more rows than the chips carry is what was read (QA 2026-12-12 #50)
+  for (const p of (Array.isArray(a.parts) ? a.parts : []) as { type?: string; table?: string; n?: number }[]) { const g = p?.type === "read" ? steps.find((x) => x.table === p.table) : undefined; if (g && typeof p.n === "number") g.n = Math.max(g.n, p.n); }
+  return { threadId: a.thread_id, question: q?.body ?? a.title, credits: a.credits, at: a.created_at, rows: steps.reduce((t, g) => t + g.n, 0), steps };
 }

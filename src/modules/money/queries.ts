@@ -17,6 +17,8 @@ const holdRow = (q: Tx | ReturnType<typeof db> = db()) => q.selectFrom("holds as
     // known from the payee's account as soon as it is released, not only once the release job asked Stripe (QA 2026-12-12 #38)
     (payeeAccounts() ? sql<boolean>`(h.rail = 'stripe' and h.state in ('released', 'split') and h.rail_release_ref is null and coalesce(h.payee_minor, 0) > 0 and not exists (select 1 from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at is not null and pd.removed_at is null))` : sql<boolean>`false`).as("needs_account"),
     sql<boolean>`exists (select 1 from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.charged_back')`.as("charged_back"),
+    // the payer's own share already went back to their card, before the rest of the hold settled (paidByStripe; QA 2026-12-12 #44)
+    sql<boolean>`exists (select 1 from payouts po where po.hold_id = h.id and po.company_id = h.payer_company_id)`.as("payer_paid_back"),
     // a wait for the payee's first account delays the hour; a later account never restarts it (QA 2026-12-12 #30)
     sql<Date | null>`(select min(pd.verified_at) from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at >= h.released_at and not exists (select 1 from payout_destinations o where o.company_id = h.payee_company_id and o.rail = 'stripe' and o.verified_at < h.released_at))`.as("payee_ready_at"),
     sql<string | null>`(select e.data->>'says' from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.needs_operator' and (h.state <> 'refunded' or e.at >= h.released_at) order by e.at desc limit 1)`.as("rail_says")]);

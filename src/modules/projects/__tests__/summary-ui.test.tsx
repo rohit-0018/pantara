@@ -44,3 +44,17 @@ describe("the project's Summary", () => {
     expect(html).not.toContain("Not posted yet");
   });
 });
+
+import { Overview } from "../ui/Overview";
+import { showsPulse } from "../ui/ProjectsPulse";
+describe("a project whose every job was withdrawn (QA 2026-12-12 #47)", () => {
+  const all = { posted: 0, ever: 3, open: 0, inHand: 0, delivered: 0, closed: 0, saved: 1, questions: 2, views: 5, viewers: 2, viewsWeek: 1, offers: 1 };
+  it("still shows what its jobs drew: questions and saves, the market tile, the projects list pulse", () => {
+    const p = project();
+    expect(renderToStaticMarkup(<Summary p={p} insights={all} plan={NONE} now={nowOf(p, NONE)} />)).toContain("2 questions · 1 save");
+    const o = renderToStaticMarkup(<Overview p={p} o={{ score: null, askers: 0, askedJobs: 0 } as never} insights={all} ws={[]} />);
+    expect(o).toContain("On the market"); expect(o).toContain("not withdrawn or expired");
+    expect(showsPulse(all)).toBe(true); expect(showsPulse({ ever: 0 })).toBe(false);
+    expect(renderToStaticMarkup(<Summary p={p} insights={{ ...all, ever: 0 }} plan={NONE} now={nowOf(p, NONE)} />)).not.toContain("questions");
+  });
+});

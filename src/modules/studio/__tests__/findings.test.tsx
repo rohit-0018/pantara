@@ -47,6 +47,14 @@ describe("money checks", () => {
     expect(by(moneyChecks({ ...base, budgets: [b] }), "budget-0")).toMatchObject({ tone: "fix", label: "Over your budget", value: "+£400" });
     expect(by(moneyChecks({ ...base, budgets: [null, { ...b, over: false, totalMinor: "100000", unpriced: 2 }], unpriced: 2 }), "budget-1")).toMatchObject({ tone: "ok", label: "Within budget so far", sub: "£1,000 planned against £3,000, 2 jobs not priced" });
   });
+  it("a budget in another currency is never compared with the work (QA 2026-12-12 #49)", async () => {
+    const { budgetOf } = await import("../board");
+    const b = budgetOf({ budget_minor: "80000000", budget_currency: "INR", rows: [{ fieldId: "FE", currency: "GBP", price: 450000n }] });
+    expect(b).toMatchObject({ currency: "INR", over: false, apart: "GBP" });
+    const f = by(moneyChecks({ ...base, budgets: [b ?? null] }), "budget-0");
+    expect(f).toMatchObject({ tone: "watch", label: "Budget in another currency", sub: "Your budget is INR 800,000; the work is priced in GBP, so the two are not compared" });
+    expect(budgetOf({ budget_minor: "300000", budget_currency: "GBP", rows: [{ fieldId: "FE", currency: "GBP", price: 450000n }] })).not.toHaveProperty("apart");
+  });
   it("prices against settled work, and one company holding most of it; too few to say is not a pass", () => {
     const dear = moneyChecks({ ...base, jobs: [job("A", { price: 18_000n }), job("B"), job("C", { holderId: "h2", holderName: "Tess", price: 2_000n })], typicalOf: typical });
     expect(by(dear, "above")).toMatchObject({ tone: "watch", label: "1 posted job priced above typical", value: "+100%", href: "/jobs/A" });
@@ -70,6 +78,7 @@ describe("findings", () => {
     expect(first).toMatchObject({ title: "Findings", figure: "4", unit: "to fix, 2 to watch" }); // every row in the line it reads as (tester 2026-12-12 #5) expect(first!.rows[0]).toMatchObject({ tag: "Money" });
     expect(money).toMatchObject({ title: "Money checks", figure: "1", unit: "fine, 1 to fix" });
     expect(insightSections({ code: "P-1", interest: none, plans: [] })[0]!.title).toBe("Interest");
+    expect(insightSections({ code: "P-1", interest: { ...none, ever: 3, views: 5, viewers: 2 }, plans: [] })[0]).toMatchObject({ title: "Interest", figure: "5", unit: "views" });
     const watchOnly = all.filter((f) => f.tone === "watch");
     expect(insightSections({ code: "P-1", interest: none, plans: [], found: { all: watchOnly, money: [] } })[0]).toMatchObject({ figure: "2", unit: "to watch" });
     // a business check with nowhere of its own opens the project's checks, not the top of the page

@@ -102,3 +102,12 @@ describe("money's four states", () => {
     expect(view).toContain(">You hold it</span>");
   });
 });
+
+describe("a buyer's cancel alone on Money (QA 2026-12-12 #44)", () => {
+  it("reads as cancelled to both sides, a decided split still as a split", () => {
+    const row = (iAmPayer: boolean, job_state: string) => ({ iAmPayer, state: "split", job_state, payer_company_id: "a", payee_company_id: "b", ticked_by: [] }) as never;
+    expect(reasonFor("settled", row(true, "withdrawn"))).toEqual({ say: "Cancelled, fee kept", tone: "done" });
+    expect(reasonFor("settled", row(false, "withdrawn"))).toEqual({ say: "Cancelled, half the fee", tone: "done" });
+    expect(reasonFor("settled", row(true, "confirmed")).say).toBe("Split, their part");
+  });
+});

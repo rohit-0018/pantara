@@ -72,7 +72,7 @@ async function insightsOfJobs(rows: { id: string; state: string; company_id: str
     db().selectFrom("counter_offers").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).where("state", "=", "proposed").executeTakeFirstOrThrow(), // open offers only (design/38 #17)
   ]) : [{ n: 0 }, { n: 0 }, { views: 0, viewers: 0, week: 0 }, { n: 0 }];
   const n = (...s: string[]) => rows.filter((r) => s.includes(r.state)).length;
-  return { posted: rows.length, open: n("open"), inHand: n("accepted"), delivered: n("delivered"), closed: n("confirmed", "paid"), saved: Number(saved.n), questions: Number(asked.n),
+  return { posted: rows.filter((r) => !["withdrawn", "expired", "handed_back"].includes(r.state)).length, /* an ended job is not posted work, as the card counts it (QA 2026-12-12 #47) */ ever: rows.length, open: n("open"), inHand: n("accepted"), delivered: n("delivered"), closed: n("confirmed", "paid"), saved: Number(saved.n), questions: Number(asked.n),
     views: Number(looks.views), viewers: Number(looks.viewers), viewsWeek: Number(looks.week), offers: Number(offers.n) };
 }
 export type Insights = Awaited<ReturnType<typeof insightsOfJobs>> & { /** plan bricks opened on the map by other companies (0117) */ mapOpens?: number };

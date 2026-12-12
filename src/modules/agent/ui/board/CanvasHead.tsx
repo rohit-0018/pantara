@@ -82,6 +82,7 @@ const stateOf = (b: HeadData) => b.state === "posted" ? { t: "Posted", c: "bg-ve
 function Budget({ b, short }: { b: HeadData; short?: boolean }) {
   if (!b.budget) return null;
   const cap = fmt(BigInt(b.budget.minor), b.budget.currency), total = fmt(BigInt(b.budget.totalMinor), b.budget.currency);
+  if (b.budget.apart) return <span className="text-ink-2">{short ? `${cap} budget, not compared` : `Budget ${cap} · work priced in ${b.budget.apart}, not compared`}</span>;
   if (b.budget.over) return <span className="text-disputed-deep font-semibold">{short ? `over your ${cap} budget` : `Totals ${total} · over your ${cap} budget`}</span>;
   if (b.budget.unpriced > 0) return <span className="text-delivered-deep">{short ? `${total} so far` : `${total} so far · ${b.budget.unpriced} job${b.budget.unpriced === 1 ? "" : "s"} unpriced`}</span>;
   return <span className="text-verified-deep">{short ? `within ${cap}` : `Within your ${cap} budget`}</span>;

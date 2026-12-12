@@ -14,7 +14,7 @@ import { S, short } from "../analytics/format";
 
 type Insight = NonNullable<BoardData["insights"]>[number];
 /** projects/workspace-queries Insights, the counts this page reads */
-export type Interest = { posted: number; views: number; viewers: number; viewsWeek: number; saved: number; questions: number; offers: number };
+export type Interest = { posted: number; /** every job ever posted, ended ones too */ ever?: number; views: number; viewers: number; viewsWeek: number; saved: number; questions: number; offers: number };
 export type PlanReading = { planId: string; readings: Readings | null; insights: Insight[] };
 export type InsightSection = {
   key: string; title: string; icon: IconName; /** a colour token, for the section's tile */ accent: string;
@@ -28,7 +28,7 @@ function interest(i: Interest, code: string): InsightSection {
   const base = { key: "interest", title: "Interest", icon: "eye" as const, accent: C.interest, move: { label: "Open project", href: `/projects/${code}` } };
   const opens = (i as { mapOpens?: number }).mapOpens ?? 0;
   // the plan read on the project's map counts before anything is posted (0117; client call 2026-11-07, 16:18)
-  if (!i.posted) return opens ? { ...base, figure: String(opens), unit: opens === 1 ? "brick opened" : "bricks opened", rows: [{ label: "Bricks opened on the map, by other companies", value: String(opens), color: C.interest }], empty: "" }
+  if (!i.posted && !i.ever) return opens ? { ...base, figure: String(opens), unit: opens === 1 ? "brick opened" : "bricks opened", rows: [{ label: "Bricks opened on the map, by other companies", value: String(opens), color: C.interest }], empty: "" }
     : { ...base, figure: "0", unit: "jobs posted", rows: [], empty: "Nothing posted yet, and nobody has opened its bricks." };
   const rows: Row[] = ([
     { label: "Companies that looked", n: i.viewers, color: C.interest },

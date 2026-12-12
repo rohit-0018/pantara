@@ -53,11 +53,12 @@ export function PlanRail({ board, studioHref, why, className = "" }: { board: Bo
               <span className="text-[13px] font-semibold text-ink-2">Budget</span>
               <b className="text-[14px] font-semibold text-ink tabular-nums">{fmt(BigInt(bud.minor), bud.currency)}</b>
             </div>
+            {bud.apart ? <span className={`${CHIP} bg-sunk text-ink-2 justify-self-start`}>Work priced in {bud.apart}, not compared</span> : <>
             <Meter share={share} tone={bud.over ? "var(--color-disputed)" : "var(--color-verified)"} />
             <span className="flex flex-wrap gap-1.5">
               <span className={`${CHIP} ${bud.over ? "bg-disputed-room text-disputed-deep" : "bg-verified-room text-verified-deep"}`}>{bud.over ? "Over budget" : `${Math.round(share)}% used`}</span>
               {!bud.over && bud.unpriced > 0 && <span className={`${CHIP} bg-sunk text-ink-2`}>{bud.unpriced} to price</span>}
-            </span>
+            </span></>}
           </div>
         )}
       </section>
