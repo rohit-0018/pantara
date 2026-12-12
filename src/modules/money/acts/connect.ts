@@ -49,7 +49,7 @@ export async function payeeStripe(companyId: string) {
  *  already settled, so no balance shows money a second payout could send again. Once per hold and company. */
 export async function paidByStripe(t: Tx, holdId: string, p: { companyId: string; amount: bigint; ref: string; destinationId: string | null; label: string }) {
   if (p.amount <= 0n) return;
-  const h = await t.selectFrom("holds").select(["id", "job_id", "currency", "rail_ref"]).where("id", "=", holdId).executeTakeFirstOrThrow();
+  const h = await t.selectFrom("holds").select(["id", "job_id", "currency", "rail_ref", "fee_minor"]).where("id", "=", holdId).executeTakeFirstOrThrow();
   await sql`select pg_advisory_xact_lock(hashtext(${p.companyId}))`.execute(t); // every debit of a company account takes its payout lock (24 L-20)
   if (await t.selectFrom("payouts").select("id").where("hold_id", "=", h.id).where("company_id", "=", p.companyId).executeTakeFirst()) return;
   let destinationId = p.destinationId;
@@ -65,8 +65,10 @@ export async function paidByStripe(t: Tx, holdId: string, p: { companyId: string
   ], { holdId: h.id, jobId: h.job_id });
   const ev = await emitEvent(t, null, { name: "payout.settled", subjectType: "company", subjectId: p.companyId, data: { payoutId: id, holdId: h.id, reference: p.ref, stripe: true } });
   if (!p.destinationId) { // the payer's share goes back now, before the rest of the hold settles (QA 2026-12-11)
-    const job = await t.selectFrom("jobs").select("code").where("id", "=", h.job_id).executeTakeFirstOrThrow();
-    await notifyCompany(t, p.companyId, { category: "money", kind: "payout.card_refund", title: `${fmt(p.amount, h.currency)} is going back to the card that paid ${job.code}`, body: "Your card provider shows it within a few working days.", href: `/jobs/${job.code}`, eventId: ev.id });
+    const job = await t.selectFrom("jobs").select(["code", "state"]).where("id", "=", h.job_id).executeTakeFirstOrThrow();
+    // the one notice for this money: a cancellation's settling says nothing more to the payer (finaliseRelease; tester 2026-12-12 #3)
+    const kept = job.state === "withdrawn" && BigInt(h.fee_minor ?? 0) > 0n ? " Pantara's fee on it is kept: the introduction was made (Take-Rate §5.9)." : "";
+    await notifyCompany(t, p.companyId, { category: "money", kind: "payout.card_refund", title: `${fmt(p.amount, h.currency)} is going back to the card that paid ${job.code}`, body: `Your card provider shows it within a few working days.${kept}`, href: `/jobs/${job.code}`, eventId: ev.id });
   }
 }
 

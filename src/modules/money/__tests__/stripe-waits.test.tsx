@@ -13,7 +13,7 @@ import { setPayeeAccountsForTests, type PayeeAccounts } from "@/core/ports/conne
 import { post } from "@/modules/jobs/acts/post";
 import { deliver, confirm, dispute, handBack, takeBack } from "@/modules/jobs/acts/move";
 import { OVERDUE_GRACE_DAYS } from "@/modules/jobs/schema";
-import { cancelTogether } from "@/modules/jobs/acts/cancel";
+import { cancelJob, cancelTogether } from "@/modules/jobs/acts/cancel";
 import { MoneyRoad, moneyTile } from "@/modules/jobs/ui/job/parts";
 import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { paysWords, paidInOf } from "@/modules/jobs/ui/market/words";
@@ -105,6 +105,16 @@ describe("the card's share going back", () => {
     expect(html).not.toContain("Received");
     expect(html).toContain("Returned");
   });
+  it("cancelled by the buyer: one notice for the card refund, saying the fee is kept, never a second one when it settles", async () => {
+    // @spec tester 2026-12-12 #3 · Take-Rate §5.9
+    const j = await held(); await ready(j);
+    expect((await cancelJob({ jobId: j.jobId, reason: "We no longer need it" }, { actor: j.poster.actor })).ok).toBe(true);
+    await drain();
+    const told = await db().selectFrom("notifications").select(["kind", "title", "body"]).where("person_id", "=", j.poster.p.id).where("kind", "in", ["payout.card_refund", "hold.cancel_settled"]).execute();
+    expect(told.map((n) => n.kind)).toEqual(["payout.card_refund"]);
+    expect(told[0]!.title).toMatch(/is going back to the card that paid /);
+    expect(told[0]!.body).toContain("Pantara's fee on it is kept");
+  });
 });
 
 // QA 2026-12-12 #29-#38: what each side reads about a card job's money, said once and the same everywhere
@@ -129,6 +139,7 @@ describe("card money said as it is (QA 2026-12-12)", () => {
     const h = await holdForJob(j.jobId);
     expect(h?.charged_back).toBe(true);
     expect(paysWords(terms, false, paidInOf(h, true))).toBe("Not paid in yet");
+    expect(paysWords(terms)).toBe("Held from posting"); // taken, read by a third company: not known, so never "Prepaid" (tester 2026-12-12 #1)
   });
 
   it("#38 says the release waits for the holder's Stripe account the moment both confirm, before Stripe is asked", async () => {

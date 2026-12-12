@@ -319,6 +319,8 @@ balance; releasing sends the payee's share and leaves the fee behind.
   returning a refund. Money's payments list a card's share going back as a refund to the card, never a payout to the bank, and "Refunds to
   your card" lists full refunds too. Cancelled together, the job reads the price returned and the fee kept. A hold the payer's bank charged
   back (`charged_back`) never reads Prepaid, and the job tells both sides, the payee what it owes, instead of "nothing more to do".
+  A reader who cannot know whether it was paid in (a third company once the job is taken or withdrawn) reads only the terms, "Held
+  from posting", never Prepaid (tester 2026-12-12 #1).
 - **Pending account:** Money → Payouts asks Stripe again whether an unverified account can be paid (at most once a minute per company),
   and while Stripe is still checking it reads "Stripe is checking your details; this can take a minute."
 - **Chargebacks** name only the payment, so the hold is found by it. One that arrives before its payment's own event is applied is
@@ -353,7 +355,8 @@ either side's press asks, `jobs.cancel_asked_by`; the other side's press cancels
   `cancel:<hold>`: the price to the buyer's balance, the fee held on top kept, half of it to the worker's balance when the buyer cancelled
   alone. With a half for the worker the rail pays it as any split; with nothing for the worker (both cancelled) there is no payee and no
   transfer, settled at once (`no-transfer:<hold>`). `finaliseRelease` on a withdrawn job emits `hold.cancel_settled`, never `job.paid`,
-  invoices the fee kept to the buyer (`INV-F-…`) and tells both sides; statements read "Fee kept on cancelling…" and "Half of Pantara's
+  invoices the fee kept to the buyer (`INV-F-…`) and tells both sides (a buyer whose card share already went back was told once, by
+  `payout.card_refund` with the fee kept said in it, and gets no second notice: tester 2026-12-12 #3); statements read "Fee kept on cancelling…" and "Half of Pantara's
   fee: … was cancelled". A hold not yet funded is cancelled (nothing was paid in, nothing kept); an old-model hold, which every USDC hold
   is (no fee on top), is refunded whole. The acts read this before they speak, so nobody is told of a fee share that is not kept.
 - **The ask to cancel together** is withdrawn by the side that asked pressing again, and cleared when the job is handed on.
