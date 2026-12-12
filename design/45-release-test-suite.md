@@ -74,9 +74,9 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | PAY-44 | Unsent after an hour | A Stripe release still unsent an hour after release | The operator's on the job, Money and /ops/money, and stays so; automation never posts it again | N/T |
 | PAY-45 | Stripe already sent it | A transfer or refund Stripe made but Pantara never heard of | The job, reconcile or the hand record finds it and records Stripe's reference; nothing sent by hand | N/T |
 | PAY-46 | No hand path while Stripe sends | /ops/money on a release or refund Stripe is sending; a crafted record request | No hand form; the act refuses "Stripe is still sending it" / "right now" | NEW |
-| PAY-49 | Stripe sent it to an account since removed | Stripe already sent the payee's share; the payee removed its Stripe account; an operator records by hand | Refused: Stripe already sent it, send nothing by hand | N/T |
 | PAY-47 | Unpaid checkout | A checkout completed with payment_status unpaid | Never held; held only when the payment succeeds | N/T |
 | PAY-48 | Dispute with nothing paid in, Money | Held when taken, delivered, disputed, nothing paid | Not under "You owe" or "Needs your payment" | NEW |
+| PAY-49 | Stripe sent it to an account since removed | Stripe already sent the payee's share; the payee removed its Stripe account; an operator records by hand | Refused: Stripe already sent it, send nothing by hand | N/T |
 
 ## 2 · Privacy and safety (PR #72)
 
