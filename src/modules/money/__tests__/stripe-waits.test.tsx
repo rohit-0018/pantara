@@ -205,6 +205,29 @@ describe("card money said as it is (QA 2026-12-12)", () => {
     expect(road).toMatch(/Returned, fee kept<\/span><span[^>]*><span[^>]*>£<\/span>100</);
   });
 
+  it("#44 cancelled by the buyer alone: reads as cancelled, the price back to the card, half the fee to the worker, the fee kept", async () => {
+    const j = await held();
+    expect((await cancelJob({ jobId: j.jobId, reason: "We no longer need it" }, { actor: j.poster.actor })).ok).toBe(true);
+    await drain();
+    const h = (await holdForJob(j.jobId))!;
+    const half = BigInt(h.payee_minor ?? 0), back = fmt(10000n, "GBP");
+    expect(half).toBeGreaterThan(0n); expect(h.payer_paid_back).toBe(true);
+    expect(tile(h).v).toBe("Cancelled by you");
+    expect(tile(h).sub).toBe(`${back} back to the card that paid; ${fmt(half, "GBP")} to Kestrel Audits (waits for Kestrel Audits to set up Stripe); Pantara's ${fmt(BigInt(h.fee_minor ?? 0), "GBP")} fee kept`);
+    expect(moneyTile(h, { holder: "Kestrel Audits", poster: "Harbor Mint Labs", holderIsMe: true, posterIsMe: false }).v).toBe("Cancelled by Harbor Mint Labs");
+    const road = (x: typeof h) => renderToStaticMarkup(<MoneyRoad hold={x} holds jobState="withdrawn" poster="Harbor Mint Labs" holder="Kestrel Audits" invoice={null} ticks={{ poster: false, holder: false }} />);
+    const before = road(h);
+    expect(before).toContain("Cancelled by Harbor Mint Labs"); expect(before).not.toContain("Split");
+    expect(before).toContain(`Back to the card that paid · ${back}`); expect(before).toContain(`Half the fee to Kestrel Audits · ${fmt(half, "GBP")}`); expect(before).toContain("Waits for Kestrel Audits to set up Stripe");
+    await ready(j); await drain();
+    const done = (await holdForJob(j.jobId))!;
+    const after = road(done);
+    expect(after).toContain("Cancelled by Harbor Mint Labs"); expect(after).not.toMatch(/Released|Decided|Split|Waits for/);
+    expect(after).toMatch(new RegExp(`bg-verified-room[^"]*"[^>]*>Half the fee to Kestrel Audits · ${fmt(half, "GBP").replace(/[.$]/g, "\\$&")}<`));
+    expect(tile(done).sub).toBe(`${back} back to the card that paid; ${fmt(half, "GBP")} to Kestrel Audits; Pantara's ${fmt(BigInt(done.fee_minor ?? 0), "GBP")} fee kept`);
+    expect(moneyTile({ ...done, rail: "manual", rail_release_ref: null, payer_paid_back: false, needs_account: false }, { holder: "Kestrel Audits", poster: "Harbor Mint Labs", holderIsMe: false, posterIsMe: true }).sub)
+      .toBe(`${back} back to your balance; ${fmt(half, "GBP")} to Kestrel Audits (an operator confirms it); Pantara's ${fmt(BigInt(done.fee_minor ?? 0), "GBP")} fee kept`);
+  });
   it("#37 a released card job charged back tells both sides, never that there is nothing more to do", async () => {
     const j = await held(); await ready(j); await finish(j);
     expect((await db().selectFrom("jobs").select("state").where("id", "=", j.jobId).executeTakeFirstOrThrow()).state).toBe("paid");

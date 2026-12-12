@@ -8,7 +8,7 @@ import { timelineOf, priceVsTypical, ENDED_JOB, type AJob, type Typical } from "
 export type Tone = "fix" | "watch" | "ok";
 export type Finding = { key: string; area: "Money" | "Dates" | "Pieces" | "Brief" | "Business" | "Website"; tone: Tone; label: string; sub?: string; value?: string; href?: string };
 export type FJob = AJob & { holderId: string | null; holderName: string | null; hold: { state: string; minor: bigint; currency: string } | null };
-export type Budget = { minor: string; currency: string; over: boolean; totalMinor: string; unpriced: number } | null;
+export type Budget = { minor: string; currency: string; over: boolean; totalMinor: string; unpriced: number; apart?: string } | null;
 
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 /** Amounts by currency, in words: "£400 + 1,500 USDC". */
@@ -43,6 +43,7 @@ export function moneyChecks(o: { code: string; jobs: FJob[]; budgets: Budget[]; 
   o.budgets.forEach((b, i) => {
     if (!b) return;
     const total = fmt(BigInt(b.totalMinor), b.currency), cap = fmt(BigInt(b.minor), b.currency);
+    if (b.apart) return add(`budget-${i}`, "watch", "Budget in another currency", { sub: `Your budget is ${cap}; the work is priced in ${b.apart}, so the two are not compared`, href: project });
     if (b.over) add(`budget-${i}`, "fix", "Over your budget", { sub: `${total} planned against ${cap}`, value: `+${fmt(BigInt(b.totalMinor) - BigInt(b.minor), b.currency)}`, href: project });
     else add(`budget-${i}`, "ok" /* jobs with no price are their own line below */, b.unpriced ? "Within budget so far" : "Within your budget", { sub: `${total} planned against ${cap}${b.unpriced ? `, ${n(b.unpriced, "job")} not priced` : ""}`, href: project });
   });

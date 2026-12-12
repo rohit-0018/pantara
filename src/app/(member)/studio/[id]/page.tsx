@@ -52,7 +52,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const cost = [Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), board.credits ? `${board.credits} credits` : board.aiRows ? `${board.aiRows} with Pantara AI` : ""].filter(Boolean).join(" + ") || "No price yet";
   const capitalWhy = plan.rows.some((r) => r.fieldId === "CP" && !r.postedJobId) ? await capitalWhyFor(actor.companyId) : null;
   const bud = board.budget;
-  const budget = bud ? { over: bud.over, text: bud.over ? `over your ${fmt(BigInt(bud.minor), bud.currency)} budget` : `of your ${fmt(BigInt(bud.minor), bud.currency)} budget` } : null;
+  const budget = bud && !bud.apart ? { over: bud.over, text: bud.over ? `over your ${fmt(BigInt(bud.minor), bud.currency)} budget` : `of your ${fmt(BigInt(bud.minor), bud.currency)} budget` } : null;
   const aiSeqs = board.bricks.filter((b) => b.ai?.can && b.ai.mode !== "preview").map((b) => b.seq);
   const canAct = allowed(actor, "company.act", null).ok;
   const bricks = board.bricks.map((b) => ({ ...b, jobState: null, jobCode: null }));

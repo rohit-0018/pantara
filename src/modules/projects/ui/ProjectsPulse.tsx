@@ -9,6 +9,9 @@ import "./list.css";
 
 const fig = (n: number) => n.toLocaleString("en-GB");
 
+/** Shown once any job was ever posted, withdrawn ones too: their views still count (QA 2026-12-12 #47). */
+export const showsPulse = (i: Pick<Insights, "ever"> | null | undefined) => !!i && i.ever > 0;
+
 export function ProjectsPulse({ insights, seo }: { insights: Insights; /** the plan includes SEO & GEO scans */ seo: boolean }) {
   const cells = [{ n: insights.views, label: insights.views === 1 ? "View" : "Views" }, { n: insights.viewsWeek, label: "This week" }, { n: insights.offers, label: insights.offers === 1 ? "Offer" : "Offers" }];
   const rows = [

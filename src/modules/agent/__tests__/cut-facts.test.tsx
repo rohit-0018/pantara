@@ -34,6 +34,10 @@ describe("the cut card's facts", () => {
     expect(h).not.toContain("What it rests on");
   });
 
+  it("a budget said in another currency is shown in it, a floor too (QA 2026-12-12 #49)", async () => {
+    expect(chips(renderToStaticMarkup(<CutFacts lines={await linesOf({ objective: "A shop in Pune", __budgetOver: 800_000, __budgetOverCurrency: "INR" })} />))).toEqual(["Budget: over INR 800,000"]);
+    expect(chips(renderToStaticMarkup(<CutFacts lines={await linesOf({ objective: "A shop in Pune", budget: 800_000, budgetCurrency: "INR" })} />))[0]).toMatch(/^Budget: INR 800,000/);
+  });
   it("a budget picked as Over £X is said as that floor (2026-11-25)", async () => {
     const h = renderToStaticMarkup(<CutFacts lines={await linesOf({ objective: "A restaurant in London", __budgetOver: 1_000_000, __brief: brief })} />);
     expect(chips(h)).toEqual(["Budget: over £1,000,000"]);

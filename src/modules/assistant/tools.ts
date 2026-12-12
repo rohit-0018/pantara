@@ -28,7 +28,7 @@ import { ongoingCards } from "./job-cards";
 import { moneyChart, scoreChart, moneyBy, countBars, pricesFrom } from "./charts";
 
 export type Source = { table: string; id: string; label: string; href: string };
-export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[]; /** the plan's board pieces the Studio draws */ board?: { sections: BoardSection[]; board: BoardData }; /** a chart the Studio draws */ chart?: ChartData; /** the questions ask_member put to the member, as the server passed them on */ asked?: { q: string; options: string[]; multi?: boolean }[]; /** a template offered in the conversation, drawn as a card that opens its own questions (design/32) */ template?: { label: string; title: string; jobs: number; questions: number } };
+export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** a count over more rows than the sources carry */ counted?: { table: string; n: number }; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[]; /** the plan's board pieces the Studio draws */ board?: { sections: BoardSection[]; board: BoardData }; /** a chart the Studio draws */ chart?: ChartData; /** the questions ask_member put to the member, as the server passed them on */ asked?: { q: string; options: string[]; multi?: boolean }[]; /** a template offered in the conversation, drawn as a card that opens its own questions (design/32) */ template?: { label: string; title: string; jobs: number; questions: number } };
 export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>, actor: Actor): Promise<ToolResult> };
 
 /** Every job the company ever posted, by where it stands: asked how many it posted, the assistant counted only the ongoing ones (live check
@@ -36,7 +36,7 @@ export type Tool = { name: string; description: string; input_schema: Record<str
 async function postedEver(companyId: string) {
   const rows = await db().selectFrom("jobs").select((eb) => ["state", eb.fn.countAll<number>().as("n")]).where("company_id", "=", companyId).where("state", "<>", "draft").groupBy("state").orderBy("n", "desc").execute();
   const total = rows.reduce((t, r) => t + Number(r.n), 0);
-  return total ? `Posted by this company in all: ${total} (${rows.map((r) => `${r.n} ${(STATE_LABEL[r.state] ?? r.state).toLowerCase()}`).join(", ")}). ` : "";
+  return { total, line: total ? `Posted by this company in all: ${total} (${rows.map((r) => `${r.n} ${(STATE_LABEL[r.state] ?? r.state).toLowerCase()}`).join(", ")}). ` : "" };
 }
 
 async function fieldByName(nameOrId: string) {
@@ -136,9 +136,10 @@ export const TOOLS: Tool[] = [
     name: "my_jobs", description: "The asking company's ongoing jobs (its text also gives how many the company ever posted and how those stand: use that for \"how many have I posted\"), both the ones it posted and the ones it holds (open, taken, delivered, disputed), each with its deadline, price and state; the Studio shows them as cards. Optional: text to match in a title or code, state to narrow to one.", input_schema: { type: "object", properties: { text: { type: "string" }, state: { type: "string", enum: ["open", "accepted", "delivered", "disputed"] } } },
     async run(i, actor) {
       const jobs = await ongoingCards(actor.companyId!, { text: i.text ? String(i.text) : undefined, state: i.state ? String(i.state) : undefined });
-      const all = i.text || i.state ? "" : await postedEver(actor.companyId!);
-      if (!jobs.length) return { rows: 0, thin: true, sources: [], text: `${all}No ongoing jobs match.` };
-      return { rows: jobs.length, thin: false, jobs, sources: jobs.map((j) => ({ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: j.href })), text: `${all}${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"}: ${jobs.map((j) => `${j.code} "${j.title}" (${j.side === "posted" ? "you posted" : "you hold"}, ${j.stateWord}, ${fmt(BigInt(j.price), j.currency)}${j.deadline ? `, due ${fmtDate(j.deadline)}` : ""}${j.next ? `; ${j.next}` : ""})`).join("; ")}.` };
+      const ever = i.text || i.state ? { total: 0, line: "" } : await postedEver(actor.companyId!); const all = ever.line;
+      const counted = ever.total > jobs.length ? { counted: { table: "jobs", n: ever.total } } : {}; // the panel reads the count the answer gives (QA 2026-12-12 #50)
+      if (!jobs.length) return { rows: 0, thin: true, sources: [], ...counted, text: `${all}No ongoing jobs match.` };
+      return { rows: jobs.length, thin: false, jobs, ...counted, sources: jobs.map((j) => ({ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: j.href })), text: `${all}${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"}: ${jobs.map((j) => `${j.code} "${j.title}" (${j.side === "posted" ? "you posted" : "you hold"}, ${j.stateWord}, ${fmt(BigInt(j.price), j.currency)}${j.deadline ? `, due ${fmtDate(j.deadline)}` : ""}${j.next ? `; ${j.next}` : ""})`).join("; ")}.` };
     },
   },
   {
@@ -234,7 +235,7 @@ export const TOOLS: Tool[] = [
         { label: "Held for your work", sums: d.direction.heldForYouNow, href: "/money" }, { label: "Owed to you now", sums: d.totals.owed, href: "/money" },
         { label: "Paid to you", sums: d.direction.received, href: "/money" }, { label: "Paid by you", sums: d.direction.paidOut, href: "/money" },
       ]);
-      return { rows: d.n.all, thin: d.n.all === 0, ...(chart && { chart }), sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.n.all ? `${parts.join(". ")}.` : "No money has moved through held funds yet." };
+      return { rows: d.n.all, thin: d.n.all === 0, ...(chart && { chart }), counted: { table: "holds", n: d.n.all }, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.n.all ? `${parts.join(". ")}.` : "No money has moved through held funds yet." };
     },
   },
   {

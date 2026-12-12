@@ -26,14 +26,14 @@ export function Working({ w }: { w: NonNullable<Awaited<ReturnType<typeof lastWo
           <li key={s.table} className="grid grid-cols-[11px_minmax(0,1fr)] gap-3.5 pb-3">
             <span aria-hidden className="work-dot mt-1 w-[11px] h-[11px] rounded-[4px] bg-brand relative" />
             <div className="grid gap-1.5 min-w-0">
-              <span className="text-[13px] font-semibold text-oink leading-tight">Read {s.rows.length} {plural(sourceWord(s.table), s.rows.length)}</span>
+              <span className="text-[13px] font-semibold text-oink leading-tight">Read {s.n} {plural(sourceWord(s.table), s.n)}</span>
               <div className="flex gap-1.5 flex-wrap">
                 {s.rows.slice(0, 3).map((r, i) => (
                   <Link key={`${r.id}-${i}`} href={r.href} className="work-chip inline-flex items-center h-6 px-2.5 rounded-[8px] bg-[#2a1f40] hover:bg-[#33254d] text-oink-2 text-[11.5px] font-semibold max-w-full">
                     <span className="truncate">{clean(r.label) || sourceWord(s.table)}</span>
                   </Link>
                 ))}
-                {s.rows.length > 3 && <span className="self-center text-[11.5px] text-oink-2">+{s.rows.length - 3} more</span>}
+                {s.n > Math.min(3, s.rows.length) && <span className="self-center text-[11.5px] text-oink-2">+{s.n - Math.min(3, s.rows.length)} more</span>}
               </div>
             </div>
           </li>

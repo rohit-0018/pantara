@@ -53,7 +53,7 @@ export type BoardData = {
   /** what the plan rests on; a plan cut before 2026-11-14 has only why and assumed */ basis?: PlanBasis; /** the written-up trade it was cut from */ trade?: string;
   /** a model cut: why this many jobs, and what it assumed (client call 2026-11-04) */ why?: string; assumed?: string;
   /** company has Insights; insights are built from stored rows only (client call 2026-11-07) */
-  /** the member's budget against the work's total in its currency, capital rows aside (2026-11-08) */ budget?: { minor: string; currency: string; over: boolean; totalMinor: string; /** work rows still without a price: the total is "so far" */ unpriced: number } | null;
+  /** the member's budget against the work's total in its currency, capital rows aside (2026-11-08) */ budget?: { minor: string; currency: string; over: boolean; totalMinor: string; /** work rows still without a price: the total is "so far" */ unpriced: number; /** the currency the work is priced in when not the budget's: not compared */ apart?: string } | null;
   premium?: boolean; insights?: { label: string; detail: string; href: string | null; kind: "price" | "market" | "wire" | "time" | "order" }[];
 };
 

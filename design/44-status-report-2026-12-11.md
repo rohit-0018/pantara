@@ -20,7 +20,9 @@ repository.
 - **B20. Company set-up posted as Legal.** Forming a company is not reserved legal work. `LEG.EW.ENTITY` moved to Other work (0131, with
   open untaken jobs, plan rows and drafts; taken and finished jobs keep their field), `normaliseCut` puts a filing there whatever the
   model said, and a row in a field that does need a licence says "Only a company with a confirmed SRA licence can take this." on the
-  confirm sheet. Tests: `company-set-up.test.ts`, `company-set-up-move.test.ts`, `post-sheet.test.tsx`.
+  confirm sheet. Tests: `company-set-up.test.ts`, `company-set-up-move.test.ts`, `post-sheet.test.tsx`. A firm's own AML supervision
+  registration, with HMRC or with its professional body (ICB, AAT, ACCA, ICAEW…), goes to Other work the same way; FCA work and AML work
+  that is no registration stay in Compliance (`OWN_AML`; QA 2026-12-11 #6, 2026-12-12 #33, #46).
 
 ## Work and money
 

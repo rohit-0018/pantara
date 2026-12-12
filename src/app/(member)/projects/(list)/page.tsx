@@ -24,7 +24,7 @@ import { studioThreads } from "@/modules/agent/queries";
 import { log } from "@/core/log";
 import { projectsInsightsOf } from "@/modules/projects/workspace-queries";
 import { premiumOf } from "@/modules/premium/queries";
-import { ProjectsPulse } from "@/modules/projects/ui/ProjectsPulse";
+import { ProjectsPulse, showsPulse } from "@/modules/projects/ui/ProjectsPulse";
 
 export const metadata = { title: "Projects" };
 
@@ -77,7 +77,7 @@ export default async function Projects() {
           </div>
         </div>
       ) : <ProjectsGrid cards={cards} canMake={canAct.ok} invites={invites || null} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))}
-          side={pulse && pulse.posted > 0 ? <ProjectsPulse insights={pulse} seo={!!plan?.plan.features.seo_scan} /> : null} />}
+          side={showsPulse(pulse) && pulse ? <ProjectsPulse insights={pulse} seo={!!plan?.plan.features.seo_scan} /> : null} />}
       {/* folded behind the head's New project (it was always open at the foot of the page); open from the start when there is nothing else */}
       <section id="make" aria-labelledby="make-h" className={`${none ? "grid" : "hidden target:grid"} arrive gap-4 scroll-mt-20 min-w-0`}>
         <div className="flex items-end justify-between gap-3">

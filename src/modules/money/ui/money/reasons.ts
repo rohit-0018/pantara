@@ -19,6 +19,7 @@ const r = (say: string, tone: ReasonTone): Reason => ({ say, tone });
 export function reasonFor(state: MoneyState, h: StateRow): Reason {
   const me = h.iAmPayer ? h.payer_company_id : h.payee_company_id;
   const ticked = h.ticked_by ?? [];
+  if (state === "settled" && h.state === "split" && h.job_state === "withdrawn") return r(h.iAmPayer ? "Cancelled, fee kept" : "Cancelled, half the fee", "done"); // as the job page says it (QA 2026-12-12 #44)
   if (state === "settled") return r(h.iAmPayer ? (h.state === "split" ? "Split, their part" : "You paid") : (h.state === "split" ? "Split, your share" : "Paid to you"), "done");
   if (h.releasePending) return r("Being confirmed", "wait");
   if (h.state === "frozen" || h.job_state === "disputed") return r("In dispute", "late");

@@ -341,3 +341,14 @@ describe("a refusal written for the model is never drawn (Kirill 2026-12-01)", (
     expect(modelOnly(did("Done with studio_decompose.", true))).toBe(false); // only a refusal is hidden
   });
 });
+
+import { BoardSummary } from "../ui/board/BoardSummary";
+describe("a budget in another currency (QA 2026-12-12 #49)", () => {
+  const apart = { minor: "80000000", currency: "INR", over: false, totalMinor: "0", unpriced: 3, apart: "GBP" };
+  it("the head and the strip say it is not compared, never within it or so far", () => {
+    const h = renderToStaticMarkup(<CanvasHead b={head({ budget: apart })} />);
+    expect(h).toContain("INR 800,000 budget, not compared"); expect(h).not.toMatch(/within|so far ·/i);
+    const s = renderToStaticMarkup(<BoardSummary board={{ total: 3, ready: 0, cost: "", weeks: 4, unpriced: [], posted: 0, roughWeeks: false, budget: apart } as never} compact />);
+    expect(s).toContain("Budget INR 800,000 · work priced in GBP, not compared"); expect(s).not.toMatch(/Within your|so far/);
+  });
+});

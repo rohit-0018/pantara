@@ -31,7 +31,7 @@ import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanIn
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
-import { planCost, planWeeks, madeByAi } from "../board";
+import { planCost, planWeeks, madeByAi, budgetOf } from "../board";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
@@ -173,7 +173,7 @@ export const decompose = defineAct({
     // metering runs in its own transactions: a refusal later rolls the act back, the engine_calls row and the refund stay
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => {
       const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template, input.__answers) : null)
-        ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }));
+        ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency: input.budgetCurrency ?? currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }));
       const max = Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined;
       const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry, max), max) } : r;
       return fit.outcome === "answered" && fit.path !== "model" ? ({ ...fit, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : fit; // only a model's cut is weighed (user 2026-11-17)
@@ -196,18 +196,19 @@ export const decompose = defineAct({
     const rows = capped.rows;
     const id = uuidv7();
     const first = await estimate(rows, actor);
-    const gapped = estimateGaps(first.rows, input.budget ? BigInt(Math.round(input.budget * 100)) : null);
+    const currency = ownCurrency(actor);
+    const budgetCurrency = input.budgetCurrency ?? currency;
+    const budgetMinor = input.budget && budgetCurrency === currency ? BigInt(Math.round(input.budget * 100)) : null; // a budget in another currency is kept, never weighed against the work
+    const gapped = estimateGaps(first.rows, budgetMinor);
     const est = gapped.some((r, i) => r !== first.rows[i]) ? await estimate(gapped, actor, false, false) : first;
     const label = res.label && templates.some((t) => t.label === res.label) ? res.label : null;
-    const currency = ownCurrency(actor);
-    const budgetMinor = input.budget ? BigInt(Math.round(input.budget * 100)) : null;
     const total = planCost(est.rows).cost[currency] ?? 0n;
     const raised = suggestRaise(est.rows, total, budgetMinor, currency);
     const kept = res.basis ? keptBasis(res.basis, input.__brief ?? [], new Set(rows.map((r) => r.seq)), capped.left, budgetMinor ? { amount: input.budget!, currency, totalMinor: total.toString() } : undefined) : null;
     const basis = kept && raised.assumption ? { ...kept, assumptions: [...kept.assumptions, raised.assumption] } : kept;
     const why = basis ? basis.summary || null : res.why ?? null;
     const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : [res.assumed, raised.assumption?.assumed].filter(Boolean).join(" ") || null; // a cut with no basis keeps the raise (review 2026-11-23)
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(budgetMinor ? { budget_minor: String(budgetMinor), budget_currency: currency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
     const unpriced = est.rows.some((r) => r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && !r.price);
     const over = budgetMinor && total > budgetMinor ? "Ask me to fit the plan to your budget." : ""; // the sum against the budget is in the key figures, on the card too (review of #65)
@@ -641,6 +642,8 @@ export const fitBudget = defineAct({
     const budget = BigInt(p.budget_minor); const currency = p.budget_currency;
     const rows = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     if (new Set(rows.map((r) => r.seq)).size !== rows.length) throw new Refused("Two rows of this plan share a number, so nothing was fitted; renumber them on the board first.", "dup-seq");
+    const apart = budgetOf({ ...p, budget_minor: String(p.budget_minor), rows })?.apart;
+    if (apart) throw new Refused(`Your budget is in ${currency} and the work is priced in ${apart}, so nothing was fitted to it.`, "other-currency"); // never compared across currencies (QA 2026-12-12 #49)
     const fitted = fitRows(rows.filter((r) => !r.postedJobId), budget, currency);
     if (!fitted) throw new Refused(`The prices from settled work and your own leave too little of your ${fmt(budget, currency)} budget to give each estimated job at least a whole unit, so nothing was fitted. Raise the budget, or set those prices yourself.`, "over-fixed");
     const bySeq = new Map(fitted.map((r) => [r.seq, r]));
