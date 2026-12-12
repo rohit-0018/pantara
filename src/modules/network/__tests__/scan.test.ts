@@ -9,8 +9,8 @@ import { TIERS } from "@/modules/agent/tiers";
 import { post } from "@/modules/jobs/acts/post";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { scanNetwork } from "../acts/scan";
-import { scanView, scanFor, SCANS_KEPT, type ScanItem } from "../scan-queries";
-import { Scan, reasonsOf, readOf, emptyOf, andList } from "../ui/Scan";
+import { scanView, scanFor, SCANS_KEPT, PER_POSTER, type ScanItem } from "../scan-queries";
+import { Scan, reasonsOf, readOf, emptyOf, andList, NAMED } from "../ui/Scan";
 import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 type Co = Awaited<ReturnType<typeof company>>;
@@ -146,5 +146,18 @@ describe("network scans", () => {
     expect(LIMITS["network.scan"]).toEqual([20, "1d"]);
     const one = { kind: "supplier", supplies: ["FE"], buys: [], delivered: 0, posted: 0, lists: true, looking: false, hops: 3, via: { name: "Atlas" }, mutuals: 2, available: true } as unknown as ScanItem;
     expect(reasonsOf(one, names)).toEqual(["Lists Front End on their record", "Two introductions away, through Atlas", "2 companies you have worked with have worked with them too", "Says it is free for work now"]);
+  });
+
+  it("name three fields and count the rest, and take at most two open jobs from one poster", async () => {
+    // @spec client status 2026-12-07 · Network: scans for suppliers, partners and opportunities (live check 2026-12-12)
+    expect(andList(["A", "B", "C", "D", "E", "F"], NAMED)).toBe("A, B, C and 3 more");
+    expect(andList(["A", "B", "C", "D"], NAMED)).toBe("A, B, C and D"); // one over is named, never "and 1 more"
+    expect(andList(["A", "B"], NAMED)).toBe("A and B");
+    const w = await world();
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", w.b.co.id).execute(); // Free allows three open jobs at once
+    for (let k = 0; k < 3; k++) await postJob(w.b, "PR");
+    const openings = (await scanFor(w.me.actor)).findings.filter((f) => f.kind === "opening");
+    expect(openings.length).toBe(PER_POSTER);
+    expect(new Set(openings.map((f) => f.company))).toEqual(new Set([w.b.co.id]));
   });
 });
