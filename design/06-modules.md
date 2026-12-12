@@ -745,7 +745,7 @@ name, its legal suffix, case and punctuation aside, in the page's words, title, 
 town, when one is set). All four are the "Business information" area, which "Local customers" leads with; a scan stored before has no
 `contact`/`orgs` facts and is not judged on them; proposals only
 for what failed, grouped by the field that fixes them), act `seo.scan` (included on paid
-plans, else 12 credits through the engine wrapper; one scan at a time) → job `seo.scan`
+plans, else 12 credits through the engine wrapper; one scan at a time, twenty a day per company since 2026-12-12, five before) → job `seo.scan`
 (findings + score + proposals stored; a failed fetch is stored plainly; since 2026-11-24 the scan starts the moment it is asked for,
 after the act commits, the queued job being the backstop, is claimed atomically so only one runner runs it (a claim older than five
 minutes may be taken again), and keeps its step on the row, which the page's bar follows instead of a timer: client call 2026-11-24, "4%

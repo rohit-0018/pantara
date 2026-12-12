@@ -44,7 +44,8 @@ export const LIMITS = {
   // each its own budget: five reports must never use up the day's appeal against one's own suspension (24 L-17)
   "reports": [5, "1d"],
   "appeals": [5, "1d"],
-  "seo.scan": [5, "1d"],
+  // website checks per company: twenty a day, as testing and a busy day of fixes need (owner 2026-12-12; five stopped a tester by midday)
+  "seo.scan": [20, "1d"],
   "verification.start": [10, "1d"],
   "studio.decompose": [30, "1h"],
   // a quote is free and only read: the Review sheet quotes every Pantara AI job at once, so it has a budget of its own
