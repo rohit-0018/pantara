@@ -34,6 +34,8 @@ export const AI_FIELDS = new Set(["DS", "RS", "GR", "TK", "GN"]);
 const MARKET_FIELDS = new Set(["LE", "CM", "SC", "CP", "IT", "CT"]);
 /** A written piece, a model or a prototype is desk work in any other field: an architecture spec for the contracts, a hosting plan (client call 2026-11-07). */
 const DESK = /\b(plans?|strateg(y|ies)|spec(ification)?s?|requirements|architecture|whitepaper|white paper|reports?|research|analysis|roadmap|brief|documentation|guide|proposal|(financial|revenue|pricing|business|token) model|forecast|prototype|mock-?ups?|wireframes?|notes?|copy|copywriting|articles?|blog( posts?)?|newsletters?|press releases?|announcements?|scripts?|captions?|descriptions?|wording)\b/i;
+/** Posts, newsletters and captions written for the business: content Pantara AI writes, whatever event or week they are for. */
+const CONTENT = /\b(social (media )?(content|posts?|calendar)|content calendar|newsletters?|blog posts?|captions?|(linkedin|instagram|insta|facebook|tiktok|x|twitter|threads) posts?|(launch|announcement) (posts?|emails?|copy|messages?))\b/i;
 /** A plan that is a licensed product, not a document: an insurance plan, a pension plan. */
 const LICENSED = /\b(insurance|pension|licen[cs]es?|permits?|tax returns?|lease)\b/i;
 /** Work that needs hands, a site, a licence or a person's relationships, which Pantara AI never takes (client call 2026-11-07). */
@@ -129,6 +131,7 @@ export function aiMode(field: string, shown: string, also?: RowFacts): "full" | 
   if (AI_FIELDS.has(field) && ART.test(piece) && /\b(distribut\w*|hand(ing|ed)? ?outs?|hire|hiring|rental|delivery|deliveries|costumes?|shipping|printed)\b/i.test(piece)) return null; // handing flyers out, a costume, a delivery need hands (review of #38)
   if (AI_FIELDS.has(field) && ART.test(piece) && !/\b(print(ed|ing|s)?|install\w*|fitted|painted|mural)\b/i.test(piece)) return "full"; // a poster for an event is a design, its printing the market's
   if (AI_FIELDS.has(field) && isPhotoTitle(title)) return "full";
+  if (AI_FIELDS.has(field) && CONTENT.test(piece) && !/\b(print(ed|ing|s)?|distribut\w*|film\w*|shoots?)\b/i.test(piece)) return "full"; // "Launch-week social posts" are posts, not a launch event (live 2026-12-12)
   if (HUMAN.test(piece) || HARD_BUILDS.test(piece) || (field === "GN" && GN_HANDS.test(piece))) return null;
   if (AI_FIELDS.has(field) && /\b(logos?|brand(ing)?|visual identity|artwork)\b/i.test(title) && !SCREENS.test(title.replace(/\bshop name\b/i, ""))) return "full"; // "Shop name, logo and brand look" is a brand job, not a web page
   if (SCREENS.test(title)) return !SCREEN_FIELDS.has(field) || /\b(signs?|signage|shopfront|native|ios|android|mobile app|games?)\b/i.test(piece) ? null // a sign, a native app or a game is not a web page (QA 2026-11-14)
