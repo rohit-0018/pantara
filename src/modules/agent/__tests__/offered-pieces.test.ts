@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { madePieces, pieceTitles } from "../queries";
-import { piecesLine } from "../loop";
+import { piecesLine, turnScope, assemble } from "../loop";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 describe("pieces offered but not made", () => {
@@ -19,7 +19,15 @@ describe("pieces offered but not made", () => {
     expect(await madePieces([logo, site], actor)).toEqual([logo]);
     const line = piecesLine([logo, site], [logo]);
     expect(line).toContain(`made in this conversation, newest last: ${logo}.`);
-    expect(line).toContain(`Offered here but not made: ${site}; a plan for the goal still cuts each as a job`);
+    expect(line).toContain(`Offered here but not made: ${site}; nothing of them exists`);
+    expect(line).toContain("a plan for the goal still cuts each as a job");
     expect(piecesLine([logo])).not.toContain("Offered here"); // unchanged when every piece is made
+    const told = piecesLine([logo, site], [logo], { [logo]: "Bookkeeping logo", [site]: "Bookkeeping website" });
+    expect(told).toContain(`Offered here but not made: ${site} ("Bookkeeping website"); nothing of them exists and none is being made`); // QA 2026-12-12 #34
+    expect(told).toContain("not even in the answers you assume when the member skips questions");
+    const a = { actor, threadId: thread, message: "plan the launch", history: [], planIds: [logo, site], project: null, job: null, goal: null, earlier: "" };
+    const scope = await turnScope(a);
+    expect(scope.titles).toMatchObject({ [logo]: "Bookkeeping logo", [site]: "Bookkeeping website" });
+    expect((await assemble(a, scope)).system).toContain(`Offered here but not made: ${site} ("Bookkeeping website")`); // the titles reach the prompt
   });
 });

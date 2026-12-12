@@ -29,7 +29,7 @@ import { planById } from "@/modules/studio/queries";
 import { capitalLock } from "@/modules/studio/acts/plan";
 import { JobBody } from "@/modules/jobs/schema";
 import { nextSteps } from "./next";
-import { elsewhere, projectTalk, styleOf, piecePlans, pieceTitles, madePieces, conversation, projectScope, jobScope } from "./queries";
+import { elsewhere, projectTalk, styleOf, piecePlans, pieceTitles, piecesHere, madePieces, conversation, projectScope, jobScope } from "./queries";
 import { HISTORY, earlierDigest, meterFrom, type ContextMeter } from "./context";
 import { projectStateFor } from "@/modules/projects/queries";
 import { projectInstructionsFor } from "@/modules/projects/venture-queries";
@@ -514,7 +514,7 @@ const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capita
 
 const ASKED = /^Asked: /m;
 /** The pieces made here, for the model to price or change by id; they are not a plan, so a new goal is still planned as new. */
-export const piecesLine = (ids: string[], made: string[] = ids) => { const offered = ids.filter((id) => !made.includes(id)); return ids.length ? `\nPieces Pantara AI made in this conversation, newest last: ${made.join(", ") || "none yet"}. Each is one row (seq 1) kept on its own: price or make it with studio_quoteAiWork and its planId; change a finished one with ai_results and studio_sizeAiChange. They are not a plan of jobs: a new goal, a project, a question or anything else is handled as if no plan were here.${offered.length ? ` Offered here but not made: ${offered.join(", ")}; a plan for the goal still cuts each as a job, never leaves it out as made.` : ""}` : ""; };
+export const piecesLine = (ids: string[], made: string[] = ids, titles: Record<string, string> = {}) => { const offered = ids.filter((id) => !made.includes(id)); const named = (id: string) => (titles[id] ? `${id} ("${titles[id]!.replace(/["\n\r]/g, " ").slice(0, 80)}")` : id); return ids.length ? `\nPieces Pantara AI made in this conversation, newest last: ${made.map(named).join(", ") || "none yet"}. Each is one row (seq 1) kept on its own: price or make it with studio_quoteAiWork and its planId; change a finished one with ai_results and studio_sizeAiChange. They are not a plan of jobs: a new goal, a project, a question or anything else is handled as if no plan were here.${offered.length ? ` Offered here but not made: ${offered.map(named).join(", ")}; nothing of them exists and none is being made, so never say or assume otherwise, not even in the answers you assume when the member skips questions: a plan for the goal still cuts each as a job.` : ""}` : ""; };
 /** How many rounds of questions came one after another just before this message: the count stops at the first reply that asked nothing. */
 export function askedRounds(history: { role: "member" | "assistant"; body: string }[]): number {
   let n = 0;
@@ -540,7 +540,7 @@ export function privateGate(name: string, used: string[], general: ReadonlySet<s
 }
 
 type TurnIn = { actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; goal?: Goal | null; template?: string; page?: { path: string; name: string } | null; documents?: Doc[]; earlier?: string };
-type TurnScope = { pieces: string[]; made: string[]; planIds: string[]; ruled: string[]; briefed: false | "once" };
+type TurnScope = { pieces: string[]; made: string[]; titles: Record<string, string>; planIds: string[]; ruled: string[]; briefed: false | "once" };
 
 /** What a turn plans against: the pieces made here, the plans, and whether questions were just asked. */
 export async function turnScope(a: Pick<TurnIn, "actor" | "threadId" | "message" | "history" | "planIds" | "project" | "job">): Promise<TurnScope> {
@@ -549,12 +549,13 @@ export async function turnScope(a: Pick<TurnIn, "actor" | "threadId" | "message"
   const pieces = a.project || a.job ? [] : await piecePlans(a.threadId, a.actor).catch(() => [] as string[]);
   const planIds = a.planIds.filter((id) => !pieces.includes(id));
   const ruled = NEW_WORK.test(a.message) ? [] : planIds; // a second objective is planned with the new-goal rules (client chat 2026-12-02, Kirill)
-  return { pieces, made: await madePieces(pieces, a.actor).catch(() => [] as string[]), planIds, ruled, briefed: askedRounds(a.history) >= 1 ? "once" : false };
+  const titles = pieces.length ? Object.fromEntries((await piecesHere(a.threadId, a.actor).catch((e) => { log.warn({ threadId: a.threadId, err: String(e) }, "piece titles not read"); return []; })).map((r) => [r.id, r.objective])) : {}; // ids alone left the model unable to tell an offered logo from a made one (QA 2026-12-12 #34)
+  return { pieces, made: await madePieces(pieces, a.actor).catch(() => [] as string[]), titles, planIds, ruled, briefed: askedRounds(a.history) >= 1 ? "once" : false };
 }
 
 /** What a turn sends, shared with the context meter so the meter is what is sent (design/31 G13). */
 export async function assemble(a: TurnIn, at: Omit<TurnScope, "planIds">) {
-  const { pieces, made, ruled, briefed } = at;
+  const { pieces, made, titles, ruled, briefed } = at;
   const [style, [talk, other], general, room, raiser, state, connectors, told] = await Promise.all([
     styleOf(a.actor.personId),
     a.job ? ["", ""] as const : (a.project ? projectTalk(a.actor, a.project.id, a.threadId).catch(() => ({ text: "", ids: [] })) : Promise.resolve({ text: "", ids: [] as string[] }))
@@ -577,10 +578,10 @@ export async function assemble(a: TurnIn, at: Omit<TurnScope, "planIds">) {
   const talkText = talk ? `\n${PROJECT_TALK_LINE}\n<record>${talk}</record>` : "";
   const toldText = told ? `\n${instructionsLine(told)}` : "";
   const earlierText = a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : "";
-  const system = `${fixed}${toldText}${stateText}${talkText}${piecesLine(pieces, made)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${raiser}${earlierText}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`;
+  const system = `${fixed}${toldText}${stateText}${talkText}${piecesLine(pieces, made, titles)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${raiser}${earlierText}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`;
   const tools = [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : []), ...connectors];
   const named = fixed.split("\n").filter((l) => (ruled[0] && (l.includes(ruled[0]) || l === AFTER_CUT)) || (a.project && l.includes(a.project.code))).join("\n").length;
-  return { system, staticChars: fixed.length, tools, general, rules, sizes: { scope: named + toldText.length + stateText.length + talkText.length, pieces: piecesLine(pieces, made).length, earlier: earlierText.length } };
+  return { system, staticChars: fixed.length, tools, general, rules, sizes: { scope: named + toldText.length + stateText.length + talkText.length, pieces: piecesLine(pieces, made, titles).length, earlier: earlierText.length } };
 }
 
 /** The meter for a conversation's next turn, from the same assembly the turn sends (Kirill, Telegram 2026-12-07: the meter must be true). */
@@ -603,7 +604,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     if (said) { a.emit({ type: "text", delta: said }); return { outcome: "answered", text: said, parts: [{ type: "text", text: said }], sources: [], by: "guide" }; }
   }
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, ...(a.best !== undefined && { best: a.best }), memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
-  const { pieces, made: madeIds, planIds, ruled } = await turnScope(a);
+  const { pieces, made: madeIds, titles, planIds, ruled } = await turnScope(a);
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const trace = { tools: [] as string[], failed: [] as string[] }; // design/41
   const called: string[] = []; // every tool this turn, uncapped, for the private-data gate (the trace stops at 80)
@@ -632,7 +633,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     if (r.part) push(r.part, []);
     res = { outcome: c.kind === "proposed" ? "answered" : "refused", text: said, reason: said } as ConverseResult;
   } else if (eng.converse) {
-    const { system, staticChars, tools, general, rules } = await assemble(a, { pieces, made: madeIds, ruled, briefed });
+    const { system, staticChars, tools, general, rules } = await assemble(a, { pieces, made: madeIds, titles, ruled, briefed });
     const blocks: Record<string, unknown>[] = []; // a kept file handed back by files_read rides on that tool's result
     let rulesRead = false;
     // a new objective is looked up for a template before its first questions or cut (TEMPLATE_LINE), held to it once a turn: the model skipped

@@ -1,24 +1,49 @@
 import { sql } from "kysely";
-import { db } from "@/core/db/client";
+import { db, type Tx } from "@/core/db/client";
 import { openSecret } from "@/core/secret";
 import { releasePendingSql, isReleasePending } from "./release-rule";
 import { faceSql } from "@/core/faces";
+import { payeeAccounts } from "@/core/ports/connect";
 
 /** What ops reads when a stored destination will not open (the key changed): never the ciphertext as if it were an account (26 Q-18). */
 export const UNOPENED = "(cannot be read: stored under another app key; ask the company to add it again)";
 
-const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
-  .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.payer_sent_at", "h.decided_by", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id", "h.fee_held_minor",
+const holdRow = (q: Tx | ReturnType<typeof db> = db()) => q.selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
+  .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.payer_sent_at", "h.decided_by", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.updated_at", "h.payer_company_id", "h.payee_company_id", "h.fee_held_minor",
     "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", faceSql("payer.id").as("payer_face"), "payee.name as payee_name", "payee.handle as payee_handle", faceSql("payee.id").as("payee_face"), "h.fee_bps",
     // whose tick is in: a delivered job waits on the missing one, not on the payer by default
     sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by"),
     // a card release that waits for the payee's own Stripe account, not for an operator (QA 2026-12-11)
-    sql<boolean>`(exists (select 1 from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.needs_account') and not exists (select 1 from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at is not null and pd.removed_at is null))`.as("needs_account"),
-    sql<string | null>`(select e.data->>'says' from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.needs_operator' order by e.at desc limit 1)`.as("rail_says")]);
+    // known from the payee's account as soon as it is released, not only once the release job asked Stripe (QA 2026-12-12 #38)
+    (payeeAccounts() ? sql<boolean>`(h.rail = 'stripe' and h.state in ('released', 'split') and h.rail_release_ref is null and coalesce(h.payee_minor, 0) > 0 and not exists (select 1 from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at is not null and pd.removed_at is null))` : sql<boolean>`false`).as("needs_account"),
+    sql<boolean>`exists (select 1 from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.charged_back')`.as("charged_back"),
+    // a wait for the payee's first account delays the hour; a later account never restarts it (QA 2026-12-12 #30)
+    sql<Date | null>`(select min(pd.verified_at) from payout_destinations pd where pd.company_id = h.payee_company_id and pd.rail = 'stripe' and pd.verified_at >= h.released_at and not exists (select 1 from payout_destinations o where o.company_id = h.payee_company_id and o.rail = 'stripe' and o.verified_at < h.released_at))`.as("payee_ready_at"),
+    sql<string | null>`(select e.data->>'says' from events e where e.subject_type = 'hold' and e.subject_id = h.id and e.name = 'hold.needs_operator' and (h.state <> 'refunded' or e.at >= h.released_at) order by e.at desc limit 1)`.as("rail_says")]);
 
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
-const toHold = (companyId: string) => <R extends { amount: string; fee_minor: string | null; fee_held_minor: string | null; payee_minor: string | null; state: string; payer_company_id: string; rail_release_ref: string | null }>(r: R) =>
-  ({ ...r, amount: BigInt(r.amount), /** the price, without Pantara's fee held on top (the take rate) */ priceMinor: BigInt(r.amount) - BigInt(r.fee_held_minor ?? 0), feeHeldMinor: r.fee_held_minor === null ? null : BigInt(r.fee_held_minor), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: isReleasePending(r) });
+/** Stripe sends in minutes: unsent after this, a Stripe hold is an operator's (QA 2026-12-12 #30). */
+const STRIPE_STALE_MS = 60 * 60_000;
+export const STRIPE_STALE_SAYS = "Stripe has not confirmed it within the hour.";
+type Owned = { rail: string; state: string; rail_release_ref: string | null; released_at: Date | string | null; updated_at: Date | string; payee_ready_at: Date | string | null; rail_says: string | null; needs_account: boolean | null };
+const stripeStale = (r: Owned) => {
+  const since = Math.max(new Date(r.released_at ?? r.updated_at).getTime(), r.state !== "refunded" && r.payee_ready_at ? new Date(r.payee_ready_at).getTime() : 0);
+  return r.rail === "stripe" && ["released", "split", "refunded"].includes(r.state) && !r.rail_release_ref && !r.needs_account && Date.now() - since >= STRIPE_STALE_MS;
+};
+/** One rule for screens and automation: Stripe never sends an operator's hold (QA 2026-12-12 #30). */
+const operatorOwns = (r: Owned) => r.rail === "stripe" && (!!r.rail_says || stripeStale(r));
+/** Who sends it now, said the same on Money, the job page and /ops/money. */
+const owner = <R extends Owned>(r: R) => {
+  const owned = operatorOwns(r);
+  return { ...r, needs_account: r.needs_account && !owned, rail_says: r.rail_says ?? (owned ? STRIPE_STALE_SAYS : null), byStripe: r.rail === "stripe" && !owned };
+};
+/** One hold as automation sees it, read in the caller's transaction (under its lock). */
+export async function holdOwner(q: Tx | ReturnType<typeof db>, holdId: string) {
+  const r = await holdRow(q).where("h.id", "=", holdId).executeTakeFirst();
+  return r ? { ...r, owned: operatorOwns(r) } : null;
+}
+const toHold = (companyId: string) => <R extends Owned & { amount: string; fee_minor: string | null; fee_held_minor: string | null; payee_minor: string | null; state: string; payer_company_id: string; rail_release_ref: string | null }>(r: R) =>
+  ({ ...owner(r), amount: BigInt(r.amount), /** the price, without Pantara's fee held on top (the take rate) */ priceMinor: BigInt(r.amount) - BigInt(r.fee_held_minor ?? 0), feeHeldMinor: r.fee_held_minor === null ? null : BigInt(r.fee_held_minor), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: isReleasePending(r) });
 type HoldQuery = ReturnType<typeof holdRow>;
 export async function holdsOf(companyId: string, limit = 500, narrow: (q: HoldQuery) => HoldQuery = (q) => q) {
   const rows = await narrow(holdRow()).where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).orderBy("h.created_at", "desc").orderBy("h.id", "desc").limit(limit).execute();
@@ -27,7 +52,7 @@ export async function holdsOf(companyId: string, limit = 500, narrow: (q: HoldQu
 
 export async function holdForJob(jobId: string) {
   const r = await holdRow().where("h.job_id", "=", jobId).executeTakeFirst();
-  return r ? { ...r, amount: BigInt(r.amount), releasePending: isReleasePending(r) } : null;
+  return r ? { ...owner(r), amount: BigInt(r.amount), releasePending: isReleasePending(r) } : null;
 }
 
 /** Money's lists, each a whole of its own: what you owe, what you paid in (held), what is held for you, what was paid, what went back (25 F-3). */
@@ -36,8 +61,9 @@ export type HoldList = (typeof HOLD_LISTS)[number];
 export const isHoldList = (x: unknown): x is HoldList => typeof x === "string" && (HOLD_LISTS as readonly string[]).includes(x);
 /** How many cards one list shows on Money before its "see all" (25 F-3). */
 export const MONEY_LIST = 50;
+// a dispute with nothing paid in is an operator's to decide, not a payment to make (QA 2026-12-12 #42)
 const listOf = (me: string) => sql<string | null>`case when h.state in ('released', 'split') then 'paid' when h.state = 'refunded' then 'refunds'
-  when h.state = 'pending' and h.payer_company_id = ${me} then 'toFund' when h.state in ('held', 'frozen') and h.payer_company_id = ${me} then 'paidInHeld'
+  when h.state = 'pending' and h.payer_company_id = ${me} and not exists (select 1 from jobs jd where jd.id = h.job_id and jd.state = 'disputed') then 'toFund' when h.state in ('held', 'frozen') and h.payer_company_id = ${me} then 'paidInHeld'
   when h.state in ('held', 'frozen') then 'heldForYouNow' end`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -71,10 +97,10 @@ const FIGURES = (me: string) => {
   const PAID = sql`(case when h.state = 'split' then coalesce(h.payee_minor, 0) + coalesce(h.fee_minor, 0) else h.amount end)`;
   return {
     all: [sql`true`, AMT],
-    toFund: [sql`${P} and h.state = 'pending'`, AMT], paidIn: [sql`${P} and (${HF} or ${RP})`, AMT], heldForYou: [sql`${NP} and (${HF} or ${RP})`, NET],
+    toFund: [sql`${P} and h.state = 'pending' and j.state <> 'disputed'`, AMT], paidIn: [sql`${P} and (${HF} or ${RP})`, AMT], heldForYou: [sql`${NP} and (${HF} or ${RP})`, NET],
     received: [sql`${NP} and ${SET}`, NET0], paidOut: [sql`${P} and ${SET}`, PAID], paidInHeld: [sql`${P} and ${HF}`, AMT], heldForYouNow: [sql`${NP} and ${HF}`, PRICE],
     sendingToYou: [sql`${NP} and ${RP}`, NET], sendingFromYou: [sql`${P} and ${RP}`, PAID], beingSent: [RP, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, ${PRICE}) end`],
-    owed: [sql`${NP} and ((${HF} and j.state in ('delivered', 'confirmed', 'disputed')) or ${RP})`, NET], owing: [sql`${P} and (h.state = 'pending' or (h.state = 'held' and j.state = 'delivered'))`, AMT],
+    owed: [sql`${NP} and ((${HF} and j.state in ('delivered', 'confirmed', 'disputed')) or ${RP})`, NET], owing: [sql`${P} and ((h.state = 'pending' and j.state <> 'disputed') or (h.state = 'held' and j.state = 'delivered'))`, AMT],
     // held and not yet delivered: the third of the four states, apart from owed and owing so the four make one whole (legacy "Where it all is")
     heldNow: [sql`${HF} and not (${NP} and j.state in ('delivered', 'confirmed', 'disputed')) and not (${P} and h.state = 'held' and j.state = 'delivered')`, AMT],
     held: [HF, AMT], settled: [SET, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, 0) end`], paid: [sql`h.state in ('released', 'split')`, AMT], refunds: [sql`h.state = 'refunded'`, AMT],
@@ -193,7 +219,7 @@ export async function opsMoney() {
     eb.and([eb("h.state", "=", "pending"), eb("h.rail_ref", "is not", null), eb("h.rail", "in", ["manual", "usdc"])]), // a transfer somebody says they made, on any rail an operator confirms
     eb.and([eb("h.state", "in", ["released", "split", "refunded"]), eb("h.rail_release_ref", "is", null)]),
     eb("h.state", "=", "frozen"),
-  ])).orderBy("h.updated_at", "asc").execute()).map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
+  ])).orderBy("h.updated_at", "asc").execute()).map((r) => ({ ...owner(r), amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
   const payouts = (await db().selectFrom("payouts as p").innerJoin("payout_destinations as d", "d.id", "p.destination_id").innerJoin("companies as c", "c.id", "p.company_id")
     .select(["p.id", "p.amount", "p.currency", "p.state", "p.rail", "p.created_at", "d.label", "d.rail_ref as destination", "c.name as company_name"]).where("p.state", "in", ["requested", "sent"]).orderBy("p.created_at").execute()).map((r) => ({ ...r, amount: BigInt(r.amount), destination: openSecret(r.destination) ?? (r.destination ? UNOPENED : "") }));
   const webhooks = await db().selectFrom("rail_webhooks").select(["id", "rail", "event_id", "kind", "received_at", "processed_at", "error"]).orderBy("received_at", "desc").limit(30).execute();
@@ -206,7 +232,7 @@ export async function opsMoney() {
   // a disputed job with no frozen hold: nothing held, never funded, or funded after the dispute opened. Each still needs a decision (27 S-1)
   const disputedJobs = (await db().selectFrom("jobs as j").innerJoin("companies as p", "p.id", "j.company_id").leftJoin("companies as hc", "hc.id", "j.holder_company_id")
     .leftJoin("holds as h", (jn) => jn.onRef("h.job_id", "=", "j.id").on("h.state", "in", ["pending", "held"]))
-    .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.updated_at", "p.name as poster_name", "hc.name as holder_name", "h.state as hold_state", "h.amount as hold_amount",
+    .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.updated_at", "p.name as poster_name", "hc.name as holder_name", "h.state as hold_state", "h.amount as hold_amount", "h.rail as hold_rail", "h.fee_held_minor as hold_fee_held",
       sql<string | null>`(select e.data->>'reason' from events e where e.subject_id = j.id and e.name = 'job.disputed' order by e.at desc limit 1)`.as("reason")])
     .where("j.state", "=", "disputed").where((eb) => eb.not(eb.exists(eb.selectFrom("holds as f").select("f.id").whereRef("f.job_id", "=", "j.id").where("f.state", "=", "frozen"))))
     .orderBy("j.updated_at", "asc").limit(200).execute()).map((r) => ({ ...r, price: BigInt(r.price), holdAmount: r.hold_amount === null ? null : BigInt(r.hold_amount) }));

@@ -72,8 +72,8 @@ export const takeBack = defineAct({
     // beforeDelivery false is what the score counts as a failure (records/score.ts); takenBack tells the history and the refund why
     const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: !overdue, takenBack: true, overdue } });
     await notifyCompany(tx, job.holder_company_id!, { names: [actor.companyName], category: "jobs", kind: "job.taken_back", title: `${actor.companyName ?? "The poster"} took ${job.code} back · ${job.title.slice(0, 40)}`, body: `${overdue ? "It was not delivered by its deadline, so it counts as not delivered on your record. " : ""}The reason given: ${input.reason.replace(/[.!?]+$/, "")}.`, href: `/jobs/${job.code}`, quoted: true, eventId: ev.id });
-    const hold = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).executeTakeFirst();
-    return did(`Taken back${overdue ? "; it counts as not delivered on the holder's record" : ""}.${hold?.state === "refunded" ? " The held money is returned to you; an operator sends it and you are told." : ""} Re-post it if you still need the work.`, { href: `/jobs/${job.code}` });
+    const hold = await tx.selectFrom("holds").select(["state", "rail"]).where("job_id", "=", job.id).executeTakeFirst();
+    return did(`Taken back${overdue ? "; it counts as not delivered on the holder's record" : ""}.${hold?.state === "refunded" ? (hold.rail === "stripe" ? " The held money goes back to your card: Stripe returns it and you are told." : " The held money is returned to you; an operator sends it and you are told.") : ""} Re-post it if you still need the work.`, { href: `/jobs/${job.code}` });
   },
 });
 

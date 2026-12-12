@@ -29,9 +29,12 @@ export function vsTypical(price: bigint, currency: string, t: { p50: bigint | nu
   return { text: `${fmt(abs, currency)} ${diff > 0n ? "above" : "below"} typical`, title };
 }
 
+/** Whether a hold's money was really paid in, for a reader who may see it; the bank taking it back undoes it (QA 2026-12-12 #29). */
+export const paidInOf = (h: { state: string; charged_back?: boolean | null } | null, shown: boolean) => h && shown ? !h.charged_back && ["held", "frozen", "released", "split", "refunded"].includes(h.state) : undefined;
+
 /** How a job pays, said on its card: when the money is held (or that it is paid outside Pantara), how much comes up front, and that a
  *  project's step is paid as its own milestone. Read from the job's payment terms; an unknown hold reads as the default, on accept.
- *  `paidIn`: whether the money of an open job held from posting is really there. False when the payer never paid or the bank took it back:
+ *  `paidIn`: whether the money of a job held from posting is really there. False when the payer never paid or the bank took it back:
  *  "Prepaid" on such a job told a worker the money was safe when there was none (live check 2026-12-11). */
 export function paysWords(terms: unknown, milestone = false, paidIn?: boolean) {
   const t = (terms ?? {}) as { hold?: string; upfrontPct?: number };

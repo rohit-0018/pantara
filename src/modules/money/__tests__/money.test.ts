@@ -470,7 +470,7 @@ describe("stripe webhooks", () => {
     const { jobId } = await postAndAccept(poster.actor, holder.actor);
     const hold = (await holdForJob(jobId))!;
     const secret = "whsec_test";
-    const payload = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_1", payment_intent: "pi_1", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } });
+    const payload = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_1", payment_status: "paid", payment_intent: "pi_1", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } });
     expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, secret), secret)).toBe(true);
     expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, "whsec_other"), secret)).toBe(false);
     expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, secret, Date.now() - 600_000), secret)).toBe(false);
@@ -504,14 +504,14 @@ describe("stripe webhooks", () => {
     const poster = await company(); const holder = await company();
     const { jobId } = await postAndAccept(poster.actor, holder.actor);
     const hold = (await holdForJob(jobId))!;
-    const short = await storeWebhook("stripe", "evt_short", "checkout.session.completed", JSON.stringify({ id: "evt_short", type: "checkout.session.completed", data: { object: { id: "cs_s", payment_intent: "pi_s", amount_total: 100, currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    const short = await storeWebhook("stripe", "evt_short", "checkout.session.completed", JSON.stringify({ id: "evt_short", type: "checkout.session.completed", data: { object: { id: "cs_s", payment_status: "paid", payment_intent: "pi_s", amount_total: 100, currency: "gbp", metadata: { hold_id: hold.id } } } }));
     await processWebhook(short.id);
     expect((await holdForJob(jobId))!.state).toBe("pending");
     expect((await db().selectFrom("faults").select("message").where("route", "=", "webhook:stripe").orderBy("at", "desc").executeTakeFirst())?.message).toContain("left pending");
-    const wrongCur = await storeWebhook("stripe", "evt_cur", "checkout.session.completed", JSON.stringify({ id: "evt_cur", type: "checkout.session.completed", data: { object: { id: "cs_c", payment_intent: "pi_c", amount_total: Number(hold.amount), currency: "usd", metadata: { hold_id: hold.id } } } }));
+    const wrongCur = await storeWebhook("stripe", "evt_cur", "checkout.session.completed", JSON.stringify({ id: "evt_cur", type: "checkout.session.completed", data: { object: { id: "cs_c", payment_status: "paid", payment_intent: "pi_c", amount_total: Number(hold.amount), currency: "usd", metadata: { hold_id: hold.id } } } }));
     await processWebhook(wrongCur.id);
     expect((await holdForJob(jobId))!.state).toBe("pending");
-    const exact = await storeWebhook("stripe", "evt_ok", "checkout.session.completed", JSON.stringify({ id: "evt_ok", type: "checkout.session.completed", data: { object: { id: "cs_ok", payment_intent: "pi_ok", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    const exact = await storeWebhook("stripe", "evt_ok", "checkout.session.completed", JSON.stringify({ id: "evt_ok", type: "checkout.session.completed", data: { object: { id: "cs_ok", payment_status: "paid", payment_intent: "pi_ok", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
     await processWebhook(exact.id);
     expect((await holdForJob(jobId))!).toMatchObject({ state: "held", rail_ref: "pi_ok" });
     await balanced();
@@ -523,7 +523,7 @@ describe("stripe webhooks", () => {
     const poster = await company(); const holder = await company();
     const { jobId } = await postAndAccept(poster.actor, holder.actor);
     const hold = (await holdForJob(jobId))!;
-    const short = await storeWebhook("stripe", "evt_l2_short", "checkout.session.completed", JSON.stringify({ id: "evt_l2_short", type: "checkout.session.completed", data: { object: { id: "cs_l2", payment_intent: "pi_l2", amount_total: 1, currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    const short = await storeWebhook("stripe", "evt_l2_short", "checkout.session.completed", JSON.stringify({ id: "evt_l2_short", type: "checkout.session.completed", data: { object: { id: "cs_l2", payment_status: "paid", payment_intent: "pi_l2", amount_total: 1, currency: "gbp", metadata: { hold_id: hold.id } } } }));
     const held = await storeWebhook("stripe", "evt_l2_dp", "charge.dispute.created", JSON.stringify({ id: "evt_l2_dp", type: "charge.dispute.created", data: { object: { id: "dp_l2", metadata: { hold_id: hold.id } } } }));
     const normal = db();
     const one = new Kysely<DB>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: env().DATABASE_URL, max: 1 }) }) });
@@ -576,7 +576,7 @@ function fakeStripe(opts: { during?: () => Promise<void> } = {}) {
 }
 
 describe("reliability review 24 (money)", () => {
-  const paidEvent = (id: string, holdId: string, pi: string, amount: number) => storeWebhook("stripe", id, "checkout.session.completed", JSON.stringify({ id, type: "checkout.session.completed", data: { object: { id: `cs_${id}`, payment_intent: pi, amount_total: amount, currency: "gbp", metadata: { hold_id: holdId } } } }));
+  const paidEvent = (id: string, holdId: string, pi: string, amount: number) => storeWebhook("stripe", id, "checkout.session.completed", JSON.stringify({ id, type: "checkout.session.completed", data: { object: { id: `cs_${id}`, payment_status: "paid", payment_intent: pi, amount_total: amount, currency: "gbp", metadata: { hold_id: holdId } } } }));
 
   it("funding twice hands out the same open checkout; a second paid checkout is recorded, refunded and raised, never kept (L-3)", async () => {
     await fields();
@@ -655,7 +655,7 @@ describe("reliability review 24 (money)", () => {
     const poster = await company(); const holder = await company();
     const { jobId } = await postAndAccept(poster.actor, holder.actor);
     const hold = (await holdForJob(jobId))!;
-    const payload = JSON.stringify({ id: "evt_l9", type: "checkout.session.completed", data: { object: { id: "cs_l9", payment_intent: "pi_l9", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } });
+    const payload = JSON.stringify({ id: "evt_l9", type: "checkout.session.completed", data: { object: { id: "cs_l9", payment_status: "paid", payment_intent: "pi_l9", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } });
     const first = await storeWebhook("stripe", "evt_l9", "checkout.session.completed", payload); // stored; processing and the queue then failed
     expect(await storeWebhook("stripe", "evt_l9", "checkout.session.completed", payload)).toEqual({ id: first.id, duplicate: true, processed: false });
     await db().updateTable("rail_webhooks").set({ received_at: new Date(Date.now() - 10 * 60_000) }).where("id", "=", first.id).execute();
@@ -942,7 +942,7 @@ describe("money stress (27 M-1 to M-7)", () => {
     await deliver({ jobId }, { actor: holder.actor });
     await confirm({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: poster.actor });
     const hold = (await holdForJob(jobId))!;
-    const w = await storeWebhook("stripe", "evt_m1", "checkout.session.completed", JSON.stringify({ id: "evt_m1", type: "checkout.session.completed", data: { object: { id: "cs_m1", payment_intent: "pi_m1", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    const w = await storeWebhook("stripe", "evt_m1", "checkout.session.completed", JSON.stringify({ id: "evt_m1", type: "checkout.session.completed", data: { object: { id: "cs_m1", payment_status: "paid", payment_intent: "pi_m1", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
     await processWebhook(w.id);
     expect(await holdForJob(jobId)).toMatchObject({ state: "released", rail_ref: "pi_m1" });
     expect(await custody(hold.id)).toBe(0n);

@@ -136,7 +136,8 @@ export function headlines(o: { code: string; interest: Interest; plans: PlanRead
   if (people) out.push({ tone: "people", text: `${S(people, "company", "companies")} you know did this work.`, href: "/directory" });
   const priced = o.plans.flatMap((p) => p.readings?.prices ?? []).filter((r) => r.pct !== null && r.pct !== 0);
   const over = priced.filter((r) => (r.pct ?? 0) > 0).length, under = priced.length - over;
-  if (priced.length) out.push({ tone: "watch", text: over ? `${S(over, "job")} priced above typical${under ? `, ${under} below` : ""}.` : `${S(under, "job")} priced below typical.` });
+  // rows still to post against their suggested price; posted jobs are Findings' own count, so the two lines never read as one (QA 2026-12-12 #41)
+  if (priced.length) out.push({ tone: "watch", text: over ? `${S(over, "job")} still to post priced above the suggested price${under ? `, ${under} below` : ""}.` : `${S(under, "job")} still to post priced below the suggested price.` });
   if (o.interest.viewsWeek || o.interest.offers) out.push({ tone: "good", text: o.interest.offers ? `${S(o.interest.offers, "offer")}${o.interest.viewsWeek ? `, ${S(o.interest.viewsWeek, "view")} this week` : ""}.` : `${S(o.interest.viewsWeek, "view")} this week.`, href: `/projects/${o.code}` });
   const around = o.plans.flatMap((p) => p.insights).filter((x) => x.kind === "market");
   if (around.length) out.push({ tone: "watch", text: `${S(around.length, "similar job")} open on the Market.` });

@@ -214,10 +214,12 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
     if (!q.ok) { setSays({ ok: false, text: q.says }); return; }
     setQuotes({ list: q.quotes, total: q.total, skipped: q.skipped, later: q.later, post: plan.post, hold: plan.hold });
   });
+  const atNow = useRef(at); // a refused run that saved the shown dates moves the plan's version (QA 2026-12-12 F1)
+  useEffect(() => { atNow.current = at; }, [at]);
   const go = (edits: SheetEdit[], when: HeldWhen, to: Route[]) => start(async () => {
     setFail(null); heldWhen.current = when; routes.current = to;
-    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when, routes: to });
-    if (!o.ok) { setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
+    const o = await runWithEditsAction({ planId, at: atNow.current, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when, routes: to });
+    if (!o.ok) { if ("at" in o && typeof o.at === "string") atNow.current = o.at; setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
     setSays({ ok: true, text: o.says });
     setQueue(quotes!.hold); setOff([]);
     setQuotes(null);

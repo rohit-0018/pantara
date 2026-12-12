@@ -308,18 +308,38 @@ balance; releasing sends the payee's share and leaves the fee behind.
 - **Waiting, said where it waits** (live QA 2026-12-11): a hold whose release waits for the payee's account carries `needs_account`;
   the job, its money road, My Work and Money say it waits for the payee to set up Stripe (the payee: "set up Stripe under Money →
   Payouts"), never "an operator confirms it". /ops/money marks it "Waiting for X to set up Stripe; Stripe sends it by itself once
-  ready" and keeps the manual confirm under "Send it by hand instead" (a confirmed release is never sent by Stripe after). A release
+  ready" and keeps the manual confirm under "Send it by hand instead", recorded before anything is sent outside Stripe (a confirmed release is never sent by Stripe after); while Stripe itself is sending, no hand path is offered. A release
   Stripe refuses (the payment settled in another currency) keeps Stripe's sentence as `hold.needs_operator` and /ops/money shows it.
 - **The buyer is told at once** when their share goes back to the card (`payout.card_refund`, once per hold), and Money lists it under
   "Refunds to your card", not as a payout asked for. A split with nothing for the payee reads as returned to the poster.
+- **Said as it is** (live QA 2026-12-12 #29 to #38): `needs_account` is read from the payee's account the moment the hold is released, so
+  nobody is told Stripe is sending it to an account that is not ready. Whatever Stripe sends or returns by itself (a release, a split's
+  shares, a full refund to the card) is never "an operator confirms it": /ops/money lists it as Stripe's (`byStripe`), with no hand
+  path while Stripe sends, the dispute form says the payer's share goes back to the card, and the job says Stripe is
+  returning a refund. Money's payments list a card's share going back as a refund to the card, never a payout to the bank, and "Refunds to
+  your card" lists full refunds too. Cancelled together, the job reads the price returned and the fee kept. A hold the payer's bank charged
+  back (`charged_back`) never reads Prepaid, and the job tells both sides, the payee what it owes, instead of "nothing more to do".
 - **Pending account:** Money → Payouts asks Stripe again whether an unverified account can be paid (at most once a minute per company),
   and while Stripe is still checking it reads "Stripe is checking your details; this can take a minute."
 - **Chargebacks** name only the payment, so the hold is found by it. One that arrives before its payment's own event is applied is
   retried by the queue until that payment is recorded (live QA 2026-12-11: Stripe's instant-dispute test card did this); one that still
   matches no hold when its retries run out is raised for an operator.
-- **A limit:** a payment that settled in another currency than the job's (dollars into a pound account) cannot be sent on by Stripe and
-  waits for an operator. A bank account in that currency on Pantara's Stripe account removes it. A buyer paying in their own currency
-  on Stripe's page is fine: the hold still settles in the job's currency.
+- **A limit:** a payment that settled in another currency than the job's (dollars into a pound account) cannot be sent on by Stripe;
+  an operator sends it by hand. A bank account in that currency on Pantara's Stripe account lets later payments go by themselves. A buyer
+  paying in their own currency on Stripe's page is fine: the hold still settles in the job's currency.
+  The settled currency is read by a queued job (`money.readSettlement`) right after the payment is held, so the job page says an
+  operator sends it from the moment both confirm (QA 2026-12-12 review); the note never applies to a refund, which Stripe returns.
+  A split of such a hold stays the operator's whole, the card's share included.
+- **Stripe refuses or stalls** (QA 2026-12-12 review): a 400 or 402 on a Stripe release or refund is kept as `hold.needs_operator` with
+  Stripe's words; anything else (401, 403, 404, 409, 429, 5xx, network, a read) is retried. Every Stripe call times out after 20 s.
+- **The operator's hold** (`operatorOwns`, one rule for the screens and the jobs): Stripe's sentence kept, or a release or refund unsent
+  an hour after it was decided (after the payee's first account, for one that waited for it). Once seen, it is written down and stays
+  the operator's. Stripe is then only asked what it already sent (`sentRef`, reads only): a transfer or refund found is recorded, nothing
+  is sent. A hand record is refused while Stripe sends it or a Stripe job for the hold is mid-call, records Stripe's reference instead
+  when Stripe already sent it, and is refused when Stripe sent it to a payee with no live account left. Known limit: an hour turning in
+  the milliseconds between the last check and Stripe's reply; the next look finds what Stripe sent.
+- **Unpaid checkouts:** `checkout.session.completed` holds money only when `payment_status` is `paid`; a delayed method is held by its
+  `payment_intent.succeeded`.
 - **Switching on:** `RAIL_FIAT=stripe` with both Stripe secrets. The webhook needs `checkout.session.completed`,
   `payment_intent.succeeded`, `charge.refunded` and `charge.dispute.created`.
 - Tests: `money/__tests__/connect.test.ts`; on a real sandbox, `STRIPE_LIVE_TEST=true npx vitest run stripe-connect-live stripe-live`.

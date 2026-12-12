@@ -3,9 +3,10 @@ import { openSecret } from "@/core/secret";
 import { sql } from "kysely";
 import { registerJob, enqueue } from "@/core/jobs";
 import { db, tx, afterCommit, type Tx } from "@/core/db/client";
-import { rail } from "@/core/ports/rail";
+import { rail, settledElsewhere, type PaymentRail } from "@/core/ports/rail";
 import { log } from "@/core/log";
 import { railHold, markHeld, lockJobOfHold } from "./acts/fund";
+import { holdOwner, STRIPE_STALE_SAYS } from "./queries";
 import { finaliseRelease, finaliseRefund } from "./acts/settle";
 import { emitEvent } from "@/core/events";
 import { recordFault } from "@/core/faults";
@@ -17,7 +18,7 @@ import { book, ACCOUNT } from "./acts/ledger";
 import { availableBalance } from "./acts/payouts";
 import { escrow, dealId, toUnits, toMinor } from "@/core/ports/chain";
 import { escrowRef, isEscrowRef, paidToWallets } from "./acts/escrow";
-import { paidByStripe, payeeStripe } from "./acts/connect";
+import { paidByStripe, payeeStripe, lookSent, recordSent } from "./acts/connect";
 import { payeeAccounts } from "@/core/ports/connect";
 
 const fmtMinor = (n: bigint) => toDecimalString(n);
@@ -44,18 +45,51 @@ async function sweepStripeAccounts() {
   for (const o of open) await payeeStripe(o.company_id).catch((e: unknown) => log.warn({ company: o.company_id, err: String(e) }, "stripe account not read"));
 }
 
+/** Under the hold's lock; gone stale is written down, so it stays the operator's (QA 2026-12-12 #30). */
+async function whose(holdId: string): Promise<"sent" | "operator" | "rail"> {
+  const r = await tx(async (t) => { await lockJobOfHold(t, holdId); await t.selectFrom("holds").select("id").where("id", "=", holdId).forUpdate().executeTakeFirst(); return holdOwner(t, holdId); });
+  if (!r || r.rail_release_ref) return "sent";
+  if (!r.owned) return "rail";
+  if (!r.rail_says) await railSays(holdId, STRIPE_STALE_SAYS);
+  log.info({ hold: holdId }, "left for an operator; Stripe is only asked what it already sent");
+  return "operator";
+}
+const stillRails = async (holdId: string) => (await whose(holdId)) === "rail";
+/** An operator's Stripe hold: what Stripe already sent is recorded, nothing is sent. */
+async function takeWhatStripeSent(h: Parameters<typeof lookSent>[0], port: PaymentRail) {
+  const found = await lookSent(h, port);
+  await tx(async (t) => {
+    await lockJobOfHold(t, h.id);
+    const now = await t.selectFrom("holds").select(["rail_release_ref", "state"]).where("id", "=", h.id).forUpdate().executeTakeFirst();
+    if (!now || now.rail_release_ref || now.state !== h.state) return;
+    const ref = await recordSent(t, h, found);
+    if (ref) await (h.state === "refunded" ? finaliseRefund(t, h.id, ref) : finaliseRelease(t, h.id, ref, null));
+  });
+}
+
+/** A charge settled in another currency is said before anyone confirms (QA 2026-12-12 #30). */
+registerJob("money.readSettlement", async (payload) => {
+  const h = await db().selectFrom("holds").select(["id", "state", "rail", "rail_ref", "rail_release_ref", "currency"]).where("id", "=", String(payload.holdId)).executeTakeFirst();
+  const port = h && rail(h.rail);
+  if (!h || !port?.settledIn || h.rail !== "stripe" || !h.rail_ref?.startsWith("pi_") || h.rail_release_ref || !["held", "frozen", "released", "split"].includes(h.state)) return;
+  const settled = await port.settledIn(h.rail_ref);
+  if (settled && settled !== h.currency.toUpperCase()) await railSays(h.id, settledElsewhere(settled, h.currency));
+});
+
 registerJob("money.release", async (payload) => {
   const holdId = String(payload.holdId);
   const h = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).executeTakeFirst();
   if (!h || h.rail_release_ref || (h.state !== "released" && h.state !== "split")) return;
-  const payeeMinor = BigInt(h.payee_minor ?? 0), port = rail(h.rail);
+  const payeeMinor = BigInt(h.payee_minor ?? 0), port = rail(h.rail), owner = await whose(h.id);
+  if (owner === "operator") return takeWhatStripeSent(h, port);
+  if (owner === "sent") return;
   const back = h.state === "split" ? BigInt(h.amount) - payeeMinor - BigInt(h.fee_minor ?? 0) : 0n;
   // the payer's share first: it never waits for the payee to have an account. Sent once: this job runs again when the payee's account is
   // ready, days later, when Stripe's retry key is long forgotten, so the share already recorded as paid back is never asked for twice
   const returned = back > 0n && port.returnPart ? await db().selectFrom("payouts").select("rail_ref").where("hold_id", "=", h.id).where("company_id", "=", h.payer_company_id).executeTakeFirst() : undefined;
   if (returned && payeeMinor === 0n) { await tx((t) => finaliseRelease(t, h.id, returned.rail_ref ?? `returned:${h.id}`, null)); return; }
   if (back > 0n && !returned && port.returnPart) {
-    const r = await port.returnPart(railHold(h, h.code), back);
+    const r = await port.returnPart(railHold(h, h.code), back, () => stillRails(h.id));
     if (r.status === "done") {
       await tx((t) => paidByStripe(t, h.id, { companyId: h.payer_company_id, amount: back, ref: r.ref, destinationId: null, label: `The card that paid ${h.code}` }));
       if (payeeMinor === 0n) { await tx((t) => finaliseRelease(t, h.id, r.ref, null)); return; }
@@ -69,7 +103,7 @@ registerJob("money.release", async (payload) => {
     await recordFault({ route: "job:money.release", message: `hold ${h.id}: the payee's payout destination cannot be decrypted (APP_KEY changed?); release left for an operator` });
     return;
   }
-  const r = await port.release(railHold(h, h.code), { payeeMinor, feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: destRef });
+  const r = await port.release(railHold(h, h.code), { payeeMinor, feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: destRef }, () => stillRails(h.id));
   // the escrow paid the wallets as it settled: read which, before the transaction, so the payouts name the addresses the money went to
   const wallets = r.status === "done" && isEscrowRef(h.rail_ref) ? await escrow()?.deal(dealId(h.id)) : null;
   if (r.status === "done") await tx(async (t) => { await finaliseRelease(t, h.id, r.ref, null); if (wallets) await paidToWallets(t, h.id, r.ref, wallets);
@@ -137,9 +171,12 @@ registerJob("money.refund", async (payload) => {
   const holdId = String(payload.holdId);
   const h = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).executeTakeFirst();
   if (!h || h.rail_release_ref || h.state !== "refunded") return;
-  const r = await rail(h.rail).refund(railHold(h, h.code));
+  const port = rail(h.rail), owner = await whose(h.id);
+  if (owner === "operator") return takeWhatStripeSent(h, port);
+  if (owner === "sent") return;
+  const r = await port.refund(railHold(h, h.code), () => stillRails(h.id));
   if (r.status === "done") await tx((t) => finaliseRefund(t, h.id, r.ref));
-  else log.info({ hold: h.id, rail: h.rail }, "refund waits for an operator");
+  else { log.info({ hold: h.id, rail: h.rail }, "refund waits for an operator"); if (h.rail === "stripe" && "says" in r) await railSays(h.id, r.says); } // the queue then shows it as an operator's (QA 2026-12-12 #35)
 });
 
 /** Money that arrived for nothing (a second checkout paid for a hold already funded, a payment after a cancel): recorded as an event,
@@ -255,7 +292,10 @@ export async function processWebhook(webhookId: string) {
   const fault = async (f: (typeof faults)[number]) => { faults.push(f); };
   try { await tx(async (t) => {
     const emit = (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => emitEvent(t, null, ev);
-    if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
+    if (w.kind === "checkout.session.completed" && obj.payment_status !== "paid") {
+      // a delayed payment method: held only once its payment_intent.succeeded says it is paid (QA 2026-12-12 #30)
+      log.info({ webhook: w.event_id, status: String(obj.payment_status ?? "") }, "checkout completed unpaid; not held");
+    } else if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");
       const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
       // a company plan's, or an investor plan's (0091): both are paid through the same checkout, their id riding in hold_id
@@ -282,7 +322,10 @@ export async function processWebhook(webhookId: string) {
           if (h.rail_ref !== ref) await unmatched(t, w, ref, holdId, `a second payment for hold ${holdId}, which is ${h.state} under ${h.rail_ref ?? "no reference"}`);
         } else if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(h.amount) || (cur && cur !== h.currency.toUpperCase())) {
           await fault({ route: "webhook:stripe", message: `payment for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; left pending for an operator`, requestId: w.event_id });
-        } else await markHeld(t, holdId, ref, emit);
+        } else {
+          const m = await markHeld(t, holdId, ref, emit);
+          if (!m.already && m.rail === "stripe" && ref.startsWith("pi_")) await enqueue("money.readSettlement", { holdId }, { tx: t });
+        }
       }
     } else if (w.kind === "charge.refunded") {
       // a refund of a payment this hold never kept (an unmatched one, refunded above) is not the hold's refund

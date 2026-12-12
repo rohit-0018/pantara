@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { viewer } from "@/core/session";
+import { viewer, suspendedHere } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { unreadCount } from "@/core/notify";
 import { ButtonLink } from "@/ui/prim";
@@ -42,7 +42,7 @@ const ROLE: Record<string, string> = { owner: "Owner", manager: "Manager", viewe
 // Your Pantara, its work, standing and the open work by field, its projects as live chains and what needs the member now.
 export default async function Home() {
   const actor = await viewer();
-  if (!actor) redirect("/welcome");
+  if (!actor) redirect((await suspendedHere()) ? "/enter" : "/welcome"); // a session ended by a suspension is told why at sign-in (QA 2026-12-12 #43)
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   if (!actor.companyId && actor.verified && !(await onboardedAt(actor.personId))) redirect("/start"); // "who" not answered yet (Kirill 2026-10-21, stage 3)
   const co = actor.companyId;

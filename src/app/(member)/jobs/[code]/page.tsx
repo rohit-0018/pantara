@@ -21,11 +21,11 @@ import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
 import { JobControls, Fold } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
-import { Card, Section, Party, PersonDot, JobRow, ProjectRoll, MoneyRoad } from "@/modules/jobs/ui/job/parts";
+import { Card, Section, Party, PersonDot, JobRow, ProjectRoll, MoneyRoad, moneyTile } from "@/modules/jobs/ui/job/parts";
 import { CompanyMark } from "@/ui/CompanyMark";
 import { ClampText } from "@/modules/jobs/ui/job/ClampText";
 import { PostFace } from "@/modules/jobs/ui/market/PostFace";
-import { paysWords, vsTypical, LOCKED } from "@/modules/jobs/ui/market/words";
+import { paysWords, paidInOf, vsTypical, LOCKED } from "@/modules/jobs/ui/market/words";
 import { reportCompanyAction } from "@/app/_actions/moderation";
 import { holdForJob, invoiceForJob } from "@/modules/money/queries";
 import { canOpen, otherInThread } from "@/modules/messages/queries";
@@ -180,8 +180,6 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // ── how it is paid: when, and in what ──
   const upfront = (job.price * BigInt(job.paymentTerms.upfrontPct)) / 100n;
   // the shape of the payment beside the figure, in pantara1's words: what comes on signing and what after; how the hold works is under The price
-  // where a released hold went: the escrow's wallet, the holder's own Stripe account (a transfer), else their Pantara balance
-  const paidTo = hold?.rail_ref?.startsWith("escrow:") ? hold.rail_ref : hold?.rail_release_ref ?? "";
   const payLine = !holdsFunds ? (upfront > 0n ? `${fmt(upfront, job.currency)} up front, the rest after · paid outside Pantara, as agreed` : "Paid outside Pantara, as agreed")
     // an up-front share is the agreed term; held money is not released early yet, so it is never said as paid on signing (walkthrough 2026-10-23)
     : upfront > 0n ? `${fmt(upfront, job.currency)} agreed up front · all ${fmt(job.price, job.currency)} held until you both tick it` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
@@ -217,7 +215,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const waitingOn = wait?.says ?? null;
 
   const vs = vsTypical(job.price, job.currency, typical);
-  const pays = paysWords(job.paymentTerms, !!sits?.project, job.state === "open" ? hold?.state === "held" : undefined);
+  const pays = paysWords(job.paymentTerms, !!sits?.project, paidInOf(hold, job.state === "open" || seeMoney));
 
   return (
     <div className="job-page grid gap-10 pt-2 min-w-0">
@@ -276,18 +274,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   {/* the job at a glance (2026-11-25): when it is due, where its money is, how many checks are met, when it went up. The money's
                       amount and state are the two sides' and the operator's (seeMoney); anyone else reads how it pays */}
                   {(() => {
-                    const money = seeMoney && hold
-                      ? hold.state === "pending" ? { v: "Not funded yet", sub: hold.rail_ref && hold.rail !== "stripe" ? `${fmt(hold.amount, hold.currency)} · Ref ${hold.rail_ref}` : `${fmt(hold.amount, hold.currency)} to pay in` }
-                        : hold.state === "held" ? { v: `${fmt(hold.amount, hold.currency)} held`, sub: hold.rail_ref && hold.rail !== "stripe" ? `Ref ${hold.rail_ref}` : "Releases on both ticks" }
-                        : hold.state === "frozen" ? { v: `${fmt(hold.amount, hold.currency)} frozen`, sub: "Until an operator decides" }
-                        // the states the terms list said (2026-11-25, now here): a release an operator has still to confirm, a split, a refund still owed
-                        : hold.state === "released" && hold.releasePending ? { v: "Release pending", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} to ${holder}; ${hold.needs_account ? (job.viewerIsHolder ? "set up Stripe under Money → Payouts to receive it" : `waits for ${holder} to set up Stripe`) : hold.rail === "stripe" && !hold.rail_says ? "Stripe is sending it" : "an operator confirms it"}` }
-                        : hold.state === "released" ? { v: "Released", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} ${/^(escrow:|tr_)/.test(paidTo) ? "to" : "in"} ${job.viewerIsHolder ? "your" : possessive(holder)} ${paidTo.startsWith("escrow:") ? "wallet" : paidTo.startsWith("tr_") ? "Stripe account" : "Pantara balance"}` }
-                        : hold.state === "split" ? { v: hold.releasePending ? "Split, release pending" : "Split", sub: `${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back` }
-                        : hold.state === "refunded" ? (hold.rail_release_ref ? { v: "Returned", sub: `${fmt(hold.amount, hold.currency)} back to the poster` } : { v: "Refund owed", sub: "An operator sends it back; both sides are told" })
-                        : hold.state === "cancelled" ? { v: "Nothing held", sub: "The hold was cancelled before it was paid in" }
-                        : { v: hold.state, sub: "" }
-                      : { v: pays, sub: "" };
+                    const money = seeMoney && hold ? moneyTile(hold, { holder, poster: job.poster_name, holderIsMe: !!job.viewerIsHolder, posterIsMe: !!job.viewerIsPoster }) : { v: pays, sub: "" };
                     const tiles = [
                       { k: "Due", v: job.deadline ? fmtDate(job.deadline, tz) : "No deadline", sub: live && days !== null ? (days >= 0 ? `${days} ${days === 1 ? "day" : "days"} left` : `${-days} ${days === -1 ? "day" : "days"} over`) : "", alarm: live && days !== null && days < 0 },
                       { k: "Money", v: money.v, sub: money.sub, alarm: false },

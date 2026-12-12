@@ -28,12 +28,16 @@ export function certProblem(e: unknown): CertProblem | null {
   const code = String((e as { code?: string })?.code ?? "") + " " + String((e as { cause?: { code?: string } })?.cause?.code ?? "");
   const m = String((e as { message?: string })?.message ?? "");
   if (/CERT_HAS_EXPIRED/.test(code) || /certificate has expired/i.test(m)) return "expired";
-  if (/DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN/.test(code) || /self[- ]signed certificate/i.test(m)) return "self-signed";
+  // a chain ending in a root nobody trusts: the site's own certificate is not self-signed (QA 2026-12-12 #32)
+  if (/SELF_SIGNED_CERT_IN_CHAIN/.test(code) || /self[- ]signed certificate in certificate chain/i.test(m)) return "untrusted";
+  if (/DEPTH_ZERO_SELF_SIGNED_CERT/.test(code) || /self[- ]signed certificate/i.test(m)) return "self-signed";
   if (/ERR_TLS_CERT_ALTNAME_INVALID/.test(code) || /Hostname\/IP does not match/i.test(m)) return "wrong-host";
   if (/UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT|CERT_UNTRUSTED|CERT_REVOKED|CERT_NOT_YET_VALID|CERT_SIGNATURE_FAILURE|INVALID_CA/.test(code)
     || /unable to verify the first certificate|unable to get (?:local )?issuer certificate/i.test(m)) return "untrusted";
   return null;
 }
+
+const wasReset = (e: unknown) => /ECONNRESET/.test(`${(e as { code?: string })?.code ?? ""} ${(e as { cause?: { code?: string } })?.cause?.code ?? ""}`) || /socket hang up/i.test(String((e as { message?: string })?.message ?? ""));
 
 let fetchImpl: typeof fetch = fetch;
 export function setFetchForTests(f: typeof fetch | null) { fetchImpl = f ?? fetch; }
@@ -140,11 +144,13 @@ export async function fetchSite(url: string, o: { certs?: "report" } = {}): Prom
       const get = (insecure: boolean) => fetchImpl !== fetch
         ? (async (): Promise<Got> => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal, ...(insecure && { insecure: true }) } as RequestInit); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000) }; })() // tests stub the transport
         : getPinned(u, pin, ac.signal, insecure);
+      // a connection reset once is asked again once: badssl.com and other hosts drop a fresh connection now and then (QA 2026-12-12 #32)
+      const twice = (insecure: boolean) => get(insecure).catch((e: unknown) => (wasReset(e) ? get(insecure) : Promise.reject(e)));
       let bad: CertProblem | null = null;
-      const res = await get(false).catch(async (e: unknown) => {
+      const res = await twice(false).catch(async (e: unknown) => {
         bad = o.certs === "report" && u.protocol === "https:" ? certProblem(e) : null;
         if (!bad) throw e;
-        return get(true);
+        return twice(true);
       });
       if (res.status >= 300 && res.status < 400 && res.location && hop < 5) { u = new URL(res.location, u); continue; }
       if (res.status >= 300 && res.status < 400 && res.location) throw new Error("too many redirects");

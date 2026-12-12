@@ -35,6 +35,10 @@ describe("Insights top", () => {
     expect(headlines({ code: "P-1", interest: none, plans: [] })).toEqual([]);
   });
 
+  it("says its price line is about jobs still to post, so it never reads as Findings' count of posted jobs (QA 2026-12-12 #41)", () => {
+    const priced = { ...plan, readings: { ...plan.readings!, prices: [{ seq: 1, title: "A", fieldId: "DE", currency: "GBP", plan: "300", suggested: "100", n: 4, pct: 200 }, { seq: 2, title: "B", fieldId: "DE", currency: "GBP", plan: "50", suggested: "100", n: 4, pct: -50 }] } } as PlanReading;
+    expect(headlines({ code: "P-1", interest: none, plans: [priced] }).map((x) => x.text)).toContain("1 job still to post priced above the suggested price, 1 below.");
+  });
   it("draws the card's figures and the headlines, or says there is nothing to report", () => {
     const html = renderToStaticMarkup(<InsightsTop figures={[{ label: "Jobs", value: "5", sub: "5 not posted yet" }, { label: "Planned", value: "£3k", sub: "for the work, before the fee" }]} headlines={headlines({ code: "P-1", interest: none, plans: [plan] })} />);
     expect(html).toContain("What matters now"); expect(html).toContain("5 not posted yet"); expect(html).toContain("can make 2 of these jobs now");

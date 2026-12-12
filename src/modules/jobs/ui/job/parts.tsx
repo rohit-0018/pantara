@@ -6,6 +6,7 @@ import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
 import { RELEASE_CONFIRM_WITHIN, fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { Faced } from "@/ui/FaceName";
+import { possessive } from "@/ui/labels";
 import { CompanyMark } from "@/ui/CompanyMark";
 import { Icon, type IconName } from "@/ui/icons";
 import { RoadDraw } from "./RoadDraw";
@@ -192,7 +193,32 @@ export function custodyGeneral(currency: string, card = false): string {
 
 export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null;
   /** read when the row carries them (holdForJob does): the rail it is paid on, and when it was held and released */
-  rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null; /** what Stripe said when it would not send it */ rail_says?: string | null } | null;
+  rail?: string | null; held_at?: Date | string | null; released_at?: Date | string | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null; /** what Stripe said when it would not send it */ rail_says?: string | null;
+  charged_back?: boolean | null } | null;
+
+/** The Money tile of the job at a glance: where the hold is in a word and a line, said as the money road says it. */
+export function moneyTile(h: NonNullable<RoadHold>, o: { holder: string; poster: string; holderIsMe: boolean; posterIsMe: boolean }): { v: string; sub: string } {
+  const cash = (m: bigint) => fmt(m, h.currency);
+  const card = h.rail === "stripe", sent = !!h.rail_release_ref;
+  const payee = BigInt(h.payee_minor ?? 0), fee = BigInt(h.fee_minor ?? 0), back = h.amount - payee - fee;
+  const sends = h.needs_account ? (o.holderIsMe ? "set up Stripe under Money → Payouts to receive it" : `waits for ${o.holder} to set up Stripe`) : card && !h.rail_says ? "Stripe is sending it" : "an operator confirms it";
+  // where a released hold went: the escrow's wallet, the holder's own Stripe account (a transfer), else their Pantara balance
+  const paidTo = h.rail_ref?.startsWith("escrow:") ? h.rail_ref : h.rail_release_ref ?? "";
+  if (h.charged_back) return { v: "Charged back", sub: `The payer's bank took ${cash(h.amount)} back` }; // QA 2026-12-12 #37
+  switch (h.state) {
+    case "pending": return { v: "Not funded yet", sub: h.rail_ref && !card ? `${cash(h.amount)} · Ref ${h.rail_ref}` : `${cash(h.amount)} to pay in` };
+    case "held": return { v: `${cash(h.amount)} held`, sub: h.rail_ref && !card ? `Ref ${h.rail_ref}` : "Releases on both ticks" };
+    case "frozen": return { v: `${cash(h.amount)} frozen`, sub: "Until an operator decides" };
+    case "released": return sent ? { v: "Released", sub: `${cash(h.payee_minor != null ? payee : h.amount)} ${/^(escrow:|tr_)/.test(paidTo) ? "to" : "in"} ${o.holderIsMe ? "your" : possessive(o.holder)} ${paidTo.startsWith("escrow:") ? "wallet" : paidTo.startsWith("tr_") ? "Stripe account" : "Pantara balance"}` }
+      : { v: "Release pending", sub: `${cash(h.payee_minor != null ? payee : h.amount)} to ${o.holder}; ${sends}` };
+    case "split": return h.payee_minor != null && payee === 0n && fee > 0n // cancelled together: only the price went back, the fee was kept (QA 2026-12-12 #36)
+      ? { v: sent ? "Returned, fee kept" : "Being returned", sub: `${cash(back)} back to ${o.posterIsMe ? "you" : o.poster}; Pantara's ${cash(fee)} fee kept` }
+      : { v: sent ? "Split" : "Split, release pending", sub: `${cash(payee)} to ${o.holder}, ${cash(back)} back to ${card ? "the card that paid" : o.poster}${sent ? "" : `; ${sends}`}` };
+    case "refunded": return sent ? { v: "Returned", sub: `${cash(h.amount)} back to the poster` } : card && !h.rail_says ? { v: "Refund on its way", sub: "Stripe is returning it to the card that paid" } : { v: "Refund owed", sub: "An operator sends it back; both sides are told" };
+    case "cancelled": return { v: "Nothing held", sub: "The hold was cancelled before it was paid in" };
+    default: return { v: h.state, sub: "" };
+  }
+}
 
 /** A stop's colours from the state tokens: the solid, its room and its deep ink, re-inked by the night theme. */
 type Tone = "open" | "held" | "delivered" | "verified" | "disputed";
@@ -248,7 +274,8 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     : s === "pending" ? { say: hold.payer_sent_at ? "Said to be sent" : "To pay in", tone: "delivered" }
     : frozen ? { say: "Frozen", tone: "disputed" }
     : s === "held" ? { say: "Held", tone: "held" }
-    : back ? { say: sent ? "Returned" : "Refund owed", tone: "open" }
+    : hold.charged_back ? { say: "Charged back", tone: "disputed" }
+    : back ? { say: sent ? (split ? "Returned, fee kept" : "Returned") : hold.rail === "stripe" && !hold.rail_says ? "Refund on its way" : "Refund owed", tone: "open" }
     : sent ? { say: "Released", tone: "verified" }
     : { say: split ? "Split, release pending" : "Release pending", tone: "open" };
 
@@ -290,6 +317,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   }
   if (hold && back) {
     facts.push({ say: `Back to ${poster}`, tone: sent ? "done" : "wait" });
+    if (split && fee > 0n) facts.push({ say: `Fee kept ${cash(fee)}`, tone: "wait" });
     if (hold.rail_release_ref) facts.push({ say: `Ref ${hold.rail_release_ref}`, tone: "wait" });
   }
   const rail = hold?.rail ? RAIL_WORD[hold.rail] : undefined;
@@ -301,7 +329,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
         {hold
           ? <div className="grid gap-1.5 min-w-0">
               <span className="text-[12.5px] font-semibold" style={{ color: `var(--color-${head.tone}-deep)` }}>{head.say}</span>
-              <Money minor={hold.amount} currency={hold.currency} size={30} weight={800} exact className="font-display leading-none" />
+              <Money minor={back && split ? hold.amount - fee : hold.amount} currency={hold.currency} size={30} weight={800} exact className="font-display leading-none" />
             </div>
           : <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em]">{head.say}</span>}
         {waits && <span className={clsx(CHIP, "bg-brand-soft text-brand-ink")}>{`Waits on ${waits}`}</span>}

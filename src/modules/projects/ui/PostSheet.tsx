@@ -18,13 +18,14 @@ const HELD_WHEN: { v: HeldWhen; label: string; says: string }[] = [
 /** Who gets a job (client call 2026-12-07, brick routes): the Market, one company by its handle, or one of the poster's societies. */
 export type Route = { seq: number; kind: "company" | "society"; to: string };
 export type Room = { id: string; name: string };
-export type SheetEdit = { seq: number; title?: string; scope?: string | null; price?: string; due?: string; criteria?: string[] };
+export type SheetEdit = { seq: number; title?: string; scope?: string | null; price?: string; due?: string; criteria?: string[]; /** due only repeats the estimate shown: not a change of the member's */ estimate?: true };
 export type Line = { title: string; scope: string; price: string; due: string; criteria: string[] };
 
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 const day = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)) : "No date");
 export const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
-const field = "w-full min-h-11 px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
+// the unlayered base input height outranks a utility (QA 2026-12-12 #40)
+const field = "w-full min-h-11! px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
 const licenceName = (kind: string) => (kind.length <= 4 ? kind.toUpperCase() : kind.replace(/-/g, " ")); // as authz.jobNeeds says it
 export function lineOf(r: SheetRow): Line { return { title: r.title, scope: r.scope ?? "", price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
@@ -44,7 +45,8 @@ export function sheetEdits(rows: SheetRow[], line: (r: SheetRow) => Line): Sheet
     if (l.title.trim() !== o.title.trim()) e.title = l.title.trim();
     if (l.scope.trim() !== o.scope.trim()) e.scope = l.scope.trim() || null;
     if (l.price !== o.price) e.price = l.price.replace(/[£$€,\s]/g, "");
-    if (l.due !== o.due || (r.dueSet === false && l.due)) e.due = l.due; // the date shown is the date posted, estimate or not
+    if (l.due !== o.due) e.due = l.due;
+    else if (r.dueSet === false && l.due) { e.due = l.due; e.estimate = true; } // the date shown is the date posted, estimate or not
     if (kept.length && kept.join("\n") !== o.criteria.join("\n")) e.criteria = kept;
     return Object.keys(e).length > 1 ? [e] : [];
   });
@@ -124,7 +126,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
                     {l.criteria.map((c, k) => (
                       <li key={k} className="flex items-center gap-2.5">
                         <span aria-hidden className="grid place-items-center size-[18px] shrink-0 rounded-[6px] bg-brand text-[#1b1420]"><Icon name="check" size={11} /></span>
-                        <input value={c} aria-label={`Check ${k + 1} for ${r.title}`} maxLength={300} onChange={(e) => set(r, { criteria: l.criteria.map((x, j) => (j === k ? e.target.value : x)) })} className="flex-1 min-w-0 min-h-11 px-2 rounded-[8px] bg-transparent border border-transparent hover:border-line text-[14px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink" />
+                        <input value={c} aria-label={`Check ${k + 1} for ${r.title}`} maxLength={300} onChange={(e) => set(r, { criteria: l.criteria.map((x, j) => (j === k ? e.target.value : x)) })} className="flex-1 min-w-0 min-h-11! px-2 rounded-[8px] bg-transparent border border-transparent hover:border-line text-[14px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink" />
                         {l.criteria.length > 1 && <button type="button" aria-label={`Remove check ${k + 1}`} onClick={() => set(r, { criteria: l.criteria.filter((_, j) => j !== k) })} className="tap-44 grid place-items-center size-11 shrink-0 rounded-full text-ink-3 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={13} /></button>}
                       </li>
                     ))}
