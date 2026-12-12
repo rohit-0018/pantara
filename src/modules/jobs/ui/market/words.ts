@@ -35,10 +35,11 @@ export const paidInOf = (h: { state: string; charged_back?: boolean | null } | n
 /** How a job pays, said on its card: when the money is held (or that it is paid outside Pantara), how much comes up front, and that a
  *  project's step is paid as its own milestone. Read from the job's payment terms; an unknown hold reads as the default, on accept.
  *  `paidIn`: whether the money of a job held from posting is really there. False when the payer never paid or the bank took it back:
- *  "Prepaid" on such a job told a worker the money was safe when there was none (live check 2026-12-11). */
+ *  "Prepaid" on such a job told a worker the money was safe when there was none (live check 2026-12-11). Unknown to this reader (a taken
+ *  job read by anyone but its two sides, a card that is not open): the terms only, never "Prepaid" (tester 2026-12-12 #1). */
 export function paysWords(terms: unknown, milestone = false, paidIn?: boolean) {
   const t = (terms ?? {}) as { hold?: string; upfrontPct?: number };
-  const hold = t.hold === "on_post" ? (paidIn === false ? "Not paid in yet" : "Prepaid, held from posting") : t.hold === "none" ? "Paid outside Pantara" : "Held when taken";
+  const hold = t.hold === "on_post" ? (paidIn === false ? "Not paid in yet" : paidIn ? "Prepaid, held from posting" : "Held from posting") : t.hold === "none" ? "Paid outside Pantara" : "Held when taken";
   const up = Number(t.upfrontPct ?? 0);
   return [milestone ? "Milestone payment" : null, hold, up > 0 && t.hold !== "none" ? `${up}% up front` : null].filter(Boolean).join(" · ");
 }
