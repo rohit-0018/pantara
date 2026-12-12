@@ -63,13 +63,13 @@ export type CostReading = { currency: string; jobs: string; fee: string; pay: st
 export type Readings = { prices: PriceReading[]; network: NetworkReading[]; cost: CostReading[]; unpriced: number };
 
 // still to post on the market: not posted, not a raise, not made by Pantara AI (paid in credits, not in money; design/38 #4, as the board's planCost)
-// still to post on the market: not posted, not a raise, not made by Pantara AI (paid in credits, not in money; design/38 #4, as the board's planCost)
 const open = (p: Pick<Plan, "rows">) => (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP" && !paidInCredits(p, r);
 
 /** Pure: every priced job's price beside what settled work in its field came to, the sample size, or none when too few (client call 2026-11-13). */
 export function priceReadings(p: Plan): PriceReading[] {
   // the rows still to post; a posted job is compared once, in Analytics, against its field's settled prices (design/38 #8)
-  return p.rows.filter((r) => r.fieldId !== "CP" && !r.postedJobId).map((r) => {
+  // a piece Pantara AI makes for credits has no market price to compare (tester 2026-12-12 #5): the same rows as `open`
+  return p.rows.filter(open(p)).map((r) => {
     const e = p.estimate.priced?.[r.seq]; const s = rowMarks(p, r).suggested;
     const plan = r.price === null ? null : String(r.price);
     // rounded, not cut: integer division read −0.9% as "in line" and +19.9% as +19% (design/38 #8)
