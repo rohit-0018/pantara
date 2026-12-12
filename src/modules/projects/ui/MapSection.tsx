@@ -17,7 +17,8 @@ import type { Now } from "../plan-figures";
 import { BrickList } from "./BrickList";
 import { arrangeOf } from "./map/arrange";
 import { NewBrick } from "./NewBrick";
-import { StandardPieces, isSetUp } from "./StandardPieces";
+import { StandardPieces } from "./StandardPieces";
+import { isSetUp } from "./standard-pieces"; // the pure file: a "use client" export cannot be called on the server
 
 type Gate = { ok: true } | { ok: false; why: string };
 

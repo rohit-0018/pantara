@@ -36,7 +36,7 @@ test("two companies and a confirmed job between them", async ({ browser }) => {
   await expect(pb.getByText("you confirmed · waiting on the other side")).toBeVisible();
   await pa.goto(`/jobs/${code}`);
   await pa.getByRole("button", { name: "Confirm it is done" }).click();
-  await expect(pa.getByText("Both ticked")).toBeVisible();
+  await expect(pa.locator("[aria-current=step]", { hasText: "Both ticked" })).toBeVisible(); // the road's current step: the status box says it too, so the bare text matched twice
   await a.close(); await b.close(); await o.close();
 });
 
@@ -64,7 +64,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await pb.getByLabel("Your question").fill("what can I do here?");
   await pb.getByRole("button", { name: /^Ask/ }).click();
   await expect(pb).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/);
-  await expect(pb.getByText(/^Money: What you must fund/).first()).toBeVisible();
+  await expect(pb.getByText(/^Money: What you owe/).first()).toBeVisible(); // the guide's line for Money (assistant/guide.ts)
   await expect(pb.getByText("screen · Money")).toBeVisible(); // source chips read in words (design/22 D)
   await expect(pb.getByText("about Money")).toBeVisible();
   // plain words: how to do a task, and a cut through the Studio's act from the assistant

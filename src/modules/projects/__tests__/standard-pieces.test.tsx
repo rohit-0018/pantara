@@ -2,7 +2,8 @@
 import { describe, it, expect, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 import { renderToStaticMarkup } from "react-dom/server";
-import { StandardPieces, missingPieces, isSetUp, STANDARD_PIECES } from "../ui/StandardPieces";
+import { StandardPieces } from "../ui/StandardPieces";
+import { missingPieces, isSetUp, STANDARD_PIECES } from "../ui/standard-pieces";
 
 describe("standard pieces", () => {
   it("finds what a project already has by its bricks, offers the rest with Add, and hides itself when nothing is missing", () => {

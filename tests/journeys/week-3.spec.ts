@@ -36,7 +36,7 @@ test("two companies, a confirmed job between them (the record needs real work)",
   await expect(pb.getByText("you confirmed · waiting on the other side")).toBeVisible();
   await pa.goto(`/jobs/${code}`);
   await pa.getByRole("button", { name: "Confirm it is done" }).click();
-  await expect(pa.getByText("Both ticked")).toBeVisible();
+  await expect(pa.locator("[aria-current=step]", { hasText: "Both ticked" })).toBeVisible(); // the road's current step: the status box says it too, so the bare text matched twice
   await a.close(); await b.close(); await o.close();
 });
 
@@ -82,7 +82,7 @@ test("a vouch is one request; confirmed, it lists on the record and never moves 
   await pb.getByRole("button", { name: "Confirm" }).click();
   await expect(pb.getByText(/^Confirmed\. It shows on both records/)).toBeVisible(); // the act has answered before the record is read again
   await pb.goto(`/record/${holder.handle}#documents`);
-  await expect(pb.getByText("Vouches do not move the public score.")).toBeVisible();
+  await expect(pb.getByText("Vouched for by").first()).toBeVisible(); // the section's label since the record became a profile (8a5dc477, 2026-12-04)
   await expect(pb.getByRole("listitem").filter({ hasText: poster.company }).filter({ hasText: /\d{4}/ }).locator("visible=true").first()).toBeVisible(); // the vouch itself: company · field · year
   await a.close(); await b.close();
 });
@@ -98,7 +98,7 @@ test("directory: find, shortlist, compare, and the shared page between the two",
   await expect(page.getByRole("link", { name: holder.company })).toBeVisible();
   await page.goto(`/with/${holder.handle}`);
   await expect(page.getByText("Audit the vault")).toBeVisible();
-  await expect(page.getByRole("region", { name: "The two in figures" }).getByText("£800")).toBeVisible(); // confirmed volume, a figure in the strip
+  await expect(page.getByRole("region", { name: "The two in figures" }).getByText("£800").first()).toBeVisible(); // each side of the one job shows it // confirmed volume, a figure in the strip
 });
 
 test("messages: the contact rule holds a message and releases it when the recipient opens up", async ({ browser }) => {
@@ -138,7 +138,7 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await pa.locator('input[name="name"]').fill("Vault people");
   await pa.locator('input[name="slug"]').fill(`vault-${poster.handle.slice(-6)}`);
   await pa.locator('textarea[name="purpose"]').fill("Companies that have shipped a vault to mainnet.");
-  await pa.getByRole("radio", { name: "Trust Score bar" }).check(); // who can join, as tiles (2026-12-08)
+  await pa.locator("label", { hasText: "Trust Score bar" }).click(); // who can join, as tiles (2026-12-08): the radio is hidden, a member presses the tile
   await pa.locator('input[name="min"]').fill("90");
   await pa.getByRole("button", { name: "Create society" }).click();
   await expect(pa).toHaveURL(/\/societies\/vault-/);

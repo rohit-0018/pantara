@@ -27,6 +27,9 @@ test("the chosen theme is worn by every page from its first frame, switched from
   const m = member("night");
   const ctx = await context(browser);
   const page = await ctx.newPage();
+  // the switch's circle is a view transition, which a busy headless browser can leave unfinished, so the theme never lands (the full run of
+  // 2026-12-12, twice; alone it passed). What is checked here is the theme each page wears, so the switch changes it directly.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await join(page, m);
   await page.evaluate(() => { document.cookie = "pantara-nav=all; path=/; samesite=lax"; }); // every place open, as a member may choose (search/unlock)
   // the night by default, on the places that always wore it and on the ones that never did (Settings), and on the way between them
@@ -52,6 +55,7 @@ test("the chosen theme is worn by every page from its first frame, switched from
   // signed out: the same night by default, and the same switch in the bar
   const stranger = await browser.newContext();
   const front = await stranger.newPage();
+  await front.emulateMedia({ reducedMotion: "reduce" });
   await front.goto("/welcome");
   await expect(front.locator("html")).toHaveAttribute("data-night", "");
   await front.getByRole("banner").getByRole("button", { name: "Light theme" }).click();
