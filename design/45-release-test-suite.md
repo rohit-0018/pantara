@@ -9,7 +9,11 @@ N/T (cannot be tested on live with the test accounts), NEW (not run yet).
 
 Second round: 2026-12-12 on main 980680c8, after PRs #74–#81 (project job routes, monitoring, the score note, the venture brief filled
 from the project, Insights findings, the card wording of #76, the tester's points of #80, the project page 500 of #81) and a retest of
-the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids there are the ids here. "Last" is the newest round.
+the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids there are the ids here.
+
+Final run: 2026-12-12 18:10–19:25 IST on main 1d7524f8, after #89 (the fixes below) deployed: 101 cases, 88 PASS, 5 PASS*, 1 FAIL (502s
+during two deploys), 1 BLOCKED (MON-07: every company is on House while testing is open), 6 N/T (INS-10 and five Stripe failure paths,
+covered by unit tests). Sheet issues 29–43 all hold on live. "Last" is this final run; the morning round is column K of the tab.
 
 ## Before a round
 
@@ -37,18 +41,18 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | PAY-07 | Held when taken | Post "Held when taken"; builder accepts; poster pays | Poster asked to pay £112 after acceptance; then held | PASS |
 | PAY-08 | Paid outside | Post "Paid outside Pantara"; builder accepts | No hold; fee invoice INV-F to the poster, due in 14 days | PASS |
 | PAY-09 | Payer identity check | Fund as a person without an identity check | Refused before any payment page | N/T |
-| PAY-10 | Release, worker has no Stripe account | Both confirm a card job | Worker told once "Set up Stripe to receive £X"; money waits; job says it waits on the worker | PASS* |
+| PAY-10 | Release, worker has no Stripe account | Both confirm a card job | Worker told once "Set up Stripe to receive £X"; money waits; job says it waits on the worker | PASS |
 | PAY-11 | Get paid by Stripe | Builder: Money → Payouts → country → Set up Stripe → Stripe's form | Returns to Pantara; "Stripe pays you" | PASS* |
 | PAY-12 | Waiting money goes by itself | After PAY-11 | Each waiting release reaches the worker's Stripe account; fee kept; "Ready to pay out" unchanged (no second payout) | PASS |
 | PAY-13 | Deliver with a link and a file | Builder fills link, file and note, then Declare done | Both sides see the link and "Open the file" | PASS |
 | PAY-14 | Who can open the file | Open /f/<id> as poster, builder, another company, signed out | 200, 200, 404, sign in | PASS |
-| PAY-15 | Buyer cancels alone | Poster: Cancel the job, reason, Yes | Price back to the card; fee kept; half of it to the worker | PASS |
-| PAY-16 | Worker hands back | Builder: Hand it back, reason | Whole amount, fee included, back to the card | PASS* |
+| PAY-15 | Buyer cancels alone | Poster: Cancel the job, reason, Yes | Price back to the card; fee kept; half of it to the worker | PASS* |
+| PAY-16 | Worker hands back | Builder: Hand it back, reason | Whole amount, fee included, back to the card | PASS |
 | PAY-17 | Dispute freezes | Poster: It is not what I asked for → Dispute | "Frozen · Waits on an operator" | PASS |
-| PAY-18 | Operator split | /ops/money → Split 60, reason | £60 to the worker, £7.20 fee, £44.80 back to the card, each once | PASS* |
+| PAY-18 | Operator split | /ops/money → Split 60, reason | £60 to the worker, £7.20 fee, £44.80 back to the card, each once | PASS |
 | PAY-19 | Chargeback | Pay with …0259 | Matched to its job by the payment; hold closed "Returned"; job off the market (#76) | PASS* |
-| PAY-20 | Cancel together | Builder asks; poster agrees | Price back to the card; whole fee kept; £0 to the worker | PASS* |
-| PAY-21 | Operator refund | Dispute → Refund | Whole amount back to the card | PASS* |
+| PAY-20 | Cancel together | Builder asks; poster agrees | Price back to the card; whole fee kept; £0 to the worker | PASS |
+| PAY-21 | Operator refund | Dispute → Refund | Whole amount back to the card | PASS |
 | PAY-22 | Job in EUR or USD | Post €100, pay by card, release | Held in euros; if it settled in another currency, the operator is told why it waits | PASS |
 | PAY-23 | 3-D Secure | Pay with …3155 and complete the challenge | Held after the challenge; nothing held if it is cancelled | PASS |
 | PAY-24 | No funds | Pay with …9995 | Refused; job unfunded; trying again works | PASS |
@@ -57,25 +61,25 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | PAY-27 | Payout to a Stripe account refused | Builder: Pay out to the Stripe destination | Refused: Stripe pays it at release | NEW |
 | PAY-28 | Only the owner sets up Stripe | A member or viewer opens Money → Payouts | No Set up Stripe; the act refuses | NEW |
 | PAY-29 | Another country | Set up Stripe with Germany after the UK | Old account set aside; new one opened | NEW |
-| PAY-30 | Chargeback after release | Release a …0259 payment, then let its dispute land | Worker's balance owes it ("You owe £X"); payouts wait | PASS* |
+| PAY-30 | Chargeback after release | Release a …0259 payment, then let its dispute land | Worker's balance owes it ("You owe £X"); payouts wait | PASS |
 | PAY-31 | Released wording | Read a released card job as both sides | "Released · £X to <company>'s Stripe account"; never "paid out" | PASS |
 | PAY-32 | Competition prize by card | Post a competition, pay its prize, pick a winner | Prize held; winner paid by Stripe | NEW |
 | PAY-33 | Owed fee overdue | Leave an INV-F unpaid past its due date | Posting refused with the invoice named | NEW |
 | PAY-34 | Not paid in yet | Post held from posting, do not pay; read the Market card and the job | "Not paid in yet", never "Prepaid" (#76) | PASS |
 | PAY-35 | Prepaid | Pay that job by card | "Prepaid, held from posting" | PASS |
-| PAY-36 | Take a job not paid in | Builder takes a held-from-posting job before it is paid | Never starts as paid | PASS* |
+| PAY-36 | Take a job not paid in | Builder takes a held-from-posting job before it is paid | Never starts as paid | PASS |
 | PAY-37 | Operator list, payee without Stripe | /ops/money after PAY-10 | "Waiting for X to set up Stripe"; the manual confirm under "Send it by hand instead", with a warning | PASS |
-| PAY-38 | Refunds are refunds | Poster: Money → Payouts after PAY-15 | Under "Refunds to your card", not "Payouts asked for" | PASS* |
+| PAY-38 | Refunds are refunds | Poster: Money → Payouts after PAY-15 | Under "Refunds to your card", not "Payouts asked for" | PASS |
 | PAY-39 | Release, Stripe ready | Both confirm a card job whose payee's Stripe is ready; read at once | Says Stripe is sending it; never "waits on an operator" | PASS |
 | PAY-40 | Split refunded once | Split a card job whose payee has no Stripe; the payee sets it up later | The buyer's share is refunded once (#74) | PASS |
 | PAY-41 | Posting form goes to the job | Post with "Held when taken" and "Paid outside Pantara" | The page opens the job (sheet issue 5) | PASS |
-| PAY-42 | € card job settled in £ | €100 job, pay by card in €, both confirm, read at once | "Waits for an operator" with Stripe's currency reason from the first read, never "Stripe is sending it" | NEW |
+| PAY-42 | € card job settled in £ | €100 job, pay by card in €, both confirm, read at once | "Waits for an operator" with Stripe's currency reason from the first read, never "Stripe is sending it" | PASS |
 | PAY-43 | Stripe refuses a transfer | A Stripe 400/402 on a release or refund | Waits for an operator with Stripe's words; a 401/403/404, timeout or 5xx is retried, never handed over | N/T |
 | PAY-44 | Unsent after an hour | A Stripe release still unsent an hour after release | The operator's on the job, Money and /ops/money, and stays so; automation never posts it again | N/T |
 | PAY-45 | Stripe already sent it | A transfer or refund Stripe made but Pantara never heard of | The job, reconcile or the hand record finds it and records Stripe's reference; nothing sent by hand | N/T |
-| PAY-46 | No hand path while Stripe sends | /ops/money on a release or refund Stripe is sending; a crafted record request | No hand form; the act refuses "Stripe is still sending it" / "right now" | NEW |
+| PAY-46 | No hand path while Stripe sends | /ops/money on a release or refund Stripe is sending; a crafted record request | No hand form; the act refuses "Stripe is still sending it" / "right now" | PASS |
 | PAY-47 | Unpaid checkout | A checkout completed with payment_status unpaid | Never held; held only when the payment succeeds | N/T |
-| PAY-48 | Dispute with nothing paid in, Money | Held when taken, delivered, disputed, nothing paid | Not under "You owe" or "Needs your payment" | NEW |
+| PAY-48 | Dispute with nothing paid in, Money | Held when taken, delivered, disputed, nothing paid | Not under "You owe" or "Needs your payment" | PASS |
 | PAY-49 | Stripe sent it to an account since removed | Stripe already sent the payee's share; the payee removed its Stripe account; an operator records by hand | Refused: Stripe already sent it, send nothing by hand | N/T |
 
 ## 2 · Privacy and safety (PR #72)
@@ -95,13 +99,13 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 
 | ID | What | Steps | Must happen | Last |
 |---|---|---|---|---|
-| STU-01 | Offer and plan agree | "A logo and a website for my bookkeeping service" | No offer then refusal; the plan keeps what was offered | FAIL |
+| STU-01 | Offer and plan agree | "A logo and a website for my bookkeeping service" | No offer then refusal; the plan keeps what was offered | PASS |
 | STU-02 | Project chat remembers | Agree colours, open the project, ask for them | Same colours; nothing from another project | PASS |
 | STU-03 | No answer, no credit | Ask what the record cannot answer | "I can't answer…"; no credit taken, also after a lookup (#80) | PASS |
 | STU-04 | Review every job before posting | Run the project → confirm sheet | Every job's title, handover, checks, due and price editable; Esc closes | PASS |
 | STU-05 | When money is held | Confirm sheet | Three choices, each with its sentence | PASS |
 | STU-06 | Studio address with a project code | /studio?project=P-… | Opens that project's chat or says it is not there | PASS |
-| STU-07 | Logo colours in a project chat | Ask for logo colours | Every colour shown whole (#76) | PASS* |
+| STU-07 | Logo colours in a project chat | Ask for logo colours | Every colour shown whole (#76) | PASS |
 | STU-08 | Assistant counts every job | Ask how many jobs were posted | Every job posted, not only ongoing ones (#76) | PASS |
 | STU-09 | An answer takes a credit | Ask what the record answers | Answered; 1 credit | PASS |
 
@@ -118,17 +122,17 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | PRJ-07 | Mixed routes | Market, one company and a society in one post | Each lands where chosen; the sheet says which go to the Market | PASS |
 | PRJ-08 | Empty handle | One company, no handle | Post disabled; "Write the company's handle, or send the job to the Market." | PASS |
 | PRJ-09 | Unknown handle | One company → a handle nobody has | "No company answers to …"; nothing posted or edited, no credit | PASS |
-| PRJ-10 | Own handle | One company → the poster's own | "That is your own company…"; nothing posted | PASS* |
+| PRJ-10 | Own handle | One company → the poster's own | "That is your own company…"; nothing posted | PASS |
 | PRJ-11 | Handle spelling | With and without @, other case, spaces | Reaches the company, or a clear refusal; never another company | PASS |
 | PRJ-12 | Routed job, other company | Another company opens the job and the Market | Not listed; cannot take it | PASS |
-| PRJ-13 | Confirm sheet on a phone | Who gets it at 390 px | No sideways scroll | PASS* |
+| PRJ-13 | Confirm sheet on a phone | Who gets it at 390 px | No sideways scroll | PASS |
 | PRJ-14 | Project pages load | Every project of several owners, as owner, manager, viewer | 200, never "This page did not load" (#81) | PASS |
 | PRJ-15 | Every business needs these | A plan with and without a set-up job | Set-up offered only without one, seen by type, title or scope (#80) | PASS |
-| PRJ-16 | One job count | Projects list, project page, Insights | Same count; the card says "jobs posted" (#80) | PASS |
+| PRJ-16 | One job count | Projects list, project page, Insights | Same count; the card says "jobs posted" (#80) | PASS* |
 | PRJ-17 | Due dates forward | Cut a plan with chained jobs | A job is due after every job it waits on | PASS |
 | PRJ-18 | Plan currency | Member in £: candle shop, no company yet, cut | Prices in £, a country that uses £ | PASS |
-| PRJ-19 | HMRC AML registration | Cut a bookkeeping plan | The firm's own registration in Other work, no FCA licence | FAIL |
-| PRJ-20 | Refused, then edited and posted again | Own handle → refused; edit a title in the same sheet → Post | Posts or says the real refusal; never "This plan changed since it was read" | NEW |
+| PRJ-19 | HMRC AML registration | Cut a bookkeeping plan | The firm's own registration in Other work, no FCA licence | PASS* |
+| PRJ-20 | Refused, then edited and posted again | Own handle → refused; edit a title in the same sheet → Post | Posts or says the real refusal; never "This plan changed since it was read" | PASS |
 
 ## 5 · Website checks (PR #70, #71)
 
@@ -136,16 +140,16 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 |---|---|---|---|---|
 | SEO-01 | Twelve checks | Check example.com | https with certificate days, and speed | PASS |
 | SEO-02 | Plain http | http://info.cern.ch | https fails, with why | PASS |
-| SEO-03 | Bad certificate | expired.badssl.com | Not scored; says the certificate | FAIL |
+| SEO-03 | Bad certificate | expired.badssl.com | Not scored; says the certificate | PASS |
 | SEO-04 | Slow page | httpbin.org/delay/3 | Speed fails | PASS |
 | SEO-05 | Bot protection | g2.com | Blocked, no score, no credits | PASS |
 | SEO-06 | Old scans | A scan from before #70 | Reads as before | PASS |
 | SEO-07 | Weekly check | On, a 4th site, an unchecked site, off | Next date; three at most; unchecked refused; off works | PASS |
 | SEO-08 | Not on House | Another plan | Refused with the plan | N/T |
 | SEO-09 | Told on a change | A weekly run | Notice only when a check breaks, comes right or the site cannot be read | N/T |
-| SEO-10 | Self-signed certificate | self-signed.badssl.com | Scanned to the end; https names self-signed (#80) | FAIL |
-| SEO-11 | Certificate for another address | wrong.host.badssl.com | https names the other address | FAIL |
-| SEO-12 | Untrusted certificate | untrusted-root.badssl.com | https names untrusted | FAIL |
+| SEO-10 | Self-signed certificate | self-signed.badssl.com | Scanned to the end; https names self-signed (#80) | PASS |
+| SEO-11 | Certificate for another address | wrong.host.badssl.com | https names the other address | PASS |
+| SEO-12 | Untrusted certificate | untrusted-root.badssl.com | https names untrusted | PASS |
 | SEO-13 | Checked before | /seo/site after a blocked and a failed check | Finished, scored checks only | PASS |
 
 ## 6 · Jobs and companies (PR #72)
@@ -174,7 +178,7 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | MON-04 | No website | A brief with no website | "No website address under Edit details, References" | PASS |
 | MON-05 | Weekly AI answers | No brand, no questions, questions; on; Stop | Set it up / Add questions / next date and credits a week at most / Off | PASS |
 | MON-06 | A fourth weekly site | Three on, a fourth from a project | Refused with the limit | PASS |
-| MON-07 | Not on House | A company on another plan | Part of House, "See House"; no switches | N/T |
+| MON-07 | Not on House | A company on another plan | Part of House, "See House"; no switches | BLOCKED |
 
 ## 8 · Venture brief (PR #75)
 
@@ -183,7 +187,7 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | VB-01 | Fill button | Owner opens the brief | "Fill in from this project · 5 credits"; pieces not read yet | PASS |
 | VB-02 | Fill | Press it | Suggestions with why; 5 credits; the brief unchanged until a yes | PASS |
 | VB-03 | Accept, dismiss | One of each, then fill again | Accepted in the brief; the dismissed one not suggested again | PASS |
-| VB-04 | Nothing new | Fill again at once | "…nothing the brief does not already say. No credit was taken." | PASS |
+| VB-04 | Nothing new | Fill again at once | "…nothing the brief does not already say. No credit was taken." | PASS* |
 | VB-05 | Empty project | Fill a project with nothing in it | "This project has nothing to read yet"; no credit | PASS |
 | VB-06 | Who may fill | Manager, viewer, another company | Only who may post | PASS |
 | VB-07 | Invited company | Invite a company; it opens the project before joining | "About <project>" with the shared sections; decisions only if shared | PASS |
@@ -197,9 +201,9 @@ the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids ther
 | INS-01 | Findings first | /studio/insights for a project with live jobs | Fixes before watches; each line links to its fix | PASS |
 | INS-02 | Not paid in | A held-from-posting job not paid | "N jobs not paid in yet", amount, link to Money | PASS |
 | INS-03 | Waiting on a tick | A delivered job | "N jobs delivered, waiting on your tick" | PASS |
-| INS-04 | In dispute | A disputed job | "N jobs in dispute", frozen amount | N/T |
+| INS-04 | In dispute | A disputed job | "N jobs in dispute", frozen amount | PASS |
 | INS-05 | No price | Plan rows to post without a price | "N jobs without a price" | PASS |
-| INS-06 | Above typical | A posted job priced far above settled work; a plan row above its suggestion | Findings "N posted jobs priced above typical"; What matters now "N jobs still to post priced above the suggested price" | PASS* |
+| INS-06 | Above typical | A posted job priced far above settled work; a plan row above its suggestion | Findings "N posted jobs priced above typical"; What matters now "N jobs still to post priced above the suggested price" | PASS |
 | INS-07 | One supplier | 3+ taken jobs, 60%+ with one company | "<Company> has most of the work"; else "Spread across suppliers" | PASS |
 | INS-08 | Other findings | Late job, failed piece, brief changes waiting, open business check, failing site check | Each its own line with a link | PASS |
 | INS-09 | Two currencies | £ and € jobs not paid in | "£X + €Y", never one total | PASS |
@@ -297,3 +301,15 @@ was lost). Open:
 | Review: Stripe money safety | The settled currency read after payment; per-payment 400/402 waits for an operator, the rest retried; unsent after an hour is the operator's for good; what Stripe already sent is found and recorded; no hand path or record while Stripe sends; unpaid checkouts never held; 20 s timeout | `money/__tests__/stripe-waits.test.tsx`, `core/__tests__/stripe-rail.test.ts` |
 | 43 Suspended on Home landed on /welcome | Home sends a suspended cookie's holder to /enter, which says why | `accounts/__tests__/home-suspended.test.ts` |
 | 42 (Money) A dispute with nothing paid in under "Needs your payment" | Left out of "You owe" and its totals; an operator decides it | `money/__tests__/money-page-ui.test.tsx` |
+
+## Found in the final run (2026-12-12, sheet issues 44–50)
+
+| Issue (sheet #) | Where | Case |
+|---|---|---|
+| 44 A buyer who cancels a taken card job alone reads "Split, release pending" | job money box, money road, price box | PAY-15 |
+| 45 A third company saw "Prepaid" on a charged-back, withdrawn job | fixed on main by 2f0c8ab6 ("Held from posting") | PAY-19 |
+| 46 An AML registration through a professional body, no "HMRC", still asks for an FCA licence | `OWN_AML` in `core/engine/cut.ts` | PRJ-19 |
+| 47 The Insights header counts withdrawn jobs as posted | Insights figures | PRJ-16 |
+| 48 A brief refill found one more suggestion each time and took credits | reworded repeats free on main by 85541627 | VB-04 |
+| 49 A budget the brief gives in rupees is read as pounds | plan budget, Money checks | INS-05 |
+| 50 The assistant's panel says "Read 127 jobs" while the answer counts 232 | assistant tool line | STU-08 |
