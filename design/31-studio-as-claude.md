@@ -268,3 +268,14 @@ only while Pantara's key pays, now ends with "Use your own model key" → Settin
 - Each model row in the menu with reasoning levels has an arrow; it opens that model's own levels (Max, Extra high, High, Medium, Low as OpenRouter lists them, highest first), its default marked. Picking one selects the model too, and the picker reads "Haiku 5.5 · High". A model OpenRouter lists no levels for (Kimi K2.5) has no arrow.
 - The levels come from OpenRouter's public model list (`reasoning.supported_efforts`, `core/engine/efforts.ts`), read at most every six hours. The choice is kept per browser as "model~effort" (`pantara_effort`); the default keeps nothing. The turn sends it as `output_config.effort` only when the picked model takes it; a 400 for it drops it for that turn.
 - Credits are unchanged by effort: a turn costs the answer price times the model's weight, whatever the effort.
+
+### G17 · Social posts checked before they go out — built 2026-12-12 (call 2026-12-07, completion checks for posts)
+- A social-content row (`ai.kind` "social content") is made with `WorkRequest.posts`. The prompt then asks for each post under its own heading, `### Post N · Platform` (optionally `· when`), with only the post as published under it. It names each platform's limits (`core/engine/posts.ts` `POSTS_PARTS`).
+- The same file reads the piece back (`postsOf`) and checks each post:
+  - characters against its platform's limit: X 280 (each link counted as 23), LinkedIn 3,000, Instagram 2,200, Facebook 63,206, Threads 500, TikTok 4,000, Bluesky 300, Google Business Profile 1,500, Pinterest 500;
+  - hashtags where the platform caps them (Instagram 5);
+  - any placeholder left in (`[link]`, `{{date}}`, `<INSERT LINK>`, TBC, "insert your link"; a markdown link is no placeholder);
+  - an empty post;
+  - a platform Pantara does not know, which is said, never guessed.
+- The piece page shows "Ready to post" above the piece (`studio/ui/ReadyToPost.tsx`): how many are ready, and each post with its count, what to fix, and a Copy button for that post alone.
+- A piece with no such heading (anything made before, or any other kind) shows nothing. The rules read the piece's words; nothing is stored.

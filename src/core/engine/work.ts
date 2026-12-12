@@ -1,5 +1,6 @@
 // Pantara AI doing a plan row (client call 2026-11-07, P12): one markdown deliverable, plus one SVG concept when the row is visual.
 // Plain text back, not structured output, so web search and its citations work for research rows; the SVG and the parts are cut out here.
+import { POSTS_PARTS } from "./posts";
 import { z } from "zod";
 import { env } from "../env";
 import { log } from "../log";
@@ -84,7 +85,7 @@ const conceptsLine = (more: number) => `5. Then ${MORE[more]} \`\`\`svg fenced b
 /** The other directions a new logo is drawn with: the member's number less the first; three in all when they did not say (17:39). */
 export const moreDirections = (versions?: number) => Math.max(0, Math.min(4, (versions ?? 3) - 1));
 
-export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts: boolean | number = false, code = false): string {
+export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts: boolean | number = false, code = false, posts = false): string {
   const more = concepts === true ? 2 : concepts === false ? 0 : concepts;
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
     + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
@@ -92,6 +93,7 @@ export function workSystem(visual: boolean, search: boolean, site: boolean | "we
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
     + (code ? `\n${CODE_PARTS}` : site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}${more > 0 ? `\n${conceptsLine(more)}` : ""}` : "\nDo not include any SVG or images.")
     + (site && !code ? `\n${SITE_CRAFT}` : "")
+    + (posts && !code && !site && !visual ? `\n${POSTS_PARTS}` : "")
     + (office ? `\n${OFFICE_LINE[office]} After the markdown, give exactly one \`\`\`office fenced block holding the same content as a file. ${OFFICE_SPEC_HINT[office].replace(/^Return only JSON: /, "Its JSON: ")}` : "")
     + (search ? `\n${WEB_SEARCH_LINE}` : "");
 }
@@ -277,7 +279,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
     if (lastRound) messages.push({ role: "user", content: "That is enough research. Write the finished piece now from what you have read." });
     const writeNow = lastRound || recovered; // tools stay defined (earlier rounds used them) but none may be called: tool_choice none
     shrinkOlder(messages);
-    const res = await anthropic({ model, ...(req.site ? { output_config: { effort: "medium" } } : {}), max_tokens: req.site || req.code ? 32000 : firstLogo && moreDirections(req.versions) > 2 ? 24000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList, ...(writeNow ? { tool_choice: { type: "none" } } : {}) } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo ? moreDirections(req.versions) : false, !!req.code), messages }, req.signal);
+    const res = await anthropic({ model, ...(req.site ? { output_config: { effort: "medium" } } : {}), max_tokens: req.site || req.code ? 32000 : firstLogo && moreDirections(req.versions) > 2 ? 24000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList, ...(writeNow ? { tool_choice: { type: "none" } } : {}) } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo ? moreDirections(req.versions) : false, !!req.code, !!req.posts), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }

@@ -93,6 +93,7 @@ export type WorkRequest = { objective: string; title: string; /** the project's 
   /** the brand and pieces already made for the business, for this one to match (Studio as Claude, 2026-11-26) */ brand?: unknown; made?: { title: string; excerpt: string }[];
   /** a text piece that is also handed over as this kind of file (Studio as Claude, 2026-11-26) */ office?: "docx" | "xlsx" | "pptx";
   /** code Pantara AI writes, every file whole with its tests (client 2026-11-30) */ code?: boolean;
+  /** social posts, each under its own heading for the ready-to-post check (core/engine/posts.ts; call 2026-12-07) */ posts?: boolean;
   /** tools the piece may use while it works, beside web search (design/31 G6): read a page in full; text pieces only */ tools?: { specs: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: (name: string, input: Record<string, unknown>) => Promise<string> };
   /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =

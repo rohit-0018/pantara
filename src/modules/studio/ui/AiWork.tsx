@@ -20,6 +20,8 @@ import { AiDrawing } from "./AiDrawing";
 import { AiChange } from "./AiChange";
 import { AiSite } from "./AiSite";
 import { ShareLink } from "./ShareLink";
+import { ReadyToPost } from "./ReadyToPost";
+import { postsOf } from "@/core/engine/posts";
 
 const POLL_MS = 4000;
 /** a button that wraps its words rather than overflow the box it sits in */
@@ -208,6 +210,7 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
           {work.state === "done" && share !== undefined && <ShareLink workId={work.id} href={share} can={can.ok} />}
           {work.html && <AiSite title={work.title} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
           {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} price={prices.edit ?? 0} />}
+          {!work.svg && !work.html && !work.picture && <ReadyToPost posts={postsOf(work.body)} />}
           {parts.length > 0 && !work.picture && (
             <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">
               <div className="flex flex-wrap items-center gap-2">
