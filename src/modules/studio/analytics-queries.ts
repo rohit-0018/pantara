@@ -24,7 +24,7 @@ export async function analyticsHome(actor: Actor) {
   const [plan, board] = await Promise.all([planFor(db(), actor.companyId), projectBoard(actor.companyId, actor)]);
   return {
     house: isHouse(plan.code),
-    projects: board.yours.map((b) => ({ id: b.id, code: b.code, title: b.title, hue: b.hue, total: b.total, done: b.done, blocked: b.blocked, links: b.segments.map((s) => s.link), cost: Object.entries(b.cost).map(([currency, minor]) => ({ currency, minor })) , plan: b.plan ? { toPost: b.plan.toPost, ai: b.plan.ai, planned: Object.entries(b.plan.planned).map(([currency, minor]) => ({ currency, minor: BigInt(minor) })) } : null})),
+    projects: board.yours.map((b) => ({ id: b.id, code: b.code, title: b.title, hue: b.hue, total: b.total, done: b.done, blocked: b.blocked, links: b.segments.map((s) => s.link), cost: Object.entries(b.cost).map(([currency, minor]) => ({ currency, minor })) , plan: b.plan ? { toPost: b.plan.toPost, capital: b.plan.capital, ai: b.plan.ai, planned: Object.entries(b.plan.planned).map(([currency, minor]) => ({ currency, minor: BigInt(minor) })) } : null})),
   };
 }
 export type AnalyticsPick = Awaited<ReturnType<typeof analyticsHome>>["projects"][number];

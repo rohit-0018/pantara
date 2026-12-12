@@ -46,13 +46,13 @@ export async function runScan(id: string) {
   if (!claimed) return; // done, failed (the member asks again, with fresh credits), or another runner has it
   const s = claimed;
   try {
-    const r = await fetchSite(s.site!);
+    const r = await fetchSite(s.site!, { certs: "report" }); // a bad certificate is a finding, not a failed scan (tester 2026-12-12)
     if (isChallenge(r.status, r.body)) throw new Error(BLOCKED);
     // an error page is not the site: its missing title or schema are not findings (GEO spec §4.3, audit 2026-11-27)
     if (r.status >= 400) throw new Error(`site answered ${r.status}`);
     await at(id, 2);
     // one slow answer may be a cold start or the network: a slow page is asked once more and the better time is the one said
-    const again = r.reach.ms > SLOW_ANSWER_MS ? await fetchSite(s.site!).catch(() => null) : null;
+    const again = r.reach.ms > SLOW_ANSWER_MS ? await fetchSite(s.site!, { certs: "report" }).catch(() => null) : null;
     const facts = { ...extract(r.status, r.body), reach: { ...r.reach, ms: Math.min(r.reach.ms, again && again.status < 400 ? again.reach.ms : Infinity) } };
     const own = checklist(facts);
     await at(id, 3);
@@ -170,7 +170,7 @@ async function assessAnswer(companyId: string, personId: string, observationId: 
 async function aiReadiness(site: string, html: string) {
   const at = (path: string) => new URL(path, site).toString();
   const read = async (path: string): Promise<{ found: boolean; body: string } | null> => {
-    try { const r = await fetchSite(at(path)); return r.status === 404 || r.status === 410 ? { found: false, body: "" } : r.status < 400 ? { found: true, body: r.body } : null; } catch { return null; }
+    try { const r = await fetchSite(at(path), { certs: "report" }); return r.status === 404 || r.status === 410 ? { found: false, body: "" } : r.status < 400 ? { found: true, body: r.body } : null; } catch { return null; }
   };
   const [robots, llms, sitemap] = await Promise.all([read("/robots.txt"), read("/llms.txt"), read("/sitemap.xml")]);
   const robotsText = robots === null ? null : robots.found ? robots.body : "";

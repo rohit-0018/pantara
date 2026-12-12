@@ -145,3 +145,11 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   the website in the project's first reference link, and the AI answers of the brand whose own website that is (`seo/project-watch.ts`,
   `seo/ui/ProjectWatch.tsx`). They are Business analytics' own schedules (`seo.watchSite`, `seo.setWeekly`), so a switch in either place is
   the same switch. A website not checked yet is sent to its first check. Test: `seo/__tests__/project-watch.test.tsx`.
+- **One count in the list and on the page, 2026-12-12** (tester on live: "2/8 done" on a project's page, "1 of 8" in the list, "7 Jobs").
+  - The list (`planCountsOf`) read only plans tied by `project_id` and called a piece "being made" when any old run was still marked
+    running. The page reads the plans cut in the project's conversations too (`agent/queries` `projectPlanIds`) and each row's newest run
+    (`studio/ai-queries` `aiWorksOf`). The list now reads both the same way, so done and all agree; Insights' picker counts raise bricks too.
+  - "7 Jobs" was the posted jobs alone; the card's chip and the list's figure now say "jobs posted", beside the whole work's "x of y done".
+  - "Every business needs these" knows the company set-up by its type (`LEG.EW.ENTITY`, the cut's set-up) or its scope as well as its title,
+    and by more wordings ("Form the limited company", "Register as a sole trader", "Choose your legal structure"); a trademark or a bank
+    account is not the set-up. Tests: `projects/__tests__/plan-counts.test.ts`, `standard-pieces.test.tsx`.

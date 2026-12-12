@@ -5,6 +5,7 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { tx as runTx } from "@/core/db/client";
 import { engine, metered } from "@/core/ports/engine";
+import { NO_ANSWER } from "@/core/engine/claude";
 import { isHelpQuestion, isCutQuestion, isDraftQuestion, draftBrief, answerByRules } from "@/core/engine/answer-rules";
 import { TOOLS, toolByName, draftJobFor, type ToolResult, type Source } from "../tools";
 
@@ -35,6 +36,18 @@ export function statusLine(text: string): string {
   if (first.length > 140) first = `${first.slice(0, 139).replace(/\s+\S*$/, "")}…`;
   else if (!/[.!?…]$/.test(first)) first = `${first.replace(/:$/, "")}.`;
   return `Answered: ${first}${first === lines.join(" ") ? "" : " The rest is in the thread."}`;
+}
+
+/** A reply that says it cannot answer is no answer, whichever engine wrote it, so it is refused and costs nothing (tester on live 2026-12-12:
+ *  "I can't answer that" took 1 credit, since a lookup had returned rows). The model marks one with NO_ANSWER (engine/claude.ts); a reply
+ *  whose first sentence says so in words is caught too, kept tight to "I can't answer / tell / help with / say" and "I don't have the data"
+ *  so an answer that merely mentions something it cannot find is still an answer. Gives the reason to show, or null for an answer. */
+const CANNOT = /^(?:sorry[,.]?\s*|unfortunately,?\s*)?I\s*(?:can(?:no|['’]|\s+no)t|am unable to|['’]m unable to|am not able to|['’]m not able to)\s+(?:answer|tell you|help (?:you )?with|say)\b|^(?:sorry[,.]?\s*)?I\s*(?:do not|don['’]t) have (?:the |any |enough )?(?:data|information|records?|access)\b/i;
+export function cannotAnswer(text: string): string | null {
+  const t = text.trim();
+  if (t.startsWith(NO_ANSWER)) return t.slice(NO_ANSWER.length).trim() || "I cannot answer that from the record.";
+  const first = t.replace(/^[*_#>\s]+/, "");
+  return CANNOT.test(first) ? t : null;
 }
 
 export const ask = defineAct({
@@ -75,6 +88,8 @@ export const ask = defineAct({
       // an answer with no words is no answer: never kept as an empty bubble, never charged (status report 2026-12-11, B02)
       if (!r.text.trim()) return { outcome: "refused" as const, reason: "I read your record but no answer was written. Ask again.", usage: r.usage };
       if (r.sources.length === 0) return { outcome: "refused" as const, reason: "The record is too thin to answer that.", usage: r.usage };
+      const no = cannotAnswer(r.text); // "I can't answer that" after a lookup is still no answer: not charged (tester 2026-12-12)
+      if (no) return { outcome: "refused" as const, reason: no, usage: r.usage };
       if (read.length > 0 && read.every((x) => !x || x.thin)) return { outcome: "refused" as const, reason: r.text || "The record is too thin to answer that.", usage: r.usage };
       return r;
     }, limit);

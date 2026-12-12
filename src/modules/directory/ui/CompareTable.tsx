@@ -19,8 +19,20 @@ export function CompareTable({ all, on, fieldName, left = [] }: { all: Compared[
         })}
       </div>
       {(left.length > 0 || full) && <p role="status" className="text-[14px] text-ink-2">Compare up to four{left.length ? `; ${left.map((h) => all.find((c) => c.handle === h)?.name ?? h).join(", ")} ${left.length === 1 ? "was" : "were"} left out` : ""}. Take one off to add another.</p>}
-      {cs.length < 2 ? <p className="text-[14px] text-ink-2">Pick two or more.</p> : (
-        <div role="region" aria-label="The companies side by side" tabIndex={0} className="rounded-[22px] bg-surface border border-line overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+      {cs.length < 2 ? <p className="text-[14px] text-ink-2">Pick two or more.</p> : (<>
+        {/* on a phone each line of the comparison stacks its companies under it: four columns were wider than the screen and the page went
+            sideways (tester 2026-12-12); from md up the table below */}
+        <div role="region" aria-label="The companies one under another" className="md:hidden rounded-[22px] bg-surface border border-line divide-y divide-line">
+          {rows.map((r) => (
+            <div key={r.label} className="grid gap-1.5 px-4 py-3">
+              <h3 className="text-[13px] text-ink-2">{r.label}</h3>
+              <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-[14px]">
+                {r.cells.map((v, i) => <div key={i} className="contents"><dt className="font-semibold truncate">{cs[i]!.name}</dt><dd className={`break-words ${r.best.includes(i) ? "font-bold text-verified-deep" : v === "Private" || v === "Not said" ? "text-ink-3" : "text-ink"}`}>{v}{r.best.includes(i) && <span className="sr-only"> (highest)</span>}</dd></div>)}
+              </dl>
+            </div>
+          ))}
+        </div>
+        <div role="region" aria-label="The companies side by side" tabIndex={0} className="max-md:hidden rounded-[22px] bg-surface border border-line overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <table className="w-full border-collapse text-[14px] table-fixed" style={{ minWidth: `${96 + cs.length * 130}px` }}>
             <thead><tr className="border-b border-line">
               <th scope="col" className="sticky left-0 z-[1] bg-surface w-[96px] md:w-[140px] px-3 md:px-4 py-4 text-left"><span className="sr-only">What is compared</span></th>
@@ -34,7 +46,7 @@ export function CompareTable({ all, on, fieldName, left = [] }: { all: Compared[
             ))}</tbody>
           </table>
         </div>
-      )}
+      </>)}
     </section>
   );
 }

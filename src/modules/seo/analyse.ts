@@ -12,8 +12,22 @@ export type Finding = { key: string; ok: boolean; says: string; fix: string | nu
 export type Facts = { status: number; title: string | null; description: string | null; h1: number; schemaOrg: boolean; og: boolean; canonical: boolean; viewport: boolean; links: number; robotsNoindex: boolean; bytes: number; lang: string | null;
   /** the language versions the page points to (link rel=alternate hreflang), lower case; older stored scans have none */ hreflang: string[];
   /** how the site answered, measured by the fetch and never read from the page (client call 2026-12-07): absent where nothing was measured */ reach?: Reach };
-/** ms: until the page began to answer; https: the address the page came from in the end; cert: whole days left on its certificate, and how many it was issued for. */
-export type Reach = { ms: number; https: boolean; cert?: { left: number; life: number } };
+/** ms: until the server began to answer (time to first byte, not the page's full load); https: the address the page came from in the end;
+ *  cert: whole days left on its certificate, and how many it was issued for; bad: the certificate a browser would refuse, and why (the page
+ *  was then read without trusting it, only so the rest of the check could run: tester 2026-12-12, expired.badssl.com failed the whole scan). */
+export type Reach = { ms: number; https: boolean; cert?: { left: number; life: number }; bad?: CertProblem };
+export type CertProblem = "expired" | "self-signed" | "wrong-host" | "untrusted";
+/** Pure: the certificate fault a TLS error names (Node's code on the error, or undici's on its cause), or null when it is not one. */
+export function certProblem(e: unknown): CertProblem | null {
+  const code = String((e as { code?: string })?.code ?? "") + " " + String((e as { cause?: { code?: string } })?.cause?.code ?? "");
+  const m = String((e as { message?: string })?.message ?? "");
+  if (/CERT_HAS_EXPIRED/.test(code) || /certificate has expired/i.test(m)) return "expired";
+  if (/DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN/.test(code) || /self[- ]signed certificate/i.test(m)) return "self-signed";
+  if (/ERR_TLS_CERT_ALTNAME_INVALID/.test(code) || /Hostname\/IP does not match/i.test(m)) return "wrong-host";
+  if (/UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT|CERT_UNTRUSTED|CERT_REVOKED|CERT_NOT_YET_VALID|CERT_SIGNATURE_FAILURE|INVALID_CA/.test(code)
+    || /unable to verify the first certificate|unable to get (?:local )?issuer certificate/i.test(m)) return "untrusted";
+  return null;
+}
 
 let fetchImpl: typeof fetch = fetch;
 export function setFetchForTests(f: typeof fetch | null) { fetchImpl = f ?? fetch; }
@@ -80,15 +94,15 @@ export function certDays(from: string | undefined, to: string | undefined, now: 
   const a = Date.parse(from ?? ""), b = Date.parse(to ?? "");
   return Number.isNaN(a) || Number.isNaN(b) ? undefined : { left: Math.floor((b - now) / DAY), life: Math.round((b - a) / DAY) };
 }
-function getPinned(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal): Promise<Got> {
-  return getPinnedBytes(u, pin, signal, 1_000_000, "text/html,*/*;q=0.5").then((r) => ({ ...r, body: r.body.toString("utf8") }));
+function getPinned(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal, insecure = false): Promise<Got> {
+  return getPinnedBytes(u, pin, signal, 1_000_000, "text/html,*/*;q=0.5", insecure).then((r) => ({ ...r, body: r.body.toString("utf8") }));
 }
-function getPinnedBytes(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal, max: number, accept: string): Promise<GotBytes> {
+function getPinnedBytes(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal, max: number, accept: string, insecure = false): Promise<GotBytes> {
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
     const t0 = performance.now();
     const req = mod.request(u, {
-      method: "GET", signal, headers: { "user-agent": `PantaraScan/1 (+${env().APP_URL})`, accept },
+      method: "GET", signal, ...(insecure && { rejectUnauthorized: false }), headers: { "user-agent": `PantaraScan/1 (+${env().APP_URL})`, accept },
       // the vetted address, whatever DNS says now; Node's happy-eyeballs path asks with { all: true } and wants an array (QA row 25)
       lookup: ((_host: string, opts: { all?: boolean }, cb: (err: null, address: unknown, family?: number) => void) => (opts?.all ? cb(null, [{ address: pin.address, family: pin.family }]) : cb(null, pin.address, pin.family))) as never,
     }, (res) => {
@@ -107,19 +121,28 @@ function getPinnedBytes(u: URL, pin: { address: string; family: 4 | 6 }, signal:
   });
 }
 
-export async function fetchSite(url: string): Promise<{ status: number; body: string; bytes: number; reach: Reach }> {
+/** `certs: "report"` (the website check only): a certificate a browser would refuse is no failure of the fetch; the page is read without
+ *  trusting it and `reach.bad` says why, so the check reports the certificate and still checks the rest. Everything else that reads a page
+ *  (the Studio's reader, the AI-answers suggestions) keeps refusing it. */
+export async function fetchSite(url: string, o: { certs?: "report" } = {}): Promise<{ status: number; body: string; bytes: number; reach: Reach }> {
   let u = new URL(url);
   const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10_000);
   try {
     // redirects are followed by hand so that every hop is judged: a public site must not lead the scan to a private address
     for (let hop = 0; hop <= 5; hop++) {
       const pin = await publicAddress(u);
-      const res = fetchImpl !== fetch
-        ? await (async (): Promise<Got> => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal }); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000) }; })() // tests stub the transport
-        : await getPinned(u, pin, ac.signal);
+      const get = (insecure: boolean) => fetchImpl !== fetch
+        ? (async (): Promise<Got> => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal, ...(insecure && { insecure: true }) } as RequestInit); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000) }; })() // tests stub the transport
+        : getPinned(u, pin, ac.signal, insecure);
+      let bad: CertProblem | null = null;
+      const res = await get(false).catch(async (e: unknown) => {
+        bad = o.certs === "report" && u.protocol === "https:" ? certProblem(e) : null;
+        if (!bad) throw e;
+        return get(true);
+      });
       if (res.status >= 300 && res.status < 400 && res.location && hop < 5) { u = new URL(res.location, u); continue; }
       if (res.status >= 300 && res.status < 400 && res.location) throw new Error("too many redirects");
-      return { status: res.status, body: res.body, bytes: res.body.length, reach: { ms: res.ms ?? 0, https: u.protocol === "https:", ...(res.cert && { cert: res.cert }) } };
+      return { status: res.status, body: res.body, bytes: res.body.length, reach: { ms: res.ms ?? 0, https: u.protocol === "https:", ...(res.cert ? { cert: res.cert } : {}), ...(bad ? { bad } : {}) } };
     }
     throw new Error("too many redirects");
   } finally { clearTimeout(timer); }
@@ -189,16 +212,25 @@ export function extract(status: number, html: string): Facts {
   };
 }
 
-/** Past this a page is slow to start answering (Google's own "poor" line for time to first byte). */
+/** Past this a server is slow to start answering (Google's own "poor" line for time to first byte). The check measures only that, never the
+ *  page's full load (tester 2026-12-12: "Speed" read as page load), so it is said as the server's response. */
 export const SLOW_ANSWER_MS = 1800;
 /** A certificate this close to its end has missed its renewal: two weeks, or a quarter of its life for the short-lived ones renewed every few days. */
 const certLate = (c: Cert) => c.left < Math.min(14, c.life / 4);
+const WARNED = "browsers warn visitors away before the page opens";
+const BAD_SAYS: Record<CertProblem, (r: Reach) => string> = {
+  expired: (r) => `The site's security certificate has expired${r.cert && r.cert.left < 0 ? ` (${-r.cert.left} day${r.cert.left === -1 ? "" : "s"} ago)` : ""}: ${WARNED}.`,
+  "self-signed": () => `The site's security certificate is self-signed, not issued by a trusted authority: ${WARNED}.`,
+  "wrong-host": () => `The site's security certificate is for a different address: ${WARNED}.`,
+  untrusted: () => `The site's security certificate is not from a trusted issuer: ${WARNED}.`,
+};
 function reachChecks(r: Reach): Finding[] {
   const late = r.cert && certLate(r.cert), secs = (r.ms / 1000).toFixed(r.ms < 100 ? 2 : 1), days = r.cert ? `${r.cert.left} day${r.cert.left === 1 ? "" : "s"}` : "";
   return [
-    { key: "https", ok: r.https && !late, says: !r.https ? "The site answers over plain http: browsers call it not secure." : late ? `The site's security certificate runs out in ${days}.` : r.cert ? `Secure (https), its certificate good for ${days} more.` : "Secure (https).",
-      fix: !r.https ? "Serve the site over https and send http visitors there." : late ? "Renew the security certificate and have it renew by itself." : null, field: "IN" },
-    { key: "speed", ok: r.ms <= SLOW_ANSWER_MS, says: `The page started answering in ${secs} seconds.`, fix: r.ms <= SLOW_ANSWER_MS ? null : `Make the page start answering within ${SLOW_ANSWER_MS / 1000} seconds.`, field: "IN" },
+    { key: "https", ok: r.https && !r.bad && !late,
+      says: !r.https ? "The site answers over plain http: browsers call it not secure." : r.bad ? BAD_SAYS[r.bad](r) : late ? `The site's security certificate runs out in ${days}.` : r.cert ? `Secure (https), its certificate valid for ${days} more.` : "Secure (https), its certificate valid.",
+      fix: !r.https ? "Serve the site over https and send http visitors there." : r.bad === "expired" || late ? "Renew the security certificate and have it renew by itself." : r.bad ? "Install a certificate from a trusted issuer for this exact address, and have it renew by itself." : null, field: "IN" },
+    { key: "speed", ok: r.ms <= SLOW_ANSWER_MS, says: `Server response: it started answering in ${secs} seconds (the first byte; the page's full load time is not measured).`, fix: r.ms <= SLOW_ANSWER_MS ? null : `Make the server start answering within ${SLOW_ANSWER_MS / 1000} seconds.`, field: "IN" },
   ];
 }
 

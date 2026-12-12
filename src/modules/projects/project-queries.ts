@@ -9,6 +9,8 @@ import type { PlanFigures } from "./plan-figures";
 import { runPlan } from "./ui/map-model";
 import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 import { stepsOf } from "./steps";
+import { projectPlanIds } from "@/modules/agent/queries";
+import { aiWorksOf } from "@/modules/studio/ai-queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 const ENDED = new Set(["withdrawn", "expired", "handed_back"]);
@@ -55,41 +57,49 @@ async function blocksOf(ids: string[], companyId: string, viewer: Viewer): Promi
   return out;
 }
 
-/** Each project's plans, as the list and the head count them (design/35 cycle 2): the bricks not posted yet, Pantara AI's pieces and how
- *  many are made, and what the bricks come to. Only this company's own plans; read from the stored rows, as the board reads them
- *  (studio/board: a row is Pantara AI's when it may be and `by` is "ai"). */
+/** Each project's plans, counted as its own page counts them (design/35 cycle 2): the bricks not posted yet, Pantara AI's pieces and how
+ *  many are made, and what the bricks come to. The same plans (projectPlanIds: the project's own and those cut in its conversations) and the
+ *  same piece per row (aiWorksOf: the newest run, a failed retry never hiding a piece made) as the page's board, so the list's "1 of 8 done"
+ *  and the page's "2/8" cannot disagree again (tester 2026-12-12). A row is Pantara AI's when it may be and `by` is "ai" (studio/board rowMarks). */
 export async function planCountsOf(projectIds: string[], companyId: string): Promise<Map<string, PlanFigures>> {
   const out = new Map<string, PlanFigures>();
   if (!projectIds.length) return out;
-  const plans = await db().selectFrom("studio_plans").select(["id", "project_id", "rows"]).where("project_id", "in", projectIds).where("company_id", "=", companyId).execute();
-  if (!plans.length) return out;
-  const made = await db().selectFrom("studio_ai_works").select(["plan_id", "seq", "state"]).where("plan_id", "in", plans.map((p) => p.id)).where("company_id", "=", companyId).where("state", "in", ["done", "running", "failed"]).execute();
-  for (const p of plans) {
-    const f = out.get(p.project_id!) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
-    for (const r of (Array.isArray(p.rows) ? p.rows : []) as { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null }[]) {
-      if (r.postedJobId) continue;
-      // Pantara AI's as the board reads it (studio/board rowMarks): it may make the row, not as a preview, and the row is set to it (design/38 #5)
-      const mode = r.ai ? aiMode(r.fieldId ?? "", r.title ?? "", rowFacts({ typeCode: r.typeCode, ai: r.ai as { kind?: string }, scope: r.scope, workTitle: r.workTitle })) : null;
-      if (r.ai && r.by === "ai" && mode && mode !== "preview") {
-        f.ai.total++;
-        const w = made.filter((m) => m.plan_id === p.id && m.seq === r.seq);
-        if (w.some((m) => m.state === "running")) f.ai.making++; else if (w.some((m) => m.state === "done")) f.ai.made++; else if (w.some((m) => m.state === "failed")) f.failed++; // a newer run in hand reads as making (design/38 #5)
-      } else if (r.fieldId !== CAPITAL_FIELD) {
-        f.toPost++;
-        if (!r.price || BigInt(r.price) <= 0n) f.unpriced++;
-        if (r.price && BigInt(r.price) > 0n) { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
-      } else f.capital++;
+  const byProject = await Promise.all(projectIds.map(async (pid) => ({ pid, ids: await projectPlanIds(pid, { companyId }) })));
+  const ids = [...new Set(byProject.flatMap((x) => x.ids))];
+  if (!ids.length) return out;
+  const [plans, works] = await Promise.all([
+    db().selectFrom("studio_plans").select(["id", "rows"]).where("id", "in", ids).where("company_id", "=", companyId).execute(),
+    Promise.all(ids.map(async (id) => [id, await aiWorksOf(id, companyId)] as const)).then((xs) => new Map(xs)),
+  ]);
+  type Row = { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] };
+  for (const { pid, ids: mine } of byProject) {
+    for (const p of plans.filter((x) => mine.includes(x.id))) {
+      const f = out.get(pid) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
+      const all = (Array.isArray(p.rows) ? p.rows : []) as Row[];
+      const modeOf = (r: Row) => (r.ai ? aiMode(r.fieldId ?? "", r.title ?? "", rowFacts({ typeCode: r.typeCode, ai: r.ai as { kind?: string }, scope: r.scope, workTitle: r.workTitle })) : null);
+      const stateOf = (r: Row) => works.get(p.id)?.get(r.seq)?.state ?? null;
+      for (const r of all) {
+        if (r.postedJobId) continue;
+        // Pantara AI's as the board reads it (studio/board rowMarks): it may make the row, not as a preview, and the row is set to it (design/38 #5)
+        const mode = modeOf(r);
+        if (r.ai && r.by === "ai" && mode && mode !== "preview") {
+          f.ai.total++;
+          const st = stateOf(r);
+          if (st === "running") f.ai.making++; else if (st === "done") f.ai.made++; else if (st === "failed") f.failed++;
+        } else if (r.fieldId !== CAPITAL_FIELD) {
+          f.toPost++;
+          if (!r.price || BigInt(r.price) <= 0n) f.unpriced++;
+          if (r.price && BigInt(r.price) > 0n) { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
+        } else f.capital++;
+      }
+      // ready by Run's own rule (runPlan): priced, and waiting on no piece Pantara AI has still to make, as the project page counts it
+      f.ready += runPlan(all.map((r) => {
+        const mode = modeOf(r), state = stateOf(r);
+        return { seq: r.seq, after: (r.dependsOn ?? []).map((seq) => ({ seq })), postedJobId: r.postedJobId ?? null, price: r.price ?? null, capital: r.fieldId === CAPITAL_FIELD ? {} : null,
+          ai: r.ai && r.by === "ai" && mode ? { by: "ai", mode, can: true, work: state ? { state } : null } : null };
+      }) as Parameters<typeof runPlan>[0]).post.length;
+      out.set(pid, f);
     }
-    // ready by Run's own rule (runPlan): priced, and waiting on no piece Pantara AI has still to make, as the project page counts it
-    const all = (Array.isArray(p.rows) ? p.rows : []) as { seq: number; title?: string; price?: string | null; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] }[];
-    f.ready += runPlan(all.map((r) => {
-      const mode = r.ai ? aiMode(r.fieldId ?? "", r.title ?? "", rowFacts({ typeCode: r.typeCode, ai: r.ai as { kind?: string }, scope: r.scope, workTitle: r.workTitle })) : null;
-      const w = made.filter((m) => m.plan_id === p.id && m.seq === r.seq);
-      const state = w.some((m) => m.state === "running") ? "running" : w.some((m) => m.state === "done") ? "done" : w.some((m) => m.state === "failed") ? "failed" : null;
-      return { seq: r.seq, after: (r.dependsOn ?? []).map((seq) => ({ seq })), postedJobId: r.postedJobId ?? null, price: r.price ?? null, capital: r.fieldId === CAPITAL_FIELD ? {} : null,
-        ai: r.ai && r.by === "ai" && mode ? { by: "ai", mode, can: true, work: state ? { state } : null } : null };
-    }) as Parameters<typeof runPlan>[0]).post.length;
-    out.set(p.project_id!, f);
   }
   return out;
 }

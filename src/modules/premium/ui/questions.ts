@@ -44,7 +44,7 @@ export function questionsOf(all: PlanRow[], use: Pick<Awaited<ReturnType<typeof 
     ...(house ? [{ topic: "get" as const, q: `What does ${house.name} add?`, a: `Over ${operator?.name ?? "the plan below it"}: ${house.said}.` }] : []),
     ...(costs.length ? [{ topic: "get" as const, q: "What are AI credits?", a: `Pantara AI and the Studio spend them: ${list(costs)}.${grants.length ? ` ${list(grants)}.` : ""}` }] : []),
     { topic: "same", q: "Is the money for work held on every plan?", a: "Yes. On every plan the money for a job waits in a hold until both sides tick it done, then it is paid." },
-    { topic: "same", q: "Is there a fee on work?", a: `Every plan pays the same fee on work you post and pay for: ${all[0] ? feePct(all[0]) : ""}.` },
+    { topic: "same", q: "Is there a fee on work?", a: `Every plan pays the same fee on work you post and pay for: ${all[0] ? feePct(all[0]) : ""}. You pay it on top of the price and the worker keeps the whole price; a small job pays the 5 at least, so a job priced 20 costs 25 in all.` },
     ...(capped && every ? [{ topic: "get" as const, q: "Who can take an investor plan?", a: `A company that has passed the investor check, reviewed by a person at Pantara for free. ${capped.name} reads raises up to ${fmt(capped.raise_cap_minor!, capped.currency).replace(/\.00$/, "")}; ${every.name} reads every raise. Your company's own plan stays as it is.` }] : []),
     { topic: "same", q: "Does a plan move me up the Market?", a: "No. No plan moves a score, a search result or the order of the Market. Every plan posts, takes, is paid and is found the same way." },
   ];

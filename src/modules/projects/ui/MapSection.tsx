@@ -17,7 +17,7 @@ import type { Now } from "../plan-figures";
 import { BrickList } from "./BrickList";
 import { arrangeOf } from "./map/arrange";
 import { NewBrick } from "./NewBrick";
-import { StandardPieces } from "./StandardPieces";
+import { StandardPieces, isSetUp } from "./StandardPieces";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -61,7 +61,7 @@ export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, 
       <ProjectMap nodes={nodes} slots={slots} addSlot={add} list={list} canRun={p.isOwner} canAdd={p.isOwner} initialView={view} unseen={p.unseen} lookCode={p.isOwner ? null : p.code}
         extras={extras} counts={counts} arrange={p.isOwner && canEdit && gate.ok ? arrangeOf(p, ws) : null} />
       {/* the standard pieces it lacks, greyed with Add (client call 2026-11-24, 01:22:35) */}
-      {p.isOwner && canEdit && gate.ok && <StandardPieces projectId={p.id} titles={nodes.map((n) => n.title)} omit={covered} />}
+      {p.isOwner && canEdit && gate.ok && <StandardPieces projectId={p.id} titles={nodes.map((n) => n.title)} omit={covered} has={ws.some((w) => (w.bricks ?? [...w.done, ...w.market]).some(isSetUp)) ? ["company"] : []} />}
     </>
   );
 }

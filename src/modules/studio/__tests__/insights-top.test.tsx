@@ -16,7 +16,7 @@ const plan: PlanReading = { planId: "p1", insights: [
   { kind: "market", label: "Company set-up", detail: "Open on the Market in Legal, £600.", href: "/jobs/J-1" },
 ], readings: { prices: [], network: [], cost: [{ currency: "GBP", jobs: "300000", fee: "36000", pay: "336000", n: 3 }], unpriced: 0 } };
 // the crypto company of the report: 5 jobs, none posted, £3k planned
-const pick: AnalyticsPick = { id: "x", code: "P-1", title: "Starting a crypto company", hue: "#f00", total: 0, done: 0, blocked: 0, links: [], cost: [], plan: { toPost: 3, ai: { total: 2, made: 0, making: 0 }, planned: [{ currency: "GBP", minor: 300000n }] } };
+const pick: AnalyticsPick = { id: "x", code: "P-1", title: "Starting a crypto company", hue: "#f00", total: 0, done: 0, blocked: 0, links: [], cost: [], plan: { toPost: 3, capital: 0, ai: { total: 2, made: 0, making: 0 }, planned: [{ currency: "GBP", minor: 300000n }] } };
 
 describe("Insights top", () => {
   it("counts the whole work as the card does: 5 jobs, 0 done, 5 not posted, £3k planned", () => {

@@ -733,7 +733,11 @@ posting act.
 Built 2026-10-14 (`seo.test.ts`): `analyse.ts` (allowlisted bounded fetch: public hosts
 only, 10 s, 1 MB; facts extracted from the HTML; a twelve-point checklist, the last two, `https` (with the
 certificate's days left) and `speed` (time until the page starts answering, over 1.8 s fails and is asked once more first), measured by
-the fetch since 2026-12-10; proposals only
+the fetch since 2026-12-10. Since 2026-12-12 (tester: expired.badssl.com failed the whole scan; "Speed" read as page load) a certificate
+a browser would refuse (expired, self-signed, for another address, untrusted issuer) no longer fails the scan: the website check alone
+(`fetchSite(url, { certs: "report" })`) reads the page once more without trusting it, `https` fails saying which fault a visitor is warned
+about, and every other check still runs; the Studio's page reader keeps refusing such a page. `speed` is said as the server's response
+(time to first byte, "Phone and server response" area), never as page load, which is not measured; proposals only
 for what failed, grouped by the field that fixes them), act `seo.scan` (included on paid
 plans, else 12 credits through the engine wrapper; one scan at a time) → job `seo.scan`
 (findings + score + proposals stored; a failed fetch is stored plainly; since 2026-11-24 the scan starts the moment it is asked for,

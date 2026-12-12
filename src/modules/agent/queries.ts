@@ -171,7 +171,7 @@ export async function projectThreads(projectId: string, actor: Actor) {
 }
 
 /** The plans a project was posted from, oldest first, so a project's conversation opens with its board beside it. */
-export async function projectPlanIds(projectId: string | null, actor: Actor): Promise<string[]> {
+export async function projectPlanIds(projectId: string | null, actor: Pick<Actor, "companyId">): Promise<string[]> {
   if (!projectId || !actor.companyId) return [];
   // plans cut in the project's own conversations count before they are posted (client call 2026-11-07, P14)
   return (await db().selectFrom("studio_plans as p").select("p.id").where("p.company_id", "=", actor.companyId)
