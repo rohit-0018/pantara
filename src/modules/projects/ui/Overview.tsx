@@ -27,7 +27,7 @@ export function Overview({ p, o, insights, ws, seo }: { p: ProjectView; o: Data;
   return (
     <>
       <section aria-label="Figures" className="grid grid-cols-2 sm:grid-cols-4 rounded-[22px] border border-line bg-surface shadow-[var(--lift-1)] divide-x divide-line max-sm:[&>*:nth-child(n+3)]:border-t max-sm:[&>*:nth-child(n+3)]:border-line max-sm:[&>*:nth-child(3)]:border-l-0 overflow-hidden">
-        <Col k="Posted" v={insights.posted} note="on the market now" tone="var(--color-ink)" />
+        <Col k="Posted" v={insights.posted} note="not withdrawn or expired" tone="var(--color-ink)" />
         <Col k="Open" v={insights.open} note="waiting for a company" tone="var(--color-open-deep)" />
         <Col k="In hand" v={insights.inHand + insights.delivered} note="being worked on" tone="var(--color-brand-ink)" />
         <Col k="Closed" v={p.figures.closed} note={`of ${n(p.figures.total)}`} tone="var(--color-verified-deep)" />

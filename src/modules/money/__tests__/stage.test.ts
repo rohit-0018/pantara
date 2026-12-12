@@ -50,4 +50,11 @@ describe("where a hold stands on its road", () => {
   it("money paid in before anybody took the job waits on the job being taken", () => {
     expect(at({ state: "held", job_state: "open", payee_company_id: null }).on?.key).toBe("agreed");
   });
+  it("a poster's cancel alone reads as a cancellation, never both ticked or a split; an operator's split keeps its words (QA 2026-12-12 #44)", () => {
+    const c = stagesOf({ ...base, state: "split", job_state: "withdrawn" });
+    expect(c.map((x) => x.label)).toEqual(["Job agreed", "You paid in", "Payment arrived", "Cancelled by the poster", "Price back to you"]);
+    expect(stagesOf({ ...base, state: "split", job_state: "withdrawn", iAmPayer: false }).at(-1)?.label).toBe("Half the fee to you");
+    const d = stagesOf({ ...base, state: "split", job_state: "confirmed", decided_by: "op" }).map((x) => x.label);
+    expect(d).toContain("An operator decided"); expect(d).toContain("Split and released");
+  });
 });

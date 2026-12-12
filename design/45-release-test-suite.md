@@ -11,9 +11,10 @@ Second round: 2026-12-12 on main 980680c8, after PRs #74–#81 (project job rout
 from the project, Insights findings, the card wording of #76, the tester's points of #80, the project page 500 of #81) and a retest of
 the first round's fixes. Results: tab "12 Dec tests" of the same sheet; ids there are the ids here.
 
-Final run: 2026-12-12 18:10–19:25 IST on main 1d7524f8, after #89 (the fixes below) deployed: 101 cases, 88 PASS, 5 PASS*, 1 FAIL (502s
-during two deploys), 1 BLOCKED (MON-07: every company is on House while testing is open), 6 N/T (INS-10 and five Stripe failure paths,
-covered by unit tests). Sheet issues 29–43 all hold on live. "Last" is this final run; the morning round is column K of the tab.
+Final run: 2026-12-12 18:10–19:25 IST on main 1d7524f8, after #89 deployed. It covered 101 of this file's 139 cases: 88 PASS, 5 PASS*,
+1 FAIL (502s during two deploys), 1 BLOCKED (MON-07: every company is on House while testing is open) and 6 N/T (INS-10 and five Stripe
+failure paths, covered by unit tests). The other 38 keep the result of their last run, and 7 of them were never run (NEW). Whole table:
+114 PASS, 6 PASS*, 1 FAIL, 1 BLOCKED, 10 N/T, 7 NEW. Sheet issues 29–43 all hold on live; the morning round is column K of the tab.
 
 ## Before a round
 

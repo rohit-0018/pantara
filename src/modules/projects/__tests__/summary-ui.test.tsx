@@ -53,7 +53,7 @@ describe("a project whose every job was withdrawn (QA 2026-12-12 #47)", () => {
     const p = project();
     expect(renderToStaticMarkup(<Summary p={p} insights={all} plan={NONE} now={nowOf(p, NONE)} />)).toContain("2 questions · 1 save");
     const o = renderToStaticMarkup(<Overview p={p} o={{ score: null, askers: 0, askedJobs: 0 } as never} insights={all} ws={[]} />);
-    expect(o).toContain("On the market"); expect(o).toContain("on the market now");
+    expect(o).toContain("On the market"); expect(o).toContain("not withdrawn or expired");
     expect(showsPulse(all)).toBe(true); expect(showsPulse({ ever: 0 })).toBe(false);
     expect(renderToStaticMarkup(<Summary p={p} insights={{ ...all, ever: 0 }} plan={NONE} now={nowOf(p, NONE)} />)).not.toContain("questions");
   });

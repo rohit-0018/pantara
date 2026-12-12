@@ -353,6 +353,12 @@ describe("a whole objective, its raise and its prices (QA 2026-11-08)", () => {
       const gp = (await planById((g as { shows: { planId: string } }).shows.planId, s.co.id))!;
       expect(gp.rows.filter((r) => r.fieldId !== "CP").every((r) => r.price !== null)).toBe(true);
       expect(boardOf(gp, {}, {}).budget).not.toHaveProperty("apart");
+      const usdc = { ...s.actor, settings: { ...s.actor.settings, currency: "USDC" } } as typeof s.actor;
+      const u = await decompose({ objective: "Raising money, and the paperwork under it", template: "raise", budget: 40000, budgetCurrency: "USD" }, { actor: usdc });
+      const up = (await planById((u as { shows: { planId: string } }).shows.planId, s.co.id))!;
+      expect(up.budget_currency).toBe("USDC");
+      expect(up.rows.filter((r) => r.fieldId !== "CP").every((r) => r.price !== null && r.currency === "USDC")).toBe(true);
+      expect(boardOf(up, {}, {}).budget).not.toHaveProperty("apart");
     } finally { setEngineForTests(null); }
   });
 });

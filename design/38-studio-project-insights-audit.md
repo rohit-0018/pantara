@@ -62,7 +62,7 @@ Two sections open the Insights page, before Interest. Pure rules in `studio/find
 
 - **Money checks** (`moneyChecks`): jobs not paid in, delivered and waiting on a tick, in dispute, paid in and held; the budget, over or
   within, or "Budget in another currency" when the budget was said in a currency the work is not priced in (a ₹8 lakh budget is kept as
-  INR, never read as £800,000, and never compared: QA 2026-12-12 #49); jobs without a price; jobs above the typical price (settled work only, nothing said where there is too little of it); one company
+  INR, never read as £800,000, and never compared; "$40k" to a USDC company is its own currency: QA 2026-12-12 #49); jobs without a price; jobs above the typical price (settled work only, nothing said where there is too little of it); one company
   holding 60% or more of at least three taken jobs. Amounts in different currencies are listed, never added together.
 - **Findings** (`findingsOf`): those that need something, with jobs past their deadline, pieces Pantara AI could not finish, brief changes
   waiting for a yes, open business checks and what the last website check failed. What to fix comes first (red), then what to look at (gold);

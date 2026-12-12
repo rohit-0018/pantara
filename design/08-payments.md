@@ -320,7 +320,8 @@ balance; releasing sends the payee's share and leaves the fee behind.
   your card" lists full refunds too. Cancelled together, the job reads the price returned and the fee kept.
   Cancelled by the buyer alone, its tile and money road read "Cancelled by <buyer>": the price back to the card (sent once Stripe
   returned it, `payer_paid_back`), half the fee to the worker (or waiting for their Stripe account), the fee kept; never "Split" or
-  "Released" (QA 2026-12-12 #44). A hold the payer's bank charged
+  "Released" (QA 2026-12-12 #44). Money says the same: its chip "Cancelled, price back" / "Cancelled, half the fee", its list "cancelled:",
+  and its steps end "Cancelled by the poster" then "Price back to you" / "Half the fee to you", never "Both ticked done". A hold the payer's bank charged
   back (`charged_back`) never reads Prepaid, and the job tells both sides, the payee what it owes, instead of "nothing more to do".
   A reader who cannot know whether it was paid in (a third company once the job is taken or withdrawn) reads only the terms, "Held
   from posting", never Prepaid (tester 2026-12-12 #1).

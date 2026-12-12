@@ -197,7 +197,7 @@ export const decompose = defineAct({
     const id = uuidv7();
     const first = await estimate(rows, actor);
     const currency = ownCurrency(actor);
-    const budgetCurrency = input.budgetCurrency ?? currency;
+    const budgetCurrency = input.budgetCurrency === "USD" && currency === "USDC" ? currency : input.budgetCurrency ?? currency; // "$40k" to a USDC company is its own money (QA 2026-12-12 #49)
     const budgetMinor = input.budget && budgetCurrency === currency ? BigInt(Math.round(input.budget * 100)) : null; // a budget in another currency is kept, never weighed against the work
     const gapped = estimateGaps(first.rows, budgetMinor);
     const est = gapped.some((r, i) => r !== first.rows[i]) ? await estimate(gapped, actor, false, false) : first;
