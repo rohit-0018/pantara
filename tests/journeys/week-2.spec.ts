@@ -127,7 +127,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await signIn(pp, poster.email, poster.password);
   await pp.goto(`/jobs/${code}`);
   await pp.getByRole("button", { name: "Confirm it is done" }).click();
-  await expect(pp.getByText("Both ticked")).toBeVisible();
+  await expect(pp.locator("[aria-current=step]", { hasText: "Both ticked" })).toBeVisible(); // the road's current step: the status box says it too, so the bare text matched twice
   await expect(pp.getByText("Release pending").first()).toBeVisible();
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
@@ -216,9 +216,10 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(map).toBeVisible();
   await expect(map.getByText("Step 2", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "List" }).click();
-  await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
-  await expect(page.getByText(/^Cannot be taken until /).first()).toBeVisible(); // a later step says what it waits on
-  await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
+  // List is the plan's rows since 2026-12-09 (design/35): each with its state word; what a row waits on is read on the map above
+  const rows = page.getByRole("list", { name: "Bricks" });
+  await expect(rows).toBeVisible();
+  await expect(rows.getByText("Not posted").first()).toBeVisible(); // seq 4 was left out of the post
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
   await page.goto("/studio?new=1");
   // its own trade, first among the starters after Carry on, said with its jobs (68d91e62); it turns last, about six seconds in (rotation.ts)
