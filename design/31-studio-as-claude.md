@@ -277,5 +277,5 @@ only while Pantara's key pays, now ends with "Use your own model key" → Settin
   - any placeholder left in (`[link]`, `{{date}}`, `<INSERT LINK>`, TBC, "insert your link"; a markdown link is no placeholder);
   - an empty post;
   - a platform Pantara does not know, which is said, never guessed.
-- The piece page shows "Ready to post" above the piece (`studio/ui/ReadyToPost.tsx`): how many are ready, and each post with its count, what to fix, and a Copy button for that post alone.
+- The piece page, and the piece opened on its project page (`projects/ui/WorkResult.tsx`, where a finished project piece lives), show "Ready to post" (`studio/ui/ReadyToPost.tsx`): how many are ready, and each post with its count, what to fix, and a Copy button for that post alone.
 - A piece with no such heading (anything made before, or any other kind) shows nothing. The rules read the piece's words; nothing is stored.
