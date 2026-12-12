@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { extract, checklist, ownerChecks, isOwnSite, propose, visibleText } from "../analyse";
 import { areaOf, areasOf, GOALS } from "../report";
+import { LIMITS } from "@/core/rate";
 
 const page = (body: string, head = "") => `<html lang="en"><head><title>Harbor Mint Labs · bookkeeping</title>${head}</head><body>${body}</body></html>`;
 const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
@@ -109,5 +110,11 @@ describe("a scan of the company's own site", () => {
       expect(await keysOf("https://example.com/")).toEqual({ contact: true, business: false, name: true, place: false });
       expect(await keysOf("https://example.org/")).toEqual({ contact: true, business: false });
     } finally { setFetchForTests(null); }
+  });
+});
+
+describe("how many checks a day", () => {
+  it("a company may run twenty website checks a day (owner 2026-12-12)", () => {
+    expect(LIMITS["seo.scan"]).toEqual([20, "1d"]);
   });
 });
