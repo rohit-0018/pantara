@@ -1,4 +1,5 @@
 // studio.aiWork: Claude makes the row the member set to Pantara AI; a failure is stored in words and its credits come back once (P12).
+import { correctionsFor } from "./corrections-queries";
 import { workFiles } from "@/core/agent/work-files";
 import { sql } from "kysely";
 import { registerJob, type StepResult } from "@/core/jobs";
@@ -80,9 +81,10 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // a made page goes back to the model with its photographs as short tokens and gets them back after (owner 2026-12-02)
     const seen = from?.html ? forModel(from.html) : null;
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: seen?.html ?? from.html } : undefined;
+    const learned = await correctionsFor(w, row.ai?.kind ?? null); // what the business corrected before, applied from the start (call 2026-12-07)
     const req = { objective: p.objective, title: row.workTitle, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.workTitle), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
       ...(w.model ? { model: w.model } : w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), instructions: await projectInstructionsFor(p.project_id, w.company_id), ...(w.kind === "site" ? { look: (await memoriesOf({ personId: w.person_id, companyId: w.company_id }).catch(() => ({ rows: [] }))).rows.map((r) => r.body) } : {}), change, ...(w.versions ? { versions: w.versions } : {}),
-      ...(w.kind === "visual" && !isPicture(row.workTitle) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}), ...(code ? { code: true } : {}), ...(w.kind === "text" && row.ai?.kind === "social content" ? { posts: true } : {}) };
+      ...(w.kind === "visual" && !isPicture(row.workTitle) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}), ...(code ? { code: true } : {}), ...(w.kind === "text" && row.ai?.kind === "social content" ? { posts: true } : {}), ...(learned.length ? { corrections: learned } : {}) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
     const onText = (sofar: string) => { if (Date.now() - wrote < LIVE_MS) return; wrote = Date.now();
@@ -204,7 +206,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const office = fileKind && r.office !== undefined && (await renderOffice(fileKind, r.office)).ok ? JSON.stringify({ kind: fileKind, spec: r.office }) : null; // a spec that does not render leaves the text only
     const sources = r.sources.length ? `\n\n**Sources**\n${r.sources.map((s) => `- ${s.label}: ${s.href}`).join("\n")}` : "";
     await tx(async (t) => {
-      const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${body}${checked}${sources}`, svg, html, office, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
+      const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${body}${checked}${sources}`, svg, html, office, learned: learned.length ? learned : null, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
         .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
       if (done && w.kind === "visual" && kept.meta) await proposeBrandName(t, { planId: w.plan_id, companyId: w.company_id, workId: w.id, personId: w.person_id, name: kept.meta.name });
       if (done) { await tellDone(t, w, r.title); await noticeSafely(t, w.id, () => sayDone(t, w, r.title)); } // the turn never undoes the piece (review 2026-11-27)

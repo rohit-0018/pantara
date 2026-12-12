@@ -279,3 +279,16 @@ only while Pantara's key pays, now ends with "Use your own model key" → Settin
   - a platform Pantara does not know, which is said, never guessed.
 - The piece page, and the piece opened on its project page (`projects/ui/WorkResult.tsx`, where a finished project piece lives), show "Ready to post" (`studio/ui/ReadyToPost.tsx`): how many are ready, and each post with its count, what to fix, and a Copy button for that post alone.
 - A piece with no such heading (anything made before, or any other kind) shows nothing. The rules read the piece's words; nothing is stored.
+
+### G18 · Learning from corrections — built 2026-12-12 (call 2026-12-07: "human corrections should feed self-learning")
+- Every change a member asks for on a Pantara AI piece is already a version carrying its ask. When Pantara AI makes a new piece, `studio/corrections-queries.ts` `correctionsFor` reads the changes this company asked for on its earlier finished pieces of the same kind (the row's `ai.kind`, and the same piece form). It takes the newest eight from the last 180 days, one of each (`lessonsOf` drops repeats and bare "try again" asks).
+- Never read:
+  - the piece's own versions;
+  - another company's pieces;
+  - failed changes.
+- Not used:
+  - for a change run, which has its own ask;
+  - while the person's Studio memory is off (Settings → Privacy, whose switch now says so).
+- They go into the brief after the project's standing instructions (`WorkRequest.corrections`, `learnedLine`), quoted as the business's own words. The model applies the general ones (tone, length, spelling, structure, colours, what to leave out) from the start and ignores those that fit only their piece. None overrides its rules.
+- The piece keeps what it was made with (`studio_ai_works.learned`, migration 0135, eight at most). Its page and its place on the project page say "Learned from N changes you asked for before", folded, with the asks and how to stop it (`studio/ui/Learned.tsx`).
+- Corrections from people's reviews (the legal review rows) arrive as delivered files, not asks, so they are not read yet.
