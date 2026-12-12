@@ -15,7 +15,7 @@ import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms, CANNOT_TAKE_WORK } from "../schema";
 import { refuseWhileClosing } from "@/modules/accounts/closing";
-import { trustOf, payerChecked } from "@/core/trust";
+import { trustOf, payerChecked, countedLicences } from "@/core/trust";
 import { RAISE_FIELD } from "../raise-fee";
 import { chargeRaise } from "./raise";
 
@@ -103,11 +103,23 @@ export async function offeredTo(tx: Tx, actor: Actor, companyId: string): Promis
   return direct;
 }
 
-/** The invitation itself, with its event and notice, for a job just written with `direct`. */
+/** What the poster is told when the company a job is offered to could not take it for want of the licence its field needs: the offer
+ *  still goes (the licence may come), but never in silence (tester 2026-12-12: an SRA-only job offered to a company with none). "" otherwise. */
+export async function licenceNote(tx: Tx, jobId: string, company: { id: string; name: string }): Promise<string> {
+  const f = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").select("f.requires_licence_kind as kind").where("jobs.id", "=", jobId).executeTakeFirst();
+  if (!f?.kind) return "";
+  if (await countedLicences(tx, company.id).select("kind").where("kind", "=", f.kind).executeTakeFirst()) return "";
+  const kind = f.kind.length <= 4 ? f.kind.toUpperCase() : f.kind.replace(/-/g, " ");
+  return ` ${company.name} has no confirmed ${kind} licence on Pantara, so they cannot accept it until they add one to their record.`;
+}
+
+/** The invitation itself, with its event and notice, for a job just written with `direct`. Returns the licence note for the poster. */
 export async function writeOffer(tx: Tx, actor: Actor, emit: ActContext<unknown>["emit"], job: PostShows & { title: string }, companyId: string) {
   await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: job.jobId, company_id: companyId, invited_by: actor.personId }).execute();
   const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: job.jobId, data: { code: job.code, companyId, onPost: true } });
   await notifyCompany(tx, companyId, { names: [actor.companyName], category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+  const to = await tx.selectFrom("companies").select(["id", "name"]).where("id", "=", companyId).executeTakeFirstOrThrow();
+  return licenceNote(tx, job.jobId, to);
 }
 
 export const post = defineAct({
@@ -131,11 +143,11 @@ export const post = defineAct({
     // let every member see and take it); a public one is also stored as members-only so no guest page can ever list it
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input;
     const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId, direct: !!direct, competition: input.competition });
-    if (direct) await writeOffer(tx, actor, emit, { ...out, title: input.title }, direct.id);
+    const note = direct ? await writeOffer(tx, actor, emit, { ...out, title: input.title }, direct.id) : "";
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.competition ? "on_post" : input.paymentTerms.hold, ...(input.competition && { competition: true }) } });
     if (input.competition) return did(`Posted as ${out.code}: a competition for ${fmt(BigInt(input.price), input.currency)}. Pay the prize in on Money and entries open to everyone who may see it; you pick the winner once they are in.`, { href: `/jobs/${out.code}`, shows: out });
-    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
+    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.${note}` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

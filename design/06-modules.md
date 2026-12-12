@@ -257,7 +257,7 @@ Acts: `jobs.saveDraft`, `jobs.post` (THE one posting act: used by the form, the 
 the assistant and "turn conversation into a job"; writes job + criteria + hold request if
 payment terms say so), `jobs.edit` (only `open` and unheld; writes `job.edited` with diff),
 `jobs.withdraw(reason)`, `jobs.repost`, `jobs.saveTemplate`, `jobs.postFromTemplate`,
-`jobs.invite(company)`, `jobs.respondToInvitation`, `jobs.ask` (over 2000 characters refused in words, nothing kept; the box sets no maxlength so a long paste is not cut short), `jobs.answer`,
+`jobs.invite(company)` (a licensed field's job offered to a company without that confirmed licence still goes, and the poster is told it cannot be accepted until they add one; the same on an offer made at posting or from a plan: `licenceNote`, tester 2026-12-12), `jobs.respondToInvitation`, `jobs.ask` (over 2000 characters refused in words, nothing kept; the box sets no maxlength so a long paste is not cut short), `jobs.answer`,
 `jobs.accept` (FOR UPDATE; refuses with reason: held, not visible, own job, role,
 unverified, licence required, capital check), `jobs.counterOffer`, `jobs.decideCounterOffer`,
 `jobs.handBack(reason)` (before `delivered`; not a failure for the score if before any

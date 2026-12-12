@@ -47,6 +47,9 @@ it is, the audience, the positioning, the voice and the decisions, each naming t
 
 - Every change waits for the owner's yes, as any proposal does. One the brief already says, one already waiting and one the owner dismissed
   are left out. The brand name is never suggested here: a finished brand piece does that.
+  "The same" includes the same thing in other words: seven in ten of the words that carry meaning shared, when both have four or more
+  (`same` in `brief-fill.ts`). A fill that only rewords what is there, waits or was dismissed is `nothing-new` and costs nothing
+  (tester 2026-12-12 #4).
 - It costs what reading a document costs (`answer_doc`, 5 credits). Finding nothing new (`nothing-new`) or an answer that cannot be read
   (`cannot-read`) costs nothing. With no model it is refused (`no-model`) before anything is spent. At most 20 an hour for a company.
 - The button says how many finished pieces were made since the last fill, and the fold's line says when suggestions wait.

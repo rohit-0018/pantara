@@ -31,11 +31,12 @@ function Face({ name }: { name: string }) {
 
 export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
   const joined = p.members.filter((m) => m.state === "joined").length;
+  const invited = p.members.filter((m) => m.state === "invited").length; // a company that declined or left is not still invited (tester 2026-12-12)
   return (
     <section aria-labelledby="pc-h" className={card} style={{ "--delay": "240ms" } as React.CSSProperties}>
       <div className={cardHead}>
         <h2 id="pc-h" className={cardTitle}>Companies</h2>
-        <span className="text-[12px] text-ink-3">{1 + joined} in it{p.members.length > joined ? ` · ${p.members.length - joined} invited` : ""}</span>
+        <span className="text-[12px] text-ink-3">{1 + joined} in it{invited ? ` · ${invited} invited` : ""}</span>
       </div>
       <ul className="grid gap-2.5 text-[13px]">
         <li className="flex items-center gap-2.5 min-w-0"><Face name={p.company_name} /><Link href={`/record/${p.company_handle}`} title={p.company_name} className="font-semibold text-ink line-clamp-2 break-words min-w-0 hover:underline"><Faced face={p.company_face}>{p.company_name}</Faced></Link><span className="ml-auto shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))] text-brand-ink px-2 h-[22px] inline-flex items-center text-[11px] font-semibold">Owner</span></li>

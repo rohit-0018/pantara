@@ -87,7 +87,18 @@ export function parseFill(text: string): z.infer<typeof Said>["changes"] | null 
 }
 
 export type Suggestion = { section: Filled; body: string; why: string | null; sourceId: string | null };
-const same = (a: string, b: string | null) => !!b && a.replace(/\W+/g, " ").trim().toLowerCase() === b.replace(/\W+/g, " ").trim().toLowerCase();
+const SMALL = new Set(["a", "an", "the", "and", "or", "for", "of", "to", "in", "on", "at", "by", "with", "who", "that", "which", "is", "are", "be", "get", "their", "its", "it"]);
+const words = (s: string) => new Set(s.toLowerCase().split(/\W+/).filter((w) => w && !SMALL.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w)));
+/** The same words, or the same thing said in a few other words: seven in ten of the words that carry meaning shared, when both have four or more (a
+ *  reworded repeat was a new suggestion, and charged; tester 2026-12-12 #4). Short ones match only word for word, so "Choice 1" is not "Choice 2". */
+export function same(a: string, b: string | null): boolean {
+  if (!b) return false;
+  const x = words(a), y = words(b);
+  if ([...x].join(" ") === [...y].join(" ")) return true;
+  if (Math.min(x.size, y.size) < 4) return false;
+  const both = [...x].filter((w) => y.has(w)).length;
+  return both / (x.size + y.size - both) >= 0.7;
+}
 
 /** What of the model's answer is worth the owner's time: a section once, within its length, not what the brief says, what waits or what was
  *  dismissed; at most five decisions, within the brief's room for them. */
