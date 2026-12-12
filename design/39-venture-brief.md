@@ -58,6 +58,26 @@ The brand name is not shown or edited in the brief on the project page, nor offe
 "this is your profile"). It is still stored, still proposed by a finished brand piece, still read by Pantara AI, and a save from that
 page keeps it and whether it is shared.
 
+## Instructions for Pantara AI (2026-12-12, client call 2026-12-07, 10:52)
+
+The call asked for "shared prompts and files ... to preserve project context". The files are the project's documents (0080), which the
+project's conversation already reads. The prompts are `venture_briefs.instructions` (0134, up to 2,000 characters): the owner's standing
+directions for Pantara AI on this project, such as "Write in UK English" or "Never mention prices".
+
+- Set by `projects.setInstructions`, their own act and their own form under "Edit brief", so that the model can never write the directions
+  it follows: the act's tier is `never`, and `projects.editVentureBrief` leaves them as they are. An empty box clears them. Owners and
+  managers of the project's company (`job.poster`), as for the brief. The event `project.instructions_set` shows in the project's Activity.
+- Followed as instructions, unlike the brief's sections, which are data:
+  - In every turn of a conversation about the project (`agent/loop.ts` `instructionsLine`), placed after Pantara's own rules and before
+    the project's state. The member's words in the conversation win, and the rules above them still hold.
+  - In every piece made for the project (`WorkRequest.instructions`, `work.ts` `brief()`), after the brief's record.
+- The text is quoted between `"""` marks, and a `"""` inside it is changed, so the owner's text cannot end the block early.
+- Private to the project's company. They are not one of the shareable sections, so an invited company, a job's holder, the Market and the
+  brief's model text (`ventureBriefForModel`) never carry them. The owner sees them on the brief, marked "only your company sees these".
+
+Tests: `projects/__tests__/project-instructions.test.ts` (4: set, read, kept by a brief edit and cleared; refusals and who never sees them; the
+conversation's and the piece's prompt, and the tier; a real turn in the project's conversation and none in another project's).
+
 ## Who reads it (`projects/venture-queries.ts`, visibility in each WHERE)
 
 - `ventureBriefOf(projectId, actor)`: the whole brief and the waiting proposals, the project's own company only.

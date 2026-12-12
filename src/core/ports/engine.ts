@@ -81,7 +81,7 @@ export type ConverseRequest = {
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 
 /** One plan row done by Pantara AI (client call 2026-11-07, P12): a markdown deliverable, and an SVG drawing when it is visual; never priced. */
-export type WorkRequest = { objective: string; title: string; /** the project's venture brief, as briefText writes it (design/39) */ venture?: string; what: string | null; scope: string | null; criteria: string[]; visual: boolean; signal?: AbortSignal;
+export type WorkRequest = { objective: string; title: string; /** the project's venture brief, as briefText writes it (design/39) */ venture?: string; /** the project owner's standing instructions for Pantara AI (0134) */ instructions?: string; what: string | null; scope: string | null; criteria: string[]; visual: boolean; signal?: AbortSignal;
   /** what the business told Pantara to remember about its look, for a site (owner 2026-12-02) */ look?: string[];
   /** a clickable HTML preview of a website or app, for the developer who builds it (user decision 2026-11-08), or the business's own website */ site?: boolean | "website";
   /** the model that makes it, when not the engine's own */ model?: string;

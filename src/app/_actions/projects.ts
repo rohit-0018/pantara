@@ -4,7 +4,7 @@ import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { deleteProject } from "@/modules/projects/acts/delete";
-import { editVentureBrief, decideVentureBrief } from "@/modules/projects/acts/venture-brief";
+import { editVentureBrief, decideVentureBrief, setProjectInstructions } from "@/modules/projects/acts/venture-brief";
 import { fillVentureBrief } from "@/modules/projects/acts/brief-fill";
 import { SHAREABLE, type Shareable } from "@/modules/projects/venture";
 const isShareable = (s: string): s is Shareable => (SHAREABLE as readonly string[]).includes(s);
@@ -67,5 +67,7 @@ export async function editVentureBriefAction(_: Outcome | null, d: FormData): Pr
   return editVentureBrief({ projectId: str(d, "projectId"), what: str(d, "what"), audience: str(d, "audience"), positioning: str(d, "positioning"), brandName: str(d, "brandName"), voice: str(d, "voice"),
     decisions: (str(d, "decisions") ?? "").split("\n").map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean), shared: d.getAll("shared").map(String).filter(isShareable) });
 }
+/** The project's instructions for Pantara AI (0134): an empty box clears them. */
+export async function setProjectInstructionsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setProjectInstructions({ projectId: str(d, "projectId"), instructions: str(d, "instructions") ?? "" }); }
 export async function fillVentureBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return fillVentureBrief({ projectId: str(d, "projectId") }); }
 export async function decideVentureBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideVentureBrief({ proposalId: str(d, "proposalId"), accept: str(d, "accept") === "yes" }); }

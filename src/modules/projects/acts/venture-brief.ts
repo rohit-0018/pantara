@@ -6,7 +6,7 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { EditVentureBriefInput, ProposeVentureBriefInput, DecideVentureBriefInput, SHARED_BY_DEFAULT, DECISIONS, LABEL, decisionsOf, type Section, type Decision } from "../venture";
+import { EditVentureBriefInput, ProposeVentureBriefInput, DecideVentureBriefInput, SetProjectInstructionsInput, SHARED_BY_DEFAULT, DECISIONS, LABEL, decisionsOf, type Section, type Decision } from "../venture";
 
 async function ownProject(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").select(["id", "code", "title", "company_id"]).where("id", "=", projectId).forUpdate().executeTakeFirst();
@@ -45,6 +45,23 @@ export const editVentureBrief = defineAct({
     await tx.updateTable("venture_briefs").set({ ...set, updated_by: actor.personId, updated_at: new Date() }).where("project_id", "=", p.id).execute();
     await emit({ name: "project.venture_brief_edited", subjectType: "project", subjectId: p.id, data: { fields: Object.keys(set) } });
     return did(`The brief for ${p.title} is saved. Pantara AI reads it in this project's work.`, { href: `/projects/${p.code}#venture-brief` });
+  },
+});
+
+/** The project's standing instructions for Pantara AI (0134, client call 2026-12-07: "shared prompts ... to preserve project context"). Its own
+ *  act so the model can never write the directions it follows: tier never (agent/tiers). The brief's edit leaves them as they are. */
+export const setProjectInstructions = defineAct({
+  name: "projects.setInstructions",
+  input: SetProjectInstructionsInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownProject(tx, actor, input.projectId);
+    const b = await briefRow(tx, p.id, p.company_id);
+    const next = input.instructions ?? null;
+    if ((b.instructions ?? null) === next) return did(next ? `Pantara AI already follows these instructions in ${p.title}.` : `${p.title} has no instructions for Pantara AI.`, { href: `/projects/${p.code}#venture-brief` });
+    await tx.updateTable("venture_briefs").set({ instructions: next, updated_by: actor.personId, updated_at: new Date() }).where("project_id", "=", p.id).execute();
+    await emit({ name: "project.instructions_set", subjectType: "project", subjectId: p.id, data: { cleared: !next, chars: next?.length ?? 0 } });
+    return did(next ? `Saved. Pantara AI follows these instructions in this project's conversations and in every piece it makes for it.` : `The instructions for ${p.title} are cleared.`, { href: `/projects/${p.code}#venture-brief` });
   },
 });
 
