@@ -2,7 +2,7 @@ import { allowed } from "@/core/authz";
 import type { Actor } from "@/core/session";
 
 // What a plan row needs for Pantara AI to make it (client call 2026-11-07, P12): read from the row as stored, shared by the act, the job and the page.
-import { aiMode, aiKindOf, isCodeRow, rowFacts, isPhotoTitle, photoFirst } from "@/core/engine/cut";
+import { aiMode, aiKindOf, isCodeRow, namesPiece, rowFacts, isPhotoTitle, photoFirst } from "@/core/engine/cut";
 
 export const AI_WORK_KIND = "ai_work";
 /** The engine call is recorded under its own kind: the credits were spent by the act, so metered() must charge nothing again. */
@@ -27,7 +27,10 @@ export function aiRowOf(rows: unknown, seq: number): AiRow | null {
   const field = typeof r.fieldId === "string" ? r.fieldId : "";
   const also = rowFacts({ typeCode: typeof r.typeCode === "string" ? r.typeCode : null, ai, scope: typeof r.scope === "string" ? r.scope : null, workTitle: typeof r.workTitle === "string" ? r.workTitle : null });
   const code = isCodeRow(field, String(r.title ?? ""), also); // a code row cut before Pantara AI wrote code (client 2026-11-30) is code all the same
-  const can = ai ? ai.can !== false : code; // a stored card's `can: false` says no, whatever else it carries
+  // a stored card's `can: false` says no, whatever else it carries; a row stored with no card (cut or added under older rules) whose title
+  // names a piece Pantara AI makes (posts, a logo, a website) is Pantara AI's to make when today's rules say so, and stays the market's until the member switches it (live 2026-12-12: "Launch-week social posts"
+  // were added before #85 and could never be made)
+  const can = ai ? ai.can !== false : code || (namesPiece(typeof r.workTitle === "string" && r.workTitle.trim().length >= 3 ? r.workTitle : String(r.title ?? "")) && aiMode(field, String(r.title ?? ""), also) === "full");
   const mode = aiMode(field, String(r.title ?? ""), also);
   return {
     seq, title: String(r.title ?? ""), workTitle: typeof r.workTitle === "string" && r.workTitle.trim().length >= 3 ? r.workTitle : String(r.title ?? ""), scope: typeof r.scope === "string" ? r.scope : null,

@@ -28,7 +28,7 @@ import { acyclic, dropRow } from "../reshape";
 import { gateWhy } from "../gates";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withPolicyReview } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { planCost, planWeeks, madeByAi } from "../board";
@@ -601,10 +601,11 @@ export const setBy = defineAct({
     if (r.postedJobId) throw new Refused(`Row ${r.seq} is posted already, so it stays with the market.`, "posted-row");
     if (input.by === "ai" && r.ai && aiMode(r.fieldId, r.title, factsOf(r)) === "preview") throw new Refused(`Row ${r.seq} is built on the market; ask Pantara AI for a preview of it for your developer instead.`, "preview-only");
     const code = !r.ai && isCodeRow(r.fieldId, r.title, factsOf(r)); // a code row cut before Pantara AI wrote code (client 2026-11-30)
-    if (input.by === "ai" && ((!r.ai && !code) || !aiAllowed(r.fieldId, r.title, factsOf(r)))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
+    const unmarked = !r.ai && !code && namesPiece(r.workTitle ?? r.title) && aiAllowed(r.fieldId, r.title, factsOf(r)); // stored before today's rules allowed it (aiRowOf)
+    if (input.by === "ai" && ((!r.ai && !code && !unmarked) || !aiAllowed(r.fieldId, r.title, factsOf(r)))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
     if ((r.by ?? "market") === input.by) throw new Refused(`Row ${r.seq} is set to ${input.by === "ai" ? "Pantara AI" : "Market"} already.`, "empty");
     if (input.by === "market" && await tx.selectFrom("studio_ai_works").select("id").where("plan_id", "=", p.id).where("seq", "=", r.seq).where("state", "=", "running").executeTakeFirst()) throw new Refused(`Pantara AI is making row ${r.seq} now; switch it once that is done.`, "ai-running");
-    const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined, ...(code && input.by === "ai" ? { ai: { kind: "code", what: null, aiHours: null, marketWeeks: null } } : {}) } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
+    const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined, ...(code && input.by === "ai" ? { ai: { kind: "code", what: null, aiHours: null, marketWeeks: null } } : {}), ...(unmarked && input.by === "ai" ? { ai: { kind: aiKindOf(r.title, r.fieldId, factsOf(r)) ?? "document", what: null, aiHours: null, marketWeeks: null } } : {}) } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
     await emit({ name: "studio.row_by", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq, by: input.by } });
     return did(`Row ${r.seq} is now ${input.by === "ai" ? "made by Pantara AI" : "for the market"}.`, { href: `/studio/${p.id}`, shows: { at: new Date(saved.updated_at).toISOString(), seq: r.seq, by: input.by } });
   },
