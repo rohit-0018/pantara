@@ -94,6 +94,7 @@ export type WorkRequest = { objective: string; title: string; /** the project's 
   /** a text piece that is also handed over as this kind of file (Studio as Claude, 2026-11-26) */ office?: "docx" | "xlsx" | "pptx";
   /** code Pantara AI writes, every file whole with its tests (client 2026-11-30) */ code?: boolean;
   /** social posts, each under its own heading for the ready-to-post check (core/engine/posts.ts; call 2026-12-07) */ posts?: boolean;
+  /** changes the business asked for on its earlier pieces of this kind, newest first (studio/corrections-queries; call 2026-12-07) */ corrections?: string[];
   /** tools the piece may use while it works, beside web search (design/31 G6): read a page in full; text pieces only */ tools?: { specs: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: (name: string, input: Record<string, unknown>) => Promise<string> };
   /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =

@@ -3,6 +3,7 @@
 // it will show you what got done, i.e. the image. Same with websites"): the words, the drawing, the picture or the page in a sandbox,
 // with its file to keep. Pantara AI's results list and a brick's details on the map both open it.
 import { Mark } from "@/ui/Mark";
+import { Learned } from "@/modules/studio/ui/Learned";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { svgUrl } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
@@ -27,6 +28,7 @@ export function WorkResult({ workId, title, tall = 420, change = true }: { workI
         {w.form === "site" && w.preview && <iframe sandbox={SITE_SANDBOX} src={w.preview} title={`Website: ${title}`} referrerPolicy="no-referrer" className="block w-full bg-white" style={{ height: tall }} />}
       </div>
       {draftNote(w.form) && <p className="text-[12px] text-ink-2 leading-[1.45]">{draftNote(w.form)}</p>}
+      <Learned asks={w.learned ?? []} />
       <div className="flex flex-wrap gap-2">
         <a href={w.download} download className={`${ghost} bg-ink text-paper border-ink`}>{w.file ? `Download .${w.file}` : "Download"}</a>
         {change && <button type="button" className={ghost} onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${title}": ` }))}>Change it</button>}

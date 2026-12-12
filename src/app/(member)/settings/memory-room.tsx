@@ -14,7 +14,7 @@ export async function MemoryRoom({ actor, tz }: { actor: Actor; tz: string }) {
   return (
     <SettingsRoom id="studio-memory" title="Studio memory">
       <Rows>
-        <Row title="Let the Studio remember" sub={on ? "It saves what will still matter next month and reads it in every conversation." : "Off: nothing is read or saved. What it kept stays below until you forget it."}>
+        <Row title="Let the Studio remember" sub={on ? "It saves what will still matter next month and reads it in every conversation, and Pantara AI applies the changes you asked for on earlier pieces to new ones of the same kind." : "Off: nothing is read or saved, and new pieces are made without your earlier changes. What it kept stays below until you forget it."}>
           <InstantForm action={setMemoryAction} className="flex items-center gap-3 flex-row-reverse"><Switch name="on" label="Let the Studio remember" defaultChecked={on} /></InstantForm>
         </Row>
         {rows.map((m) => (

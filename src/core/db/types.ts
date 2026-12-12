@@ -1788,6 +1788,7 @@ export interface StudioAiWorks {
   html: string | null;
   id: string;
   kind: string;
+  learned: string[] | null;
   meta: Json | null;
   model: string | null;
   note: string | null;

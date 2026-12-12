@@ -21,6 +21,7 @@ import { AiChange } from "./AiChange";
 import { AiSite } from "./AiSite";
 import { ShareLink } from "./ShareLink";
 import { ReadyToPost } from "./ReadyToPost";
+import { Learned } from "./Learned";
 import { postsOf } from "@/core/engine/posts";
 
 const POLL_MS = 4000;
@@ -98,7 +99,7 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
 }
 
 type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null } | null;
-export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null; /** a text piece also made as a file */ file?: "docx" | "xlsx" | "pptx" | null; /** a picture piece's image address */ picture?: string | null };
+export type AiWorkView = { /** the earlier changes it was made with (0135) */ learned?: string[]; id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null; /** a text piece also made as a file */ file?: "docx" | "xlsx" | "pptx" | null; /** a picture piece's image address */ picture?: string | null };
 export type AiVersion = { id: string; version: number; state: string; credits: number; note: string | null; ask: string | null; href: string; at: string };
 
 /** The guide cut at its '## ' headings: the first section open, the rest folded. */
@@ -210,6 +211,7 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
           {work.state === "done" && share !== undefined && <ShareLink workId={work.id} href={share} can={can.ok} />}
           {work.html && <AiSite title={work.title} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
           {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} price={prices.edit ?? 0} />}
+          <Learned asks={work.learned ?? []} />
           {!work.svg && !work.html && !work.picture && <ReadyToPost posts={postsOf(work.body)} />}
           {parts.length > 0 && !work.picture && (
             <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">

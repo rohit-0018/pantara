@@ -19,7 +19,7 @@ export type AiWorkState = "running" | "done" | "failed";
 /** One piece of work; another company's id, and a quote not yet confirmed, read as none. */
 export async function aiWorkById(id: string, companyId: string) {
   const w = await db().selectFrom("studio_ai_works as w").innerJoin("studio_plans as p", "p.id", "w.plan_id").leftJoin("projects as j", (q) => q.onRef("j.id", "=", "p.project_id").on("j.company_id", "=", companyId))
-    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.state", "w.credits", "w.error", "w.created_at", "w.finished_at", "w.root_id", "w.version", "w.ask", "w.note", "w.html", "w.office", "w.share_id", "w.picture_id", "p.objective", "j.code as projectCode",
+    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.state", "w.credits", "w.error", "w.created_at", "w.finished_at", "w.root_id", "w.version", "w.ask", "w.note", "w.learned", "w.html", "w.office", "w.share_id", "w.picture_id", "p.objective", "j.code as projectCode",
       sql<boolean>`not exists (select 1 from studio_ai_works n where n.plan_id = w.plan_id and n.seq = w.seq and n.company_id = w.company_id and n.state in ('running', 'done') and n.created_at > w.created_at)`.as("latest")])
     .where("w.id", "=", id).where("w.company_id", "=", companyId).where("p.company_id", "=", companyId).where("w.state", "<>", "quoted").executeTakeFirst();
   if (!w) return null;
@@ -30,7 +30,7 @@ export async function aiWorkById(id: string, companyId: string) {
 
 const MAX_CONCEPTS = 5; // the logo maker draws at most four more than the first (work.ts moreDirections)
 export type WorkLive = { id: string; /** the piece its versions share */ root: string; /** its plan row, to make it again */ planId: string; seq: number; /** the change it was asked for, when one */ ask: string | null; title: string; state: AiWorkState; form: "text" | "visual" | "site" | "picture"; href: string; /** the project it sits in */ project: string | null; preview: string | null; download: string;
-  excerpt: string | null; svg: string | null; /** the other logo directions drawn with the main one, sanitised, up to 5 */ concepts: string[]; error: string | null; startedAt: string; /** how long done work of this form took here lately, in seconds */ typical: number | null;
+  excerpt: string | null; /** the business's earlier changes this piece was made with (0135), full reads only */ learned?: string[]; svg: string | null; /** the other logo directions drawn with the main one, sanitised, up to 5 */ concepts: string[]; error: string | null; startedAt: string; /** how long done work of this form took here lately, in seconds */ typical: number | null;
   /** every finished version of the piece, oldest first, read for the panel only */ versions: { id: string; version: number }[];
   /** the file kind a text piece also downloads as */ file: "docx" | "xlsx" | "pptx" | null;
   /** what is written so far while it runs, for the panel only: the page made safe, or the text */ draft: string | null };
@@ -51,7 +51,7 @@ export async function workLive(id: string, companyId: string, full = false): Pro
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
   return { id: w.id, root: w.root_id ?? w.id, planId: w.plan_id, seq: w.seq, ask: w.ask, title: w.title, state: w.state, form, href: w.href, project: w.projectCode ?? null, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
-    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 200_000 : 1200) : null, svg: w.state === "done" && w.svg ? roomForWords(w.svg) : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).map(roomForWords).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
+    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 200_000 : 1200) : null, learned: full && w.state === "done" ? w.learned ?? [] : [], svg: w.state === "done" && w.svg ? roomForWords(w.svg) : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).map(roomForWords).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
     startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
     draft: full && w.state === "running" ? draftOf(w.body, form) : null, file: officeOf(w.office)?.kind ?? null };
 }

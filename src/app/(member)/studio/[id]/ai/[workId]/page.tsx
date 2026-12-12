@@ -36,7 +36,7 @@ export default async function AiWorkPage({ params }: { params: Promise<{ id: str
       </div>
       <AiWork can={aiWorkAllowed(actor)} objective={w.objective} prices={prices} share={w.share_id && actor.companyHandle ? `/p/${actor.companyHandle}/${w.share_id}` : null}
         versions={versions.map((v) => ({ id: v.id, version: v.version, state: v.state, credits: v.credits, note: v.note, ask: v.ask, href: v.href, at: new Date(v.created_at).toISOString() }))}
-        work={{ id: w.id, planId: w.plan_id, seq: w.seq, kind: w.kind, title: w.title, body: w.body, svg: w.svg, html: w.html, meta: w.meta, state: w.state, credits: w.credits, error: w.error, version: w.version, ask: w.ask, file: officeOf(w.office)?.kind ?? null, picture: w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null }} />
+        work={{ learned: w.state === "done" ? w.learned ?? [] : [], id: w.id, planId: w.plan_id, seq: w.seq, kind: w.kind, title: w.title, body: w.body, svg: w.svg, html: w.html, meta: w.meta, state: w.state, credits: w.credits, error: w.error, version: w.version, ask: w.ask, file: officeOf(w.office)?.kind ?? null, picture: w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null }} />
     </div>
   );
 }
