@@ -11,7 +11,13 @@ import { env } from "@/core/env";
 export type Finding = { key: string; ok: boolean; says: string; fix: string | null; field: string | null; note?: boolean; market?: string; lang?: string };
 export type Facts = { status: number; title: string | null; description: string | null; h1: number; schemaOrg: boolean; og: boolean; canonical: boolean; viewport: boolean; links: number; robotsNoindex: boolean; bytes: number; lang: string | null;
   /** the language versions the page points to (link rel=alternate hreflang), lower case; older stored scans have none */ hreflang: string[];
-  /** how the site answered, measured by the fetch and never read from the page (client call 2026-12-07): absent where nothing was measured */ reach?: Reach };
+  /** how the site answered, measured by the fetch and never read from the page (client call 2026-12-07): absent where nothing was measured */ reach?: Reach;
+  /** the business information the page gives (call 2026-12-07, completion checks for business information): a way to reach it, and the
+   *  businesses its structured data names; absent on scans stored before 2026-12-12, which are then not judged on it */ contact?: { email: boolean; phone: boolean; page?: boolean }; orgs?: Org[] };
+/** A business the page's schema.org data names, and whether it gives its address and phone. */
+export type Org = { type: string; name: string; address: boolean; phone: boolean };
+/** The company whose own website is scanned, as its Pantara profile has it: its page is held to the same name and place. */
+export type Owner = { name: string; location: string | null };
 /** ms: until the server began to answer (time to first byte, not the page's full load); https: the address the page came from in the end;
  *  cert: whole days left on its certificate, and how many it was issued for; bad: the certificate a browser would refuse, and why (the page
  *  was then read without trusting it, only so the rest of the check could run: tester 2026-12-12, expired.badssl.com failed the whole scan). */
@@ -209,7 +215,94 @@ export function extract(status: number, html: string): Facts {
     h1: (html.match(/<h1[\s>]/gi) ?? []).length, schemaOrg: /application\/ld\+json/i.test(html), og: !!meta(html, "og:title"), canonical: /<link[^>]+rel=["']canonical["']/i.test(html),
     viewport: !!meta(html, "viewport"), links: (html.match(/<a\s[^>]*href=/gi) ?? []).length, robotsNoindex: /noindex/i.test(meta(html, "robots") ?? ""), bytes: html.length, lang: /^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(tags(html, "html")[0]?.lang ?? "") ? tags(html, "html")[0]!.lang! : null,
     hreflang: [...new Set(tags(html, "link").map((a) => a.hreflang?.toLowerCase()).filter((h): h is string => !!h && /^[a-z-]+$/.test(h)))],
+    contact: contactOf(html), orgs: orgsOf(html),
   };
+}
+
+/* ── Business information (call 2026-12-07: "more thorough completion checks … for business information"). ── */
+const EMAIL = /\b[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/i;
+/** A phone number as people write one: nine to fifteen digits, spaces, dots, dashes and brackets between them, a leading + allowed. */
+const PHONE = /(?<![\w.])\+?\(?\d[\d\s().-]{7,18}\d(?![\w.])/g;
+const isPhone = (s: string) => { const d = s.replace(/\D/g, "").length; return d >= 9 && d <= 15 && !/^\d{4}[-./]\d{2}[-./]\d{2}/.test(s.trim()); };
+/** The words a visitor reads: no scripts, styles or tags, the common entities decoded. */
+export function visibleText(html: string): string {
+  return html.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;|&#38;/gi, "&").replace(/&#39;|&apos;|&rsquo;/gi, "'").replace(/&quot;/gi, "\"").replace(/&[a-z]+;|&#\d+;/gi, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function contactOf(html: string): { email: boolean; phone: boolean; page: boolean } {
+  const links = tags(html, "a").map((a) => a.href ?? "");
+  const text = visibleText(html);
+  return {
+    email: links.some((h) => /^mailto:[^?]*@/i.test(h)) || EMAIL.test(text),
+    phone: links.some((h) => /^tel:\+?[\d\s().-]{6,}/i.test(h)) || (text.match(PHONE) ?? []).some(isPhone),
+    // a large site keeps its details on a contact page and links to it (gov.uk, ikea.com: QA 2026-12-12)
+    page: links.some((h) => !/^(mailto|tel):/i.test(h) && /contact|kontakt|get-in-touch/i.test(h)) || /<a\b[^>]*>\s*(contact( us)?|get in touch)\s*<\/a>/i.test(html),
+  };
+}
+// a page's own description of itself (WebSite, WebPage, BreadcrumbList …) is not the business
+const ORG_TYPE = /organi[sz]ation|business|corporation|store|shop|restaurant|cafe|bakery|bar\b|hotel|agency|service|practice|office|clinic|dentist|physician|attorney|lawyer|accounting|contractor|plumber|electrician|salon|gym|school/i;
+/** The businesses in the page's schema.org JSON-LD, @graph and arrays walked; a block that does not parse is skipped, never a failure. */
+function orgsOf(html: string): Org[] {
+  const out: Org[] = [];
+  const walk = (n: unknown, depth: number): void => {
+    if (depth > 6 || !n || typeof n !== "object") return;
+    if (Array.isArray(n)) { n.forEach((x) => walk(x, depth + 1)); return; }
+    const o = n as Record<string, unknown>;
+    const types = (Array.isArray(o["@type"]) ? o["@type"] : [o["@type"]]).filter((t): t is string => typeof t === "string");
+    const t = types.find((x) => ORG_TYPE.test(x));
+    if (t && typeof o.name === "string" && o.name.trim()) out.push({ type: t, name: o.name.trim().slice(0, 120), address: !!o.address, phone: typeof o.telephone === "string" && !!o.telephone.trim() });
+    for (const [k, v] of Object.entries(o)) if (k === "@graph" || (typeof v === "object" && k !== "address")) walk(v, depth + 1);
+  };
+  for (const m of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { walk(JSON.parse(m[1]!), 0); } catch { /* a broken block names no one */ }
+  }
+  return out.slice(0, 10);
+}
+/** Lower case, accents and punctuation gone, "&" read as "and", a company's legal suffix dropped: names compared as people read them. */
+export const plain = (s: string) => ` ${s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim()} `;
+const bareName = (name: string) => plain(name).replace(/ (ltd|limited|llc|llp|inc|plc|gmbh|corp|co)\s*$/, " ");
+
+function businessChecks(f: Facts): Finding[] {
+  if (!f.contact || !f.orgs) return [];
+  const { email, phone } = f.contact, page = !!f.contact.page, named = f.orgs[0];
+  const ways = [email && "an email address", phone && "a phone number"].filter(Boolean).join(" and ");
+  return [
+    { key: "contact", ok: email || phone || page,
+      says: ways ? `The page gives ${ways} to reach the business.` : page ? "The page links to a contact page, though it gives no email address or phone number itself." : "The page gives no email address or phone number to reach the business, and links to no contact page.",
+      fix: email || phone || page ? null : "Put the business's email address and phone number on the page, as mailto: and tel: links, or link to a contact page that has them.", field: "DS" },
+    { key: "business", ok: !!named,
+      says: named ? `The structured data names the business: "${named.name}" (${named.type})${named.address || named.phone ? `, with its ${[named.address && "address", named.phone && "phone"].filter(Boolean).join(" and ")}` : ""}.` : "No structured data says who the business is, so engines and assistants have to guess its name, address and phone.",
+      fix: named ? null : "Add Organization or LocalBusiness schema.org JSON-LD with the business's name, address and phone.", field: "FE" },
+  ];
+}
+
+/** Pure: the company's own site held to its Pantara profile, its name and its town, read from the words on the page, its title and its
+ *  structured data. Run only when the site scanned is the website on the profile (jobs.ts ownerOf). */
+export function ownerChecks(html: string, f: Facts, owner: Owner): Finding[] {
+  const page = plain([visibleText(html), f.title ?? "", meta(html, "og:site_name") ?? "", ...(f.orgs ?? []).map((o) => o.name)].join(" "));
+  const name = owner.name.trim(), want = bareName(name);
+  const out: Finding[] = [];
+  if (want.trim()) {
+    const ok = page.includes(want);
+    out.push({ key: "name", ok, says: ok ? `The page names the business as its Pantara profile does ("${name}").` : `The page never names the business as its Pantara profile does ("${name}").`,
+      fix: ok ? null : `Name the business on the page as "${name}", or change the name on the Pantara profile to the one customers know.`, field: "DS" });
+  }
+  const town = owner.location?.split(",")[0]?.trim();
+  if (town && plain(town).trim()) {
+    const ok = page.includes(plain(town));
+    out.push({ key: "place", ok, says: ok ? `The page says where the business is (${town}), as its Pantara profile does.` : `The Pantara profile says the business is in ${owner.location!.trim()}, but the page never says where it is.`,
+      fix: ok ? null : `Say on the page where the business is (${town}), with its address if customers come to it.`, field: "DS" });
+  }
+  return out;
+}
+
+/** Pure: the site scanned is the company's own when its host is the profile's website's, a leading www. aside. */
+export function isOwnSite(site: string, website: string | null): boolean {
+  if (!website) return false;
+  const host = (u: string) => { try { return new URL(/^[a-z]+:\/\//i.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, ""); } catch { return null; } };
+  const a = host(site), b = host(website);
+  return !!a && a === b;
 }
 
 /** Past this a server is slow to start answering (Google's own "poor" line for time to first byte). The check measures only that, never the
@@ -247,6 +340,7 @@ export function checklist(f: Facts): Finding[] {
     { key: "indexable", ok: !f.robotsNoindex, says: f.robotsNoindex ? "The page asks engines not to index it." : "The page is indexable.", fix: f.robotsNoindex ? "Remove noindex from pages that should be found." : null, field: "DS" },
     { key: "lang", ok: !!f.lang, says: f.lang ? `Language declared (${f.lang}).` : "No language declared.", fix: f.lang ? null : "Declare the page language on the html element.", field: "FE" },
     ...(f.reach ? reachChecks(f.reach) : []),
+    ...businessChecks(f),
   ];
 }
 
