@@ -70,7 +70,7 @@ export const rowFacts = (r: { typeCode?: string | null; ai?: { kind?: unknown } 
 const HUMAN_TYPES = new Set(["TOKEN.LAUNCH", "GRO.UGC", "LEG.EW.ENTITY"]);
 /** Filing a company: a person does it, but not only a solicitor (status report 2026-12-11, B20). */
 const FILING = /\b(company (set-?up|formation|registration|incorporation)|incorporat\w* (of )?(the |a |your )?(company|business|ltd|limited company)|(register|form|set up|setting up) (the |a |your )?(limited )?company|companies house registration)\b/i;
-const OWN_AML = /^(?!.*\bfca\b).*\b(anti[- ]money[- ]laundering|aml)\b.*\b(registration|supervision)\b.*\bhmrc\b|^(?!.*\bfca\b).*\bhmrc\b.*\b(anti[- ]money[- ]laundering|aml)\b/i;
+const OWN_AML = /^(?![\s\S]*\bfca\b)(?=[\s\S]*\bhmrc\b)(?=[\s\S]*\b((anti[- ])?money[- ]laundering|aml)\b)(?=[\s\S]*\b(registration|register|supervis\w*)\b)/i;
 /** Beside the filing, work that is a solicitor's. */
 const COUNSEL = /\b(agreements?|opinions?|advice|solicitors?|lawyers?|counsel|shareholders?|contracts?|terms|polic(y|ies)|legal (view|review))\b/i;
 export const isCodeRow = (field: string, shown: string, also?: RowFacts) => { const title = working(shown, also); return CODE_FIELDS.has(field) && !NOT_CODE.test(title) && !DESK.test(title)
@@ -287,7 +287,7 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
     // a company filing the model put in Legal goes to Other work, where its type is: Legal takes only licensed solicitors (B20)
     const filed = !known && raw.field === "LE" && fields.has("GN") && FILING.test(title) && !COUNSEL.test(title);
     // a firm's own AML supervision registration with HMRC asks for no FCA licence, so it is not Compliance's (QA 2026-12-11 #6)
-    const ownAml = !known && raw.field === "CM" && fields.has("GN") && OWN_AML.test(title);
+    const ownAml = !known && raw.field === "CM" && fields.has("GN") && OWN_AML.test(`${title}\n${scope ?? ""}`); // HMRC is often named only in the scope (QA 2026-12-12 #33)
     const field = tradeInOther ? "CT" : known ? known.field : filed || ownAml ? "GN" : (raw.field as string);
     const ai = aiOf(raw, title, field, typeCode, scope, workTitle); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
     const gate = gateOf(raw);

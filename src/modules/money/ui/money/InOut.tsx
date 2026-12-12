@@ -78,9 +78,11 @@ export function InOut({ d, tz }: { d: MoneyBoard; tz: Fmt | string }) {
   const invoice = Object.fromEntries(d.invoices.filter((i) => i.kind === "work").map((i) => [i.code, i.number]));
   const rows: Paid[] = [
     ...paid.map((h): Paid => ({ key: h.id, at: new Date(h.released_at ?? h.created_at), title: h.title, href: `/jobs/${h.code}`, sign: h.iAmPayer ? "out" : "in", amount: paidPick(h), currency: h.currency, invoice: invoice[h.code],
-      who: h.iAmPayer ? <>to {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "the holder"}</> : <>from <Faced face={h.payer_face}>{h.payer_name}</Faced></> })),
+      who: h.iAmPayer ? (h.job_state === "withdrawn" ? "fee kept on cancelling" /* QA 2026-12-12 #31 */ : <>to {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "the holder"}</>) : <>from <Faced face={h.payer_face}>{h.payer_name}</Faced></> })),
     ...d.refunds.filter((h) => h.iAmPayer && !h.refundPending).map((h): Paid => ({ key: h.id, at: new Date(h.released_at ?? h.created_at), title: h.title, href: `/jobs/${h.code}`, sign: "back", amount: h.amount, currency: h.currency, who: "returned to you" })),
-    ...d.payouts.filter((p) => p.state === "settled").map((p): Paid => ({ key: p.id, at: new Date(p.created_at), title: `Payout to ${p.label}`, href: "/money?tab=payouts#tabs", sign: "out", amount: p.amount, currency: p.currency, who: "to your bank" })),
+    // a card's share going back is a refund to the card, not a payout to the bank (QA 2026-12-12 #31)
+    ...d.payouts.filter((p) => p.state === "settled").map((p): Paid => p.masked === "card" ? { key: p.id, at: new Date(p.created_at), title: `Refund to ${p.label.replace(/^The /, "the ")}`, href: "/money?tab=payouts#tabs", sign: "back", amount: p.amount, currency: p.currency, who: "back to your card" }
+      : { key: p.id, at: new Date(p.created_at), title: `Payout to ${p.label}`, href: "/money?tab=payouts#tabs", sign: "out", amount: p.amount, currency: p.currency, who: "to your bank" }),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   return (
     <section id="history" aria-labelledby="history-h" className="grid gap-3.5 scroll-mt-20 min-w-0 max-xl:order-5">

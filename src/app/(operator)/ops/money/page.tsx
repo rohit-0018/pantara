@@ -18,7 +18,7 @@ import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Money queue" };
 
-type Hold = Awaited<ReturnType<typeof opsMoney>>["receipts"][number];
+type Hold = Omit<Awaited<ReturnType<typeof opsMoney>>["receipts"][number], "byStripe">;
 
 function Item({ hue, amount, currency, top, line, todo, why = "To do", children }: { hue: string; amount: bigint; currency: string; top: React.ReactNode; line: React.ReactNode; todo: React.ReactNode; /** a watched row has nothing to do: it says why it is here */ why?: string; children?: React.ReactNode }) {
   return (
@@ -89,7 +89,7 @@ export default async function OpsMoney() {
 
       {q.disputes.length > 0 && <section id="disputes" className="grid gap-3 scroll-mt-6">{head("disputes")}{q.disputes.map((h) => (
         <Item key={h.id} hue={sec("disputes").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={<>open <Link className="underline" href={`/jobs/${h.code}`}>the job</Link> and its room, weigh the criteria against what was delivered, then decide.</>}>
-          <DisputeForm holdId={h.id} held amount={h.amount.toString()} currency={h.currency} payee={{ name: h.payee_name ?? "the payee" }} payer={{ name: h.payer_name }} />
+          <DisputeForm holdId={h.id} held amount={h.amount.toString()} currency={h.currency} payee={{ name: h.payee_name ?? "the payee" }} payer={{ name: h.payer_name }} card={h.rail === "stripe"} feeHeld={h.fee_held_minor} />
         </Item>))}</section>}
       {q.disputedJobs.length > 0 && <section className="grid gap-3">{q.disputes.length === 0 && <div id="disputes" className="scroll-mt-6">{head("disputes")}</div>}{q.disputedJobs.map((j) => {
         const held = j.hold_state === "held"; // funded after the dispute opened: decided as frozen money (27 S-1)
@@ -97,21 +97,23 @@ export default async function OpsMoney() {
         <Item key={j.id} hue={sec("disputes").hue} amount={held ? j.holdAmount! : j.price} currency={j.currency} top={<><Mono className="whitespace-nowrap">{j.code}</Mono> · <Link className="underline" href={`/jobs/${j.code}`}>{j.title}</Link></>}
           line={<>{j.poster_name} disputed {j.holder_name ? possessive(j.holder_name) : "the holder's"} delivery · {held ? "money held" : j.hold_state === "pending" ? "hold never funded: nothing held" : "nothing held through Pantara"}{j.reason && <> · {j.reason}</>}</>}
           todo={held ? <>open <Link className="underline" href={`/jobs/${j.code}`}>the job</Link> and its room, then release, refund or split.</> : <>open <Link className="underline" href={`/jobs/${j.code}`}>the job</Link> and its room, then say whose account of the work stands. No money moves.</>}>
-          <DisputeForm jobId={j.id} held={held} amount={(held ? j.holdAmount! : j.price).toString()} currency={j.currency} payee={{ name: j.holder_name ?? "the holder" }} payer={{ name: j.poster_name }} />
+          <DisputeForm jobId={j.id} held={held} amount={(held ? j.holdAmount! : j.price).toString()} currency={j.currency} payee={{ name: j.holder_name ?? "the holder" }} payer={{ name: j.poster_name }} card={held && j.hold_rail === "stripe"} feeHeld={held ? j.hold_fee_held : null} />
         </Item>); })}</section>}
 
       {q.releases.length > 0 && <section id="releases" className="grid gap-3 scroll-mt-6">{head("releases")}{q.releases.map((h) => (
         <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={<>{holdLine(h, when)}{h.rail_says && <> · <b>Stripe said:</b> {h.rail_says}</>}</>}
-          todo={h.needs_account ? `nothing yet. Waiting for ${h.payee_name ?? "the payee"} to set up Stripe; Stripe sends it by itself once ready.` : `confirm it into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} balance. ${h.rail === "usdc" ? "Their wallet" : "Their bank"} gets it when they ask for a payout, not now.`}>
+          todo={h.needs_account ? `nothing yet. Waiting for ${h.payee_name ?? "the payee"} to set up Stripe; Stripe sends it by itself once ready.` : h.byStripe ? `nothing yet. Stripe is sending it to ${h.payee_name ? possessive(h.payee_name) : "the payee's"} Stripe account; it leaves this list once Stripe confirms.` : `confirm it into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} balance. ${h.rail === "usdc" ? "Their wallet" : "Their bank"} gets it when they ask for a payout, not now.`}>
           {h.needs_account ? <details className="text-[13px]"><summary className="cursor-pointer font-semibold">Send it by hand instead</summary>
-            <ActForm action={recordReleaseAction} submit="Confirm the release by hand" tone="line" confirm={`Only if you sent it outside Stripe: confirming moves it into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} Pantara balance, and Stripe will not send it when their account is ready.`} className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end mt-2"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>
+            <ActForm action={recordReleaseAction} submit="Confirm the release by hand" tone="line" confirm={`Record this before you send anything outside Stripe: once recorded it moves into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} Pantara balance and Stripe never sends it, so it is paid once.`} className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end mt-2"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>
           </details>
+          : h.byStripe ? null /* no hand path while Stripe sends: a hand payment then would be paid twice (QA 2026-12-12 review) */
           : <ActForm action={recordReleaseAction} submit="Confirm the release" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>}
         </Item>))}</section>}
 
       {q.refunds.length > 0 && <section id="refunds" className="grid gap-3 scroll-mt-6">{head("refunds")}{q.refunds.map((h) => (
-        <Item key={h.id} hue={sec("refunds").hue} amount={h.amount - (h.payeeMinor ?? 0n)} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={`send it back to ${h.payer_name}, then record the transfer reference.`}>
-          <ActForm action={recordRefundAction} submit="Returned to payer" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Transfer reference"><Input name="reference" required /></Field></ActForm>
+        <Item key={h.id} hue={sec("refunds").hue} amount={h.amount - (h.payeeMinor ?? 0n)} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={h.byStripe ? "nothing yet. Stripe is returning it to the card that paid; it leaves this list once Stripe confirms." : `send it back to ${h.payer_name}, then record the transfer reference.`}>
+          {h.byStripe ? null /* no hand path while Stripe sends: a hand payment then would be paid twice (QA 2026-12-12 review) */
+          : <ActForm action={recordRefundAction} submit="Returned to payer" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Transfer reference"><Input name="reference" required /></Field></ActForm>}
         </Item>))}</section>}
 
       {q.payouts.length > 0 && <section id="payouts" className="grid gap-3 scroll-mt-6">{head("payouts")}{q.payouts.map((p) => (

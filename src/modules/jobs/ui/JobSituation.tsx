@@ -21,7 +21,7 @@ const SIGN: Record<string, React.ReactNode> = {
 };
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; /** cancelled after it was taken (Take-Rate §5.9; 0129) */ cancelled_by?: string | null; paymentTerms: { hold: string } };
-type Hold = { /** what Stripe said when it would not send it */ rail_says?: string | null; state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null } | null;
+type Hold = { /** what Stripe said when it would not send it */ rail_says?: string | null; state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null; /** waits for the payee's Stripe account */ needs_account?: boolean | null; /** the payer's bank pulled the card payment back */ charged_back?: boolean | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null; /** the poster took it back undelivered (27 S-2) */ takenBack?: boolean; /** confirmed work the holder's score leaves out until the poster is verified: their score's address */ unscored?: string | null };
 
 const andList = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -41,6 +41,11 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   const outsider = !me && !hold;
   // the decision's amounts and reason are the two sides' business; anyone else reads that an operator decided it, nothing more
   const d = facts.decided && ["confirmed", "paid", "handed_back"].includes(job.state) ? facts.decided : null;
+  // who moves money not landed yet: the payee setting up Stripe, Stripe itself, or an operator (QA 2026-12-12 #30)
+  const whoSends = (what: string) => hold?.needs_account ? (job.viewerIsHolder ? " It is sent once your Stripe account is ready: set up Stripe under Money → Payouts." : ` It waits for ${holder} to set up Stripe; Stripe sends it by itself once ready.`)
+    : hold?.rail === "stripe" && !hold.rail_says ? ` Stripe sends ${what}; you are told.` : ` An operator confirms ${what}; you are told.`;
+  // a card refund is Stripe's to send, not an operator's (QA 2026-12-12 #35)
+  const owedBack = (amt: string) => hold?.rail === "stripe" && !hold.rail_says ? `${amt} is going back to your card: Stripe is returning it, and you are told.` : `${amt} is owed back to you; an operator sends it and you are told.`;
   if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
   else if (d && (!hold || ["pending", "cancelled"].includes(hold.state))) { // decided with nothing held: whose account stands, no money (27 S-1)
     const why = d.reason.replace(/[.!?]+$/, "");
@@ -54,8 +59,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
     text = d.decision === "refund"
       ? <>An operator decided the dispute: refunded. {fmt(hold.amount, hold.currency)} {landed ? "went back" : "goes back"} to {job.viewerIsPoster ? "you" : job.poster_name}. Reason: {why}.</>
       : d.decision === "split"
-        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {hold.rail === "stripe" ? "goes back to the card that paid" /* never a balance: returnPart sends it to the card (live check 2026-12-11) */ : <>is credited to {job.viewerIsPoster ? "your" : possessive(job.poster_name)} Pantara balance</>}. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
-        : <>An operator decided the dispute: released to {job.viewerIsHolder ? "you" : holder}, {net ?? price} after the fee. Reason: {why}.{!landed && " An operator confirms it; you are told."}</>;
+        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {hold.rail === "stripe" ? "goes back to the card that paid" /* never a balance: returnPart sends it to the card (live check 2026-12-11) */ : <>is credited to {job.viewerIsPoster ? "your" : possessive(job.poster_name)} Pantara balance</>}. Reason: {why}.{!landed && whoSends(job.viewerIsHolder ? "your share" : "the holder's share")}</>
+        : <>An operator decided the dispute: released to {job.viewerIsHolder ? "you" : holder}, {net ?? price} after the fee. Reason: {why}.{!landed && whoSends("it")}</>;
   }
   // an unfunded hold was cancelled, not refunded: nothing was paid in, so nothing is owed back (walkthrough 2026-10-23 J16)
   const paidIn = !!hold && !["pending", "cancelled"].includes(hold.state);
@@ -120,13 +125,13 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
     case "handed_back":
       if (facts.takenBack) { // the poster took it back undelivered (27 S-2)
         text = job.viewerIsHolder ? <>{job.poster_name} took it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}: it was not delivered. {hold && !["pending", "cancelled"].includes(hold.state) ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
-          : job.viewerIsPoster ? <>You took it back from {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold && !["pending", "cancelled"].includes(hold.state) ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : ""} Re-post it if you still need the work.</>
+          : job.viewerIsPoster ? <>You took it back from {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold && !["pending", "cancelled"].includes(hold.state) ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : owedBack(fmt(hold.amount, hold.currency))) : ""} Re-post it if you still need the work.</>
           : <>Taken back by {job.poster_name}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>;
         break;
       }
       text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? `The ${fmt(hold!.amount, hold!.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
         : outsider ? <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>
-        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? (hold!.rail_release_ref ? `${fmt(hold!.amount, hold!.currency)} was returned to you.` : `${fmt(hold!.amount, hold!.currency)} is owed back to you; an operator sends it and you are told.`) : lateSent ? "No money had arrived when it ended." : "No money was held, so nothing is owed back."} Re-post it if you still need the work.</>;
+        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? (hold!.rail_release_ref ? `${fmt(hold!.amount, hold!.currency)} was returned to you.` : owedBack(fmt(hold!.amount, hold!.currency))) : lateSent ? "No money had arrived when it ended." : "No money was held, so nothing is owed back."} Re-post it if you still need the work.</>;
       break;
     case "withdrawn":
       text = <>{job.cancelled_by ? `Cancelled after it was taken, ${job.cancelled_by === "both" ? "by both sides" : "by the poster"}` : "Withdrawn"}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason.replace(/[.!?]+$/, "")}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;
@@ -134,6 +139,12 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
     case "expired":
       text = <>Expired{job.deadline && ` on ${fmtDate(job.deadline, tz)}`} with nobody holding it. {job.viewerIsPoster ? "Re-post it with a new deadline, or leave it." : "Nothing to do."}</>;
       break;
+  }
+  // released, then the payer's bank pulled the card payment back: never "nothing more to do" (QA 2026-12-12 #37)
+  if (me && hold?.charged_back && ["confirmed", "paid"].includes(job.state)) {
+    move = false;
+    text = job.viewerIsHolder ? <>{possessive(job.poster_name)} bank took the card payment back through a chargeback after it was released to you. The {net ?? price} you were paid comes out of your Pantara balance; if that leaves it below zero you owe it, and payouts wait until it is back above zero.</>
+      : <>Your bank took the {fmt(hold.amount, hold.currency)} card payment back through a chargeback after it was released to {holder}. Nothing more is owed to you for this job.</>;
   }
   if (text && job.viewerIsHolder && facts.unscored) text = <>{text} It counts in your <Link className="underline" href={facts.unscored}>score</Link> once {job.poster_name} is verified.</>;
   // the job ended before a transfer the payer said was sent arrived: it is owed back if it comes (opsMoney lateClaims)

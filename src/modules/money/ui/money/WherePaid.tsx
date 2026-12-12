@@ -46,6 +46,9 @@ export function WherePaid({ d: board, tz, canManage, gates: every, primary, stri
   const avail = Object.entries(d.available).filter(([, v]) => v > 0n);
   const owes = Object.entries(d.available).filter(([, v]) => v < 0n); // after a chargeback: owed, never shown as a minus to pay out (27 M-7)
   const asked = sums(d.payoutsRequested);
+  // a card hold refunded whole goes back by Stripe with no payout row; listed beside the shares a split sent back (QA 2026-12-12 #31)
+  const cardBack = [...d.payouts.filter((p) => p.masked === "card"), ...d.refunds.filter((h) => h.iAmPayer && h.rail === "stripe" && !h.rail_release_ref?.startsWith("chargeback:"))
+    .map((h) => ({ id: h.id, amount: h.amount, currency: h.currency, state: h.refundPending ? "requested" : "settled", rail_ref: h.rail_release_ref, error: null, created_at: h.released_at ?? h.created_at, label: `The card that paid ${h.code}`, masked: "card" }))];
   const addForm = (
     <ActForm gate={gates.add} action={addDestinationAction} submit="Add the account" tone="line" className="grid gap-2">
       <Field label="Name it"><Input name="label" maxLength={80} required /></Field>
@@ -92,7 +95,7 @@ export function WherePaid({ d: board, tz, canManage, gates: every, primary, stri
           ))}
         </div>
         {/* a card refund is the payer's own money going back, not a payout asked for (QA 2026-12-11) */}
-        {([["Payouts asked for", d.payouts.filter((p) => p.masked !== "card")], ["Refunds to your card", d.payouts.filter((p) => p.masked === "card")]] as const).map(([title, rows]) => (title === "Payouts asked for" || rows.length > 0) && (
+        {([["Payouts asked for", d.payouts.filter((p) => p.masked !== "card")], ["Refunds to your card", cardBack]] as const).map(([title, rows]) => (title === "Payouts asked for" || rows.length > 0) && (
         <div key={title} className={card}>
           <h3 className="text-[15px] font-semibold">{title} <span className="text-ink-3 tabular-nums">{rows.length}</span></h3>
           {rows.length === 0 ? <p className="text-[13.5px] text-ink-2">None yet.</p> : (
@@ -100,7 +103,7 @@ export function WherePaid({ d: board, tz, canManage, gates: every, primary, stri
               <li key={p.id} data-payout={p.state} className="m-row grid gap-x-3 gap-y-1 items-baseline py-2.5 border-b border-line last:border-0 text-[13px]" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
                 <Money minor={p.amount} currency={p.currency} size={16} weight={800} />
                 <span className="text-ink-2 min-w-0">{fmtDate(p.created_at, tz)} · to {p.label}{p.rail_ref && <> · {p.rail_ref}</>}{p.error && <> · {p.error}</>}</span>
-                <span className="text-[12px] font-bold" style={{ color: PAYOUT_TONE[p.state] ?? "var(--color-ink-2)" }}>{p.masked === "card" ? "Refunded" : stateWord("payout", p.state)}</span>
+                <span className="text-[12px] font-bold" style={{ color: PAYOUT_TONE[p.state] ?? "var(--color-ink-2)" }}>{p.masked === "card" ? (p.state === "requested" ? "On its way" : "Refunded") : stateWord("payout", p.state)}</span>
               </li>
             ))}</ul>
           )}

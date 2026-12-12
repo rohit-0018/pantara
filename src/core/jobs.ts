@@ -20,7 +20,7 @@ export async function enqueue(kind: string, payload: Record<string, unknown> = {
 }
 
 const STEP_BUDGET_MS = 40_000;
-const STALE_LOCK_MS = 10 * 60_000;
+export const STALE_LOCK_MS = 10 * 60_000;
 const HEARTBEAT_MS = 30_000;
 
 type Claimed = { id: string; kind: string; payload: Record<string, unknown>; attempts: number; max_attempts: number };

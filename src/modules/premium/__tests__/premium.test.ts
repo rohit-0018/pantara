@@ -86,7 +86,7 @@ describe("premium", () => {
     // SCOPE §08.1 Premium; design/08 §Plans
     const me = await company();
     const { subscriptionId } = shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string };
-    const payload = JSON.stringify({ id: "evt_plan_1", type: "checkout.session.completed", data: { object: { id: "cs_plan_1", payment_intent: "pi_plan_1", metadata: { hold_id: subscriptionId } } } });
+    const payload = JSON.stringify({ id: "evt_plan_1", type: "checkout.session.completed", data: { object: { id: "cs_plan_1", payment_status: "paid", payment_intent: "pi_plan_1", metadata: { hold_id: subscriptionId } } } });
     const w = await storeWebhook("stripe", "evt_plan_1", "checkout.session.completed", payload);
     await processWebhook(w.id);
     await processWebhook(w.id); // once

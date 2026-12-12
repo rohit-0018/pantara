@@ -11,6 +11,7 @@ export type RailResult =
   | { status: "needs_operator"; says: string; ref?: string }
   | { status: "redirect"; href: string; ref: string };
 
+type Guard = () => Promise<boolean>;
 export interface PaymentRail {
   name: "stripe" | "manual" | "usdc";
   /** How the payer funds the hold: a reference to quote (manual) or a checkout to go to (stripe). */
@@ -19,11 +20,16 @@ export interface PaymentRail {
   checkout?(ref: string): Promise<{ open: boolean; href: string | null; amount: bigint | null }>;
   /** Return one payment by its rail reference: money that arrived for nothing (a second checkout paid, a cancelled plan; 24 L-3, L-19). */
   refundPayment?(ref: string, why: string): Promise<RailResult>;
-  release(h: RailHold, split: { payeeMinor: bigint; feeMinor: bigint; payeeDestinationRef: string | null }): Promise<RailResult>;
-  refund(h: RailHold): Promise<RailResult>;
+  /** `guard` is asked just before money moves; false throws, so the queue looks again. */
+  release(h: RailHold, split: { payeeMinor: bigint; feeMinor: bigint; payeeDestinationRef: string | null }, guard?: Guard): Promise<RailResult>;
+  refund(h: RailHold, guard?: Guard): Promise<RailResult>;
   /** A split's share sent back the way it came in, where the rail can. */
-  returnPart?(h: RailHold, amount: bigint): Promise<RailResult>;
+  returnPart?(h: RailHold, amount: bigint, guard?: Guard): Promise<RailResult>;
+  /** Read only: what the rail already sent for this hold. */
+  sentRef?(h: RailHold, kind: "release" | "returnPart" | "refund"): Promise<string | null>;
   payout(p: { id: string; amount: bigint; currency: string; destinationRef: string }): Promise<RailResult>;
+  /** The currency a card payment settled in, once known. */
+  settledIn?(paymentRef: string): Promise<string | null>;
 }
 
 export const manualRail: PaymentRail = {
@@ -81,14 +87,33 @@ function settled(s: Sent, fine: DealState[]): RailResult {
 /** Pinned: without it each Stripe account answers in the version it was opened with, and two accounts would differ. */
 export const STRIPE_VERSION = "2026-11-18.endive";
 export { stripe as stripeApi };
+/** A 400 or 402 on a POST is refused for good; the rest is retried (QA 2026-12-12 review). */
+export class StripeRefused extends Error { constructor(message: string, readonly says: string) { super(message); } }
+/** One sentence for the release and the read right after payment (QA 2026-12-12 review). */
+export const settledElsewhere = (settled: string, currency: string) => `The payment settled in ${settled}, not ${currency}, so Stripe cannot send it on; an operator sends it by hand. A ${currency} bank account on Pantara's Stripe account lets later payments go by themselves.`;
 async function stripe(path: string, body: Record<string, string> | null, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const key = env().STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
   // a key per hold and verb: Stripe answers a retry with the first result instead of moving the money again. A null body is a read.
-  const res = await fetch(`https://api.stripe.com/v1${path}`, body === null ? { method: "GET", headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION } } : { method: "POST", headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
+  const res = await fetch(`https://api.stripe.com/v1${path}`, body === null ? { method: "GET", signal: AbortSignal.timeout(20_000), headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION } } : { method: "POST", signal: AbortSignal.timeout(20_000), headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
   const json = (await res.json()) as Record<string, unknown>;
-  if (!res.ok) throw new Error(`stripe ${res.status}: ${JSON.stringify((json as { error?: unknown }).error ?? json).slice(0, 300)}`);
+  if (!res.ok) {
+    const error = (json as { error?: { message?: string } }).error, message = `stripe ${res.status}: ${JSON.stringify(error ?? json).slice(0, 300)}`;
+    if (body !== null && (res.status === 400 || res.status === 402)) throw new StripeRefused(message, String(error?.message ?? message).slice(0, 300));
+    throw new Error(message);
+  }
   return json;
+}
+const latestCharge = async (pi: string) => (await stripe(`/payment_intents/${encodeURIComponent(pi)}?expand[]=latest_charge.balance_transaction`, null)).latest_charge as { id?: string; balance_transaction?: { currency?: string } | null } | null;
+async function sentOnStripe(h: RailHold, kind: "release" | "returnPart" | "refund") {
+  if (kind === "release") return ((await stripe(`/transfers?limit=1&transfer_group=${encodeURIComponent(`hold:${h.id}`)}`, null)).data as { id: string }[] | undefined)?.[0]?.id ?? null;
+  if (!h.railRef?.startsWith("pi_")) return null;
+  return ((await stripe(`/refunds?limit=100&payment_intent=${encodeURIComponent(h.railRef)}`, null)).data as { id: string; status?: string; metadata?: { hold_id?: string } }[] | undefined)
+    ?.find((x) => x.metadata?.hold_id === h.id && x.status !== "failed" && x.status !== "canceled")?.id ?? null;
+}
+const mayPost = async (guard?: Guard) => { if (guard && !(await guard())) throw new Error("the hold changed hands before Stripe was asked; left for the queue to look again"); };
+async function orOperator(run: () => Promise<RailResult>): Promise<RailResult> {
+  try { return await run(); } catch (e) { if (e instanceof StripeRefused) return { status: "needs_operator", says: `Stripe refused it: ${e.says}` }; throw e; }
 }
 
 export const stripeRail: PaymentRail = {
@@ -112,36 +137,43 @@ export const stripeRail: PaymentRail = {
     const r = await stripe("/refunds", { payment_intent: ref, "metadata[why]": why.slice(0, 400) }, `refund-payment:${ref}`);
     return { status: "done", ref: String(r.id) };
   },
-  async release(h, split) {
+  async settledIn(ref) {
+    return (await latestCharge(ref))?.balance_transaction?.currency?.toUpperCase() ?? null;
+  },
+  async sentRef(h, kind) { return sentOnStripe(h, kind); },
+  async release(h, split, guard) { return orOperator(async () => {
     if (!split.payeeDestinationRef) return { status: "needs_operator", says: "The payee has no connected account yet; the money stays on the platform balance until they add one." };
     // one transfer per hold, asked of Stripe itself: its retry key is forgotten after a day, and a payee may have changed account since
-    const sent = (await stripe(`/transfers?limit=1&transfer_group=${encodeURIComponent(`hold:${h.id}`)}`, null)).data as { id: string }[] | undefined;
-    if (sent?.[0]) return { status: "done", ref: sent[0].id, direct: true };
+    const sent = await sentOnStripe(h, "release");
+    if (sent) return { status: "done", ref: sent, direct: true };
     if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; send it by hand." };
     // paid out of the charge that funded it, so it does not wait days for the card's money to clear; Stripe takes it only in the currency
     // that charge settled in
-    const pi = await stripe(`/payment_intents/${encodeURIComponent(h.railRef)}?expand[]=latest_charge.balance_transaction`, null);
-    const charge = pi.latest_charge as { id?: string; balance_transaction?: { currency?: string } | null } | null;
+    const charge = await latestCharge(h.railRef);
     if (!charge?.id) return { status: "needs_operator", says: "The payment has no charge to send from; send it by hand." };
     const settled = charge.balance_transaction?.currency?.toUpperCase();
-    if (settled && settled !== h.currency.toUpperCase()) return { status: "needs_operator", says: `The payment settled in ${settled}, not ${h.currency}; add a ${h.currency} bank account to Pantara's Stripe account, or send it by hand.` };
+    if (settled && settled !== h.currency.toUpperCase()) return { status: "needs_operator", says: settledElsewhere(settled, h.currency) };
+    await mayPost(guard);
     const t = await stripe("/transfers", { amount: split.payeeMinor.toString(), currency: h.currency.toLowerCase(), destination: split.payeeDestinationRef, source_transaction: charge.id, transfer_group: `hold:${h.id}`, "metadata[hold_id]": h.id }, `release:${h.id}:${split.payeeDestinationRef}`);
     return { status: "done", ref: String(t.id), direct: true };
-  },
-  async returnPart(h, amount) {
+  }); },
+  async returnPart(h, amount, guard) { return orOperator(async () => {
     if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; return the share by hand." };
     // asked of Stripe itself first, as a transfer is: a share sent back once is never sent again, whatever the retry key remembers
-    const done = ((await stripe(`/refunds?limit=100&payment_intent=${encodeURIComponent(h.railRef)}`, null)).data as { id: string; status?: string; metadata?: { hold_id?: string } }[] | undefined)
-      ?.find((x) => x.metadata?.hold_id === h.id && x.status !== "failed" && x.status !== "canceled");
-    if (done) return { status: "done", ref: done.id, direct: true };
+    const done = await sentOnStripe(h, "returnPart");
+    if (done) return { status: "done", ref: done, direct: true };
+    await mayPost(guard);
     const r = await stripe("/refunds", { payment_intent: h.railRef, amount: amount.toString(), "metadata[hold_id]": h.id }, `return-part:${h.id}`);
     return { status: "done", ref: String(r.id), direct: true };
-  },
-  async refund(h) {
+  }); },
+  async refund(h, guard) { return orOperator(async () => {
     if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; refund by hand." };
+    const done = await sentOnStripe(h, "refund");
+    if (done) return { status: "done", ref: done };
+    await mayPost(guard);
     const r = await stripe("/refunds", { payment_intent: h.railRef, "metadata[hold_id]": h.id }, `refund:${h.id}`);
     return { status: "done", ref: String(r.id) };
-  },
+  }); },
   async payout() { return { status: "done", ref: "stripe-connect-schedule" }; },
 };
 

@@ -8,6 +8,7 @@ import { Field, Input, Textarea } from "@/ui/prim";
 import { Choice } from "@/ui/Switch";
 import { possessive } from "@/ui/labels";
 import { fmt, toMinor } from "@/core/money";
+import { decisionSays, type Side } from "./decision";
 import { confirmReceiptAction, receiveLateAction, decideDisputeAction, recordPayoutAction } from "@/app/_actions/money";
 
 // a bank keeps the letters of a reference and drops the rest as it pleases: compare those only
@@ -29,26 +30,20 @@ export function ReceiptForm({ holdId, expected, amount, currency, late = false }
   );
 }
 
-type Side = { name: string };
+
 /** Decide a dispute: nothing chosen until the operator chooses; a split says both shares; the press asks once more, since it cannot be undone. */
-export function DisputeForm({ holdId, jobId, held, amount, currency, payee, payer }: {
+export function DisputeForm({ holdId, jobId, held, amount, currency, payee, payer, card = false, feeHeld = null }: {
   holdId?: string; jobId?: string; /** money is frozen on the job; without it the decision moves nothing */ held: boolean;
-  amount: string; currency: string; payee: Side; payer: Side;
+  amount: string; currency: string; payee: Side; payer: Side; /** paid by card: what goes back, Stripe returns to the card */ card?: boolean; /** Pantara's fee held on top (the take rate) */ feeHeld?: string | null;
 }) {
   const [decision, setDecision] = useState("");
   const [share, setShare] = useState("");
   const total = BigInt(amount);
   const minor = share.trim() ? toMinor(share) : null;
-  const shareOk = minor !== null && minor > 0n && minor < total;
+  const { shareOk, says } = decisionSays(decision, minor, { held, total, currency, payee, payer, card, feeHeld });
   const options = held
     ? [{ value: "release", label: `Release to ${payee.name}` }, { value: "refund", label: `Refund ${payer.name}` }, { value: "split", label: "Split" }]
     : [{ value: "release", label: `${possessive(payee.name)} account stands` }, { value: "refund", label: `${possessive(payer.name)} account stands` }];
-  const says = !decision ? null
-    : !held ? (decision === "release" ? "The job closes as delivered. No money moves." : "The job closes as not delivered. No money moves.")
-    : decision === "release" ? `All ${fmt(total, currency)} goes to ${payee.name}, less Pantara's fee, into their balance.`
-    : decision === "refund" ? `All ${fmt(total, currency)} goes back to ${payer.name}; you then send it under Refunds to send.`
-    : shareOk ? `${payee.name} gets ${fmt(minor!, currency)} less Pantara's fee; the other ${fmt(total - minor!, currency)} goes into ${possessive(payer.name)} Pantara balance.`
-    : `Say ${possessive(payee.name)} share: more than nothing and less than the ${fmt(total, currency)} held.`;
   return (
     <ActForm action={decideDisputeAction} submit="Decide" tone="dark" className="grid gap-3"
       confirm={says && (decision !== "split" || shareOk) ? `${says} Both sides read your reason. This cannot be undone.` : undefined}>

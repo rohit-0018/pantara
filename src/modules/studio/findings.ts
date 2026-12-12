@@ -29,12 +29,14 @@ export function moneyChecks(o: { code: string; jobs: FJob[]; budgets: Budget[]; 
   const add = (key: string, tone: Tone, label: string, f: Partial<Finding> = {}) => out.push({ key, area: "Money", tone, label, ...f });
   const live = o.jobs.filter((j) => !ENDED_JOB.has(j.state));
 
-  const unpaid = live.filter((j) => j.hold?.state === "pending");
+  // a dispute is said as one whether or not money was paid in: one with nothing held is not a payment to make (QA 2026-12-12 #42)
+  const disputed = (j: FJob) => j.state === "disputed" || j.hold?.state === "frozen";
+  const unpaid = live.filter((j) => j.hold?.state === "pending" && !disputed(j));
   if (unpaid.length) add("unfunded", "fix", `${n(unpaid.length, "job")} not paid in yet`, { value: held(unpaid), href: "/money#fund" });
   const tick = live.filter((j) => j.state === "delivered");
   if (tick.length) { const paid = tick.filter((j) => j.hold?.state === "held"); add("tick", "fix", `${n(tick.length, "job")} delivered, waiting on your tick`, { ...(paid.length && { value: held(paid) }), href: only(tick, project) }); }
-  const frozen = live.filter((j) => j.hold?.state === "frozen");
-  if (frozen.length) add("frozen", "watch", `${n(frozen.length, "job")} in dispute`, { value: held(frozen), href: only(frozen, project) });
+  const frozen = live.filter(disputed), money = frozen.filter((j) => j.hold?.state === "frozen");
+  if (frozen.length) add("frozen", "watch", `${n(frozen.length, "job")} in dispute`, { ...(money.length && { value: held(money) }), href: only(frozen, project) });
   const safe = live.filter((j) => j.hold?.state === "held");
   if (safe.length) add("held", "ok", `${n(safe.length, "job")} paid in and held`, { value: held(safe) });
 
@@ -49,7 +51,7 @@ export function moneyChecks(o: { code: string; jobs: FJob[]; budgets: Budget[]; 
   else if (o.toPost) add("unpriced", "ok", "Every job to post has a price");
 
   const price = priceVsTypical(live, o.typicalOf);
-  if (price.above) { const rows = price.rows.filter((r) => r.band === "above"); add("above", "watch", `${n(price.above, "job")} priced above typical`, { ...(rows.length === 1 && rows[0]!.diffPct !== null && { value: `+${rows[0]!.diffPct}%` }), href: rows.length === 1 ? `/jobs/${rows[0]!.code}` : "/prices" }); }
+  if (price.above) { const rows = price.rows.filter((r) => r.band === "above"); add("above", "watch", `${n(price.above, "posted job")} priced above typical`, { ...(rows.length === 1 && rows[0]!.diffPct !== null && { value: `+${rows[0]!.diffPct}%` }), href: rows.length === 1 ? `/jobs/${rows[0]!.code}` : "/prices" }); }
   else if (price.within + price.below) add("above", "ok", "Prices in line with settled work");
 
   // shares are read in one currency, the one with the most taken jobs: amounts in two are not comparable

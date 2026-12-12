@@ -71,6 +71,16 @@ describe("a company set-up can be taken without a solicitor's licence (status re
     ], all);
     expect([a!.field, b!.field]).toEqual(["GN", "CM"]);
   });
+  it("reads HMRC and money laundering from the scope too, and FCA work stays in Compliance (QA 2026-12-12 #33)", () => {
+    const [a, b, c] = normaliseCut([
+      { seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "Money laundering supervision registration", scope: "Registration with HMRC as the anti-money-laundering supervisor for bookkeeping services.", dependsOn: [] },
+      { seq: 2, typeCode: "GAP", gap: true, field: "CM", title: "AML supervision", scope: "Apply to the FCA for authorisation; HMRC is not the supervisor here.", dependsOn: [] },
+      { seq: 3, typeCode: "GAP", gap: true, field: "CM", title: "Compliance policies", scope: "Data protection and record keeping.", dependsOn: [] },
+    ], all);
+    expect([a!.field, b!.field, c!.field]).toEqual(["GN", "CM", "CM"]);
+    const [d] = normaliseCut([{ seq: 1, typeCode: "GAP", gap: true, field: "CM", title: "AML training for staff", scope: "HMRC deadlines are tracked separately.", dependsOn: [] }], all);
+    expect(d!.field).toBe("CM"); // AML work that is no registration stays in Compliance
+  });
   it("Pantara AI still never files one", () => {
     expect(aiMode("GN", "Company set-up")).toBeNull();
     expect(aiMode("GN", "Register the company")).toBeNull();

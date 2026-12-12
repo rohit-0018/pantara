@@ -10,7 +10,7 @@ import { db } from "@/core/db/client";
 import { runOnce } from "@/core/jobs";
 import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
-import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { deliver, confirm, dispute } from "@/modules/jobs/acts/move";
 import { fundHold, confirmReceipt } from "../acts/fund";
 import { recordRelease } from "../acts/settle";
 import { holdForJob } from "../queries";
@@ -125,5 +125,16 @@ describe("Money says what is coming, what you owe and what was paid, in plain wo
       for (const code of [held.code, delivered.code, settled.code]) expect(text(html)).not.toContain(code); // the title is the door, the code only in its link
       expect(text(html)).not.toMatch(/[—–]|--/);
     }
+  });
+  it("a dispute with nothing paid in is not a payment to make (QA 2026-12-12 #42)", async () => {
+    await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }]).onConflict((oc) => oc.doNothing()).execute();
+    const poster = await company(); const holder = await company();
+    const j = await taken(poster.actor, holder.actor, "Disputed unpaid", "30000");
+    await deliver({ jobId: j.jobId }, { actor: holder.actor });
+    shows(await dispute({ jobId: j.jobId, reason: "It is not what I asked for." }, { actor: poster.actor }));
+    const [pb, ps] = await Promise.all([moneyBoard(poster.co.id), moneyStates(poster.co.id)]);
+    expect(pb.toFund.map((h) => h.code)).not.toContain(j.code);
+    expect(saidOf(pb)).not.toContain("needs your payment");
+    expect(ps).toBeDefined();
   });
 });

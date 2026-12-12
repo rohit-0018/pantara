@@ -89,7 +89,7 @@ export async function runProjectAction(a: { planId: string; quoteIds: string[]; 
 }
 
 /** The confirm-before-post sheet's one press (design/35): the lines the member changed are saved as the plan's own edit, then the run goes out as confirmed. */
-export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; title?: string; scope?: string | null; price?: string; due?: string | null; criteria?: string[] }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[]; /** when the buyer's money is held */ heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[] }): Promise<Outcome> {
+export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; title?: string; scope?: string | null; price?: string; due?: string | null; criteria?: string[]; estimate?: boolean }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[]; /** when the buyer's money is held */ heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[] }): Promise<Outcome> {
   const named = await routed(a.routes); // checked before the edits too, held rows included, so a wrong handle changes nothing
   if (!named.ok) return named;
   const set = (Array.isArray(a.edits) ? a.edits : []).slice(0, 60).map((e) => ({
@@ -97,11 +97,15 @@ export async function runWithEditsAction(a: { planId: string; at: string; edits:
     ...(Array.isArray(e.criteria) && e.criteria.length > 0 && { criteria: e.criteria.slice(0, 20).map((c) => String(c).slice(0, 300)) }),
   }));
   const posting = new Set([...seqs(a.post), ...seqs(a.hold ?? [])]); const own = set.filter((e) => posting.has(e.seq)); // only the market lines the sheet shows are edited, held ones too: they post later at what was confirmed (review 2026-12-09, #59 review 2026-12-10)
-  if (own.length) { const o = await editRows({ planId: String(a.planId), at: String(a.at), set: own, add: [], drop: [] }); if (!o.ok) return o; }
+  let saved: string | undefined; // the plan's version after the save, so a refused run can be pressed again from the same sheet (QA 2026-12-12 F1)
+  if (own.length) { const o = await editRows({ planId: String(a.planId), at: String(a.at), set: own, add: [], drop: [] }); if (!o.ok) return o; saved = (o.shows as { at?: string } | undefined)?.at; }
+  const estimated = new Set((Array.isArray(a.edits) ? a.edits : []).filter((e) => e?.estimate === true).map((e) => Number(e.seq)));
+  const changed = own.filter((e) => Object.keys(e).some((k) => k !== "seq" && !(k === "due" && estimated.has(e.seq)))).length > 0; // a shown estimate is no change of theirs (QA 2026-12-12 #39)
   // only held rows: saved, nothing runs now; the page posts them once their piece is done (QA 2026-12-10 #6)
-  if (!seqs(a.post).length && !(Array.isArray(a.quoteIds) && a.quoteIds.length) && seqs(a.hold ?? []).length) return { ok: true, says: own.length ? "Your changes were saved. Nothing went to the Market yet." : "Nothing went to the Market yet." };
+  if (!seqs(a.post).length && !(Array.isArray(a.quoteIds) && a.quoteIds.length) && seqs(a.hold ?? []).length) return { ok: true, says: changed ? "Your changes were saved. Nothing went to the Market yet." : "Nothing went to the Market yet." };
   const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post, heldWhen: a.heldWhen, routes: a.routes });
-  return o.ok || !own.length ? o : { ...o, says: `Your changes were saved; nothing went out: ${o.says}` };
+  if (o.ok) return o;
+  return { ...o, ...(saved && { at: saved }), ...(changed && { says: `Your changes were saved; nothing went out: ${o.says}` }) };
 }
 
 /** Human bricks held back for an AI brick are posted once it lands. */

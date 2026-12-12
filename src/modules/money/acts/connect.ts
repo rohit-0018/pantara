@@ -13,6 +13,8 @@ import { notifyCompany } from "@/core/notify";
 import { fmt } from "@/core/money";
 import { db, tx as inTx, type Tx } from "@/core/db/client";
 import { payeeAccounts } from "@/core/ports/connect";
+import type { PaymentRail } from "@/core/ports/rail";
+import { railHold } from "./fund";
 import { CONNECT_COUNTRIES } from "@/core/connect-countries";
 import { ConnectStripeInput, NothingInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
@@ -66,6 +68,30 @@ export async function paidByStripe(t: Tx, holdId: string, p: { companyId: string
     const job = await t.selectFrom("jobs").select("code").where("id", "=", h.job_id).executeTakeFirstOrThrow();
     await notifyCompany(t, p.companyId, { category: "money", kind: "payout.card_refund", title: `${fmt(p.amount, h.currency)} is going back to the card that paid ${job.code}`, body: "Your card provider shows it within a few working days.", href: `/jobs/${job.code}`, eventId: ev.id });
   }
+}
+
+type SentHold = { id: string; code: string; state: string; amount: string | bigint; currency: string; payee_minor: string | bigint | null; fee_minor: string | bigint | null; payer_company_id: string; payee_company_id: string | null; rail_ref: string | null };
+export type Sent = { refund?: string | null; release?: string | null; back?: string | null };
+const shares = (h: SentHold) => { const payee = BigInt(h.payee_minor ?? 0); return { payee, back: h.state === "split" ? BigInt(h.amount) - payee - BigInt(h.fee_minor ?? 0) : 0n }; };
+/** Read only, outside any lock: what Stripe already sent for each share (QA 2026-12-12 review). */
+export async function lookSent(h: SentHold, port: PaymentRail): Promise<Sent> {
+  if (!port.sentRef) return {};
+  const rh = railHold(h, h.code), { payee, back } = shares(h);
+  if (h.state === "refunded") return { refund: await port.sentRef(rh, "refund") };
+  return { release: payee > 0n ? await port.sentRef(rh, "release") : null, back: back > 0n ? await port.sentRef(rh, "returnPart") : null };
+}
+/** Under the caller's lock: each share Stripe sent becomes its payout; Stripe's reference once all are. */
+export async function recordSent(t: Tx, h: SentHold, found: Sent): Promise<string | null> {
+  if (h.state === "refunded") return found.refund ?? null;
+  const { payee, back } = shares(h);
+  if (found.back) await paidByStripe(t, h.id, { companyId: h.payer_company_id, amount: back, ref: found.back, destinationId: null, label: `The card that paid ${h.code}` });
+  if (found.release && h.payee_company_id) {
+    const dest = await t.selectFrom("payout_destinations").select("id").where("company_id", "=", h.payee_company_id).where("rail", "=", "stripe").where("verified_at", "is not", null).where("removed_at", "is", null).orderBy("verified_at", "desc").executeTakeFirst();
+    if (dest) await paidByStripe(t, h.id, { companyId: h.payee_company_id, amount: payee, ref: found.release, destinationId: dest.id, label: "Stripe" });
+  }
+  const paid = await t.selectFrom("payouts").select(["company_id", "rail_ref"]).where("hold_id", "=", h.id).execute();
+  const done = (amount: bigint, company: string | null) => amount === 0n || paid.some((p) => p.company_id === company);
+  return done(payee, h.payee_company_id) && done(back, h.payer_company_id) ? found.release ?? found.back ?? null : null;
 }
 
 export const connectStripe = defineAct({

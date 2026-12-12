@@ -10,8 +10,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runWithEditsAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/modules/studio/acts/plan", () => ({
-  editRows: async (i: { set: unknown[] }) => { seen.push("edit"); edited.push(i.set); return seen.includes("refuse") ? { ok: false, says: "Row 2: The deadline must be in the future." } : { ok: true, says: "Saved", n: i.set.length }; },
-  postPlan: async (i: { hold?: string }) => { seen.push("post"); posts.push(i); return { ok: true, says: "Posted" }; }, addBrick: vi.fn(),
+  editRows: async (i: { set: unknown[] }) => { seen.push("edit"); edited.push(i.set); return seen.includes("refuse") ? { ok: false, says: "Row 2: The deadline must be in the future." } : { ok: true, says: "Saved", n: i.set.length, shows: { at: "t-after-save" } }; },
+  postPlan: async (i: { hold?: string }) => { const no = seen.includes("refusePost"); seen.push("post"); posts.push(i); return no ? { ok: false, says: "That is your own company." } : { ok: true, says: "Posted" }; }, addBrick: vi.fn(),
 }));
 vi.mock("@/modules/studio/acts/ai-work", () => ({ quoteAiWork: vi.fn(), runAiWorks: async () => { seen.push("run"); return { ok: true, says: "Started" }; } }));
 vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) }));
@@ -69,7 +69,7 @@ describe("the sheet's one press (runWithEditsAction)", () => {
 describe("what the sheet sends (#59 review 2026-12-10)", () => {
   it("a row with no due date of its own sends the date shown; one with its own sends only a change", () => {
     const est = row(2, "Company set-up", { dueSet: false }), own = row(3, "Legal view", { dueSet: true });
-    expect(sheetEdits([est, own], lineOf)).toEqual([{ seq: 2, due: "2031-01-15" }]);
+    expect(sheetEdits([est, own], lineOf)).toEqual([{ seq: 2, due: "2031-01-15", estimate: true }]);
     expect(sheetEdits([own], (r) => ({ ...lineOf(r), due: "2031-02-01" }))).toEqual([{ seq: 3, due: "2031-02-01" }]);
   });
   it("an edit to a market row held for Pantara AI is saved too, though it posts later", async () => {
@@ -121,6 +121,26 @@ describe("a run of held rows only (QA 2026-12-10 #6)", () => {
     seen.length = 0;
     expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, price: "411" }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ ok: true, says: "Your changes were saved. Nothing went to the Market yet." });
     expect(seen).toEqual(["edit"]);
+  });
+  it("the sheet's fields keep their 44px phone height over the unlayered base input height (QA 2026-12-12 #40)", () => {
+    const html = draw([row(4, "Shop fit-out")], { titles: [], credits: 0 });
+    const inputs = [...html.matchAll(/<(input|select)\b[^>]*class="([^"]*)"/g)].filter((m) => !/type="(checkbox|radio|hidden)"/.test(m[0]));
+    expect(inputs.length).toBeGreaterThan(0);
+    for (const m of inputs) expect(m[2]).toContain("min-h-11!");
+  });
+  it("a shown estimate alone is no change of the member's, so nothing claims it was saved (QA 2026-12-12 #39)", async () => {
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, due: "2031-01-15", estimate: true }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ ok: true, says: "Nothing went to the Market yet." });
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, due: "2031-01-15" }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ says: "Your changes were saved. Nothing went to the Market yet." });
+  });
+  it("a refused post claims a save only when the member changed a line (QA 2026-12-12 #39)", async () => {
+    const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
+    const run = (edits: { seq: number; due?: string; title?: string; estimate?: boolean }[]) => { seen.length = 0; seen.push("refusePost"); return real.runWithEditsAction({ planId: "p", at: "t", edits, quoteIds: [], post: [4] }); };
+    expect(await run([{ seq: 4, due: "2031-01-15", estimate: true }])).toMatchObject({ ok: false, says: "That is your own company." });
+    expect(await run([{ seq: 4, due: "2031-01-15" }])).toMatchObject({ says: "Your changes were saved; nothing went out: That is your own company." });
+    expect(await run([{ seq: 4, due: "2031-01-15", estimate: true, title: "New title" }])).toMatchObject({ says: expect.stringContaining("Your changes were saved") });
+    expect(await run([{ seq: 4, due: "2031-01-15", estimate: true }])).toMatchObject({ ok: false, at: "t-after-save" }); // the sheet presses again from the saved version (F1)
+    seen.length = 0;
   });
   it("knows a held row is stalled only when no piece it waits on is being made or starting", async () => {
     const { stalledHeld } = await import("../ui/map-model");

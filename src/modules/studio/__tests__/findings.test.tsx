@@ -33,6 +33,15 @@ describe("money checks", () => {
     expect(f.map((x) => x.tone)).toEqual([...f.map((x) => x.tone)].sort((a, b) => ["fix", "watch", "ok"].indexOf(a) - ["fix", "watch", "ok"].indexOf(b)));
     expect(sums([])).toBe("");
   });
+  it("a dispute with nothing paid in is in dispute, not a payment to make (QA 2026-12-12 #42)", () => {
+    const f = moneyChecks({ ...base, jobs: [job("Q", { state: "disputed", hold: hold("pending") })] });
+    expect(by(f, "unfunded")).toBeUndefined();
+    expect(by(f, "frozen")).toMatchObject({ tone: "watch", label: "1 job in dispute", href: "/jobs/Q" });
+    expect((by(f, "frozen") as { value?: string }).value).toBeUndefined();
+    const mixed = moneyChecks({ ...base, jobs: [job("Q", { state: "disputed", hold: hold("pending") }), job("D", { state: "disputed", hold: hold("frozen") }), job("A", { hold: hold("pending") })] });
+    expect(by(mixed, "frozen")).toMatchObject({ label: "2 jobs in dispute", value: "£112" }); // only the frozen money is said
+    expect(by(mixed, "unfunded")).toMatchObject({ label: "1 job not paid in yet" });
+  });
   it("the budget: over by how much, or within it, with jobs not priced said", () => {
     const b = { minor: "300000", currency: "GBP", over: true, totalMinor: "340000", unpriced: 0 };
     expect(by(moneyChecks({ ...base, budgets: [b] }), "budget-0")).toMatchObject({ tone: "fix", label: "Over your budget", value: "+£400" });
@@ -40,7 +49,7 @@ describe("money checks", () => {
   });
   it("prices against settled work, and one company holding most of it; too few to say is not a pass", () => {
     const dear = moneyChecks({ ...base, jobs: [job("A", { price: 18_000n }), job("B"), job("C", { holderId: "h2", holderName: "Tess", price: 2_000n })], typicalOf: typical });
-    expect(by(dear, "above")).toMatchObject({ tone: "watch", label: "1 job priced above typical", value: "+100%", href: "/jobs/A" });
+    expect(by(dear, "above")).toMatchObject({ tone: "watch", label: "1 posted job priced above typical", value: "+100%", href: "/jobs/A" });
     expect(by(dear, "share")).toMatchObject({ tone: "watch", label: "Halide has most of the work", value: "93%" });
     expect(by(moneyChecks({ ...base, jobs: [job("A"), job("B")] }), "above")).toBeUndefined();
     expect(by(moneyChecks({ ...base, jobs: [job("A"), job("B")] }), "share")).toBeUndefined();
