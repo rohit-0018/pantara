@@ -1158,6 +1158,15 @@ export interface Messages {
   state: Generated<string>;
 }
 
+export interface NetworkScans {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  findings: Generated<Json>;
+  id: string;
+  person_id: string;
+  read: Generated<Json>;
+}
+
 export interface NotificationPrefs {
   category: string;
   email: Generated<string>;
@@ -2052,6 +2061,7 @@ export interface DB {
   member_invites: MemberInvites;
   memberships: Memberships;
   messages: Messages;
+  network_scans: NetworkScans;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
   onboarding_preferences: OnboardingPreferences;

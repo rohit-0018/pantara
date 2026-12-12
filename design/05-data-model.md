@@ -46,6 +46,7 @@ assistant_thread_files(thread_id uuid fk cascade, file_id uuid fk cascade, name,
 studio_plans.template_answers jsonb null  -- 0100, design/32: the answers to the template's own questions the plan was fitted to
 assistant_turn_branches (id, thread_id → assistant_threads on delete cascade, after_turn_id null, turns jsonb, first_at, created_at)  -- 0101, design/31 G9: versions of a conversation set aside by Edit and Retry, put back by ‹ ›
 site_watches (company_id → companies on delete cascade, site ≤300, person_id, markets, next_at, created_at; pk company_id + site)  -- 0130, call 2026-12-07: a site checked again every week, opt-in, three a company; its scans carry visibility_scans.weekly
+network_scans (id, company_id → companies on delete cascade, person_id, findings jsonb array, read jsonb, created_at)  -- 0136, status 2026-12-07: a network scan, ids and reasons only (names and visibility read again when shown); the newest five per company
 ai_vis_schedules (company_id pk → companies on delete cascade, person_id, repeats 1–3, next_at, created_at)  -- 0102, questions-2026-11-27 §15: AI answers asked again every week, opt-in
   -- platform studio_tools {code, fetch, thinking}: the Studio's costly tools on or off (design/31, admin.setStudioTools)
 ```

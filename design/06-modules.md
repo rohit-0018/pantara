@@ -551,6 +551,22 @@ three-party room via messages) and `setAvailability`; `/network` (lines, reach, 
 finder, gaps, availability) and `/network/export` CSV. A drawn map is week 4 polish; the
 materialised edges view is unnecessary at this scale (one CTE per page).
 Week 3 close 2026-10-26: each company card on the Network carries its face (`edgesFor` face).
+Scans 2026-12-12 (client status 2026-12-07, "Network: scans for suppliers, partners and opportunities"; `scan.test.ts`): act
+`network.scan` (tier draft, its own budget of 20 a day) keeps one `network_scans` row, the newest five per company. `scanFor`
+(`scan-queries.ts`) reads only rows, nothing generated. What the company does: fields its record lists and fields it delivered work in.
+What it buys: fields it posted jobs in this year and the fields its record says it is looking for. Against those it finds four kinds:
+- **suppliers**: do what it buys, by confirmed deliveries, then by their listing;
+- **buyers**: posted openly in, or are looking for, what it does;
+- **partners**: both;
+- **open jobs**: in its fields, that any member can see and take and it has not answered.
+
+Every kind leaves out raises (CP), direct offers, demo companies, companies outside the directory, and the member's own companies. Each
+finding keeps its reasons: deliveries, posts, listings, steps away and through whom (as far as the plan reaches), shared counterparties
+over work anyone could see (`OPEN_LINE`), and whether the company says it is free now. `scanView` reads it again on every show: a
+company that left the directory or closed, or a job no longer open, drops out. A company that now hides its fields from this viewer is no
+longer quoted on them, and if it was found only on its listing it drops out. Each finding not in the scan before is marked New. On
+`/network` the panel sits under the door. A company two or three steps out links to the path finder, where the introduction is asked
+for.
 
 ## 15. `pairs` — §Two companies together (7+4)
 
