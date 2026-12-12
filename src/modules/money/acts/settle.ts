@@ -124,7 +124,9 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
       await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: h.payer_company_id, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
     }
     if (h.payee_company_id && BigInt(h.payee_minor ?? 0) > 0n) await notifyCompany(tx, h.payee_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours · ${h.title.slice(0, 30)}`, body: "Half of Pantara's fee, because the poster cancelled after taking you on (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
-    await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(back, h.currency)} ${h.rail === "stripe" ? "is going back the way you paid" : "is back on your balance"}`, body: "Pantara's fee on it is kept: the introduction was made (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
+    // a card refund of the payer's share already told them, with the fee kept (paidByStripe): one refund, one notice (tester 2026-12-12 #3)
+    const told = h.rail === "stripe" && back > 0n && !!(await tx.selectFrom("payouts").select("id").where("hold_id", "=", h.id).where("company_id", "=", h.payer_company_id).executeTakeFirst());
+    if (!told) await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.cancel_settled", title: `${h.code} cancelled: ${fmt(back, h.currency)} ${h.rail === "stripe" ? "is going back the way you paid" : "is back on your balance"}`, body: "Pantara's fee on it is kept: the introduction was made (Take-Rate §5.9).", href: `/jobs/${h.code}`, eventId: ev.id });
     return h;
   }
   const ev = await emitEvent(tx, null, { name: "job.paid", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, railRef, payeeMinor: h.payee_minor?.toString(), feeMinor: h.fee_minor?.toString() } });
