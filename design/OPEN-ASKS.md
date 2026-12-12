@@ -338,3 +338,4 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
 | D-5 | SEO/GEO, Network and project overview notes, screenshots | Built as they are | Kirill |
 | D-6 | Which connector comes first | Google only, hidden | Kirill |
 | D-7 | Learning from corrections: may one business's corrections (its change asks, its reviewers' fixes) improve the pieces Pantara AI makes for other businesses, and on what consent? | Each business learns only from its own corrections (design/31 G18) | Kirill |
+| D-8 | Outside AI assistants (Claude, ChatGPT) acting in Pantara for a member, as Upwork allows since August 2026: wanted at all, which first, and whether any binding step may skip the member's confirm (design/47) | Only Pantara AI acts for a member, inside Pantara | Kirill |

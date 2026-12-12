@@ -84,3 +84,4 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 - [44 · Status report of 2026-12-11](44-status-report-2026-12-11.md) — a tester's twenty bugs on the live site: cause, fix, test, and what waits on whom.
 - [45 · Release test suite](45-release-test-suite.md) — the live-site cases to run after a large change (payments, privacy, Studio, projects, site checks), with the last round's result.
 - [46 · Standing orders, budget pots and approval limits](46-standing-orders.md) — the 2026-12-07 ask as a design for Kirill and Jamie to agree: three parts, what can be built now, six questions.
+- [47 · How Upwork lets outside AI agents hire people](47-agents-hiring-research.md) — the 2026-12-07 research: what Upwork's MCP server lets an agent do, the person-confirms rule, and a suggested Pantara door for outside assistants, with three questions
