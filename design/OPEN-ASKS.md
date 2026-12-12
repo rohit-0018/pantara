@@ -13,6 +13,15 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Speech to text for the Studio mic (Brave, Arc, Firefox have no built-in dictation): an API key from a provider with an OpenAI-compatible `/audio/transcriptions`, and a credit price per use | Without it the mic works only in browsers with their own recognition | Beta on Groq's free tier (`whisper-large-v3-turbo`, shared limits 20 requests a minute and 2,000 a day) via `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL`; launch is the client's paid key (OpenAI `whisper-1` or `gpt-4o-transcribe`, paid Groq or similar, same API shape: swap = change the three settings); transcription is free until the client sets the credit price | Client (provider and key, credit price per use) |
 | Web search in the Studio (2026-11-01): web search enabled in the client's Anthropic Console organisation, and a credit price for a reply that searches | Without the Console setting every search fails (the reply still answers, without the web); searches cost $10 per 1,000 on top of tokens | Built, off: `ENGINE_WEB_SEARCH` unset; a searching reply costs the turn's 1 credit | Client (Console setting, credit price) |
 
+## Connectors in the Studio (client 2026-12-12: "all connectors")
+
+| Item | Why it matters | Today on the host | From |
+|---|---|---|---|
+| Telegram: a bot made in @BotFather in Pantara's own Telegram account, named Pantara, with Business Mode on; its token and username sent to Rohit privately | The Studio reads a member's Telegram chats and drafts replies (design/29 §Telegram connector) | Built, hidden: "telegram" off in core/features.ts, no TELEGRAM_* values | Client |
+| Google: OAuth verification for the Gmail read and send scopes, with the CASA security assessment Google asks for restricted scopes | Gmail and Drive in the Studio for anyone, not only test users | Built, hidden: "google" off | Client |
+| X: a developer account with pay-per-use credit and an OAuth 2.0 app; who pays per read and post (credits?) | X in the Studio | Not built | Client |
+| WhatsApp: a Meta Business account, business verification, a Meta app with WhatsApp, and Tech Provider approval; agree that only WhatsApp Business numbers can connect | WhatsApp in the Studio | Not built | Client |
+
 ## Before Week 2 demo (money)
 
 | Item | Why it matters | Today on the host | From |

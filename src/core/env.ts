@@ -99,6 +99,11 @@ const envSchema = z.object({
   // "Continue with …" (core/ports/login.ts): a provider shows on /enter and /join only when both of its values are set
   GOOGLE_CLIENT_ID: z.string().max(300).optional(),
   GOOGLE_CLIENT_SECRET: z.string().max(300).optional(),
+  // the Studio's Telegram (core/ports/telegram.ts): Pantara's bot, made in @BotFather with Business Mode on; the secret is the webhook's
+  // X-Telegram-Bot-Api-Secret-Token, set by `npm run telegram:webhook`. Shown only once "telegram" is on in core/features.ts
+  TELEGRAM_BOT_TOKEN: z.string().regex(/^\d{3,20}:[A-Za-z0-9_-]{20,100}$/).optional(),
+  TELEGRAM_BOT_USERNAME: z.string().regex(/^[A-Za-z0-9_]{5,64}$/).optional(),
+  TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[A-Za-z0-9_-]{24,256}$/).optional(),
   MICROSOFT_CLIENT_ID: z.string().max(300).optional(),
   MICROSOFT_CLIENT_SECRET: z.string().max(300).optional(),
   MICROSOFT_TENANT: z.string().regex(/^[A-Za-z0-9.-]{1,100}$/).default("common"), // "common": work, school and personal accounts

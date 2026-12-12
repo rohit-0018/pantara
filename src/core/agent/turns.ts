@@ -86,6 +86,8 @@ export type Part =
   /** the workspace's running app, at its public preview link while the workspace is awake */
   | { type: "preview"; url: string; port: number }
   /** a mail gmail_send drafted from the person's Gmail: sent only by their press on its card; `unasked`: addresses they never typed */
+  /** a message drafted for one of the member's chats in a connected app (Telegram first): sent only by the member's press on the card */
+  | { type: "chat"; id: string; app: "telegram"; chatId: string; to: string; text: string; /** read back on load, never stored */ sent?: boolean }
   | { type: "mail"; id: string; from: string; to: string[]; subject: string; body: string; unasked: string[]; /** saved Drive files the body links */ drive?: { id: string; name: string; link: string; as?: string }[]; /** read back on load, never stored */ sent?: boolean };
 
 export async function keepAnswer(threadId: string, a: { body: string; parts: Part[]; sources: Source[]; engineCallId: string | null; credits: number }) {

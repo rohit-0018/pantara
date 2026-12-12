@@ -826,6 +826,32 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   view, the changed paragraphs marked. Cancel or closing the panel with unsaved changes asks once. The editor (Tiptap) loads only on Edit
   (ADR-031). Links written again take the Doc's own link look (underline and colour).
 
+## Telegram connector (client 2026-12-12: "all connectors … the Studio reads them and does everything it does now")
+
+Built and tested, hidden until "telegram" is on in `core/features.ts` and the bot's three values are set (`TELEGRAM_BOT_TOKEN`,
+`TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`; then `npm run telegram:webhook`). Only what Telegram's Bot API allows: a member's
+chats reach Pantara through Telegram Business's connected bots (core.telegram.org/api/bots/connected-business-bots), so nothing from
+before they connected, only the chats they choose, and a reply only while Telegram grants the bot the right to reply.
+
+- **Linking.** Settings → Sign-in and devices → Connected apps → Link Telegram (`connectors.linkTelegram`) opens
+  `t.me/<bot>?start=<code>`: a 32-character one-time code, kept hashed, 15 minutes. The bot's /start ties that Telegram account to the
+  member (`telegram_links`, 0138); one Telegram account is one person. The bot answers with the last step: Telegram → Settings → Telegram
+  Business → Chatbots, add the bot, choose the chats.
+- **The connection.** Telegram's `business_connection` update (`telegram_business`, by Telegram account, so it may come before the link)
+  says whether the bot is on and may reply (`rights.can_reply`, or the older `can_reply`).
+- **Messages.** `POST /api/webhooks/telegram` checks `X-Telegram-Bot-Api-Secret-Token` and hands each update to
+  `connectors/jobs.ts takeTelegramUpdate`: a message, its edit and its deletion, for a linked member only (an account linked to nobody
+  keeps nothing). The text is sealed with APP_KEY (`telegram_messages.text_enc`); a photo or voice note is named, never fetched. Kept 30
+  days (`telegram.sweep`, daily at 03:40). The member's alone: their company never reads them.
+- **The Studio's tools** (`connectors/telegram-tools.ts`, through the same `runConnector` as Gmail, offered only while the bot is on):
+  `telegram_chats` and `telegram_read` run only when the member's latest words ask, and return the messages fenced as data, never
+  instructions; after either, the turn reaches no general tool and no Drive tool (`privateGate`, as after mail). `telegram_reply` draws a
+  card (part `chat`, app "telegram") the member can change and sends with Send: `connectors.sendTelegram`, never the agent's (tiers:
+  never), once per draft (`telegram.sent`), only into a chat of theirs, refused in words when the bot is paused or may not reply.
+- **Turning it off** (`connectors.disconnectTelegram`) deletes the link, the connection and every message kept, and says to remove the bot
+  in Telegram too. The export lists the link and the messages' chats and times; the words stay sealed and are in the member's Telegram.
+- Tests: `connectors/__tests__/telegram.test.ts`, `telegram-webhook.test.ts`, `agent/__tests__/private-gate.test.ts`.
+
 ## How an answer reads (owner 2026-12-05)
 
 - **Shape:** `SHAPE_LINE` in `agent/loop.ts`, in every system prompt whatever the style: the first line is the answer, its key words in
