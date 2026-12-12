@@ -12,7 +12,7 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { fmt, takeRate, takeRateSays } from "@/core/money";
-import { raiseDocumentsOf, jobByCode, historyOf, invitationFor, confirmationsOf, deliveriesOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
+import { raiseDocumentsOf, jobByCode, historyOf, invitationFor, confirmationsOf, deliveriesOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf, unscoredJob } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
 import { Disagreement } from "@/modules/jobs/ui/job/Disagreement";
@@ -144,6 +144,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const sentSaid = unpaid && !!hold?.payer_sent_at;
   const sh = stateHue(shownState);
   const closedTicks = (job.state === "confirmed" || job.state === "paid") && !decided; // a decided dispute met nothing by ticks
+  const unscored = job.viewerIsHolder && closedTicks && (await unscoredJob(job.id)) ? `/record/${actor!.companyHandle}#score` : null; // why this builder's score did not move
   const live = ["open", "accepted", "delivered"].includes(job.state);
   const holder = job.holder_name ?? "the holder";
   // a direct offer is seen by the two sides and the companies it was offered to, whatever its stored visibility (design/22 C6)
@@ -270,7 +271,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <div className="grid gap-5 content-start min-w-0 md:py-2 md:pr-2">
                   <h1 id="job-title" className="sr-only">{job.title}</h1>
                   {/* an open job's next move is the price panel's (Take it, or propose a different offer); every later state says where it stands */}
-                  {job.state !== "open" && <JobSituation job={{ ...job, state: shownState }} hold={seeMoney ? hold : null} tz={tz} signedIn={!!actor} waitsOnStep={!!step} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={(!!acceptGate && !acceptGate.ok) || (!!step && job.state === "open")} facts={{ ...facts, offeredTo, wireOffers, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />}
+                  {job.state !== "open" && <JobSituation job={{ ...job, state: shownState }} hold={seeMoney ? hold : null} tz={tz} signedIn={!!actor} waitsOnStep={!!step} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={(!!acceptGate && !acceptGate.ok) || (!!step && job.state === "open")} facts={{ ...facts, unscored, offeredTo, wireOffers, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />}
                   {step && job.state === "open" && !job.viewerIsPoster && <StepWhy n={step} />}
                   {/* the job at a glance (2026-11-25): when it is due, where its money is, how many checks are met, when it went up. The money's
                       amount and state are the two sides' and the operator's (seeMoney); anyone else reads how it pays */}

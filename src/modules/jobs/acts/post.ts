@@ -2,7 +2,7 @@
 import { refuseWhileOwed } from "@/modules/money/owed";
 import { fmt } from "@/core/money";
 import { notifyCompany } from "@/core/notify";
-import { defineAct, did } from "@/core/act";
+import { defineAct, did, type ActContext } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7, nextSequence, publicCode } from "@/core/ids";
@@ -92,6 +92,24 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   return { jobId: id, code };
 }
 
+/** The company a job is offered to as it is posted, checked: active, not the poster's own, and its contact rule lets an offer in (24 A-4). The job form and a project's plan both come here. */
+export async function offeredTo(tx: Tx, actor: Actor, companyId: string): Promise<{ id: string; name: string }> {
+  // the same words as offering a posted job (accept.ts offerDirect): your own company is not a paused one
+  if (companyId === actor.companyId) throw new Refused("That is your own company. Offer it to another company's handle, or leave the box empty to post it on the market.", "self", { field: "inviteCompany" });
+  const direct = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", companyId).executeTakeFirst();
+  if (!direct || direct.state !== "active") throw new Refused(CANNOT_TAKE_WORK, "bad-company");
+  const allowed = await mayWrite(tx, actor.companyId!, direct.id); // a named offer reaches its owners as a message would
+  if (!allowed.ok) throw new Refused(offerRefusal(direct.name, allowed.rule), "contact-rule");
+  return direct;
+}
+
+/** The invitation itself, with its event and notice, for a job just written with `direct`. */
+export async function writeOffer(tx: Tx, actor: Actor, emit: ActContext<unknown>["emit"], job: PostShows & { title: string }, companyId: string) {
+  await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: job.jobId, company_id: companyId, invited_by: actor.personId }).execute();
+  const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: job.jobId, data: { code: job.code, companyId, onPost: true } });
+  await notifyCompany(tx, companyId, { names: [actor.companyName], category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+}
+
 export const post = defineAct({
   name: "jobs.post",
   input: PostInput,
@@ -99,17 +117,10 @@ export const post = defineAct({
   rate: { gate: "jobs.post", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
-    const direct = input.inviteCompanyId ? await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.inviteCompanyId).executeTakeFirst() : null;
-    // the same words as offering a posted job (accept.ts offerDirect): your own company is not a paused one
-    if (input.inviteCompanyId && input.inviteCompanyId === actor.companyId) throw new Refused("That is your own company. Offer it to another company's handle, or leave the box empty to post it on the market.", "self", { field: "inviteCompany" });
-    if (input.inviteCompanyId && (!direct || direct.state !== "active")) throw new Refused(CANNOT_TAKE_WORK, "bad-company");
+    const direct = input.inviteCompanyId ? await offeredTo(tx, actor, input.inviteCompanyId) : null;
     if (direct && input.visibility === "society") { // the invitation must open: the invitee has to be in the room
       const inRoom = input.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", input.societyId).where("company_id", "=", direct.id).where("left_at", "is", null).executeTakeFirst() : null;
       if (!inRoom) throw new Refused(`${direct.name} is not in that society, so it could not open the job. Post it to members, or to a company in the room.`, "not-in-room");
-    }
-    if (direct) { // a named offer reaches its owners as a message would, so their contact rule applies as in messages.toJob (24 A-4)
-      const allowed = await mayWrite(tx, actor.companyId!, direct.id);
-      if (!allowed.ok) throw new Refused(offerRefusal(direct.name, allowed.rule), "contact-rule");
     }
     if (input.projectId) { // a job joins only a project of the poster's
       const pr = await tx.selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
@@ -120,11 +131,7 @@ export const post = defineAct({
     // let every member see and take it); a public one is also stored as members-only so no guest page can ever list it
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input;
     const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId, direct: !!direct, competition: input.competition });
-    if (direct) {
-      await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: direct.id, invited_by: actor.personId }).execute();
-      const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: direct.id, onPost: true } });
-      await notifyCompany(tx, direct.id, { names: [actor.companyName], category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
-    }
+    if (direct) await writeOffer(tx, actor, emit, { ...out, title: input.title }, direct.id);
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.competition ? "on_post" : input.paymentTerms.hold, ...(input.competition && { competition: true }) } });
     if (input.competition) return did(`Posted as ${out.code}: a competition for ${fmt(BigInt(input.price), input.currency)}. Pay the prize in on Money and entries open to everyone who may see it; you pick the winner once they are in.`, { href: `/jobs/${out.code}`, shows: out });

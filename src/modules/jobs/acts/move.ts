@@ -9,6 +9,7 @@ import { takeFile, prepareFile } from "@/core/files";
 import { whyCannotHold, otherSideOf } from "../hold-gate";
 import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
+import { waitsOnPoster } from "@/core/trust";
 import { fmtDate } from "@/core/when";
 import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, DeliverInput, DELIVERY_TYPES, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure, CANNOT_TAKE_WORK, THIS_CANNOT_TAKE_WORK } from "../schema";
 
@@ -291,12 +292,14 @@ export const confirm = defineAct({
     const now = new Date();
     await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: now }).where("id", "=", job.id).execute();
     const ev = await emit({ name: "job.confirmed", subjectType: "job", subjectId: job.id, data: { code: job.code, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id, price: job.price.toString(), currency: job.currency } });
-    await notifyCompany(tx, other, { category: "jobs", kind: "job.confirmed", title: `${job.code} is confirmed by both sides`, body: "It is on both records now.", href: `/jobs/${job.code}`, eventId: ev.id });
+    // a builder is told why their score stays where it is, the moment it would have moved (client call 2026-12-07)
+    const unscored = (await waitsOnPoster(tx, job.id)) ? `It counts in your score once ${(await tx.selectFrom("companies").select("name").where("id", "=", job.company_id).executeTakeFirstOrThrow()).name} is verified.` : "";
+    await notifyCompany(tx, other, { category: "jobs", kind: "job.confirmed", title: `${job.code} is confirmed by both sides`, body: `It is on both records now.${other === job.holder_company_id && unscored ? ` ${unscored}` : ""}`, href: `/jobs/${job.code}`, eventId: ev.id });
     const held = await tx.selectFrom("holds").select(["state", "rail"]).where("job_id", "=", job.id).executeTakeFirst();
     const says = held?.state === "released" ? `Both sides confirmed. It is on both records, and the held money is released ${held.rail === "stripe" ? "to the holder" : "to the holder's Pantara balance; an operator confirms it"}.`
       : held?.state === "pending" ? "Both sides confirmed. It is on both records; the money was never paid in, so nothing is released yet. Once the poster pays it in, it goes straight to the holder."
       : "Both sides confirmed. It is on both records.";
-    return did(says, { href: `/jobs/${job.code}`, shows: { milestone: "settled" } });
+    return did(actor.companyId === job.holder_company_id && unscored ? `${says} ${unscored}` : says, { href: `/jobs/${job.code}`, shows: { milestone: "settled" } });
   },
 });
 

@@ -44,6 +44,9 @@ import { cursorFrom } from "@/modules/projects/activity";
 import { Activity } from "@/modules/projects/ui/Activity";
 import { fmtDate } from "@/core/when";
 import { runPlan } from "@/modules/projects/ui/map-model";
+import { projectWatchOf, watchLine } from "@/modules/seo/project-watch";
+import { ProjectWatch } from "@/modules/seo/ui/ProjectWatch";
+import { mySocieties } from "@/modules/societies/queries";
 import { sttConfigured } from "@/core/ports/stt";
 import { cookies } from "next/headers";
 import { pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
@@ -117,6 +120,10 @@ export default async function Project({ params, searchParams }: { params: Promis
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;
   const fields = canEdit ? (await allFields()).filter((f) => f.open).map((f) => ({ id: f.id, name: f.name })) : [];
+  const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
+  const watch = mine ? await projectWatchOf(mine, site) : null; // the weekly checks of this project's website and brand, the company's own only
+  const nextOf = (d: Date | null | undefined) => (d ? fmtDate(d, tz) : null), watchWhen = { site: nextOf(watch?.site?.next), brand: nextOf(watch?.brand?.next) };
+  const rooms = canEdit && actor.companyId ? (await mySocieties(actor.companyId)).map((r) => ({ id: r.id, name: r.name })) : []; // a job may be sent to one of them from the confirm sheet
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   const planNowAll = planFigures(ws); // the whole work for the head's ring and the Summary (design/35)
@@ -128,7 +135,6 @@ export default async function Project({ params, searchParams }: { params: Promis
   // the plan's state for the Studio's suggestions: what is unposted, Pantara AI's to make, ready to post, unpriced
   const planNow = { ...ws.reduce((a, w) => { const bricks = w.bricks ?? [...w.done, ...w.market]; const r = runPlan(bricks); return { bricks: a.bricks + bricks.filter((b) => !b.postedJobId).length, ai: a.ai + r.start.length, made: a.made ?? bricks.find((b) => b.ai?.work?.state === "done")?.title ?? null }; }, { bricks: 0, ai: 0, made: null as string | null }), post: counts.readyToPost, unpriced: counts.unpriced }; // the page's own counts (QA 2026-12-10 #2)
   const pieces = ws.reduce((t, w) => t + (w.bricks ?? [...w.done, ...w.market]).filter((b) => b.ai?.work).length, 0);
-  const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const market = {
     views: insights?.views ?? 0, viewers: insights?.viewers ?? 0, week: insights?.viewsWeek ?? 0, offers: insights?.offers ?? 0, askers: overview.askers, askedJobs: overview.askedJobs,
     scan: plan?.plan.features.seo_scan ? `/seo/site${site ? `?site=${encodeURIComponent(site)}` : ""}` : null,
@@ -147,7 +153,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <Invitation p={p} gate={gate} />
         {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
         {p.isOwner && <MadeHere ws={ws} canEdit={canEdit} />}
-        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} bricks={bricks} canEdit={canEdit} openable />)}
+        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} bricks={bricks} canEdit={canEdit} openable rooms={rooms} />)}
         <div className="grid gap-5 min-w-0">
           <div id="bricks" className="scroll-mt-4 grid gap-3 min-w-0">
             <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} counts={counts} covered={bizChecks ? ["website", "brand", "legal", "security"] : []} />
@@ -155,6 +161,7 @@ export default async function Project({ params, searchParams }: { params: Promis
           <section aria-label="More about this project" className="border-t border-line min-w-0">
             {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK} open={typeof sp.open === "string"}><AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} /></Fold>}
             {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
+            {watch && <div id="monitoring" className="scroll-mt-4"><Fold title="Monitoring" line={watchLine(watch, watchWhen)} short={watchWhen.site || watchWhen.brand ? "On" : "Off"}><ProjectWatch w={watch} when={watchWhen} gate={canAct.ok ? allowed(actor, "company.edit", null) : canAct} /></Fold></div>}
             {venture && <Fold title="Venture brief" line={venture.proposals.length ? `${venture.proposals.length} ${venture.proposals.length === 1 ? "suggestion waits" : "suggestions wait"} for your yes` : venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} fill={{ price: readPrice, unread }} /></Fold>}
             {activity && <div id="activity" className="scroll-mt-4"><Fold title="Activity" line={activity.rows[0] ? `${activity.rows[0].says}${activity.rows[0].about ? ` · ${activity.rows[0].about}` : ""} · ${fmtDate(activity.rows[0].at, tz)}` : "Nothing yet"} open={!!logAfter}><Activity code={p.code} rows={activity.rows} older={activity.older} paged={!!logAfter} tz={tz} /></Fold></div>}
             <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} sold={sold} />

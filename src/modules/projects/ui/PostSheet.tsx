@@ -15,6 +15,9 @@ const HELD_WHEN: { v: HeldWhen; label: string; says: string }[] = [
   { v: "on_post", label: "As soon as it is posted", says: "You pay each price into a hold now; each job shows whether its money is in." },
   { v: "none", label: "Not held, paid outside Pantara", says: "You pay the company yourself. Pantara holds nothing." },
 ];
+/** Who gets a job (client call 2026-12-07, brick routes): the Market, one company by its handle, or one of the poster's societies. */
+export type Route = { seq: number; kind: "company" | "society"; to: string };
+export type Room = { id: string; name: string };
 export type SheetEdit = { seq: number; title?: string; scope?: string | null; price?: string; due?: string; criteria?: string[] };
 export type Line = { title: string; scope: string; price: string; due: string; criteria: string[] };
 
@@ -47,31 +50,43 @@ export function sheetEdits(rows: SheetRow[], line: (r: SheetRow) => Line): Sheet
   });
 }
 
-export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onConfirm }: {
+/** Pure: who a job goes to, beside its field in the folded line; null for the Market, which the heading says. */
+export function goesTo(r: Route | undefined, rooms: Room[]): string | null {
+  if (!r) return null;
+  if (r.kind === "society") return `Only ${rooms.find((x) => x.id === r.to)?.name ?? "a society"}`;
+  const h = r.to.trim().replace(/^@/, "");
+  return h ? `Only @${h}` : "One company";
+}
+
+export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], busy, says, onConfirm }: {
   open: boolean; onClose: () => void; market: SheetRow[]; unpriced: { seq: number; title: string; field: string; hue: string }[];
-  ai: { titles: string[]; credits: number; /** the model line of the first quote, said once so the price is explained */ model?: string }; busy: boolean; says: string | null; onConfirm: (edits: SheetEdit[], heldWhen: HeldWhen) => void;
+  ai: { titles: string[]; credits: number; /** the model line of the first quote, said once so the price is explained */ model?: string }; /** the societies this company is in */ rooms?: Room[]; busy: boolean; says: string | null; onConfirm: (edits: SheetEdit[], heldWhen: HeldWhen, routes: Route[]) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [lines, setLines] = useState<Record<number, Line>>({});
   const [held, setHeld] = useState<HeldWhen>("on_accept");
+  const [routes, setRoutes] = useState<Record<number, Route>>({}); // a job with none goes to the Market
   const line = (r: SheetRow) => lines[r.seq] ?? lineOf(r);
   const set = (r: SheetRow, patch: Partial<Line>) => setLines((m) => ({ ...m, [r.seq]: { ...line(r), ...patch } }));
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) { setLines({}); d.showModal(); } else if (!open && d.open) d.close();
+    if (open && !d.open) { setLines({}); setRoutes({}); d.showModal(); } else if (!open && d.open) d.close();
   }, [open]);
   const live = market;
-  const bad = live.filter((r) => problem(line(r)));
+  const why = (r: SheetRow) => problem(line(r)) ?? (routes[r.seq]?.kind === "company" && !routes[r.seq]!.to.trim() ? "Write the company's handle, or send the job to the Market." : null);
+  const bad = live.filter((r) => why(r));
+  const goes = (r: SheetRow) => goesTo(routes[r.seq], rooms), onMarket = live.filter((r) => !routes[r.seq]);
   const total = live.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
   const cur = live[0]?.currency ?? "GBP";
+  const route = (r: SheetRow, v: string) => setRoutes((m) => { const { [r.seq]: was, ...rest } = m; return !v ? rest : { ...rest, [r.seq]: v === "company" ? { seq: r.seq, kind: "company", to: was?.kind === "company" ? was.to : "" } : { seq: r.seq, kind: "society", to: v } }; });
   const edits = (): SheetEdit[] => sheetEdits(live, line);
   // a held row posts later, when its Pantara AI piece is done, so it is never counted as posting now (QA 2026-12-10 #6)
   const later = live.filter((r) => r.waits), now = live.filter((r) => !r.waits);
   const posting = now.length, making = ai.titles.length, saving = !posting && !making && later.length > 0;
   const nowTotal = now.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
   const label = [posting ? `Post ${n(posting, "job")} · ${fmt(nowTotal, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${making} with Pantara AI (${n(ai.credits, "credit")})` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" ") || "Nothing to run";
-  const after = [posting ? "Each job shows on the Market as soon as it posts." : "Nothing goes to the Market now.", later.some((r) => !r.stalled) ? "A job after Pantara AI posts when its piece is done, while this page is open." : "", later.some((r) => r.stalled) ? "A job whose Pantara AI piece is not started cannot post until that piece is started." : ""].filter(Boolean).join(" ");
+  const after = [posting ? now.every((r) => routes[r.seq]) ? "Each job goes only to who you chose." : now.some((r) => routes[r.seq]) ? "Jobs for the Market show there as soon as they post. The others go only to who you chose." : "Each job shows on the Market as soon as it posts." : "Nothing goes to the Market now.", later.some((r) => !r.stalled) ? "A job after Pantara AI posts when its piece is done, while this page is open." : "", later.some((r) => r.stalled) ? "A job whose Pantara AI piece is not started cannot post until that piece is started." : ""].filter(Boolean).join(" ");
   return (
     <dialog ref={ref} aria-labelledby="ps-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
       className="fixed m-0 p-0 outline-none bg-surface text-ink border-line max-w-none overscroll-contain backdrop:bg-[color-mix(in_srgb,var(--color-brand-deep)_60%,transparent)] open:flex flex-col
@@ -86,15 +101,15 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
         <button type="button" onClick={onClose} aria-label="Close" className="tap-44 ml-auto grid place-items-center size-11 shrink-0 rounded-full text-ink-2 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 md:px-7 pb-6">
-        {(live.length > 0 || unpriced.length > 0) && <div className="flex items-baseline gap-2.5 pt-5 pb-2"><b className="text-[15px]">On the Market</b><span className="text-[12.5px] text-ink-3">{n(live.length, "job")}</span><span className="ml-auto font-semibold tabular-nums">{fmt(total, cur)}</span></div>}
+        {(live.length > 0 || unpriced.length > 0) && <div className="flex items-baseline gap-2.5 pt-5 pb-2"><b className="text-[15px]">{onMarket.length < live.length ? "For companies" : "On the Market"}</b><span className="text-[12.5px] text-ink-3">{n(live.length, "job")}</span><span className="ml-auto font-semibold tabular-nums">{fmt(total, cur)}</span></div>}
         {live.map((r, i) => {
-          const l = line(r), why = problem(l);
+          const l = line(r), wrong = why(r);
           return (
-            <details key={r.seq} open={i === 0 || !!why} className="group mt-2 rounded-[12px] border border-line open:border-ink-4 bg-surface">
+            <details key={r.seq} open={i === 0 || !!wrong} className="group mt-2 rounded-[12px] border border-line open:border-ink-4 bg-surface">
               <summary className="tap-44 list-none [&::-webkit-details-marker]:hidden cursor-pointer grid grid-cols-[1fr_auto_20px] md:grid-cols-[1fr_auto_auto_20px] items-center gap-3 md:gap-3.5 min-h-[60px] py-3 pl-4 pr-3.5 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                 <span className="grid gap-1 min-w-0">
                   <span className="font-semibold text-[15px] leading-snug">{l.title || r.title}</span>
-                  <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 min-w-0"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span>{r.waits && <span className="text-brand-ink font-semibold">{r.stalled ? "· needs its Pantara AI piece started" : "· after Pantara AI"}</span>}{why && <span className="text-disputed-deep font-semibold">· check this line</span>}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 min-w-0"><span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue }} /><span className="truncate">{r.field}</span>{goes(r) && <span className="shrink-0 max-w-[55%] truncate font-semibold text-ink-2">· {goes(r)}</span>}{r.waits && <span className="text-brand-ink font-semibold">{r.stalled ? "· needs its Pantara AI piece started" : "· after Pantara AI"}</span>}{wrong && <span className="text-disputed-deep font-semibold">· check this line</span>}</span>
                 </span>
                 <span className="max-md:hidden text-[12px] text-ink-3 tabular-nums text-right">Due {day(l.due)}</span>
                 <span className="font-bold text-[15px] tabular-nums text-right min-w-16">{fmt(toMinor(l.price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency)}</span>
@@ -118,9 +133,18 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Due<input type="date" min={tomorrow()} value={l.due} onChange={(e) => set(r, { due: e.target.value })} className={field} /></label>
-                  <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Price ({r.currency})<input inputMode="decimal" value={l.price} onChange={(e) => set(r, { price: e.target.value })} aria-invalid={!!why} className={field} /></label>
+                  <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Price ({r.currency})<input inputMode="decimal" value={l.price} onChange={(e) => set(r, { price: e.target.value })} aria-invalid={!!problem(l)} className={field} /></label>
                 </div>
-                {why && <p role="alert" className="text-[13px] text-disputed-deep">{why}</p>}
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Who gets it
+                    <select value={routes[r.seq] ? (routes[r.seq]!.kind === "company" ? "company" : routes[r.seq]!.to) : ""} onChange={(e) => route(r, e.target.value)} className={field}>
+                      <option value="">Anyone on the Market</option><option value="company">One company</option>
+                      {rooms.length > 0 && <optgroup label="Only a society">{rooms.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
+                    </select>
+                  </label>
+                  {routes[r.seq]?.kind === "company" && <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Their handle<input value={routes[r.seq]!.to} placeholder="@handle" autoComplete="off" autoCapitalize="none" maxLength={80} onChange={(e) => setRoutes((m) => ({ ...m, [r.seq]: { seq: r.seq, kind: "company", to: e.target.value } }))} className={field} /></label>}
+                </div>
+                {wrong && <p role="alert" className="text-[13px] text-disputed-deep">{wrong}</p>}
                 {r.licence && <p className="text-[13.5px] text-delivered-deep">Only a company with a confirmed {licenceName(r.licence)} licence can take this.</p>}
                 <p className="text-[13.5px] text-ink-2 pt-3 border-t border-dashed border-line"><b className="text-ink">If you dispute:</b> the {fmt(toMinor(l.price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency)} {held === "none" ? "was never held by Pantara, so it is between you and the company; a Pantara operator still decides" : "stays held and a Pantara operator decides"} against {l.criteria.filter((c) => c.trim()).length === 1 ? "this check" : `these ${l.criteria.filter((c) => c.trim()).length} checks`}.</p>
               </div>
@@ -149,7 +173,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, busy, says, onC
       </div>
       <div className="border-t border-line px-4 md:px-7 pt-4 pb-5 grid gap-2.5">
         {says && <p role="alert" className="text-[13px] text-disputed-deep">{says}</p>}
-        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving)} onClick={() => onConfirm(edits(), held)} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
+        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving)} onClick={() => onConfirm(edits(), held, live.flatMap((r) => routes[r.seq] ?? []))} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
         <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{after}</span><button type="button" onClick={onClose} className="tap-44 shrink-0 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
       </div>
     </dialog>

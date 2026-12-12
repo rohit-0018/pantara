@@ -6,11 +6,26 @@ import { quoteAiWork, runAiWorks } from "@/modules/studio/acts/ai-work";
 import { pieceChoice } from "./piece-choice";
 import { lookBrick } from "@/modules/projects/acts/look";
 import { look } from "@/modules/jobs/acts/look";
+import type { Route } from "@/modules/projects/ui/PostSheet";
+import { companyIdFromHandleOrId } from "@/modules/companies/queries";
 
 // The project map's writes (client call 2026-11-13): each is the Studio's own act, called for the plan the page was drawn with.
 const seqs = (v: unknown) => (Array.isArray(v) ? v.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 60).slice(0, 60) : []);
 /** When the money is held, as the sheet asked (status report 2026-12-11, B03); anything else is the act's own default, held when taken. */
 const heldAs = (v: unknown) => (v === "on_post" || v === "on_accept" || v === "none" ? { hold: v as "on_post" | "on_accept" | "none" } : {});
+/** The routes the sheet sent, a company's handle made into its id. A row with none goes to the Market. */
+async function routed(v: unknown): Promise<{ ok: true; to: { __to?: { seq: number; companyId?: string; societyId?: string }[] } } | { ok: false; refused: true; says: string; code: string }> {
+  const to: { seq: number; companyId?: string; societyId?: string }[] = [];
+  for (const r of (Array.isArray(v) ? v : []).slice(0, 60) as Partial<Route>[]) {
+    const seq = seqs([r?.seq])[0], typed = String(r?.to ?? "").trim().slice(0, 80);
+    if (!seq) continue;
+    if (r.kind === "society") { to.push({ seq, societyId: typed }); continue; }
+    const companyId = await companyIdFromHandleOrId(typed);
+    if (!companyId) return { ok: false, refused: true, says: typed ? `No company answers to ${typed}. The handle is on their record page, after the @.` : "Write the company's handle, or send the job to the Market.", code: "no-company" };
+    to.push({ seq, companyId });
+  }
+  return { ok: true, to: to.length ? { __to: to } : {} };
+}
 const NO_CHANGE: Outcome = { ok: false, refused: true, says: "Nothing was changed.", code: "empty" };
 
 export async function moveBrickAction(a: { planId: string; at: string; order: number[]; links?: { seq: number; dependsOn: number[] }[] }): Promise<Outcome> {
@@ -59,20 +74,24 @@ export async function quoteRunAction(a: { planId: string; seqs: number[]; redo?:
 
 /** Step two: the confirmed quotes started together, all or none (studio.runAiWorks), then the market bricks picked posted in a write of their own:
  *  a post refused leaves the AI work started. */
-export async function runProjectAction(a: { planId: string; quoteIds: string[]; post: number[]; heldWhen?: string }): Promise<Outcome> {
+export async function runProjectAction(a: { planId: string; quoteIds: string[]; post: number[]; heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[] }): Promise<Outcome> {
+  const to = await routed(a.routes); // a handle nobody has stops the run before a credit is spent
+  if (!to.ok) return to;
   const ids = (Array.isArray(a.quoteIds) ? a.quoteIds : []).map(String).slice(0, AT_ONCE);
   const ran = ids.length ? await runAiWorks({ planId: String(a.planId), quoteIds: ids }) : null;
   if (ran && !ran.ok) return ran;
   const post = seqs(a.post);
   if (!post.length) return ran ?? NO_CHANGE;
-  const o = await postPlan({ planId: String(a.planId), seqs: post, ...heldAs(a.heldWhen) });
+  const o = await postPlan({ planId: String(a.planId), seqs: post, ...heldAs(a.heldWhen), ...to.to });
   // credits already spent on the AI pieces stay a success; the market half says why it did not post (ship-gate 2026-11-16)
   if (ran?.ok && !o.ok) return { ...ran, says: `${ran.says} The market jobs were not posted: ${o.says}` };
   return { ...o, says: `${ran ? `${ran.says} ` : ""}${o.says}` };
 }
 
 /** The confirm-before-post sheet's one press (design/35): the lines the member changed are saved as the plan's own edit, then the run goes out as confirmed. */
-export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; title?: string; scope?: string | null; price?: string; due?: string | null; criteria?: string[] }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[]; /** when the buyer's money is held */ heldWhen?: string }): Promise<Outcome> {
+export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; title?: string; scope?: string | null; price?: string; due?: string | null; criteria?: string[] }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[]; /** when the buyer's money is held */ heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[] }): Promise<Outcome> {
+  const named = await routed(a.routes); // checked before the edits too, held rows included, so a wrong handle changes nothing
+  if (!named.ok) return named;
   const set = (Array.isArray(a.edits) ? a.edits : []).slice(0, 60).map((e) => ({
     seq: Number(e.seq), ...(typeof e.title === "string" && { title: e.title.slice(0, 160) }), ...(e.scope !== undefined && { scope: e.scope ? String(e.scope).slice(0, 600) : null }), ...(typeof e.price === "string" && { price: e.price.slice(0, 24) }), ...(e.due !== undefined && { due: e.due ? String(e.due).slice(0, 10) : null }),
     ...(Array.isArray(e.criteria) && e.criteria.length > 0 && { criteria: e.criteria.slice(0, 20).map((c) => String(c).slice(0, 300)) }),
@@ -81,13 +100,14 @@ export async function runWithEditsAction(a: { planId: string; at: string; edits:
   if (own.length) { const o = await editRows({ planId: String(a.planId), at: String(a.at), set: own, add: [], drop: [] }); if (!o.ok) return o; }
   // only held rows: saved, nothing runs now; the page posts them once their piece is done (QA 2026-12-10 #6)
   if (!seqs(a.post).length && !(Array.isArray(a.quoteIds) && a.quoteIds.length) && seqs(a.hold ?? []).length) return { ok: true, says: own.length ? "Your changes were saved. Nothing went to the Market yet." : "Nothing went to the Market yet." };
-  const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post, heldWhen: a.heldWhen });
+  const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post, heldWhen: a.heldWhen, routes: a.routes });
   return o.ok || !own.length ? o : { ...o, says: `Your changes were saved; nothing went out: ${o.says}` };
 }
 
 /** Human bricks held back for an AI brick are posted once it lands. */
-export async function postReadyAction(a: { planId: string; seqs: number[]; heldWhen?: string }): Promise<Outcome> {
-  return postPlan({ planId: String(a.planId), seqs: seqs(a.seqs), ...heldAs(a.heldWhen) });
+export async function postReadyAction(a: { planId: string; seqs: number[]; heldWhen?: string; routes?: Route[] }): Promise<Outcome> {
+  const to = await routed(a.routes);
+  return to.ok ? postPlan({ planId: String(a.planId), seqs: seqs(a.seqs), ...heldAs(a.heldWhen), ...to.to }) : to;
 }
 
 /** A brick opened on a project's map (0117): a posted one counts as a look at its job, a plan brick by its key; the owner's own opens count

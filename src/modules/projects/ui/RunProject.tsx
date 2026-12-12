@@ -11,7 +11,7 @@ import { quoteRunAction, runWithEditsAction, postReadyAction, type RunQuote } fr
 import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
 import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState, stalledHeld, takeReview, chainDues, type ReviewAsk } from "./map-model";
-import { PostSheet, type SheetRow, type SheetEdit, type HeldWhen } from "./PostSheet";
+import { PostSheet, type SheetRow, type SheetEdit, type HeldWhen, type Route, type Room } from "./PostSheet";
 
 const POLL_MS = 4000;
 const FIRST = 6; // rows in view per lane before "Show all"
@@ -163,7 +163,7 @@ function Ran({ id, bricks }: { id: string; bricks: Brick[] }) {
 /** Where a brick may be moved: Pantara AI's go to the Market; a Market one to Pantara AI only where it can make the whole piece. */
 export const moveTo = (b: Brick): Side | null => (b.ai?.by === "ai" ? (b.ai.work?.state === "running" || !b.price || BigInt(b.price) <= 0n ? null : "market") : b.ai?.can && b.ai.mode === "full" && !b.postedJobId ? "ai" : null);
 
-export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, openable = false }: { planId: string; /** the plan as the page drew it, for the sheet's edits */ at: string; dues?: Record<number, string>; bricks: Brick[]; canEdit: boolean; /** the page has the project map */ openable?: boolean }) {
+export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, openable = false, rooms }: { /** the societies this company is in, for who gets a job */ rooms?: Room[]; planId: string; /** the plan as the page drew it, for the sheet's edits */ at: string; dues?: Record<number, string>; bricks: Brick[]; canEdit: boolean; /** the page has the project map */ openable?: boolean }) {
   const openBrick = !openable ? undefined : (seq: number) => window.dispatchEvent(new CustomEvent(OPEN_BRICK, { detail: `${planId}:${seq}` }));
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -179,6 +179,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
   const [queue, setQueue] = useState<number[]>([]); // human bricks held for AI work, posted when it lands
   const heldWhen = useRef<HeldWhen>("on_accept"); // how the confirmed run is paid, kept for its jobs that post later (B03)
+  const routes = useRef<Route[]>([]); // who each job goes to, kept for the ones that post later too
   const sending = useRef(false);
   const review = useRef<HTMLButtonElement>(null), opened = useRef(false);
   const [fail, setFail] = useState<string | null>(null);
@@ -194,7 +195,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
     if (!dueKey || sending.current) return;
     sending.current = true;
     const seqs = dueKey.split(",").map(Number);
-    void postReadyAction({ planId, seqs, heldWhen: heldWhen.current }).then((o) => {
+    void postReadyAction({ planId, seqs, heldWhen: heldWhen.current, routes: routes.current.filter((r) => seqs.includes(r.seq)) }).then((o) => {
       setQueue((q) => q.filter((s) => !seqs.includes(s)));
       setSays({ ok: o.ok, text: o.says });
       router.refresh();
@@ -213,9 +214,9 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
     if (!q.ok) { setSays({ ok: false, text: q.says }); return; }
     setQuotes({ list: q.quotes, total: q.total, skipped: q.skipped, later: q.later, post: plan.post, hold: plan.hold });
   });
-  const go = (edits: SheetEdit[], when: HeldWhen) => start(async () => {
-    setFail(null); heldWhen.current = when;
-    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when });
+  const go = (edits: SheetEdit[], when: HeldWhen, to: Route[]) => start(async () => {
+    setFail(null); heldWhen.current = when; routes.current = to;
+    const o = await runWithEditsAction({ planId, at, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when, routes: to });
     if (!o.ok) { setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
     setSays({ ok: true, text: o.says });
     setQueue(quotes!.hold); setOff([]);
@@ -276,7 +277,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
         </div>
       </>}
       {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, licence: b.licence, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: chained[seq]!, dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
-        unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} busy={busy} says={fail} onConfirm={go} />}
+        unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} rooms={rooms} busy={busy} says={fail} onConfirm={go} />}
       {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}
       {queue.some((s) => !stalledHeld(bricks, s)) && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.filter((s) => !stalledHeld(bricks, s)).map(title).join(", ")} will be posted when it is done, if this page stays open.</p>}

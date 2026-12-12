@@ -16,7 +16,7 @@ import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
 import { keepAsTemplate } from "./templates";
 import type { Actor } from "@/core/session";
 import type { Tx, Db } from "@/core/db/client";
-import { writeJob } from "@/modules/jobs/acts/post";
+import { writeJob, offeredTo, writeOffer } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import { CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
@@ -529,12 +529,15 @@ export const postPlan = defineAct({
     // the open-jobs cap is checked once for the whole plan before any job is written: the per-job check inside writeJob counted the
     // plan's own first rows and said "you have 10" when 8 were open (verify-CD COULD-5)
     await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
-    const posted: { seq: number; jobId: string; code: string }[] = [];
+    const posted: { seq: number; jobId: string; code: string }[] = [], offers: string[] = [];
     for (const r of chosen) {
-      const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
+      const to = input.__to?.find((t) => t.seq === r.seq);
+      const direct = to?.companyId ? await offeredTo(tx, actor, to.companyId) : null; // offered to one company, never on the market, as jobs.post does it
+      const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, ...(direct ? { visibility: "members" } : to?.societyId ? { visibility: "society", societyId: to.societyId } : { visibility: input.visibility ?? "public" }) });
       if (!parsed.success) throw new Refused(`Row ${r.seq}: ${parsed.error.issues[0]?.message ?? "the job would not post"}`, "bad-job"); // a refusal, not a fault (QA row 35)
       const body = parsed.data;
-      const out = await writeJob(tx, actor, body);
+      const out = await writeJob(tx, actor, body, { direct: !!direct });
+      if (direct) { await writeOffer(tx, actor, emit, { ...out, title: body.title }, direct.id); offers.push(`${out.code} is offered to ${direct.name}.`); }
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
       posted.push({ seq: r.seq, ...out });
     }
@@ -569,7 +572,7 @@ export const postPlan = defineAct({
     const home = project?.id ?? p.project_id;
     if (home && input.pieces?.length) await tx.updateTable("studio_plans").set({ project_id: home }).where("id", "in", input.pieces).where("company_id", "=", actor.companyId!).where("person_id", "=", actor.personId).where("path", "=", "piece").where("project_id", "is", null).execute();
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
-    const keptWords = kept ? " Kept as your trade for next time." : "";
+    const keptWords = `${offers.length ? ` ${offers.join(" ")}` : ""}${kept ? " Kept as your trade for next time." : ""}`;
     return did(project ? `Posted ${posted.length} job${posted.length === 1 ? "" : "s"} as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
   },
 });

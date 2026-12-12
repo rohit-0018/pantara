@@ -116,3 +116,12 @@ describe("a hand-back before the money was paid in owes nothing back (walkthroug
     expect(renderToStaticMarkup(<MoneyRoad hold={null} holds={false} jobState="open" poster="R26 Works" holder="Kestrel Audits" invoice={null} ticks={{ poster: false, holder: false }} />)).toContain("Paid outside Pantara");
   });
 });
+
+describe("why a builder's score did not move (client call 2026-12-07)", () => {
+  it("is said to the builder alone, with the score a press away", () => {
+    const draw = (over: Record<string, unknown>, unscored: string | null) => renderToStaticMarkup(<JobSituation job={job(over)} hold={hold} facts={{ ...facts, unscored }} tz={tz} />);
+    expect(draw({ viewerIsHolder: true }, "/record/kestrel#score")).toMatch(/It counts in your <a href="\/record\/kestrel#score">score<\/a> once R26 Works is verified\./);
+    expect(draw({ viewerIsHolder: true }, null)).not.toContain("is verified");
+    expect(draw({ viewerIsPoster: true }, "/record/kestrel#score")).not.toContain("is verified");
+  });
+});

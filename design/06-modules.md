@@ -748,6 +748,7 @@ three sites a company; its markets are the last check's), shown as "Weekly check
 (`runWatches`) starts each due scan as its member's, marked `weekly`. A weekly scan sends no "ready" mail: it is compared with the site's
 last finished check (`seo/watch.ts` `changeOf`) and speaks only when a check broke or came right, or when the site could not be read. It
 ends when the member left the company, or when the plan has no scans (said once). Tests: `seo/__tests__/watch.test.ts`.
+Both weekly switches also sit on the project they fit, 2026-12-11 (design/35 Monitoring).
 Screens 2026-12-08 (PR #55): AI answers (`/seo/ai`; `ui/AiRun`, `AiFigures`, `AiFindings`, `AiEvidence`, `AiHistory`, `AiSide`, `AiSetup`,
 `ai-ui`, replacing most of `AiAnswers`) has Report and Setup tabs. The report: four figure tiles (the rest folded under them), who the
 engines name as a ranked share with the tone about you as a bar (`#ai-share`), each engine on its own, findings as cards, the answers as
