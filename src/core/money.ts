@@ -84,3 +84,9 @@ export const RELEASE_CONFIRM_WITHIN = "within two working days";
 /** A currency in words beside its code, for a choice ("GBP · Pound sterling"), so nobody has to know the code. */
 export const CURRENCY_NAME: Record<Currency, string> = { GBP: "Pound sterling", EUR: "Euro", USD: "US dollar", USDC: "USD Coin (a dollar stablecoin)" };
 export const currencyLabel = (c: string) => (c in CURRENCY_NAME ? `${c} · ${CURRENCY_NAME[c as Currency]}` : c);
+
+/** Why a card payment cannot be sent by Stripe, said to both sides when it settled in another currency (PAY-42, QA 2026-12-12); null else. */
+export function settledNote(says: string | null | undefined): string | null {
+  const m = /^The payment settled in ([A-Z]{3,4}), not ([A-Z]{3,4})/.exec(says ?? "");
+  return m ? `The card payment settled in ${m[1]}, not ${m[2]}, so Stripe cannot send it on` : null;
+}

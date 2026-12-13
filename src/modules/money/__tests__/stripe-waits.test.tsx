@@ -277,8 +277,25 @@ describe("a card payment that settled in another currency", () => {
     expect(h?.state).toBe("released"); expect(h?.rail_release_ref).toBeNull();
     expect(tile(h).sub).toContain("an operator confirms it"); expect(tile(h).sub).not.toContain("Stripe is sending it");
     for (const side of ["poster", "holder"] as const) expect(sayTo(side, "confirmed", h)).not.toMatch(/on its way|Stripe sends/);
+    for (const side of ["poster", "holder"] as const) expect(sayTo(side, "confirmed", h)).toContain("The card payment settled in USD, not GBP, so Stripe cannot send it on.");
+    expect(tile(h).sub).toContain("the card payment settled in USD, not GBP, so Stripe cannot send it on; an operator confirms it");
+    const road = renderToStaticMarkup(<MoneyRoad hold={h!} holds jobState="confirmed" poster="Poster" holder="Kestrel Audits" invoice={null} ticks={{ poster: true, holder: true }} />);
+    expect(road).toContain("The card payment settled in USD, not GBP, so Stripe cannot send it on");
+    const cancelled = renderToStaticMarkup(<MoneyRoad hold={{ ...h!, state: "split", job_state: "withdrawn", payee_minor: 600n, fee_minor: 600n }} holds jobState="withdrawn" poster="Poster" holder="Kestrel Audits" invoice={null} ticks={{ poster: false, holder: false }} />);
+    expect(cancelled).toContain("Half the fee to Kestrel Audits"); expect(cancelled).toContain("The card payment settled in USD, not GBP, so Stripe cannot send it on");
+    const row = (await holdsOf(j.poster.co.id)).find((x) => x.id === j.holdId)!;
+    const list = renderToStaticMarkup(<HoldList id="t" title="T" rows={[row]} tz="UTC" empty={{ say: "" }} tone={{ solid: "", deep: "" }} />);
+    expect(list).toContain("The card payment settled in USD, not GBP, so Stripe cannot send it on.");
+    expect(sayTo("holder", "paid", h, { decided: { decision: "release", reason: "Delivered as asked" } })).toContain("The card payment settled in USD, not GBP, so Stripe cannot send it on. An operator confirms it");
     const queued = (await opsMoney()).releases.find((x) => x.id === j.holdId);
     expect(queued?.byStripe).toBe(false); expect(queued?.rail_says).toBe(settledElsewhere("USD", "GBP"));
+  });
+
+  it("the parties' reason reads Stripe's own sentence, and nothing else (PAY-42)", async () => {
+    const { settledNote } = await import("@/core/money");
+    expect(settledNote(settledElsewhere("GBP", "EUR"))).toBe("The card payment settled in GBP, not EUR, so Stripe cannot send it on");
+    expect(settledNote("Stripe has not confirmed it within the hour.")).toBeNull();
+    expect(settledNote(null)).toBeNull();
   });
 
   it("left for an operator, Stripe is never asked again: not by the release job, not by the hourly reconcile", async () => {

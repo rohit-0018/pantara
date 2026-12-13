@@ -3,7 +3,7 @@
 // job's status card (2026-11-25): the state's own colours, its sign and its word over the sentence; persimmon when the move is yours.
 import { saysItIsSent } from "@/modules/money/escrow-config";
 import Link from "next/link";
-import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
+import { fmt, RELEASE_CONFIRM_WITHIN, settledNote } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { possessive } from "@/ui/labels";
 import { STATE_LABEL } from "../schema";
@@ -42,8 +42,9 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   // the decision's amounts and reason are the two sides' business; anyone else reads that an operator decided it, nothing more
   const d = facts.decided && ["confirmed", "paid", "handed_back"].includes(job.state) ? facts.decided : null;
   // who moves money not landed yet: the payee setting up Stripe, Stripe itself, or an operator (QA 2026-12-12 #30)
+  const note = settledNote(hold?.rail_says);
   const whoSends = (what: string) => hold?.needs_account ? (job.viewerIsHolder ? " It is sent once your Stripe account is ready: set up Stripe under Money → Payouts." : ` It waits for ${holder} to set up Stripe; Stripe sends it by itself once ready.`)
-    : hold?.rail === "stripe" && !hold.rail_says ? ` Stripe sends ${what}; you are told.` : ` An operator confirms ${what}; you are told.`;
+    : hold?.rail === "stripe" && !hold.rail_says ? ` Stripe sends ${what}; you are told.` : `${note ? ` ${note}.` : ""} An operator confirms ${what}; you are told.`;
   // a card refund is Stripe's to send, not an operator's (QA 2026-12-12 #35)
   const owedBack = (amt: string) => hold?.rail === "stripe" && !hold.rail_says ? `${amt} is going back to your card: Stripe is returning it, and you are told.` : `${amt} is owed back to you; an operator sends it and you are told.`;
   if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
@@ -114,7 +115,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       }
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : hold?.needs_account ? (job.viewerIsHolder ? <>Both confirmed. {net ?? price} is yours once your Stripe account is ready: set up Stripe under <Link className="underline" href="/money?tab=payouts#payouts">Money → Payouts</Link> to receive it.</> : <>Both confirmed. {net ?? price} waits for {holder} to set up Stripe; Stripe sends it by itself once it is ready.</>)
         : hold?.rail === "stripe" && !hold.rail_says ? <>Both confirmed. {net ?? price} is on its way to {job.viewerIsHolder ? "your" : `${possessive(holder)}`} Stripe account; you are told when it lands.</>
-        : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
+        : <>Both confirmed.{note ? ` ${note}.` : ""} {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
       break;
     case "paid":
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {feeHeld ? `${fmt(job.price + feeHeld, job.currency)} including Pantara's fee` : price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
