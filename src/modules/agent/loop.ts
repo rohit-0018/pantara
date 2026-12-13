@@ -39,6 +39,7 @@ import { WORKING_LINES as W } from "./ui/steps";
 import { GENERAL, generalLine, generalSpecs, generalTurn, runGeneral } from "./general";
 import { closeBox } from "./general/code";
 import { CONNECTOR_TOOLS, connectorSpecs, runConnector } from "@/modules/connectors/tools";
+import { READS } from "@/modules/connectors/apps";
 
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
@@ -533,10 +534,10 @@ export function backAt(iso: string, tz: string | null | undefined, now = new Dat
   return day(d) === day(now) ? time : `${time} tomorrow`;
 }
 
-/** After a turn reads the member's mail, their Telegram or a Doc, nothing may carry it out: no general tool, and after mail or chats no Drive
- *  tool (client chat 2026-12-02; security review 2026-12-05; Telegram 2026-12-12). */
+/** After a turn reads the member's mail, their Telegram or X, or a Doc, nothing may carry it out: no general tool, and after mail or chats no Drive
+ *  tool (client chat 2026-12-02; security review 2026-12-05; Telegram 2026-12-12; X 2026-12-13). */
 export function privateGate(name: string, used: string[], general: ReadonlySet<string>): boolean {
-  const mail = used.some((t) => t === "gmail_search" || t === "gmail_read" || t === "telegram_chats" || t === "telegram_read"), doc = used.includes("drive_edit_doc");
+  const mail = used.some((t) => READS.has(t)), doc = used.includes("drive_edit_doc");
   return (general.has(name) && (mail || doc)) || (name.startsWith("drive_") && mail);
 }
 

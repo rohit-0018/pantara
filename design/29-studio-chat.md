@@ -851,16 +851,43 @@ before they connected, only the chats they choose, and a reply only while Telegr
   in Telegram too. The export lists the link and the messages' chats and times; the words stay sealed and are in the member's Telegram.
 - Tests: `connectors/__tests__/telegram.test.ts`, `telegram-webhook.test.ts`, `agent/__tests__/private-gate.test.ts`.
 
+## X connector (client 2026-12-13: "all connectors", X second)
+
+Built and tested, hidden until "x" is on in `core/features.ts` and Pantara's X app is set (`X_CLIENT_ID`, `X_CLIENT_SECRET`: the OAuth 2.0
+Client ID and Secret of a Web App, confidential client, not the API Key and Secret; callback `<APP_URL>/api/connectors/x/callback`). X's
+API is pay-per-use: every post read and every post made is charged to Pantara's X account, so each read asks for few posts (20 at most).
+
+- **Connecting.** Connect in the Connectors menu or Settings → Connectors goes to `/api/connectors/x`: X's consent screen with PKCE, the
+  state and verifier sealed in a cookie bound to the session (`connectors/flow.ts`, one cookie per app). The callback exchanges the code,
+  reads the account (`/2/users/me`) and hands the act the grant sealed (`connectors.connectX`, tiers: never). Scopes `tweet.read
+  tweet.write users.read dm.read dm.write offline.access`; without the post ones it is refused in words, without the message ones it
+  connects with no message tools. `x_connections` (0140): one X account per person, both tokens sealed with APP_KEY. X's access token
+  lasts two hours and each refresh rotates the refresh token, so `core/x-access.ts` refreshes under a row lock and keeps the newest; a
+  refused refresh marks it `reconnect` (the row and the menu say Reconnect).
+- **Nothing X sends is kept.** Every read is live on the member's token; no post or message is stored.
+- **The Studio's tools** (`connectors/x-tools.ts`, through `runConnector`, offered while the connection is live): `x_read` (mentions,
+  their own posts, their home timeline, or X's recent search) and `x_messages` (direct messages, or one person's) return data fenced in
+  `<x_data>`, never instructions; they follow Use in chats and Ask before reading (§Connectors as in Claude), and after either the turn
+  reaches no general tool and no Drive tool (`privateGate` now takes every read in `apps.ts READS`). `x_post` draws a post card (part
+  `post`, a reply when `reply_to` names a post, which the card quotes), `x_dm` a message card (part `chat`, app "x"; flagged when the
+  member never typed that @username). Both need the member's own words and send nothing.
+- **Sending** is the member's press only: `connectors.postX` (at most 280 characters; the done line links the post on x.com) and
+  `connectors.sendXDm`, tiers: never, once per draft (`x.posted`, `x.dm_sent`). X's refusal (a closed inbox, a limit, credits spent) is
+  said in X's words and does not spend the draft, so the member can press again.
+- **Turning it off** (`connectors.disconnectX`, Settings → Connectors) deletes the row and revokes the token at X. The export lists the
+  account and its permissions, never its tokens.
+- Tests: `connectors/__tests__/x.test.ts`.
+
 ## Connectors as in Claude (client 2026-12-12: "these connectors should work the same way as they work in Claude")
 
 - **One list.** `connectors/apps.ts appsOf` gives every app this host offers (and any the member connected before it was hidden): Gmail,
-  Telegram; X and WhatsApp join it. The Studio's composer shows it as the **Connectors** menu (`ConnectorsMenu`, in place of the Gmail
+  Telegram, X (§X connector); WhatsApp joins it. The Studio's composer shows it as the **Connectors** menu (`ConnectorsMenu`, in place of the Gmail
   pill), Settings as **Connectors** under Sign-in and devices (`#connections`). Connecting and removing an app stay where each app needs
-  them: Google's consent screen, Telegram's one-time link.
+  them: Google's and X's consent screens, Telegram's one-time link.
 - **Per app, the member's own** (`connector_prefs`, 0139; `connectors.setPrefs`, tiers: never): **Use in chats** (on by default; off, the
   app offers no tool and any call is refused in words) and **Ask before reading** (off by default, as Claude's connectors read when it
   helps).
-- **Reads follow that choice, not the member's quoted words.** `gmail_search`, `gmail_read`, `telegram_chats`, `telegram_read` run when the
+- **Reads follow that choice, not the member's quoted words.** `gmail_search`, `gmail_read`, `telegram_chats`, `telegram_read`, `x_read`, `x_messages` run when the
   request needs them. With Ask first, the call draws an **Allow card** (part `allow`) instead: *Allow in this chat*
   (`assistant_threads.connectors_allowed`), *Always allow* (the app's reads become automatic) or *Don't allow*; the answer goes on with
   the conversation as the member's next words (`connectors.allowRead`, tiers: never).

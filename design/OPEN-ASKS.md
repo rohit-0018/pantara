@@ -19,7 +19,7 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 |---|---|---|---|
 | Telegram: a bot made in @BotFather in Pantara's own Telegram account, named Pantara, with Business Mode on; its token and username sent to Rohit privately | The Studio reads a member's Telegram chats and drafts replies (design/29 §Telegram connector) | Built, hidden: "telegram" off in core/features.ts, no TELEGRAM_* values | Client |
 | Google: OAuth verification for the Gmail read and send scopes, with the CASA security assessment Google asks for restricted scopes | Gmail and Drive in the Studio for anyone, not only test users | Built, hidden: "google" off | Client |
-| X: a developer account with pay-per-use credit and an OAuth 2.0 app; who pays per read and post (credits?) | X in the Studio | Not built | Client |
+| X: Pantara's X app (Web App, confidential client; Read and write and Direct Messages; callback `https://pantara.onrender.com/api/connectors/x/callback`) with pay-per-use credit, and its **OAuth 2.0 Client ID and Client Secret** (Keys and tokens → OAuth 2.0) sent to Rohit privately; the API Key and Secret and the Bearer Token are not what it uses. Who pays per read and post (credits?) | X in the Studio (design/29 §X connector) | Built, hidden: "x" off in core/features.ts, no X_* values | Client |
 | WhatsApp: a Meta Business account, business verification, a Meta app with WhatsApp, and Tech Provider approval; agree that only WhatsApp Business numbers can connect | WhatsApp in the Studio | Not built | Client |
 
 ## Before Week 2 demo (money)

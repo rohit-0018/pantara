@@ -2016,6 +2016,21 @@ export interface Vouches {
   year: number;
 }
 
+export interface XConnections {
+  access_enc: string;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: string;
+  name: string;
+  person_id: string;
+  refresh_enc: string | null;
+  scopes: string;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  username: string;
+  x_user_id: string;
+}
+
 export interface DB {
   activity: Activity;
   admin_actions: AdminActions;
@@ -2187,4 +2202,5 @@ export interface DB {
   venture_briefs: VentureBriefs;
   visibility_scans: VisibilityScans;
   vouches: Vouches;
+  x_connections: XConnections;
 }

@@ -1,5 +1,5 @@
 // The Studio's connector tools, one list for every app a member connects: Gmail and Drive (client chat 2026-12-02: Notion-style
-// integrations), Telegram (client 2026-12-12: "all connectors"). Each app's tools are offered only while its connection is live, and none sends.
+// integrations), Telegram (client 2026-12-12: "all connectors"), X (client 2026-12-13). Each app's tools are offered only while its connection is live, and none sends.
 import { z } from "zod";
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
@@ -15,6 +15,7 @@ import { saveToDrive, editDoc } from "./acts/google";
 import { piecesHere } from "@/modules/agent/queries";
 import { resultsOf } from "@/modules/studio/ai-queries";
 import { TELEGRAM_TOOLS, telegramSpecs, runTelegram } from "./telegram-tools";
+import { X_TOOLS, xSpecs, runX } from "./x-tools";
 import { prefsOf, readGate, appOfTool, READS, APP_NAME } from "./apps";
 
 export type Spec = { name: string; description: string; input_schema: Record<string, unknown> };
@@ -34,14 +35,14 @@ const SPECS: Spec[] = [
   { name: "drive_edit_doc", description: "Read or change a Google Doc drive_save saved for the member, only when the member asked in their latest message. `file`: the Doc's id or link (the newest saved Doc when left out). `change`: \"read\" (its text and headings, to quote a passage exactly), \"replace\" (every place `find` appears, capitals count, becomes `text`), \"append\" (`text` added as a section at the end), \"heading\" (the heading reading `find` becomes `text`). Read first unless you know the exact words.",
     input_schema: { type: "object", properties: { file: { type: "string" }, change: { type: "string", enum: ["read", "replace", "append", "heading"] }, find: { type: "string" }, text: { type: "string" }, intent: NOW }, required: ["change", "intent"] } },
 ];
-export const CONNECTOR_TOOLS = new Set([...SPECS.map((s) => s.name), ...TELEGRAM_TOOLS]);
+export const CONNECTOR_TOOLS = new Set([...SPECS.map((s) => s.name), ...TELEGRAM_TOOLS, ...X_TOOLS]);
 export const MAIL_TEXT_MAX = 6000;
 
 /** The tools, only for a person whose connection is live: a shared login sees the owner's account named beside the composer. */
 export async function connectorSpecs(actor: Actor): Promise<Spec[]> {
   // an app the member switched off for their chats offers nothing (Claude's connector toggle)
-  const [c, telegram, prefs] = await Promise.all([googleConnectionOf(actor), telegramSpecs(actor), prefsOf(actor.personId)]);
-  return [...(c?.state === "live" && googlePort() && prefs.gmail.enabled ? SPECS.filter((s) => c.drive || !s.name.startsWith("drive_")) : []), ...(prefs.telegram.enabled ? telegram : [])];
+  const [c, telegram, x, prefs] = await Promise.all([googleConnectionOf(actor), telegramSpecs(actor), xSpecs(actor), prefsOf(actor.personId)]);
+  return [...(c?.state === "live" && googlePort() && prefs.gmail.enabled ? SPECS.filter((s) => c.drive || !s.name.startsWith("drive_")) : []), ...(prefs.telegram.enabled ? telegram : []), ...(prefs.x.enabled ? x : [])];
 }
 
 /** Mail as the model sees it: JSON with every "<" escaped, so nothing in a message can close the fence or open a tag of its own. */
@@ -73,8 +74,9 @@ export async function runConnector(name: string, input: Record<string, unknown>,
   if (READS.has(name) && (await readGate(actor.personId, threadId, app)) === "ask")
     return { ok: false, text: `The member asked to be asked before ${APP_NAME[app]} is read. A card now asks them to allow it; stop here and say in one line that you will go on once they allow it.`, part: { type: "allow", id: uuidv7(), app } };
   if (TELEGRAM_TOOLS.has(name)) return runTelegram(name, input, actor, memberSaid);
+  if (X_TOOLS.has(name)) return runX(name, input, actor, memberSaid);
   const port = googlePort();
-  if (!port || !CONNECTOR_TOOLS.has(name) || name.startsWith("telegram_")) return { ok: false, text: `There is no tool called ${name}.` };
+  if (!port || !CONNECTOR_TOOLS.has(name) || name.startsWith("telegram_") || name.startsWith("x_")) return { ok: false, text: `There is no tool called ${name}.` };
   const since = new Date();
   try {
     if (name === "gmail_send") {
