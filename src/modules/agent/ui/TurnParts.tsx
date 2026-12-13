@@ -28,6 +28,7 @@ import { workWords } from "./steps";
 import { START, doneOf, dropWalk, goTo, keepWalk, nextOpen, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
 import { MailCard } from "@/modules/connectors/ui/MailCard";
 import { ChatCard } from "@/modules/connectors/ui/ChatCard";
+import { AllowCard } from "@/modules/connectors/ui/AllowCard";
 import { useSentHere } from "@/modules/connectors/ui/mailDraft";
 import { afterSend } from "@/modules/connectors/words";
 import "./answer.css";
@@ -125,6 +126,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         if (x.type === "preview") return <PreviewLink key={i} url={x.url} port={x.port} />;
         if (x.type === "mail") return <MailCard key={i} m={x} />;
         if (x.type === "chat") return <ChatCard key={x.id} m={x} />;
+        if (x.type === "allow") return <AllowCard key={x.id} m={x} threadId={threadId} live={latest} />;
         if (x.type === "results") return <ResultCards key={i} part={x} />;
         if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;

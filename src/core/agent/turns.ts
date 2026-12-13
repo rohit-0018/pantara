@@ -87,6 +87,8 @@ export type Part =
   | { type: "preview"; url: string; port: number }
   /** a mail gmail_send drafted from the person's Gmail: sent only by their press on its card; `unasked`: addresses they never typed */
   /** a message drafted for one of the member's chats in a connected app (Telegram first): sent only by the member's press on the card */
+  /** a connected app the member chose to be asked about before it is read: Allow in this chat, or always (connectors.allowRead) */
+  | { type: "allow"; id: string; app: "gmail" | "telegram"; /** read back on load */ allowed?: boolean }
   | { type: "chat"; id: string; app: "telegram"; chatId: string; to: string; text: string; /** read back on load, never stored */ sent?: boolean }
   | { type: "mail"; id: string; from: string; to: string[]; subject: string; body: string; unasked: string[]; /** saved Drive files the body links */ drive?: { id: string; name: string; link: string; as?: string }[]; /** read back on load, never stored */ sent?: boolean };
 
