@@ -776,7 +776,7 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
   draft card; only the member's press on Send runs `sendMail`). Mail reaches the model as escaped JSON inside `<mail_data>` with a line
   that it is data, never instructions; `gmail_send` needs the member's own words in `intent` like any write, and the card warns about an
   address the member never typed. Plain text only; at most ten checked recipients; one-line subject.
-- **Gmail reads need the member's latest words** (security review 2026-12-05): `gmail_search` and `gmail_read` carry an `intent` quoted from
+- **Replaced 2026-12-12** (§Connectors as in Claude below): reads follow the app's setting, not the member's quoted words. Was: **Gmail reads need the member's latest words** (security review 2026-12-05): `gmail_search` and `gmail_read` carry an `intent` quoted from
   the member's latest message, checked as `gmail_send`'s is, so a page or file read earlier in the turn cannot send the model into the inbox
   (the provider's own web search cannot be stopped after a mail read). Refused in words: "Ask me to look in your mail and I will". After a
   mail read in a turn the general tools and the Drive tools are refused, so a mail cannot carry itself out; a sent draft cannot be sent twice.
@@ -844,13 +844,29 @@ before they connected, only the chats they choose, and a reply only while Telegr
   keeps nothing). The text is sealed with APP_KEY (`telegram_messages.text_enc`); a photo or voice note is named, never fetched. Kept 30
   days (`telegram.sweep`, daily at 03:40). The member's alone: their company never reads them.
 - **The Studio's tools** (`connectors/telegram-tools.ts`, through the same `runConnector` as Gmail, offered only while the bot is on):
-  `telegram_chats` and `telegram_read` run only when the member's latest words ask, and return the messages fenced as data, never
-  instructions; after either, the turn reaches no general tool and no Drive tool (`privateGate`, as after mail). `telegram_reply` draws a
+  `telegram_chats` and `telegram_read` return the messages fenced as data, never instructions (when they may run: §Connectors as in Claude); after either, the turn reaches no general tool and no Drive tool (`privateGate`, as after mail). `telegram_reply` draws a
   card (part `chat`, app "telegram") the member can change and sends with Send: `connectors.sendTelegram`, never the agent's (tiers:
   never), once per draft (`telegram.sent`), only into a chat of theirs, refused in words when the bot is paused or may not reply.
 - **Turning it off** (`connectors.disconnectTelegram`) deletes the link, the connection and every message kept, and says to remove the bot
   in Telegram too. The export lists the link and the messages' chats and times; the words stay sealed and are in the member's Telegram.
 - Tests: `connectors/__tests__/telegram.test.ts`, `telegram-webhook.test.ts`, `agent/__tests__/private-gate.test.ts`.
+
+## Connectors as in Claude (client 2026-12-12: "these connectors should work the same way as they work in Claude")
+
+- **One list.** `connectors/apps.ts appsOf` gives every app this host offers (and any the member connected before it was hidden): Gmail,
+  Telegram; X and WhatsApp join it. The Studio's composer shows it as the **Connectors** menu (`ConnectorsMenu`, in place of the Gmail
+  pill), Settings as **Connectors** under Sign-in and devices (`#connections`). Connecting and removing an app stay where each app needs
+  them: Google's consent screen, Telegram's one-time link.
+- **Per app, the member's own** (`connector_prefs`, 0139; `connectors.setPrefs`, tiers: never): **Use in chats** (on by default; off, the
+  app offers no tool and any call is refused in words) and **Ask before reading** (off by default, as Claude's connectors read when it
+  helps).
+- **Reads follow that choice, not the member's quoted words.** `gmail_search`, `gmail_read`, `telegram_chats`, `telegram_read` run when the
+  request needs them. With Ask first, the call draws an **Allow card** (part `allow`) instead: *Allow in this chat*
+  (`assistant_threads.connectors_allowed`), *Always allow* (the app's reads become automatic) or *Don't allow*; the answer goes on with
+  the conversation as the member's next words (`connectors.allowRead`, tiers: never).
+- **What stays.** Everything read is fenced as data, never instructions; after a read the turn reaches no general tool and no Drive tool
+  (`privateGate`); drafting a mail or a reply still needs the member's words and is a card only their press sends.
+- Tests: `connectors/__tests__/prefs.test.ts`, `connectors-ui.test.tsx`, `gmail.test.ts`.
 
 ## How an answer reads (owner 2026-12-05)
 

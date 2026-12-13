@@ -51,6 +51,7 @@ network_watches (company_id pk → companies on delete cascade, person_id, next_
 telegram_links (id, person_id unique → persons on delete cascade, code_hash unique null, code_expires_at, tg_user_id bigint unique null, tg_name)  -- 0138, client 2026-12-12: a member's Telegram account, linked by a one-time /start code kept hashed
 telegram_business (tg_user_id bigint pk, connection_id unique, can_reply, enabled)  -- 0138: the business connection Telegram reports when the member adds the bot under Telegram Business → Chatbots
 telegram_messages (id, person_id → persons on delete cascade, chat_id bigint, chat_name, message_id bigint, from_name, from_me, text_enc, at; unique person+chat+message)  -- 0138: the chats the member allowed, text sealed with APP_KEY, kept 30 days (telegram.sweep)
+connector_prefs (person_id → persons on delete cascade, app 'gmail'|'telegram', enabled default true, reads 'auto'|'ask' default 'auto'; pk person+app); assistant_threads.connectors_allowed text[]  -- 0139, client 2026-12-12: connectors as in Claude
 ai_vis_schedules (company_id pk → companies on delete cascade, person_id, repeats 1–3, next_at, created_at)  -- 0102, questions-2026-11-27 §15: AI answers asked again every week, opt-in
   -- platform studio_tools {code, fetch, thinking}: the Studio's costly tools on or off (design/31, admin.setStudioTools)
 ```

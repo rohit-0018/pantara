@@ -134,7 +134,7 @@ export async function mailSent(drafts: string[], personId: string): Promise<Set<
 /** One conversation with its turns in order, each turn's parts (an older turn has only its words), and its proposals' states now. */
 export async function conversation(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
-  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "goal", "screen", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
+  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "goal", "screen", "created_at", "connectors_allowed"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
   if (!t) return null;
   const [turns, props] = await Promise.all([
     db().selectFrom("assistant_turns").select(["id", "role", "body", "parts", "sources", "credits", "created_at"]).where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute(),
@@ -149,7 +149,7 @@ export async function conversation(id: string, actor: Actor) {
   const sent = await mailSent(turns.flatMap((u) => ((u.parts as Part[] | null) ?? []).flatMap((p) => p.type === "mail" || p.type === "chat" ? [p.id] : [])), actor.personId);
   return {
     ...t,
-    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: ((u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : [])).map((p) => (p.type === "mail" || p.type === "chat") && sent.has(p.id) ? { ...p, sent: true } : p) })),
+    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: ((u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : [])).map((p) => p.type === "allow" ? { ...p, allowed: t.connectors_allowed.includes(p.app) } : (p.type === "mail" || p.type === "chat") && sent.has(p.id) ? { ...p, sent: true } : p) })),
     proposals,
     bookmarks: bookmarksOf(props),
   };
