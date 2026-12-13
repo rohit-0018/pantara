@@ -22,7 +22,7 @@ path is Monitor → Explain → Prioritize → Act → Measure impact.
 | Confidence (§16) | Wilson interval shown under 30 answers | no stability, volatility or volatility-aware alerts |
 | Sources (§17) | top 10 cited domains per run | no taxonomy, concentration or citation gap |
 | Site audit (§19) | home page only, 10 pass/fail checks, a 4xx/5xx fails the scan honestly | no robots or AI-crawler rules, sitemap, llms.txt or JSON-LD types; no "blocked" or "not tested" |
-| Coverage, narratives, experiments, first-party data (§20, §21, §25, §26) | none | all missing |
+| Coverage, narratives, experiments, first-party data (§20, §21, §25, §26) | first-party data built 2026-12-13 (G11), hidden | coverage and narratives missing |
 | Actions (§23) | site scan fixes become market jobs (`seo.postProposed`) | no actions from AI answers, no evidence links, no scoring |
 | Reports (§29, §34) | site scan report and email; the AI run page has "How this was measured" | no snapshots, CSV, share link or data-quality panel |
 | UI (§30) | `/seo`, `/seo/site`, `/seo/ai`; tiles compute the ids of their answers | **no drill-down**: a figure does not open its answers |
@@ -59,7 +59,8 @@ Pantara is not a standalone GEO tool. The spec's actions become work on Pantara'
   keys (or a written yes to OpenRouter), consumer-app capture (the spec's own rules: only where permitted).
 
 ## Open questions for the client
-- OpenRouter's web plugin for the other models, or direct OpenAI, Gemini and Perplexity keys (spec §9 wants native search per provider)?
+- ~~OpenRouter's web plugin for the other models, or direct OpenAI, Gemini and Perplexity keys?~~ **OpenRouter** (client, 2026-12-13:
+  "keep openrouter"). DEVIATIONS 2026-12-13.
 - The spec's "projects" are brand projects. Pantara keeps one brand per company today; should a company track several brands (agencies)?
 - The credit price per answer (1 credit today) once repeats and the classifier pass are added.
 
@@ -219,3 +220,31 @@ Pantara is not a standalone GEO tool. The spec's actions become work on Pantara'
   (§28).
 - **"Since the last run on these prompts"** (§6.3): the prompts that flipped per engine, competitors named more, sites cited now and not
   before, and whether the move is past the run-to-run variation.
+
+## G11 · first-party outcome data (2026-12-13, §9.6, §26; hidden until `first_party` is on)
+- **What it reads.** The company's own Google account, connected once on AI answers → **First-party** by an owner or manager (House
+  only), read-only (`webmasters.readonly`, `analytics.readonly`), a grant of its own on the sign-in OAuth client, apart from the
+  member's Gmail connector (`core/ports/google-data.ts`, return address `/api/connectors/google-data/callback`).
+  - **Google first-party visibility** (§9.6, §26.1): Search Console's `searchAnalytics.query` with `scope: "generativeAi"` (Google's
+    AI Overviews and AI Mode; data from 2026-05-18) by date, page, country and device, and `scope: "overall"` daily totals as the
+    denominator ("of all your Search impressions"). An API, so no CSV import and no scraping (§9.6).
+  - **Visits from AI assistants** (§26.2): GA4 `runReport` by date, `sessionSource` and `landingPage`, with `sessions`, `keyEvents`
+    and `totalRevenue`, filtered to AI sources. GA4 has no AI channel of its own, so the sources are Pantara's list
+    (`seo/first-party.ts AI_SOURCES`: ChatGPT, Perplexity, Gemini, Copilot, Claude, DeepSeek, Meta AI, Grok, Mistral, You.com), and the
+    page says a visit an assistant does not mark is not counted.
+- **Kept apart** (§26.1 "not merged invisibly"): table `seo_first_party` (0142) by dataset `google_ai`, `google_all`, `ai_referral`;
+  its own tab and two labelled panels; the AI answers figures never read it. The footnote says a rise in both "does not prove one
+  caused the other" (§46).
+- **Sync.** `seo.firstPartyDaily` (05:20) and `seo.firstPartySync` (on choosing, on "Read now", at most every 15 minutes) read the last 90
+  days and replace that window in one transaction, so a revised day is read again and a sync twice is the same. Google's refusal is
+  kept on the link in words (403: API off on the project, or access lost); a refused refresh marks it to reconnect.
+- **Figures** go through `<Figure>` with their base: days with data, impressions or sessions; under 7 days a figure is "too few to say";
+  a change against the 28 days before is said only on a base of 20 or more (§46 no fake precision).
+- **Acts:** `seo.connectGoogleData`, `seo.chooseGoogleData` (only a site or property the account can read; changing one deletes what
+  was read for the old), `seo.syncGoogleData`, `seo.disconnectGoogleData` (deletes the link and every row, revokes the grant). The Studio
+  may only ask for a read; connecting, choosing and disconnecting are never through a conversation.
+- **Not built:** Adobe Analytics and warehouses (§26.3 P2), GA4 conversions by event name, the experiment ledger reading first-party
+  change (§25), and a Studio read tool for these figures.
+- **To switch on:** the Search Console API and the Google Analytics Admin and Data APIs enabled on the production Google project, the
+  return address added to the OAuth client, the two scopes on the consent screen (Google verification with the Gmail scopes, OPEN-ASKS
+  A13), then `first_party` into `ON` in `core/features.ts`.

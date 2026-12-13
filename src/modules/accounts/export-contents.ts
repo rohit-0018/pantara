@@ -44,6 +44,7 @@ export const EXPORTED: Part[] = [
   { table: "sessions", col: "person_id", group: "signing", says: "Where and when you were signed in, with the country, and a device's own place where its browser allowed it" },
   { table: "login_links", col: "person_id", group: "signing", says: "The Google, Microsoft or LinkedIn logins connected, and when each was last used" },
   { table: "google_connections", col: "person_id", group: "signing", says: "The Google account connected for Gmail in the Studio, its permissions and when; never its tokens" },
+  { table: "seo_google_links", col: "person_id", group: "work", omit: ["access_enc", "refresh_enc"], says: "The Google account you connected for your company's Search Console and Analytics figures (SEO & GEO), and the site and property chosen; never its tokens. The figures are the company's, not yours" },
   { table: "x_connections", col: "person_id", group: "signing", omit: ["access_enc", "refresh_enc"], says: "The X account connected for the Studio, its permissions and when; never its tokens" },
   { table: "whatsapp_connections", col: "person_id", group: "signing", omit: ["token_enc"], says: "The WhatsApp Business number connected for the Studio, and when; never its token" },
   { table: "whatsapp_messages", col: "person_id", group: "talk", omit: ["text_enc"], says: "The WhatsApp messages Pantara kept from your connected number (30 days): the chat, who wrote each one and when; the words are kept sealed and are in your own WhatsApp" },

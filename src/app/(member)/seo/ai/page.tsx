@@ -12,14 +12,17 @@ import { ButtonLink } from "@/ui/prim";
 import { SetUp } from "@/ui/UpLink";
 import { analyticsHome } from "@/modules/studio/analytics-queries";
 import { ForProject } from "@/modules/seo/ui/ForProject";
+import { FirstParty } from "@/modules/seo/ui/FirstParty";
+import { firstPartyShown, firstPartyLinkOf, firstPartyChoices, googleFirstPartyOf, referralFirstPartyOf } from "@/modules/seo/first-party-queries";
+import { googleDataPort } from "@/core/ports/google-data";
 
 export const metadata = { title: "AI answers" };
 
-export default async function AiAnswersPage({ searchParams }: { searchParams: Promise<{ run?: string; p?: string; cohort?: string; project?: string }> }) {
+export default async function AiAnswersPage({ searchParams }: { searchParams: Promise<{ run?: string; p?: string; cohort?: string; project?: string; tab?: string; google?: string }> }) {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/seo/ai");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Business analytics" />;
-  const { run, p, cohort, project } = await searchParams;
+  const { run, p, cohort, project, tab, google: googleWord } = await searchParams;
   // opened for a project from Business analytics (?project=; p is a brand project here): that project, named above the page
   const pick = project ? (await analyticsHome(actor)).projects.find((x) => x.id === project || x.code === project) : undefined;
   // a run named in the address opens in its own brand project; else the project named, else the first (owner 2026-11-28: several brands)
@@ -32,7 +35,16 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
   const same = cohort && /^[0-9a-f]{16}$/.test(cohort) ? cohort : null;
   const gate = allowed(actor, "company.edit", null); // a plain value: a function cannot cross to the client form
   const points = trendOf(trend, same);
-  const tabs = [{ id: "report", label: "Report", count: s.runs.length }, { id: "setup", label: "Setup", count: s.prompts.length }];
+  // GEO spec §26: the company's own Search Console and GA4, a tab of its own; hidden until "first_party" is on, unless connected before
+  const first = await firstPartyShown(actor.companyId);
+  const link = first ? await firstPartyLinkOf(actor.companyId) : null;
+  // Google is asked for the site and property lists only when that tab is the one opened, so the Report tab never waits on Google
+  const [choices, google, referral] = first ? await Promise.all([
+    link?.state === "live" && tab === "first-party" ? firstPartyChoices(actor.companyId) : null,
+    link ? googleFirstPartyOf(actor.companyId) : null, link ? referralFirstPartyOf(actor.companyId) : null,
+  ]) : [null, null, null];
+  const tabs = [{ id: "report", label: "Report", count: s.runs.length }, { id: "setup", label: "Setup", count: s.prompts.length },
+    ...(first ? [{ id: "first-party", label: "First-party" }] : [])];
   const newRun = `/seo/ai?${s.project ? `p=${s.project.id}&` : ""}tab=setup`;
   const report = v ? (
     <AiRun v={{ ...v, handle: actor.companyHandle }}
@@ -59,6 +71,7 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
         <PageTabs label="AI answers" tabs={tabs} initial={v ? "report" : "setup"} panels={{
           report,
           setup: <AiSetup facts={s.project?.facts ?? null} projectId={s.project?.id ?? null} brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} suggest={s.suggest} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />,
+          ...(first ? { "first-party": <FirstParty link={link} choices={choices} google={google} referral={referral} gate={gate} word={googleWord} canConnect={!!googleDataPort()} /> } : {}),
         }} />
       </div>
     </div>

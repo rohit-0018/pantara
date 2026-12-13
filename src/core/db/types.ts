@@ -1645,6 +1645,42 @@ export interface ScoreHistory {
   score: number;
 }
 
+export interface SeoFirstParty {
+  assistant: Generated<string>;
+  clicks: Generated<Int8>;
+  company_id: string;
+  country: Generated<string>;
+  currency: string | null;
+  dataset: string;
+  day: Timestamp;
+  device: Generated<string>;
+  id: string;
+  impressions: Generated<Int8>;
+  key_events: Generated<Numeric>;
+  page: Generated<string>;
+  revenue_minor: Generated<Int8>;
+  sessions: Generated<Int8>;
+}
+
+export interface SeoGoogleLinks {
+  access_enc: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  email: string;
+  expires_at: Timestamp;
+  ga4_name: string | null;
+  ga4_property: string | null;
+  gsc_site: string | null;
+  id: string;
+  person_id: string | null;
+  refresh_enc: string | null;
+  scopes: string;
+  state: Generated<string>;
+  sync_says: string | null;
+  synced_at: Timestamp | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Sequences {
   name: string;
   value: Generated<Int8>;
@@ -2196,6 +2232,8 @@ export interface DB {
   schedules: Schedules;
   schema_migrations: SchemaMigrations;
   score_history: ScoreHistory;
+  seo_first_party: SeoFirstParty;
+  seo_google_links: SeoGoogleLinks;
   sequences: Sequences;
   sessions: Sessions;
   settings_kv: SettingsKv;
