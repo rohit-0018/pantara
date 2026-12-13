@@ -6,7 +6,7 @@ import { allowConnectorReadAction } from "@/app/_actions/connectors";
 import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
 import type { Part } from "@/core/agent/turns";
 
-const NAME = { gmail: "Gmail", telegram: "Telegram", x: "X" } as const;
+const NAME = { gmail: "Gmail", telegram: "Telegram", x: "X", whatsapp: "WhatsApp" } as const;
 const btn = "tap-44 inline-flex items-center h-9 px-3.5 rounded-full text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60";
 
 export function AllowCard({ m, threadId, live }: { m: Extract<Part, { type: "allow" }>; threadId: string | null; /** the newest answer: an older card only says what was chosen */ live?: boolean }) {

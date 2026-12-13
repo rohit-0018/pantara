@@ -58,6 +58,7 @@ const schedules = [
   { name: "seo.weekly", cron: "45 * * * *", kind: "seo.weekly" }, // AI answers asked again every week, for the companies that switched it on (seo.setWeekly)
   { name: "seo.watch", cron: "50 * * * *", kind: "seo.watch" }, // a site checked again every week, for the companies that switched it on (seo.watchSite)
   { name: "network.watch", cron: "55 * * * *", kind: "network.watch" },
+  { name: "whatsapp.sweep", cron: "45 3 * * *", kind: "whatsapp.sweep" }, // WhatsApp messages kept 30 days, then gone (connectors/jobs.ts)
   { name: "telegram.sweep", cron: "40 3 * * *", kind: "telegram.sweep" }, // Telegram messages kept 30 days, then gone (connectors/jobs.ts) // a network scanned again every week, for the companies that switched it on (network.watchScans)
   { name: "crm.watch", cron: "0 7 * * *", kind: "crm.watch" }, // each live mutuals watch looked at once a day for its 14 days (design/42 C4)
 ];

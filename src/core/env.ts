@@ -108,6 +108,12 @@ const envSchema = z.object({
   // <APP_URL>/api/connectors/x/callback as its callback. Not the API Key and Secret (OAuth 1.0a). Shown only once "x" is on in core/features.ts
   X_CLIENT_ID: z.string().max(300).optional(),
   X_CLIENT_SECRET: z.string().max(300).optional(),
+  // the Studio's WhatsApp (core/ports/whatsapp.ts): Pantara's Meta app (a Tech Provider, with WhatsApp and Facebook Login for Business), the
+  // Embedded Signup configuration's id, and any long random token typed again in the app's webhook settings. Shown only once "whatsapp" is on
+  META_APP_ID: z.string().regex(/^\d{5,30}$/).optional(),
+  META_APP_SECRET: z.string().regex(/^[a-f0-9]{32}$/).optional(),
+  WHATSAPP_CONFIG_ID: z.string().regex(/^\d{5,30}$/).optional(),
+  WHATSAPP_VERIFY_TOKEN: z.string().regex(/^[A-Za-z0-9_-]{24,256}$/).optional(),
   MICROSOFT_CLIENT_ID: z.string().max(300).optional(),
   MICROSOFT_CLIENT_SECRET: z.string().max(300).optional(),
   MICROSOFT_TENANT: z.string().regex(/^[A-Za-z0-9.-]{1,100}$/).default("common"), // "common": work, school and personal accounts

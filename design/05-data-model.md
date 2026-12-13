@@ -52,7 +52,9 @@ telegram_links (id, person_id unique → persons on delete cascade, code_hash un
 telegram_business (tg_user_id bigint pk, connection_id unique, can_reply, enabled)  -- 0138: the business connection Telegram reports when the member adds the bot under Telegram Business → Chatbots
 telegram_messages (id, person_id → persons on delete cascade, chat_id bigint, chat_name, message_id bigint, from_name, from_me, text_enc, at; unique person+chat+message)  -- 0138: the chats the member allowed, text sealed with APP_KEY, kept 30 days (telegram.sweep)
 x_connections (id, person_id unique → persons on delete cascade, x_user_id, username, name, scopes, access_enc, refresh_enc null, expires_at, state 'live'|'reconnect')  -- 0140, client 2026-12-13: a member's X for the Studio, tokens sealed with APP_KEY; nothing X sends is kept
-connector_prefs (person_id → persons on delete cascade, app 'gmail'|'telegram'|'x' (0140), enabled default true, reads 'auto'|'ask' default 'auto'; pk person+app); assistant_threads.connectors_allowed text[]  -- 0139, client 2026-12-12: connectors as in Claude
+whatsapp_connections (id, person_id unique → persons on delete cascade, waba_id, phone_number_id unique, display_phone, name, token_enc, state 'live'|'reconnect')  -- 0141, client 2026-12-12: a member's WhatsApp Business number, connected by Embedded Signup
+whatsapp_messages (id, person_id → persons on delete cascade, contact, contact_name, message_id, from_me, text_enc, at; unique person+message)  -- 0141: the number's messages both ways, text sealed with APP_KEY, kept 30 days (whatsapp.sweep)
+connector_prefs (person_id → persons on delete cascade, app 'gmail'|'telegram'|'x'|'whatsapp' (0140, 0141), enabled default true, reads 'auto'|'ask' default 'auto'; pk person+app); assistant_threads.connectors_allowed text[]  -- 0139, client 2026-12-12: connectors as in Claude
 ai_vis_schedules (company_id pk → companies on delete cascade, person_id, repeats 1–3, next_at, created_at)  -- 0102, questions-2026-11-27 §15: AI answers asked again every week, opt-in
   -- platform studio_tools {code, fetch, thinking}: the Studio's costly tools on or off (design/31, admin.setStudioTools)
 ```

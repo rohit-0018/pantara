@@ -127,7 +127,7 @@ export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 /** The drafts of these mail, chat and post cards this person has sent (connectors.sendMail's, sendTelegram's, postX's and sendXDm's events). */
 export async function mailSent(drafts: string[], personId: string): Promise<Set<string>> {
   if (!drafts.length) return new Set();
-  const rows = await db().selectFrom("events").select(sql<string>`data->>'draft'`.as("draft")).where("name", "in", ["mail.sent", "telegram.sent", "x.posted", "x.dm_sent"]).where("subject_id", "=", personId).where(sql<boolean>`data->>'draft' = any(${drafts})`).execute();
+  const rows = await db().selectFrom("events").select(sql<string>`data->>'draft'`.as("draft")).where("name", "in", ["mail.sent", "telegram.sent", "x.posted", "x.dm_sent", "whatsapp.sent"]).where("subject_id", "=", personId).where(sql<boolean>`data->>'draft' = any(${drafts})`).execute();
   return new Set(rows.map((r) => r.draft));
 }
 
