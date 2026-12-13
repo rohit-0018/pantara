@@ -104,6 +104,10 @@ const envSchema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().regex(/^\d{3,20}:[A-Za-z0-9_-]{20,100}$/).optional(),
   TELEGRAM_BOT_USERNAME: z.string().regex(/^[A-Za-z0-9_]{5,64}$/).optional(),
   TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[A-Za-z0-9_-]{24,256}$/).optional(),
+  // the Studio's X (core/ports/x.ts): the OAuth 2.0 Client ID and Client Secret of Pantara's X app (Web App, confidential client), with
+  // <APP_URL>/api/connectors/x/callback as its callback. Not the API Key and Secret (OAuth 1.0a). Shown only once "x" is on in core/features.ts
+  X_CLIENT_ID: z.string().max(300).optional(),
+  X_CLIENT_SECRET: z.string().max(300).optional(),
   MICROSOFT_CLIENT_ID: z.string().max(300).optional(),
   MICROSOFT_CLIENT_SECRET: z.string().max(300).optional(),
   MICROSOFT_TENANT: z.string().regex(/^[A-Za-z0-9.-]{1,100}$/).default("common"), // "common": work, school and personal accounts

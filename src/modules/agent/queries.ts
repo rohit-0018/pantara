@@ -124,10 +124,10 @@ export async function pinsOf(actor: Actor): Promise<Pins> {
 export type ProposalState = { state: string; says: string | null; href: string | null; expiresAt: Date };
 export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 
-/** The drafts of these mail and chat cards this person has sent (connectors.sendMail's and sendTelegram's events). */
+/** The drafts of these mail, chat and post cards this person has sent (connectors.sendMail's, sendTelegram's, postX's and sendXDm's events). */
 export async function mailSent(drafts: string[], personId: string): Promise<Set<string>> {
   if (!drafts.length) return new Set();
-  const rows = await db().selectFrom("events").select(sql<string>`data->>'draft'`.as("draft")).where("name", "in", ["mail.sent", "telegram.sent"]).where("subject_id", "=", personId).where(sql<boolean>`data->>'draft' = any(${drafts})`).execute();
+  const rows = await db().selectFrom("events").select(sql<string>`data->>'draft'`.as("draft")).where("name", "in", ["mail.sent", "telegram.sent", "x.posted", "x.dm_sent"]).where("subject_id", "=", personId).where(sql<boolean>`data->>'draft' = any(${drafts})`).execute();
   return new Set(rows.map((r) => r.draft));
 }
 
@@ -146,10 +146,10 @@ export async function conversation(id: string, actor: Actor) {
     return [p.id, { state: p.state === "expired" && o?.code === "replaced" ? "replaced" : p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
   }));
   const versions = await versionsOf(id, turns.map((u) => ({ id: u.id, role: u.role, at: u.created_at })));
-  const sent = await mailSent(turns.flatMap((u) => ((u.parts as Part[] | null) ?? []).flatMap((p) => p.type === "mail" || p.type === "chat" ? [p.id] : [])), actor.personId);
+  const sent = await mailSent(turns.flatMap((u) => ((u.parts as Part[] | null) ?? []).flatMap((p) => p.type === "mail" || p.type === "chat" || p.type === "post" ? [p.id] : [])), actor.personId);
   return {
     ...t,
-    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: ((u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : [])).map((p) => p.type === "allow" ? { ...p, allowed: t.connectors_allowed.includes(p.app) } : (p.type === "mail" || p.type === "chat") && sent.has(p.id) ? { ...p, sent: true } : p) })),
+    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: ((u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : [])).map((p) => p.type === "allow" ? { ...p, allowed: t.connectors_allowed.includes(p.app) } : (p.type === "mail" || p.type === "chat" || p.type === "post") && sent.has(p.id) ? { ...p, sent: true } : p) })),
     proposals,
     bookmarks: bookmarksOf(props),
   };

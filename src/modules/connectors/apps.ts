@@ -5,20 +5,22 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { googlePort } from "@/core/ports/google";
 import { telegramPort } from "@/core/ports/telegram";
+import { xPort } from "@/core/ports/x";
 import { googleConnectionOf } from "./queries";
 import { telegramOf } from "./telegram-queries";
+import { xConnectionOf } from "./x-queries";
 
-export const APPS = ["gmail", "telegram"] as const;
+export const APPS = ["gmail", "telegram", "x"] as const;
 export type App = (typeof APPS)[number];
-export const APP_NAME: Record<App, string> = { gmail: "Gmail", telegram: "Telegram" };
+export const APP_NAME: Record<App, string> = { gmail: "Gmail", telegram: "Telegram", x: "X" };
 export type Reads = "auto" | "ask";
 export type Prefs = { enabled: boolean; reads: Reads };
 const DEFAULT: Prefs = { enabled: true, reads: "auto" }; // as Claude: a connected app is on in chats and reads when it helps
 
 /** Which app a connector tool belongs to; Drive goes with the Google account Gmail is. */
-export const appOfTool = (name: string): App => (name.startsWith("telegram_") ? "telegram" : "gmail");
+export const appOfTool = (name: string): App => (name.startsWith("telegram_") ? "telegram" : name.startsWith("x_") ? "x" : "gmail");
 /** The tools that read the member's own messages: they follow the app's "reads" choice. */
-export const READS = new Set(["gmail_search", "gmail_read", "telegram_chats", "telegram_read"]);
+export const READS = new Set(["gmail_search", "gmail_read", "telegram_chats", "telegram_read", "x_read", "x_messages"]);
 
 export async function prefsOf(personId: string): Promise<Record<App, Prefs>> {
   const rows = await db().selectFrom("connector_prefs").select(["app", "enabled", "reads"]).where("person_id", "=", personId).execute();
@@ -50,7 +52,7 @@ export type AppView = {
 /** Every app this host offers, and any the member connected before it was hidden (so it stays removable), in one order. */
 export async function appsOf(actor: Actor | null, back = "/studio"): Promise<AppView[]> {
   if (!actor?.personId) return [];
-  const [g, t, prefs] = await Promise.all([googleConnectionOf(actor), telegramOf(actor), prefsOf(actor.personId)]);
+  const [g, t, x, prefs] = await Promise.all([googleConnectionOf(actor), telegramOf(actor), xConnectionOf(actor), prefsOf(actor.personId)]);
   const out: AppView[] = [];
   if (googlePort() || g) out.push({
     app: "gmail", name: "Gmail", prefs: prefs.gmail, account: g?.email ?? null,
@@ -64,6 +66,12 @@ export async function appsOf(actor: Actor | null, back = "/studio"): Promise<App
     says: !t ? "Read the chats you choose, and draft replies you send." : !t.name ? "Press Start in the chat with Pantara's bot in Telegram." : t.business === "none"
       ? "One step left: add Pantara's bot under Telegram Business → Chatbots." : t.business === "paused" ? "Pantara's bot is turned off under Telegram Business → Chatbots." : `Connected as ${t.name}.`,
     connect: telegramPort() ? "/settings#connections" : null,
+  });
+  if (xPort() || x) out.push({
+    app: "x", name: "X", prefs: prefs.x, account: x ? `@${x.username}` : null,
+    state: !x ? "off" : x.state === "reconnect" ? "reconnect" : "on",
+    says: !x ? "Read your posts, mentions and messages, and draft posts and messages you send." : x.state === "reconnect" ? "X stopped Pantara's access. Reconnect to go on." : `Connected as @${x.username}.`,
+    connect: xPort() ? `/api/connectors/x?to=${encodeURIComponent(back)}` : null,
   });
   return out;
 }
