@@ -1,13 +1,13 @@
 "use client";
-// A message telegram_reply or x_dm drafted: the words editable, sent only by the member's press (client 2026-12-12, X 2026-12-13). One card
+// A message telegram_reply, x_dm or whatsapp_reply drafted: the words editable, sent only by the member's press (client 2026-12-12, X 2026-12-13). One card
 // for every chat app the member connects.
 import { useState } from "react";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Textarea } from "@/ui/prim";
-import { sendTelegramAction, sendXDmAction } from "@/app/_actions/connectors";
+import { sendTelegramAction, sendXDmAction, sendWhatsAppAction } from "@/app/_actions/connectors";
 import type { Part } from "@/core/agent/turns";
 
-const APP = { telegram: { name: "Telegram", max: 4096, send: sendTelegramAction }, x: { name: "X", max: 10_000, send: sendXDmAction } } as const;
+const APP = { telegram: { name: "Telegram", max: 4096, send: sendTelegramAction }, x: { name: "X", max: 10_000, send: sendXDmAction }, whatsapp: { name: "WhatsApp", max: 4096, send: sendWhatsAppAction } } as const;
 
 export function ChatCard({ m }: { m: Extract<Part, { type: "chat" }> }) {
   const app = APP[m.app];

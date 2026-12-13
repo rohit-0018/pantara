@@ -2016,6 +2016,30 @@ export interface Vouches {
   year: number;
 }
 
+export interface WhatsappConnections {
+  created_at: Generated<Timestamp>;
+  display_phone: string;
+  id: string;
+  name: string;
+  person_id: string;
+  phone_number_id: string;
+  state: Generated<string>;
+  token_enc: string;
+  updated_at: Generated<Timestamp>;
+  waba_id: string;
+}
+
+export interface WhatsappMessages {
+  at: Timestamp;
+  contact: string;
+  contact_name: string;
+  from_me: boolean;
+  id: string;
+  message_id: string;
+  person_id: string;
+  text_enc: string;
+}
+
 export interface XConnections {
   access_enc: string;
   created_at: Generated<Timestamp>;
@@ -2202,5 +2226,7 @@ export interface DB {
   venture_briefs: VentureBriefs;
   visibility_scans: VisibilityScans;
   vouches: Vouches;
+  whatsapp_connections: WhatsappConnections;
+  whatsapp_messages: WhatsappMessages;
   x_connections: XConnections;
 }

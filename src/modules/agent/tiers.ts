@@ -35,6 +35,8 @@ export const TIERS: Record<string, Tier | Never> = {
   "connectors.setPrefs": { never: "What Pantara AI may read is the member's own choice, made in Settings or the Connectors menu." }, "connectors.allowRead": { never: "Only the member's press on an Allow card lets Pantara AI read an app it asks about." },
   "connectors.connectX": { never: AUTH }, "connectors.disconnectX": { never: AUTH }, "connectors.postX": { never: "An X post goes out only by the member's press on its draft card." },
   "connectors.sendXDm": { never: "An X message is sent only by the member's press on its draft card." },
+  "connectors.connectWhatsApp": { never: AUTH }, "connectors.disconnectWhatsApp": { never: AUTH },
+  "connectors.sendWhatsApp": { never: "A WhatsApp message is sent only by the member's press on its draft card." },
   "connectors.linkTelegram": { never: AUTH }, "connectors.disconnectTelegram": { never: AUTH }, "connectors.sendTelegram": { never: "A Telegram message is sent only by the member's press on its draft card." },
   "connectors.saveToDrive": "draft", "connectors.editDoc": "draft", "connectors.writeDoc": { never: "A Doc is written only by the member's own Save in the side panel's editor." }, // the member's own Drive, run only on their latest words (client chat 2026-12-02)
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },

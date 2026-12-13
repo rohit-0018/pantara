@@ -30,6 +30,8 @@ import { TelegramSettings } from "@/modules/connectors/ui/TelegramSettings";
 import { appsOf } from "@/modules/connectors/apps";
 import { xConnectionOf } from "@/modules/connectors/x-queries";
 import { XSettings } from "@/modules/connectors/ui/XSettings";
+import { whatsappOf } from "@/modules/connectors/whatsapp-queries";
+import { WhatsAppSettings } from "@/modules/connectors/ui/WhatsAppSettings";
 import { AppRow } from "@/modules/connectors/ui/ConnectorsMenu";
 import { MemoryRoom, StyleRoom } from "./memory-room";
 import { offeredProviders } from "@/core/ports/login";
@@ -92,7 +94,7 @@ function RoomLoading({ rows = 4 }: { rows?: number }) {
 // a company's contact rule is the strictest its owners set (messages/contact.ts; Q25)
 const STRICTEST = "Your company takes the strictest rule its owners set.";
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string; login?: string; provider?: string; google?: string; x?: string }> }) {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string; login?: string; provider?: string; google?: string; x?: string; whatsapp?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
@@ -326,13 +328,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           {googlePort() && <GoogleSettings c={await googleConnectionOf(actor)} word={sp.google}
             signIn={{ offered: offeredProviders().includes("google"), email: logins.find((l) => l.provider === "google")?.email ?? null, linked: logins.some((l) => l.provider === "google"), note: sp.provider === "google" ? loginSays(sp.login, "google") : null }} />}
           {/* apps the Studio reads for the member (client 2026-12-12); a link made before stays removable while the app is hidden */}
-          {await (async () => { const [apps, t, x] = await Promise.all([appsOf(actor, "/settings#connections"), telegramOf(actor), xConnectionOf(actor)]); return apps.length > 0 && (
+          {await (async () => { const [apps, t, x, w] = await Promise.all([appsOf(actor, "/settings#connections"), telegramOf(actor), xConnectionOf(actor), whatsappOf(actor)]); return apps.length > 0 && (
             <div id="connections" className="grid gap-3 px-5 py-4 md:px-6 scroll-mt-20">
               <span className="grid gap-0.5"><b className="text-[15px] font-[650]">Connectors</b><span className="text-[13px] text-ink-2">Apps Pantara AI reads in your chats when it helps, as in Claude. Yours alone, not your company&rsquo;s. Nothing is sent until you press Send.</span></span>
               <ul className="grid gap-2">
                 {apps.map((a) => <AppRow key={a.app} a={a.app === "telegram" ? { ...a, connect: null } : a} />)}
                 {(telegramPort() || t) && <TelegramSettings c={t} />}
                 <XSettings c={x} word={sp.x} />
+                <WhatsAppSettings c={w} word={sp.whatsapp} />
               </ul>
             </div>); })()}
         </Rows>

@@ -5,6 +5,7 @@ import { disconnectGoogle, sendMail, writeDoc } from "@/modules/connectors/acts/
 import { linkTelegram, disconnectTelegram, sendTelegram } from "@/modules/connectors/acts/telegram";
 import { setConnectorPrefs, allowConnectorRead } from "@/modules/connectors/acts/prefs";
 import { disconnectX, postX, sendXDm } from "@/modules/connectors/acts/x";
+import { disconnectWhatsApp, sendWhatsApp } from "@/modules/connectors/acts/whatsapp";
 import { opFrom } from "@/core/op";
 import { viewer } from "@/core/session";
 import { driveView, docForEdit, type DriveView, type DocEditView } from "@/modules/connectors/queries";
@@ -19,6 +20,8 @@ export async function sendTelegramAction(_: Outcome | null, d: FormData): Promis
 export async function disconnectXAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectX({}); }
 export async function postXAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postX({ draftId: str(d, "draftId"), text: str(d, "text"), replyTo: str(d, "replyTo") || undefined }); }
 export async function sendXDmAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return sendXDm({ draftId: str(d, "draftId"), toId: str(d, "chatId"), to: str(d, "to"), text: str(d, "text") }); }
+export async function disconnectWhatsAppAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectWhatsApp({}); }
+export async function sendWhatsAppAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return sendWhatsApp({ draftId: str(d, "draftId"), chatId: str(d, "chatId"), text: str(d, "text") }); }
 export async function setConnectorPrefsAction(app: string, change: { enabled?: boolean; reads?: string }): Promise<Outcome> { return setConnectorPrefs({ app, ...change }); }
 export async function allowConnectorReadAction(app: string, threadId: string, always: boolean): Promise<Outcome> { return allowConnectorRead({ app, threadId, always }); }
 export async function driveViewAction(fileId: string): Promise<DriveView> { return driveView(await viewer(), fileId); }

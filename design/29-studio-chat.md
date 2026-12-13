@@ -878,16 +878,46 @@ API is pay-per-use: every post read and every post made is charged to Pantara's 
   account and its permissions, never its tokens.
 - Tests: `connectors/__tests__/x.test.ts`.
 
+## WhatsApp connector (client 2026-12-12: "all connectors", WhatsApp last)
+
+Built and tested, hidden until "whatsapp" is on in `core/features.ts` and Pantara's Meta app is set (`META_APP_ID`, `META_APP_SECRET`,
+`WHATSAPP_CONFIG_ID`, `WHATSAPP_VERIFY_TOKEN`). Only what Meta's WhatsApp Business Platform allows: Pantara is a Tech Provider; a member
+connects a **WhatsApp Business** number (a personal WhatsApp cannot be connected), and the WhatsApp Business app keeps working on it
+(coexistence). Nothing from before they connected; a free-form reply only within 24 hours of the person's last message (WhatsApp's
+customer service window); after that only a template Meta approved, which Pantara does not send.
+
+- **Connecting.** Connect goes to `/api/connectors/whatsapp`: Meta's Embedded Signup as a plain redirect (the dialog with the signup's
+  `config_id` and `featureType: whatsapp_business_app_onboarding`), state sealed in a cookie bound to the session (`connectors/flow.ts`).
+  The callback exchanges the code for the business token, finds the shared account and number from the token's granular scopes
+  (`debug_token`, then `/{waba}/phone_numbers`), subscribes Pantara's app to that account's webhooks, and hands the act all of it sealed
+  (`connectors.connectWhatsApp`, tiers: never). `whatsapp_connections` (0141): one number per person and one person per number, the
+  token sealed with APP_KEY. If Meta's redirect does not carry the coexistence choice, the fallback is the JS SDK's popup (it needs
+  connect.facebook.net and facebook.com in the Content-Security-Policy).
+- **Messages.** `/api/webhooks/whatsapp`: GET answers Meta's check with `WHATSAPP_VERIFY_TOKEN`; each POST must carry
+  `X-Hub-Signature-256` (HMAC of the body with the app secret) and goes to `connectors/jobs.ts takeWhatsAppUpdate`: `messages` (what people
+  write to the number) and `smb_message_echoes` (what the member wrote from the WhatsApp Business app), for a connected number only. The
+  text is sealed (`whatsapp_messages.text_enc`); a picture or voice note is named, never fetched; reactions and statuses are not kept.
+  Kept 30 days (`whatsapp.sweep`, daily at 03:45). The member's alone.
+- **The Studio's tools** (`connectors/whatsapp-tools.ts`, through `runConnector`, offered while the number is live):
+  `whatsapp_chats` and `whatsapp_read` return data fenced in `<whatsapp_data>`, each chat saying whether a free reply is still allowed;
+  they follow Use in chats and Ask before reading, and `privateGate` applies (`READS`). `whatsapp_reply` draws a card (part `chat`, app
+  "whatsapp") on the member's own words only, and not outside the 24 hours.
+- **Sending** is the member's press only: `connectors.sendWhatsApp` (tiers: never), once per draft (`whatsapp.sent`), only into a chat of
+  theirs and within the 24 hours; Meta's refusal is said and does not spend the draft; a refused token marks the number `reconnect`.
+- **Turning it off** (`connectors.disconnectWhatsApp`) deletes the number and every message kept, unsubscribes Pantara at Meta, and says
+  to remove Pantara under the WhatsApp Business app → Business tools → Connected apps too.
+- Tests: `connectors/__tests__/whatsapp.test.ts`.
+
 ## Connectors as in Claude (client 2026-12-12: "these connectors should work the same way as they work in Claude")
 
 - **One list.** `connectors/apps.ts appsOf` gives every app this host offers (and any the member connected before it was hidden): Gmail,
-  Telegram, X (§X connector); WhatsApp joins it. The Studio's composer shows it as the **Connectors** menu (`ConnectorsMenu`, in place of the Gmail
+  Telegram, X, WhatsApp (§X connector, §WhatsApp connector). The Studio's composer shows it as the **Connectors** menu (`ConnectorsMenu`, in place of the Gmail
   pill), Settings as **Connectors** under Sign-in and devices (`#connections`). Connecting and removing an app stay where each app needs
-  them: Google's and X's consent screens, Telegram's one-time link.
+  them: Google's, X's and Meta's consent screens, Telegram's one-time link.
 - **Per app, the member's own** (`connector_prefs`, 0139; `connectors.setPrefs`, tiers: never): **Use in chats** (on by default; off, the
   app offers no tool and any call is refused in words) and **Ask before reading** (off by default, as Claude's connectors read when it
   helps).
-- **Reads follow that choice, not the member's quoted words.** `gmail_search`, `gmail_read`, `telegram_chats`, `telegram_read`, `x_read`, `x_messages` run when the
+- **Reads follow that choice, not the member's quoted words.** `gmail_search`, `gmail_read`, `telegram_chats`, `telegram_read`, `x_read`, `x_messages`, `whatsapp_chats`, `whatsapp_read` run when the
   request needs them. With Ask first, the call draws an **Allow card** (part `allow`) instead: *Allow in this chat*
   (`assistant_threads.connectors_allowed`), *Always allow* (the app's reads become automatic) or *Don't allow*; the answer goes on with
   the conversation as the member's next words (`connectors.allowRead`, tiers: never).
