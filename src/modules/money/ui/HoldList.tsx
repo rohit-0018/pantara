@@ -1,7 +1,7 @@
 // The jobs behind one money figure, one line each: the job (its door), who is on the other side, what the money waits on, and the
 // amount. A settled line names its invoice. No job code on a row (the house rule): the title is the door. The heading carries the count and the total, so nothing above the list repeats them.
 import Link from "next/link";
-import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
+import { fmt, RELEASE_CONFIRM_WITHIN, settledNote } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { FieldMark, Money } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
@@ -47,6 +47,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
           const cancelled = h.state === "split" && h.job_state === "withdrawn"; // the poster cancelled: no split was decided (QA 2026-12-12 #44)
           const amount = pick ? pick(h) : h.iAmPayer ? h.amount : h.priceMinor; // the payee's side of a take-rate hold is its price; the fee on top is the buyer's
           const inv = invoices[h.code];
+          const note = h.releasePending ? settledNote(h.rail_says) : null;
           return (
             <li key={`${id}-${h.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-start py-3.5 border-b border-line-2 last:border-0">
               {f ? <FieldMark id={f.id} hue={f.hue} size={26} /> : <span aria-hidden className="w-[26px] h-[26px] rounded-[7px]" style={{ background: hue.room }} />}
@@ -64,6 +65,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                     {h.state === "split" ? (cancelled ? "Cancelled" : "Split") : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${cancelled ? `${fmt(h.payeeMinor ?? 0n, h.currency)}, half the fee,` : fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} ${h.rail === "stripe" ? "back to your card" : "credited back to you"}; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara confirms it ${RELEASE_CONFIRM_WITHIN}`) : `on its way to your balance: Pantara confirms it ${RELEASE_CONFIRM_WITHIN}, then you can pay it out`}
                   </span>
                 )}
+                {note && <span className="text-[12px] text-ink-2 leading-[1.4]">{note}.</span>}
               </div>
               <span className="grid justify-items-end gap-0.5">
                 <Money minor={amount} currency={h.currency} size={17} weight={800} exact={moved} />
