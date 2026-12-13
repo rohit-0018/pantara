@@ -32,6 +32,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
   // the Studio drafts a mail (gmail_send) and the member's own press on its card sends it (client chat 2026-12-02)
   "connectors.connectGoogle": { never: AUTH }, "connectors.disconnectGoogle": { never: AUTH }, "connectors.sendMail": { never: "A mail is sent only by the member's press on its draft card." },
+  "connectors.setPrefs": { never: "What Pantara AI may read is the member's own choice, made in Settings or the Connectors menu." }, "connectors.allowRead": { never: "Only the member's press on an Allow card lets Pantara AI read an app it asks about." },
   "connectors.linkTelegram": { never: AUTH }, "connectors.disconnectTelegram": { never: AUTH }, "connectors.sendTelegram": { never: "A Telegram message is sent only by the member's press on its draft card." },
   "connectors.saveToDrive": "draft", "connectors.editDoc": "draft", "connectors.writeDoc": { never: "A Doc is written only by the member's own Save in the side panel's editor." }, // the member's own Drive, run only on their latest words (client chat 2026-12-02)
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },

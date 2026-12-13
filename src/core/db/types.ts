@@ -271,6 +271,7 @@ export interface AssistantThreadFiles {
 
 export interface AssistantThreads {
   company_id: string;
+  connectors_allowed: Generated<string[]>;
   created_at: Generated<Timestamp>;
   goal: string | null;
   id: string;
@@ -443,6 +444,14 @@ export interface Confirmations {
   by_person_id: string;
   job_id: string;
   note: string | null;
+}
+
+export interface ConnectorPrefs {
+  app: string;
+  enabled: Generated<boolean>;
+  person_id: string;
+  reads: Generated<string>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface Consents {
@@ -2041,6 +2050,7 @@ export interface DB {
   company_model_keys: CompanyModelKeys;
   competition_entries: CompetitionEntries;
   confirmations: Confirmations;
+  connector_prefs: ConnectorPrefs;
   consents: Consents;
   conversation_members: ConversationMembers;
   conversation_reads: ConversationReads;
