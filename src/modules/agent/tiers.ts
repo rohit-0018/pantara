@@ -141,7 +141,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
   "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit", "studio.setAiVersions": "commit", "studio.shareWork": "commit", "studio.unshareWork": "commit",
   "studio.editPiece": { never: "A piece's text is edited only by the member's own Save in the side panel's editor." },
-  "studio.setBy": "draft", "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
+  "studio.setBy": "draft", "studio.markYours": "draft", /* the owner ticks their own job done (Checklist 23) */ "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 
   "support.openTicket": "commit",

@@ -1,6 +1,6 @@
 // A plan's board worked out once (design/29 §Board in the chat), so the canvas and the thread print the same totals, counts and bricks.
 import { fmt } from "@/core/money";
-import { PHASES, aiMode, rowFacts } from "@/core/engine/cut";
+import { PHASES, aiMode, ownerTask, rowFacts } from "@/core/engine/cut";
 import type { BoardData, PlanCard, PlanBasis } from "@/core/agent/turns";
 import type { planById } from "./queries";
 import { QUIET_HUE, type FieldHue } from "./studio-queries";
@@ -21,7 +21,7 @@ export function chainWeeks(rows: { seq: number; dependsOn: number[]; weeks: numb
   return Math.max(0, ...rows.map((r) => at(r.seq)));
 }
 
-type Timed = { rows: { seq: number; dependsOn: number[]; phase?: string | null; weeks?: number | null; price?: bigint | null; by?: "market" | "ai"; ai?: { marketWeeks: number | null } | null }[]; estimate: { priced?: Record<number, { weeks?: number | null } | undefined> | null } };
+type Timed = { rows: { seq: number; dependsOn: number[]; phase?: string | null; weeks?: number | null; price?: bigint | null; by?: "market" | "ai" | "you"; ai?: { marketWeeks: number | null } | null }[]; estimate: { priced?: Record<number, { weeks?: number | null } | undefined> | null } };
 
 /** What a freelancer or small firm bills in a week, in whole units: a priced job's rough length is its price over this (client call 2026-11-13). */
 export const WEEK_RATE = 2000;
@@ -44,7 +44,7 @@ const jobWeeks = (p: Timed, r: Timed["rows"][number]) => {
 export const aiMinutes = (mode: "full" | "preview" | undefined) => (mode === "preview" ? 5 : 2);
 
 /** A row Pantara AI makes: it takes minutes and is paid in credits, never money (client call 2026-11-21, 01:16:30). */
-export const madeByAi = (r: { by?: "market" | "ai"; ai?: unknown }) => r.by === "ai" && !!r.ai;
+export const madeByAi = (r: { by?: "market" | "ai" | "you"; ai?: unknown }) => r.by === "ai" && !!r.ai;
 
 const wholeWeeks = (w: number) => (w ? Math.max(1, Math.round(w)) : null);
 
@@ -57,9 +57,9 @@ export function planWeeks(p: Timed): { weeks: number | null; rough: boolean; mar
 }
 
 /** The work's money by currency, capital and Pantara AI's rows aside, and the credits those rows cost at `perPiece` each. */
-export function planCost(rows: { seq?: number; fieldId: string; currency: string; price?: bigint | null; by?: "market" | "ai"; ai?: unknown }[], perPiece?: number, quotes?: Record<number, number>): { cost: Record<string, bigint>; credits: number | null; aiRows: number } {
+export function planCost(rows: { seq?: number; fieldId: string; currency: string; price?: bigint | null; by?: "market" | "ai" | "you"; ai?: unknown }[], perPiece?: number, quotes?: Record<number, number>): { cost: Record<string, bigint>; credits: number | null; aiRows: number } {
   const cost: Record<string, bigint> = {};
-  for (const r of rows) if (r.price && r.fieldId !== "CP" && !madeByAi(r)) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
+  for (const r of rows) if (r.price && r.fieldId !== "CP" && !madeByAi(r) && r.by !== "you") cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
   const ai = rows.filter(madeByAi).length;
   const each = (r: { seq?: number }) => (r.seq !== undefined ? quotes?.[r.seq] : undefined) ?? perPiece; // a row's own quote first, as the card says it
   const known = rows.filter(madeByAi).map(each);
@@ -71,11 +71,11 @@ export type BoardExtras = { raiser: boolean; premium: boolean; insights?: NonNul
 export const CAPITAL_LOCKED = "Only an accepted raiser posts capital: pass the raiser check for your company (Settings → Verification).";
 
 /** A row's AI marking, capital kind and settled-work suggestion, from the stored row and the plan's estimate only (client call 2026-11-07). */
-type Marked = Timed["rows"][number] & { title: string; fieldId: string; currency: string; typeCode?: string | null; ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null } | null; by?: "market" | "ai"; capital?: "equity" | "raise" | null };
+type Marked = Timed["rows"][number] & { title: string; fieldId: string; currency: string; typeCode?: string | null; ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null } | null; by?: "market" | "ai" | "you"; capital?: "equity" | "raise" | null };
 export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50: string | null; n: number; thin: boolean } | undefined> | null } }, r: Marked, x?: Pick<BoardExtras, "raiser" | "works" | "aiCredits" | "quotes">): Pick<PlanCard, "ai" | "capital" | "suggested"> {
   const mode = r.ai ? aiMode(r.fieldId, r.title, rowFacts(r)) : null; const can = !!mode;
   const w = jobWeeks(p, r);
-  const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" ? "market" : r.by ?? "market", aiHours: null, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.quotes?.[r.seq] !== undefined ? { credits: x.quotes[r.seq]!, quoted: true } : x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
+  const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" || r.by !== "ai" ? "market" : "ai", aiHours: null, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.quotes?.[r.seq] !== undefined ? { credits: x.quotes[r.seq]!, quoted: true } : x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
   const capital: PlanCard["capital"] = r.fieldId === "CP" ? { kind: r.capital ?? (r.typeCode === "CAP.EQUITY" ? "equity" : "raise"), locked: !x?.raiser, why: x?.raiser ? null : CAPITAL_LOCKED } : undefined;
   const priced = p.estimate.priced?.[r.seq];
   const suggested = priced && !priced.thin && priced.p50 ? { price: priced.p50, currency: r.currency, n: priced.n } : null;
@@ -83,7 +83,7 @@ export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50:
 }
 
 /** The member's budget against the plan's work in its currency, capital rows aside (user decision 2026-11-08); null when none was said. */
-export function budgetOf(p: { budget_minor?: string | null; budget_currency?: string | null; rows: { fieldId: string; currency: string; price: bigint | null; by?: "market" | "ai"; ai?: unknown }[] }): BoardData["budget"] {
+export function budgetOf(p: { budget_minor?: string | null; budget_currency?: string | null; rows: { fieldId: string; currency: string; price: bigint | null; by?: "market" | "ai" | "you"; ai?: unknown }[] }): BoardData["budget"] {
   if (!p.budget_minor || !p.budget_currency) return null;
   const total = planCost(p.rows).cost[p.budget_currency] ?? 0n;
   const unpriced = p.rows.filter((r) => r.fieldId !== "CP" && !madeByAi(r) && !r.price).length; // a total with rows still empty is "so far", never "within budget"
@@ -99,7 +99,7 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
     return { planId: p.id, seq: r.seq, title: r.title, price: r.price === null ? null : String(r.price), currency: r.currency, fieldId: r.fieldId, fieldName: f?.name ?? r.fieldId, ...(f?.licence && { licence: f.licence }), hue: f?.hue ?? QUIET_HUE, typeName: r.typeCode ? types[r.typeCode] ?? null : null, typeCode: r.typeCode ?? null,
       scope: r.scope ?? null, criteria: r.criteria, phase: r.phase ?? null, postedJobId: r.postedJobId ?? null,
       after: r.dependsOn.map((d) => ({ seq: d, title: titleOf.get(d) ?? "" })), unlocks: p.rows.filter((x) => x.dependsOn.includes(r.seq)).map((x) => ({ seq: x.seq, title: x.title })),
-      ...(r.gate && { gate: r.gate }), ...jobWeeks(p, r), ...rowMarks(p, r, x), ...((r as { optional?: boolean }).optional && { optional: true }), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
+      ...(r.gate && { gate: r.gate }), ...jobWeeks(p, r), ...rowMarks(p, r, x), ...(r.by === "you" && { yours: { done: !!r.doneAt, ...(ownerTask(r.title, { workTitle: r.workTitle }) ?? { ready: [], links: [] }) } }), ...((r as { optional?: boolean }).optional && { optional: true }), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
   });
   const time = planWeeks(p);
   const money = planCost(p.rows, x?.aiCredits, x?.quotes);
@@ -108,7 +108,7 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
     posted: p.rows.filter((r) => r.postedJobId).length, ready: p.rows.filter((r) => !r.dependsOn.length && !r.postedJobId && !(r.fieldId === "CP" && !x?.raiser)).length,
     cost: Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
     ...(time.market && (time.weeks ? time.market > time.weeks : money.aiRows > 0) ? { marketWeeks: time.market } : {}), ...(money.credits ? { credits: money.credits } : {}), ...(money.aiRows ? { aiRows: money.aiRows } : {}),
-    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && r.fieldId !== "CP" && !madeByAi(r)).map((r) => r.seq), // a capital row carries a raise, not a price; Pantara AI's is paid in credits
+    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && r.fieldId !== "CP" && !madeByAi(r) && r.by !== "you").map((r) => r.seq), // a capital row carries a raise, not a price; Pantara AI's is paid in credits
     phases: PHASES.map((phase) => ({ phase, n: p.rows.filter((r) => r.phase === phase).length })), bricks,
     fields: Object.values(hues).filter((h) => h.open !== false).map((h) => ({ id: h.id, name: h.name, solid: h.hue.solid })), ...(p.why && { why: p.why }), ...(p.assumed && { assumed: p.assumed }), ...(p.basis ? { basis: p.basis as PlanBasis } : {}), ...(p.path === "template" && p.from_label ? { trade: p.from_label } : {}),
     budget: budgetOf(p),

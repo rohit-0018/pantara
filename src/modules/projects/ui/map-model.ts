@@ -24,8 +24,9 @@ export function askReviewRun(planId?: string): "opened" | "busy" | "none" {
 export type NowKind = "making" | "made" | "waiting" | "market";
 
 /** One state word for a brick, the same words as the Now strip (design/35): said once, never as a second story. */
-export function brickState(b: Pick<Brick, "postedJobId" | "ai" | "price" | "jobState" | "capital" | "locked">): { kind: NowKind | "next"; word: string } {
+export function brickState(b: Pick<Brick, "postedJobId" | "ai" | "price" | "jobState" | "capital" | "locked" | "yours">): { kind: NowKind | "next"; word: string } {
   const w = b.ai?.work?.state;
+  if (b.yours && !b.postedJobId) return b.yours.done ? { kind: "made", word: "Done" } : { kind: "waiting", word: "Yours" }; // the owner's own job (Checklist 23)
   if (b.locked && !b.postedJobId && !w) return { kind: "waiting", word: "Locked" }; // past the plan's limit until an upgrade (client checklist 2026-12-14)
   if (b.postedJobId) return { kind: b.jobState === "confirmed" || b.jobState === "paid" ? "made" : "market", word: b.jobState && b.jobState !== "open" ? ({ accepted: "In hand", delivered: "Delivered", confirmed: "Done", paid: "Done", disputed: "Disputed" } as Record<string, string>)[b.jobState] ?? "On the Market" : "On the Market" };
   if (w === "running") return { kind: "making", word: "Making" };
@@ -36,7 +37,7 @@ export function brickState(b: Pick<Brick, "postedJobId" | "ai" | "price" | "jobS
 }
 export const wordOf = (b: Parameters<typeof brickState>[0]) => brickState(b).word;
 
-type Run = Pick<Brick, "seq" | "after" | "postedJobId" | "ai" | "capital" | "price" | "locked">;
+type Run = Pick<Brick, "seq" | "after" | "postedJobId" | "ai" | "capital" | "price" | "locked" | "yours">;
 
 const priced = (b: Run) => b.price !== null && BigInt(b.price) > 0n;
 const aiOpen = (b: Run) => b.ai?.by === "ai" && b.ai.mode !== "preview" && !b.postedJobId && b.ai.work?.state !== "done";
@@ -49,12 +50,14 @@ export function runPlan<B extends Run>(bricks: B[]) {
     const x = by.get(a.seq);
     return !!x && (aiOpen(x) || (!x.postedJobId && waitsOnAi(x, seen)));
   });
-  const human = bricks.filter((b) => !b.postedJobId && !b.locked && b.ai?.by !== "ai" && !b.capital && priced(b));
+  const human = bricks.filter((b) => !b.postedJobId && !b.locked && !b.yours && b.ai?.by !== "ai" && !b.capital && priced(b));
   return {
     start: bricks.filter((b) => aiOpen(b) && !b.locked && b.ai!.can && b.ai!.work?.state !== "running"),
     running: bricks.filter((b) => b.ai?.work?.state === "running"),
     post: human.filter((b) => !waitsOnAi(b)),
-    unpriced: bricks.filter((b) => !b.postedJobId && !b.locked && b.ai?.by !== "ai" && !b.capital && !priced(b)),
+    unpriced: bricks.filter((b) => !b.postedJobId && !b.locked && !b.yours && b.ai?.by !== "ai" && !b.capital && !priced(b)),
+    /** the owner's own jobs still to do: on their to-do list, never posted (Checklist 23) */
+    yours: bricks.filter((b) => !!b.yours && !b.yours.done && !b.postedJobId),
     held: human.filter((b) => waitsOnAi(b)),
     /** past the plan's jobs a project: shown on the map, left out of every run until an upgrade */
     locked: bricks.filter((b) => b.locked && !b.postedJobId && !b.ai?.work),

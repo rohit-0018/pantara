@@ -52,12 +52,12 @@ describe("what the confirm-before-post sheet edits reaches the job", () => {
   });
   it("an edited title and what is handed over are the posted job's (QA 2026-12-10 #9)", async () => {
     const s = await setUp();
-    expect(await editRows({ planId: s.id, at: await s.at(), set: [{ seq: 1, title: "Register the company", scope: "The certificate of incorporation, in your name." }], add: [], drop: [] }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect(await editRows({ planId: s.id, at: await s.at(), set: [{ seq: 1, title: "Company formation, filed for you", scope: "The certificate of incorporation, in your name." }], add: [], drop: [] }, { actor: s.actor })).toMatchObject({ ok: true });
     expect(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true });
     const plan = await db().selectFrom("studio_plans").select("rows").where("id", "=", s.id).executeTakeFirstOrThrow();
     const jobId = (plan.rows as { seq: number; postedJobId?: string }[]).find((r) => r.seq === 1)!.postedJobId!;
     const job = await db().selectFrom("jobs").select(["title", "description"]).where("id", "=", jobId).executeTakeFirstOrThrow();
-    expect(job.title).toBe("Register the company");
+    expect(job.title).toBe("Company formation, filed for you");
     expect(job.description).toContain("The certificate of incorporation, in your name.");
   });
   it("one job posted into a project says job, not jobs (QA 2026-12-10 #11)", async () => {
