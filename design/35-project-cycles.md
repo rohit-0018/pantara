@@ -152,6 +152,10 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   saved or a credit spent, and a route that cannot be used posts nothing. The choice is kept for jobs that post later while the page is
   open. Still to come, waiting on Jamie: a default route, who may change it, own team and In-House. Tests:
   `projects/__tests__/routes.test.ts`, `post-sheet.test.tsx`.
+- **Budget pots, 2026-12-14** (Checklist 45). A fold on the owner's project page, before Activity: each pot's size and what is committed,
+  held, spent and left (price plus Pantara's fee), the credits its plan used, a bar that turns amber at 80% and red when over, and the
+  project's total on the fold's line. Owners and managers (within the owner's limit) add and change pots; the owner sets the managers'
+  limit and undoes any change from the list under the pots. design/46 has the model.
 - **Monitoring, 2026-12-11** (client call 2026-12-07, always-on monitoring). A fold on the owner's project page switches two weekly checks:
   the website in the project's first reference link, and the AI answers of the brand whose own website that is (`seo/project-watch.ts`,
   `seo/ui/ProjectWatch.tsx`). They are Business analytics' own schedules (`seo.watchSite`, `seo.setWeekly`), so a switch in either place is

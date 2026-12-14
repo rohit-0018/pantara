@@ -32,6 +32,7 @@ export const rules = {
   "company.manage_members": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change who is on the account.") as Rule<unknown>,
   // SPEC §People inside a company: a manager posts, accepts and messages; money out and the plan are the owner's (26 Q-2)
   "company.money": (({ actor }) => actor.role === "owner" ? true : "Only an owner can manage payouts and where money is paid.") as Rule<unknown>,
+  "company.limits": (({ actor }) => actor.role === "owner" ? true : "Only an owner sets how far managers may go.") as Rule<unknown>, // budget pots (Checklist 15)
   "company.plan": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change the plan.") as Rule<unknown>,
   "company.transfer": (({ actor }) => actor.role === "owner" ? true : "Only an owner can hand the account over.") as Rule<unknown>,
   "membership.remove": (({ actor, subject }) => {

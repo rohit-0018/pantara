@@ -13,6 +13,7 @@ export const ACTIVITY: Record<string, Words> = {
   "project.venture_brief_edited": "Venture brief edited", "project.instructions_set": "Instructions for Pantara AI changed", "project.venture_brief_filled": "Venture brief suggestions made from the project", "project.venture_brief_proposed": "Change to the venture brief proposed",
   "project.venture_brief_accepted": "Proposed brief change accepted", "project.venture_brief_dismissed": "Proposed brief change dismissed",
   "project.sold_added": "Sale added", "project.sold_removed": "Sale taken out",
+  "pot.set": (d) => (d.before ? `Pot changed: ${String(d.name ?? "")}` : `Pot set up: ${String(d.name ?? "")}`), "pot.removed": (d) => `Pot removed: ${String(d.name ?? "")}`, "pot.undone": (d) => `Pot change undone: ${String(d.name ?? "")}`,
   "studio.decomposed": (d) => `Plan made${typeof d.rows === "number" ? `: ${d.rows} bricks` : ""}`, "studio.plan_tailored": "Plan fitted to the answers",
   "studio.plan_saved": "Plan edited", "studio.rows_edited": "Bricks edited", "studio.budget_fitted": "Prices fitted to the budget",
   "studio.row_by": (d) => (d.by === "ai" ? "Brick moved to Pantara AI" : "Brick moved to the Market"),
