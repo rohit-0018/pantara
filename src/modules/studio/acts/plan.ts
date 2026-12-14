@@ -30,7 +30,7 @@ import { enqueue } from "@/core/jobs";
 import { heldNow, type HeldRow } from "../held";
 import { locksOf } from "../locks";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withPolicyReview } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withFormCheck, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { planCost, planWeeks, madeByAi, budgetOf } from "../board";
@@ -176,7 +176,7 @@ export const decompose = defineAct({
       const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template, input.__answers) : null)
         ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency: input.budgetCurrency ?? currency } : undefined, currency, registry, templates, fields, model: pick?.id, signal }));
       // the whole cut is kept: rows past the plan's limit are shown locked, never left out (client checklist 2026-12-14)
-      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry)) } : r;
+      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withFormCheck(withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry))) } : r;
       return fit.outcome === "answered" && fit.path !== "model" ? ({ ...fit, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : fit; // only a model's cut is weighed (user 2026-11-17)
     }, CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
@@ -274,7 +274,7 @@ export const tailorPlan = defineAct({
     const answers = answersFor(t.questions, input.answers);
     const cut = tailor(t.rows, t.questions, answers, registry);
     if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
-    const capped = await toCap(tx, actor, planRows(withPolicyReview(cut), actor), p);
+    const capped = await toCap(tx, actor, planRows(withFormCheck(withPolicyReview(cut)), actor), p);
     const est = await estimate(capped.rows, actor);
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), why: null, assumed: null, basis: null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: capped.rows.length } });
