@@ -10,6 +10,8 @@ import { createCompany } from "@/modules/companies/acts/create";
 import { subscribe } from "../acts/plans";
 import "../jobs";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { readFileSync } from "node:fs";
+import { sql } from "kysely";
 
 const planOf = async (id: string) => (await db().selectFrom("companies").select("plan").where("id", "=", id).executeTakeFirstOrThrow()).plan;
 const open = (on: boolean) => { vi.stubEnv("OPEN_ACCESS", on ? "true" : "false"); _resetEnvForTests(); };
@@ -55,5 +57,25 @@ describe("open access for testing", () => {
     await tx((t) => openAccess(t, co.id));
     expect(await subscribe({ plan: "standard" }, { actor })).toMatchObject({ ok: false, code: "open-access" });
     expect(await planOf(co.id)).toBe("house");
+  });
+
+  it("keeps the Free test company of migration 0143 on Free, owned by the owner of Harbor Mint Labs; a database without that company gets nothing; down lets it move up", async () => {
+    // @spec user 2026-12-14 · a company kept on Free while testing is open, to check the Free limits on the live site
+    open(true);
+    const up = readFileSync("db/migrations/0143_free_plan_test_company.up.sql", "utf8");
+    await sql.raw(up).execute(db()); // no Harbor Mint Labs yet: nothing is made
+    expect(await db().selectFrom("companies").select("id").where("handle", "=", "freeplantest-qa").execute()).toEqual([]);
+    const p = await makePerson(); const harbor = await makeCompany(p.id);
+    await db().updateTable("companies").set({ name: "Harbor Mint Labs" }).where("id", "=", harbor.id).execute();
+    await sql.raw(up).execute(db());
+    await sql.raw(up).execute(db()); // twice is the same as once
+    const free = await db().selectFrom("companies").select(["id", "plan"]).where("handle", "=", "freeplantest-qa").executeTakeFirstOrThrow();
+    expect(free.plan).toBe("standard");
+    expect(await db().selectFrom("memberships").select(["person_id", "role"]).where("company_id", "=", free.id).execute()).toEqual([{ person_id: p.id, role: "owner" }]);
+    expect(await tx((t) => openAccess(t, free.id))).toBe(false);
+    expect(await planOf(free.id)).toBe("standard");
+    expect(await tx((t) => openAccess(t, harbor.id))).toBe(true); // every other Free company still goes up
+    await sql.raw(readFileSync("db/migrations/0143_free_plan_test_company.down.sql", "utf8")).execute(db()); // down: the skip goes, the company moves up
+    expect(await tx((t) => openAccess(t, free.id))).toBe(true);
   });
 });

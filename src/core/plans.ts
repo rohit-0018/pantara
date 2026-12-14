@@ -85,6 +85,9 @@ export const openProjectsNeeded: Adding = {
  *  operator set, is left as it is. True when it moved. Called when a company is made, and hourly by premium.openAccess. */
 export async function openAccess(tx: Tx, companyId: string): Promise<boolean> {
   if (!env().OPEN_ACCESS) return false;
+  // a company the operator keeps on Free while testing is open, to check the Free limits on a host (migration 0143)
+  const skip = await tx.selectFrom("settings_kv").select("value").where("scope", "=", "ops").where("key", "=", "open_access_skip").executeTakeFirst();
+  if (Array.isArray(skip?.value) && (skip.value as unknown[]).includes(companyId)) return false;
   const r = await tx.updateTable("companies").set({ plan: "house" }).where("id", "=", companyId).where("plan", "=", "standard").executeTakeFirst();
   if (Number(r.numUpdatedRows) === 0) return false;
   await topUpCreditsToPlan(tx, companyId, "house");

@@ -168,4 +168,4 @@ the presence of an `EmptyState`. `seed:demo` loads the named demonstration datas
 (ported from the prototype's generator, reduced to ~60 companies / ~1,500 jobs / ~800
 edges) with `demo=true`; `DemoMark` renders on every row with that flag.
 
-**OPEN_ACCESS** (2026-10-27): `true` while testing is open; every company on Free is on House (`premium.openAccess`, hourly and at release). Closing: set it `false`, then `npm run open-access -- --close`.
+**OPEN_ACCESS** (2026-10-27): `true` while testing is open; every company on Free is on House (`premium.openAccess`, hourly and at release). Closing: set it `false`, then `npm run open-access -- --close`. Companies listed in `settings_kv` ops/open_access_skip stay where they are: migration 0143 adds "Free Plan Test" (owned by the owner of Harbor Mint Labs, the poster test company) so the Free limits, such as the locked jobs past 9, can be checked on the live site.
