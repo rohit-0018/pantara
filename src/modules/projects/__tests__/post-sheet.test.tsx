@@ -5,13 +5,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 const seen: string[] = [];
 const edited: unknown[] = [];
 const posts: { hold?: string; __to?: unknown }[] = [];
+const laters: { seqs: number[]; hold?: string; __to?: unknown }[] = [];
 vi.mock("@/modules/companies/queries", () => ({ companyIdFromHandleOrId: async (v: string) => (v.replace("@", "") === "kestrel" ? "c1" : null) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }) }));
-vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runWithEditsAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
+vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runWithEditsAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/modules/studio/acts/plan", () => ({
   editRows: async (i: { set: unknown[] }) => { seen.push("edit"); edited.push(i.set); return seen.includes("refuse") ? { ok: false, says: "Row 2: The deadline must be in the future." } : { ok: true, says: "Saved", n: i.set.length, shows: { at: "t-after-save" } }; },
   postPlan: async (i: { hold?: string }) => { const no = seen.includes("refusePost"); seen.push("post"); posts.push(i); return no ? { ok: false, says: "That is your own company." } : { ok: true, says: "Posted" }; }, addBrick: vi.fn(),
+  postAfterAi: async (i: { seqs: number[]; hold?: string }) => { seen.push("later"); laters.push(i); return { ok: true, says: "Held." }; },
 }));
 vi.mock("@/modules/studio/acts/ai-work", () => ({ quoteAiWork: vi.fn(), runAiWorks: async () => { seen.push("run"); return { ok: true, says: "Started" }; } }));
 vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) }));
@@ -93,9 +95,11 @@ describe("when the money is held (status report 2026-12-11, B03)", () => {
     const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
     posts.length = 0;
     await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [2], heldWhen: "on_post" });
-    await real.postReadyAction({ planId: "p", seqs: [4], heldWhen: "none" });
-    await real.postReadyAction({ planId: "p", seqs: [4], heldWhen: "free money" });
-    expect(posts.map((x) => x.hold)).toEqual(["on_post", "none", undefined]);
+    laters.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [], hold: [4], heldWhen: "none" });
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [], hold: [4], heldWhen: "free money" });
+    expect(posts.map((x) => x.hold)).toEqual(["on_post"]);
+    expect(laters.map((x) => x.hold)).toEqual(["none", undefined]); // the rows held for Pantara AI keep the choice for the server's post
   });
   it("a job only a licensed company may take says so before it is posted (B20)", () => {
     expect(text(draw([row(2, "Legal view", { licence: "sra" })]))).toContain("Only a company with a confirmed SRA licence can take this.");
@@ -119,8 +123,8 @@ describe("a run of held rows only (QA 2026-12-10 #6)", () => {
   it("saves and succeeds, so the sheet closes, with nothing run or posted", async () => {
     const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
     seen.length = 0;
-    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, price: "411" }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ ok: true, says: "Your changes were saved. Nothing went to the Market yet." });
-    expect(seen).toEqual(["edit"]);
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, price: "411" }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ ok: true, says: "Your changes were saved. Nothing went to the Market yet. Held." });
+    expect(seen).toEqual(["edit", "later"]); // handed to the server, which posts it once its piece is done (client checklist 2026-12-14)
   });
   it("the sheet's fields keep their 44px phone height over the unlayered base input height (QA 2026-12-12 #40)", () => {
     const html = draw([row(4, "Shop fit-out")], { titles: [], credits: 0 });
@@ -130,8 +134,8 @@ describe("a run of held rows only (QA 2026-12-10 #6)", () => {
   });
   it("a shown estimate alone is no change of the member's, so nothing claims it was saved (QA 2026-12-12 #39)", async () => {
     const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
-    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, due: "2031-01-15", estimate: true }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ ok: true, says: "Nothing went to the Market yet." });
-    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, due: "2031-01-15" }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ says: "Your changes were saved. Nothing went to the Market yet." });
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, due: "2031-01-15", estimate: true }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ ok: true, says: "Nothing went to the Market yet. Held." });
+    expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 4, due: "2031-01-15" }], quoteIds: [], post: [], hold: [4] })).toMatchObject({ says: "Your changes were saved. Nothing went to the Market yet. Held." });
   });
   it("a refused post claims a save only when the member changed a line (QA 2026-12-12 #39)", async () => {
     const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");
@@ -186,7 +190,9 @@ describe("who gets each job (client call 2026-12-07, brick routes)", () => {
     expect(await real.runWithEditsAction({ planId: "p", at: "t", edits: [{ seq: 2, price: "9" }], quoteIds: ["q1"], post: [2], routes: [{ seq: 2, kind: "company", to: "@nobody" }] })).toMatchObject({ ok: false, code: "no-company", says: expect.stringContaining("@nobody") });
     expect(seen).toEqual([]);
     await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [2, 3], routes: [{ seq: 2, kind: "company", to: "@kestrel" }, { seq: 3, kind: "society", to: "r1" }] });
-    await real.postReadyAction({ planId: "p", seqs: [4], routes: [{ seq: 4, kind: "company", to: "kestrel" }] });
-    expect(posts.map((x) => x.__to)).toEqual([[{ seq: 2, companyId: "c1" }, { seq: 3, societyId: "r1" }], [{ seq: 4, companyId: "c1" }]]);
+    laters.length = 0;
+    await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [], hold: [4], routes: [{ seq: 4, kind: "company", to: "kestrel" }] });
+    expect(posts.map((x) => x.__to)).toEqual([[{ seq: 2, companyId: "c1" }, { seq: 3, societyId: "r1" }]]);
+    expect(laters.map((x) => x.__to)).toEqual([[{ seq: 4, companyId: "c1" }]]);
   });
 });

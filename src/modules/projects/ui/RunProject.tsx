@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";
 import { Icon } from "@/ui/icons";
 import { fmt } from "@/core/money";
-import { quoteRunAction, runWithEditsAction, postReadyAction, type RunQuote } from "@/app/_actions/project-map";
+import { quoteRunAction, runWithEditsAction, type RunQuote } from "@/app/_actions/project-map";
 import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
 import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState, stalledHeld, takeReview, chainDues, type ReviewAsk } from "./map-model";
@@ -177,10 +177,6 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   const [off, setOff] = useState<number[]>([]); // the jobs left out; every job is in until unticked
   const [quotes, setQuotes] = useState<{ list: RunQuote[]; total: number; skipped: { seq: number; says: string }[]; later: number; post: number[]; hold: number[] } | null>(null);
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
-  const [queue, setQueue] = useState<number[]>([]); // human bricks held for AI work, posted when it lands
-  const heldWhen = useRef<HeldWhen>("on_accept"); // how the confirmed run is paid, kept for its jobs that post later (B03)
-  const routes = useRef<Route[]>([]); // who each job goes to, kept for the ones that post later too
-  const sending = useRef(false);
   const review = useRef<HTMLButtonElement>(null), opened = useRef(false);
   const [fail, setFail] = useState<string | null>(null);
   const making = run.running.length;
@@ -189,18 +185,6 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
     const t = setTimeout(() => router.refresh(), POLL_MS); // the next read waits for this one to land: a slow page never cancels its own refresh
     return () => clearTimeout(t);
   }, [making, router, bricks]);
-  const due = queue.filter((s) => run.post.some((b) => b.seq === s));
-  const dueKey = due.join(",");
-  useEffect(() => {
-    if (!dueKey || sending.current) return;
-    sending.current = true;
-    const seqs = dueKey.split(",").map(Number);
-    void postReadyAction({ planId, seqs, heldWhen: heldWhen.current, routes: routes.current.filter((r) => seqs.includes(r.seq)) }).then((o) => {
-      setQueue((q) => q.filter((s) => !seqs.includes(s)));
-      setSays({ ok: o.ok, text: o.says });
-      router.refresh();
-    }).catch(() => { setQueue((q) => q.filter((s) => !seqs.includes(s))); setSays({ ok: false, text: "Those jobs were not posted; post them from here." }); }).finally(() => { sending.current = false; });
-  }, [dueKey, planId, router]);
   useEffect(() => { // the sheet's dialog holds focus while open; closing returns it to the button
     if (quotes) opened.current = true;
     else if (opened.current) { opened.current = false; review.current?.focus(); }
@@ -217,11 +201,11 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   const atNow = useRef(at); // a refused run that saved the shown dates moves the plan's version (QA 2026-12-12 F1)
   useEffect(() => { atNow.current = at; }, [at]);
   const go = (edits: SheetEdit[], when: HeldWhen, to: Route[]) => start(async () => {
-    setFail(null); heldWhen.current = when; routes.current = to;
+    setFail(null); // the jobs held for Pantara AI are the server's to post once their piece is done (studio.postAfterAi): nothing waits on this page
     const o = await runWithEditsAction({ planId, at: atNow.current, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when, routes: to });
     if (!o.ok) { if ("at" in o && typeof o.at === "string") atNow.current = o.at; setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
     setSays({ ok: true, text: o.says });
-    setQueue(quotes!.hold); setOff([]);
+    setOff([]);
     setQuotes(null);
     router.refresh();
   });
@@ -282,8 +266,6 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
         unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} rooms={rooms} busy={busy} says={fail} onConfirm={go} />}
       {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}
-      {queue.some((s) => !stalledHeld(bricks, s)) && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.filter((s) => !stalledHeld(bricks, s)).map(title).join(", ")} will be posted when it is done, if this page stays open.</p>}
-      {queue.some((s) => stalledHeld(bricks, s)) && <p className="text-[12.5px] text-ink-2">{queue.filter((s) => stalledHeld(bricks, s)).map(title).join(", ")} needs its Pantara AI piece started before it can post.</p>}
       {says && <p role={says.ok ? "status" : "alert"} className={`text-[13px] ${says.ok ? "text-ink-2" : "text-disputed-deep"}`}>{says.text}</p>}
     </section>
   );

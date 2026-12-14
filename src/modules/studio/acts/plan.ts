@@ -27,7 +27,9 @@ import { capWord } from "@/core/plan-shape";
 import { acyclic, dropRow } from "../reshape";
 import { gateWhy } from "../gates";
 import { JobBody } from "@/modules/jobs/schema";
-import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
+import { enqueue } from "@/core/jobs";
+import { heldNow, type HeldRow } from "../held";
+import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
@@ -575,6 +577,26 @@ export const postPlan = defineAct({
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
     const keptWords = `${offers.length ? ` ${offers.join(" ")}` : ""}${kept ? " Kept as your trade for next time." : ""}`;
     return did(project ? `Posted ${posted.length} job${posted.length === 1 ? "" : "s"} as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
+  },
+});
+
+/** studio.postAfterAi — market rows that wait on a Pantara AI piece, posted by the server as soon as it is done (design/35): the member
+ *  confirms them now, at the price and dates shown, and need not keep the page open. The job posts them as this member, through postPlan,
+ *  so every check a press makes is made then. */
+export const postAfterAi = defineAct({
+  name: "studio.postAfterAi",
+  input: PostAfterAiInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    if (p.state === "posted") throw new Refused("Already posted.", "posted");
+    const h = heldNow(p.rows as HeldRow[], () => undefined, input.seqs);
+    const seqs = input.seqs.filter((s) => !h.gone.includes(s));
+    if (!seqs.length) throw new Refused("Those rows are posted already or made by Pantara AI, so there is nothing to wait for.", "none");
+    const to = (input.__to ?? []).filter((t) => seqs.includes(t.seq));
+    await enqueue("studio.postHeld", { planId: p.id, companyId: actor.companyId!, personId: actor.personId, seqs, ...(input.hold && { hold: input.hold }), ...(to.length && { to }), since: new Date().toISOString() }, { tx });
+    await emit({ name: "studio.post_waiting", subjectType: "studio_plan", subjectId: p.id, data: { seqs } });
+    return did(`${RowWord(seqs)} ${they(seqs, "posts", "post")} once ${they(seqs, "its", "their")} Pantara AI piece is done; you can leave this page.`, { href: `/studio/${p.id}`, shows: { seqs } });
   },
 });
 

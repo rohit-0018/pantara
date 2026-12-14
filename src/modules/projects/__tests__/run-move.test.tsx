@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runProjectAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
+vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true }), runProjectAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }) }));
 
 import { RunProject, moveTo } from "../ui/RunProject";

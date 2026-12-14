@@ -251,6 +251,29 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
   };
 }
 
+/** A member as a background job acts for them, after they asked for it and left (jobs that wait on Pantara AI, design/35): from their seat on the
+ *  company, never a session. Null once the person is gone or suspended, or no longer holds a seat there, so nothing is done in their name. */
+export async function actorForSeat(personId: string, companyId: string): Promise<Actor | null> {
+  const row = await db().selectFrom("persons as p")
+    .innerJoin("memberships as m", (j) => j.onRef("m.person_id", "=", "p.id").on("m.company_id", "=", companyId).on("m.removed_at", "is", null))
+    .innerJoin("companies as c", "c.id", "m.company_id")
+    .select([
+      "p.id as person_id", "p.email", "p.name as person_name", "p.verified_at", "p.is_operator", "p.state as person_state", "p.suspended_at",
+      "p.timezone", "p.currency", "p.date_format", "p.best_quality",
+      "c.id as company_id", "c.handle as company_handle", "c.name as company_name", "c.kind as company_kind", "c.state as company_state", "c.state_reason as company_state_reason", "m.role",
+    ])
+    .where("p.id", "=", personId).executeTakeFirst();
+  if (!row || row.person_state === "deleted" || row.suspended_at) return null;
+  const terms = await db().selectFrom("terms_acceptances").select("terms_version_id").where("person_id", "=", personId).orderBy("at", "desc").limit(1).executeTakeFirst();
+  return {
+    personId: row.person_id, email: row.email, personName: row.person_name, verified: row.verified_at !== null, operator: row.is_operator, sessionId: "",
+    companyId: row.company_id, companyHandle: row.company_handle, companyName: row.company_name, companyKind: row.company_kind, companyState: row.company_state, companyStateReason: row.company_state_reason,
+    role: (row.role as Role | null) ?? null,
+    settings: { timezone: row.timezone, currency: row.currency, dateFormat: row.date_format, bestQuality: row.best_quality },
+    termsAcceptedVersionId: terms?.terms_version_id ?? null,
+  };
+}
+
 /** The viewer of the current request (server components, actions, route handlers); one lookup per request. */
 export const viewer = cache(async (): Promise<Actor | null> => {
   const c = await cookies();

@@ -137,7 +137,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "crm.link": "commit", "crm.reply": "commit", "crm.askChannel": "commit", "crm.privacy": "commit", "crm.remove": "money", "crm.removeHandle": "money", "crm.merge": "money",
   "studio.savePlan": "draft", "studio.editRows": "draft", "studio.addBrick": "draft", "studio.planFromDeals": "draft", "studio.makePiece": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
   "studio.decompose": "commit", // metered: asked before credits are spent; answering its questions is that ask (user 2026-11-26) (the card no longer names them, client 2026-11-04)
-  "studio.postPlan": "commit", "studio.decideGate": "commit", // a test result opens or keeps closed the rows after it
+  "studio.postPlan": "commit", "studio.postAfterAi": "commit", "studio.decideGate": "commit", // a test result opens or keeps closed the rows after it
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
   "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit", "studio.setAiVersions": "commit", "studio.shareWork": "commit", "studio.unshareWork": "commit",
   "studio.editPiece": { never: "A piece's text is edited only by the member's own Save in the side panel's editor." },

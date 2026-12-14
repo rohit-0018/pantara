@@ -118,6 +118,13 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
     the run bar all lead here. Its one press is `runWithEditsAction`: the changed lines are saved as the plan's own `studio.editRows`, then
     the run and the post go as confirmed; a refused edit stops everything and the sheet stays open with the reason. Every market line the sheet shows is saved as confirmed, a row held for a Pantara AI piece too (it posts later at
     what was confirmed); a row with no due date of its own saves the date the sheet showed, so the posted job carries it (review 2026-12-10).
+  - **Held rows post from the server** (client checklist 2026-12-14): the press hands the rows held for a Pantara AI piece to
+    `studio.postAfterAi`, which queues `studio.postHeld` with the hold and routes confirmed. The job looks every minute (`studio/held.ts`
+    `heldNow`, the map's `runPlan` walk on the server) and posts each row through `studio.postPlan` as the member who pressed
+    (`core/session.ts` `actorForSeat`: their seat on the company, never a session; nothing is posted once they leave it) as soon as no piece
+    before it is still being made. The page need not stay open. A row whose pieces failed or were never started, a post refused, or a wait
+    past 24 hours ends in one notice (`studio.held_not_posted`) linking the project's map; the cursor keeps only the rows still waiting, so
+    nobody is told twice.
   - **A stored due date** is `due` (YYYY-MM-DD) on the plan row, in the row JSON (no migration): editable through `editRows`, and
     `studio.postPlan` posts the job with `row.due ?? post deadline`. A date in the past is refused as a job's deadline is, and nothing posts.
   - **Lower sections** fold to one row each with one line and one action (`Fold`): Business checks, Venture brief, Summary (with the

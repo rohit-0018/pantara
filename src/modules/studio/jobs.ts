@@ -29,7 +29,10 @@ import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { verified } from "./code-check";
 import { setText, smallSizeCheck } from "./svg-edit";
-import { kinPlans, ownBrandFirst, siteLogo } from "./ai-queries";
+import { kinPlans, ownBrandFirst, siteLogo, aiWorksOf } from "./ai-queries";
+import { heldNow, HELD_LOOK_MS, HELD_WAIT_MS, type HeldRow } from "./held";
+import { postPlan } from "./acts/plan";
+import { actorForSeat } from "@/core/session";
 import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { memoriesOf } from "@/modules/agent/queries";
@@ -387,3 +390,34 @@ function startNow(id: string): void {
   void doAiWork(id).then((r) => { if (!r.done && r.cursor === LOGO_CURSOR) setTimeout(() => startNow(id), r.delayMs).unref?.(); })
     .catch((err) => log.error({ work: id, err: String(err) }, "ai work run failed to start"));
 }
+
+type HeldTo = { seq: number; companyId?: string; societyId?: string };
+/** studio.postHeld — market rows held for a Pantara AI piece (studio.postAfterAi), posted as their member once nothing before them is still
+ *  being made; it looks again every HELD_LOOK_MS. A row whose pieces stopped (failed, or never started), or that waited HELD_WAIT_MS, is let go
+ *  with a notice, so a held row never waits silently. The cursor keeps the rows still waiting, so nobody is told twice. */
+export async function postHeld(payload: Record<string, unknown>, cursor: unknown, now = new Date()): Promise<StepResult> {
+  const planId = String(payload.planId ?? ""), companyId = String(payload.companyId ?? ""), personId = String(payload.personId ?? "");
+  const seqs = (Array.isArray(cursor) ? cursor : Array.isArray(payload.seqs) ? payload.seqs : []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 60);
+  const plan = await db().selectFrom("studio_plans as s").leftJoin("projects as pr", "pr.id", "s.project_id").select(["s.rows", "s.state", "pr.code"]).where("s.id", "=", planId).where("s.company_id", "=", companyId).executeTakeFirst();
+  if (!plan || plan.state === "posted" || !seqs.length) return { done: true };
+  const works = await aiWorksOf(planId, companyId);
+  const rows = plan.rows as HeldRow[];
+  const h = heldNow(rows, (s) => works.get(s)?.state, seqs);
+  const named = (ss: number[]) => ss.map((s) => `"${rows.find((r) => r.seq === s)?.title ?? `Job ${s}`}"`).join(", ");
+  const href = plan.code ? `/projects/${plan.code}?tab=map` : `/studio/${planId}`;
+  const tell = (title: string, body: string) => tx((t) => notify(t, { personId, companyId, category: "projects", kind: "studio.held_not_posted", title, body: body.slice(0, 240), href }));
+  if (h.ready.length) {
+    const actor = await actorForSeat(personId, companyId);
+    if (!actor) return { done: true }; // they left the company or were suspended: nothing is posted in their name
+    const hold = payload.hold === "on_post" || payload.hold === "on_accept" || payload.hold === "none" ? payload.hold : undefined;
+    const to = (Array.isArray(payload.to) ? payload.to as HeldTo[] : []).filter((t) => h.ready.includes(Number(t.seq)));
+    const o = await postPlan({ planId, seqs: h.ready, ...(hold && { hold }), ...(to.length && { __to: to }) }, { actor });
+    if (!o.ok && o.code !== "none") await tell(`${h.ready.length === 1 ? "A job" : `${h.ready.length} jobs`} waiting on Pantara AI ${h.ready.length === 1 ? "was" : "were"} not posted`, `${named(h.ready)}: ${o.says} Post ${h.ready.length === 1 ? "it" : "them"} from the project.`);
+  }
+  const over = now.getTime() - Date.parse(String(payload.since ?? now.toISOString())) > HELD_WAIT_MS;
+  const stopped = over ? [...h.stalled, ...h.waiting] : h.stalled;
+  if (stopped.length) await tell(`${stopped.length === 1 ? "A job" : `${stopped.length} jobs`} waiting on Pantara AI ${stopped.length === 1 ? "was" : "were"} not posted`, `${named(stopped)} ${stopped.length === 1 ? "waits" : "wait"} on a Pantara AI piece that ${over ? "is not done yet" : "stopped or was never started"}. Start it again, or post ${stopped.length === 1 ? "the job" : "them"} from the project.`);
+  const left = over ? [] : h.waiting;
+  return left.length ? { done: false, cursor: left, delayMs: HELD_LOOK_MS } : { done: true };
+}
+registerJob("studio.postHeld", (payload, { cursor }) => postHeld(payload, cursor));
