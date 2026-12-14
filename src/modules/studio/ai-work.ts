@@ -7,7 +7,13 @@ import { aiMode, aiKindOf, isCodeRow, namesPiece, rowFacts, isPhotoTitle, photoF
 export const AI_WORK_KIND = "ai_work";
 /** The engine call is recorded under its own kind: the credits were spent by the act, so metered() must charge nothing again. */
 export const AI_WORK_CALL = "ai_work.run";
-export const AI_WORK_TIMEOUT_MS = 420_000; // a piece that researches reads pages across rounds (design/31 G6); its claim is kept fresh meanwhile
+/** No short cut-off (client checklist 2026-12-14, item 34: "no 3-minute cut-off; if the Studio suggested research, it finishes it"): a piece
+ *  that researches reads pages across rounds (design/31 G6) for as long as it needs; this only stops a call that hangs. Its claim is kept fresh. */
+export const AI_WORK_TIMEOUT_MS = 20 * 60_000;
+/** A piece that fails tries again on its own this many times in all before the member sees an error (item 34.3). */
+export const AI_WORK_TRIES = 3;
+/** The wait before the next try, longer each time: a model that is busy for a moment gets the moment. */
+export const AI_WORK_RETRY_MS = 15_000;
 /** The queue's copy looks this soon: a run cut off (a deploy replaced the server mid-piece, 2026-11-28: a website sat at "About 3s left")
  *  is taken over within minutes, not a quarter of an hour. A live run's fresh claim sends the copy away to look again later. */
 export const AI_WORK_BACKSTOP_MS = 2 * 60_000;
