@@ -13,7 +13,8 @@ export const INTENT_EXAMPLES = [
 export const INTENTS = [
   { id: "need", label: "I need work done", line: "Post jobs and find people who've delivered this kind of work." },
   { id: "do", label: "I do work for others", line: "Find jobs in your field and get paid for them." },
-  { id: "fund", label: "I invest or fund work", line: "Back projects with capital, settled like any other job." },
+  // investors back raises in the Capital tab, by application; their money never goes through Pantara (client checklist 2026-12-14)
+  { id: "fund", label: "I invest", line: "Back companies raising in Capital markets (by application)." },
   { id: "people", label: "I'm looking for people", line: "A co-founder, a mentor, a team." },
   { id: "other", label: "Something else", line: "Tell us in a few words." },
 ] as const;

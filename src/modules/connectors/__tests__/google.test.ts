@@ -106,3 +106,25 @@ describe("token refresh and reconnect", () => {
     expect(await googleConnectionOf(actor)).toMatchObject({ state: "live" });
   });
 });
+
+describe("send first, read later (client checklist 2026-12-14)", () => {
+  it("asks Google only to send mail until the host switches reading on, and connects with sending alone", async () => {
+    // @spec client checklist 2026-12-14 · Google: start with sending emails only, and add reading the inbox later
+    const { googleScopes, GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE } = await import("@/core/ports/google");
+    const { connectorSpecs } = await import("../tools");
+    expect(googleScopes()).not.toContain(GMAIL_READ_SCOPE);
+    expect(googleScopes()).toContain(GMAIL_SEND_SCOPE);
+    const p = await makePerson(); const actor = await actorFor(p.id);
+    const sendOnly = GOOGLE_SCOPES.filter((s) => s !== GMAIL_READ_SCOPE);
+    expect(await connectGoogle({ grant: sealGrant(grant({ scopes: sendOnly })) }, { actor })).toMatchObject({ ok: true });
+    expect(await googleConnectionOf(actor)).toMatchObject({ reads: false, drive: true });
+    const names = (await connectorSpecs(actor)).map((s) => s.name);
+    expect(names).toContain("gmail_send");
+    expect(names).not.toContain("gmail_search");
+    expect(names).not.toContain("gmail_read");
+    // a grant that also gave reading (the host switched it on) offers the reading tools
+    const q = await makePerson(); const qa = await actorFor(q.id);
+    await connectGoogle({ grant: sealGrant(grant({ scopes: GOOGLE_SCOPES, subject: "g-sub-2", email: "two@example.test" })) }, { actor: qa });
+    expect((await connectorSpecs(qa)).map((s) => s.name)).toContain("gmail_search");
+  });
+});

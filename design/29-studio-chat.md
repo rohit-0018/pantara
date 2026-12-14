@@ -764,7 +764,7 @@ The credits ring says "N credits left of M this month" only while N fits in M; b
 - **The person's, not the company's.** `google_connections` (0125), one row per person: subject, email, scopes, both tokens sealed with
   APP_KEY (`core/secret encrypt`), `state` live or reconnect. Connect from Settings → Sign-in and devices or from the composer
   (`/api/connectors/google` → Google → `/api/connectors/google/callback`), same OAuth client as "Continue with Google"; PKCE, state in a
-  sealed cookie bound to the session, scopes openid email gmail.readonly gmail.send drive.file, `access_type=offline`, `prompt=consent`.
+  sealed cookie bound to the session, scopes openid email gmail.send drive.file, plus gmail.readonly only when `GOOGLE_GMAIL_READ=true` (client 2026-12-14: send first, read later; without it gmail_search and gmail_read are not offered), `access_type=offline`, `prompt=consent`.
   Acts `connectors.connectGoogle` (both Gmail scopes required), `disconnectGoogle` (revokes the token), `sendMail`; all tier never.
 - **Whose account.** A Gmail pill beside the model picker (`connectors/ui/GoogleChip`, owner 2026-12-05): a dot for live or reconnect, its
   card on hover with the address, Settings and a one-press Disconnect, so a shared login shows whose mail it is. Settings has one Google

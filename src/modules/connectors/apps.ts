@@ -2,6 +2,7 @@
 // message box. Each app is the member's own; per app they choose whether the Studio uses it in chats, and whether it reads without asking
 // or asks first. Sending never depends on these: a draft is always a card the member sends.
 import { db } from "@/core/db/client";
+import { env } from "@/core/env";
 import type { Actor } from "@/core/session";
 import { googlePort } from "@/core/ports/google";
 import { telegramPort } from "@/core/ports/telegram";
@@ -59,7 +60,7 @@ export async function appsOf(actor: Actor | null, back = "/studio"): Promise<App
   if (googlePort() || g) out.push({
     app: "gmail", name: "Gmail", prefs: prefs.gmail, account: g?.email ?? null,
     state: !g ? "off" : g.state === "reconnect" ? "reconnect" : "on",
-    says: !g ? "Search and read your mail, and draft mails you send." : g.state === "reconnect" ? "Google stopped Pantara's access. Reconnect to go on." : `Connected as ${g.email}.`,
+    says: !g ? (env().GOOGLE_GMAIL_READ ? "Search and read your mail, and draft mails you send." : "Draft mails from your Gmail that you send, and save pieces to your Drive.") : g.state === "reconnect" ? "Google stopped Pantara's access. Reconnect to go on." : `Connected as ${g.email}.`,
     connect: googlePort() ? `/api/connectors/google?to=${encodeURIComponent(back)}` : null,
   });
   if (telegramPort() || t) out.push({

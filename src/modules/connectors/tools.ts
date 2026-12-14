@@ -43,7 +43,7 @@ export const MAIL_TEXT_MAX = 6000;
 export async function connectorSpecs(actor: Actor): Promise<Spec[]> {
   // an app the member switched off for their chats offers nothing (Claude's connector toggle)
   const [c, telegram, x, whatsapp, prefs] = await Promise.all([googleConnectionOf(actor), telegramSpecs(actor), xSpecs(actor), whatsappSpecs(actor), prefsOf(actor.personId)]);
-  return [...(c?.state === "live" && googlePort() && prefs.gmail.enabled ? SPECS.filter((s) => c.drive || !s.name.startsWith("drive_")) : []), ...(prefs.telegram.enabled ? telegram : []), ...(prefs.x.enabled ? x : []), ...(prefs.whatsapp.enabled ? whatsapp : [])];
+  return [...(c?.state === "live" && googlePort() && prefs.gmail.enabled ? SPECS.filter((s) => (c.drive || !s.name.startsWith("drive_")) && (c.reads || (s.name !== "gmail_search" && s.name !== "gmail_read"))) : []), ...(prefs.telegram.enabled ? telegram : []), ...(prefs.x.enabled ? x : []), ...(prefs.whatsapp.enabled ? whatsapp : [])];
 }
 
 /** Mail as the model sees it: JSON with every "<" escaped, so nothing in a message can close the fence or open a tag of its own. */

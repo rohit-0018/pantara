@@ -1,5 +1,11 @@
 # Standing orders, budget pots and approval limits: a design to agree
 
+> **Answered 2026-12-14** (client checklist, Part 1 items 7-15): they are called **Rules**, not standing orders (in the UK a
+> standing order is a bank payment). A Rule's three actions are Tell me, Suggest the work, Start the work (only within the limits);
+> pots are money only, one per plan or area inside a project, no carry-over unless switched on, Pantara's fee counted at posting;
+> the approval limit starts at £0 with a first-time offer; managers act within the owner's limits, every change in Activity with
+> undo. This document is kept for its history; the build follows the client's answers.
+
 For Kirill and Jamie, from the engineering team. 12 December 2026. Nothing here is built yet. Please answer the six questions at the end
 before we build it.
 
