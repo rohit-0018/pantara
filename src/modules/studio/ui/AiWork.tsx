@@ -187,6 +187,8 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
         {work.state === "failed" && (
           <div className="rounded-[20px] bg-surface p-6 grid gap-3">
             <p className="text-[14px] text-ink">{work.error ?? `This piece did not finish.${work.credits ? " Your credits are back." : ""}`}</p>
+            {/* nothing is lost: the words written before it stopped stay readable (client checklist 2026-12-14, item 34.5) */}
+            {work.body && !work.svg && !work.html && <details className="rounded-[12px] border border-line bg-paper px-3 py-2"><summary className="cursor-pointer text-[13px] font-semibold text-ink">What it wrote before it stopped</summary><div className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-ink-2">{work.body}</div></details>}
             {!work.ask && (can.ok ? <span><RunAiWorkButton planId={work.planId} seq={work.seq} redo /></span> : <WhyNot why={can.why} />)}
             {/* a change that did not finish: ask it again in one press (it is priced first), or go back to the last version that did */}
             {work.ask && good && (

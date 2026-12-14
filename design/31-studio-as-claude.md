@@ -131,7 +131,11 @@ Five rules hold across all of it:
 - A text piece (`work.ts`) runs a tool loop of up to 12 rounds (`WorkRequest.tools`, passed by `doAiWork`): `web_fetch` when Read links
   is on, and `run_code` when Run code is on, to work out or check its figures (nothing the code draws is kept: `keep: false`; the
   figures go in the piece). Its working notes never become the piece, every page read is a source, and while it researches the panel says
-  where it is ("_Working: read 3 pages, checked the figures once…_"). `AI_WORK_TIMEOUT_MS` 420 s. Drawings and websites keep their one-call
+  where it is ("_Working: read 3 pages, checked the figures once…_"). `AI_WORK_TIMEOUT_MS` 20 min since 2026-12-14 (was 420 s; client checklist item 34: no short cut-off, research finishes). Drawings and websites keep their one-call
+  Item 34 (2026-12-14): a try that comes back with an error is tried again on its own, `AI_WORK_TRIES` 3 in all, 15 s then 30 s apart,
+  before the member sees anything (a refusal, or an own key that is gone, is not tried again); a text piece that still fails keeps what it
+  wrote (`body` is not cleared) and the piece page shows it under "What it wrote before it stopped". The map and the business checks read
+  the stored pieces on each refresh, so a finished piece shows on its brick and in the checks on the next poll.
   formats; an Excel piece is still rendered from its spec by `office.ts`, with live formulas.
 
 ### G8 · Turns that outlive the tab — built 2026-11-27

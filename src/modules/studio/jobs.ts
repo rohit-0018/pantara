@@ -37,15 +37,19 @@ import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { memoriesOf } from "@/modules/agent/queries";
 import { ventureBriefForModel, projectInstructionsFor } from "@/modules/projects/venture-queries";
-import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS, AI_WORK_BEAT_MS } from "./ai-work";
+import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS, AI_WORK_BEAT_MS, AI_WORK_TRIES, AI_WORK_RETRY_MS } from "./ai-work";
 
 const Back = (credits: number) => (credits > 0 ? "Your credits are back" : "Nothing was charged");
 const back = (credits: number) => Back(credits).toLowerCase();
 const NO_PAGE = (credits: number) => `The preview didn't come out; ${back(credits)}. Try again, or post this row to the market.`;
 const NO_DRAWING = (credits: number) => `The drawing didn't come out; ${back(credits)}. Try again, or post this row to the market.`;
 const KEY_GONE = "This piece was priced at no credits on your company's own model key, and that key was removed or can no longer be read, so nothing was made and nothing was charged. Ask Pantara AI again to see its price now.";
-const FAILED = (credits: number) => `Pantara AI could not finish this piece, and nothing was made up in its place. ${Back(credits)}; try again in a minute, or post the row to the market.`;
+const FAILED = (credits: number, kept = false) => `Pantara AI tried this piece ${AI_WORK_TRIES} times and could not finish it, and nothing was made up in its place. ${Back(credits)}.${kept ? " What it wrote before it stopped is kept here." : ""} Try again, or post the row to the market.`;
+/** A piece that broke off with a fault rather than a failed answer: said as before, without a count of tries. */
+const STOPPED = (credits: number) => `Pantara AI could not finish this piece, and nothing was made up in its place. ${Back(credits)}; try again in a minute, or post the row to the market.`;
 const LIVE_MS = 1500;
+/** How long to wait before try number `attempt + 1`; none in tests, whose engines answer at once. */
+const retryWait = (attempt: number) => (env().APP_ENV === "test" ? 0 : AI_WORK_RETRY_MS * attempt);
 /** A site's passes after its first page (polish, photographs, the self-check) share this much of the piece's time from its start. */
 const SITE_PASSES_MS = 12 * 60_000;
 const KEY_OUT = `${OWN_KEY_FAILED} Nothing was made and nothing was charged. ${OWN_KEY_CHECK}`;
@@ -101,12 +105,20 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // the change's own files reach the model with it, never the logged request (call 2026-11-26, 19:06)
     const files = change ? await workFiles(w.id) : [];
     stage = "draft";
-    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, ...(files.length && change ? { change: { ...change, files } } : {}), signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom).finally(() => closeBox(box));
-    await saving;
-    const r = m.result as WorkResult;
+    // a try that fails is tried again on its own before the member sees an error (client checklist 2026-12-14, item 34.3); a refusal is an
+    // answer, and a missing own key will not come back by waiting, so neither is tried again
+    let m: Metered<unknown>, r: WorkResult;
+    for (let attempt = 1; ; attempt++) {
+      m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, ...(files.length && change ? { change: { ...change, files } } : {}), signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom).finally(() => closeBox(box));
+      await saving;
+      r = m.result as WorkResult;
+      if (r.outcome === "answered" || r.outcome === "refused" || attempt >= AI_WORK_TRIES || (m.own && r.reason === "no-model")) break;
+      log.warn({ work: w.id, kind: w.kind, attempt, reason: String(r.reason).slice(0, 200) }, "ai work try failed; trying again");
+      await new Promise((ok) => setTimeout(ok, retryWait(attempt)));
+    }
     // a piece that comes back without a result says why in the logs: four website failures on 2026-11-28 left no line to read
     if (r.outcome !== "answered") log.warn({ work: w.id, kind: w.kind, outcome: r.outcome, reason: String(r.reason).slice(0, 200), ms: Date.now() - startedAt, model: req.model ?? null }, "ai work came back without a piece");
-    if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));
+    if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits, w.kind === "text")));
     const kept = keepNames(change, r.meta, r.svg);
     let svg = sanitiseSvg(kept.svg); let callId = m.callId;
     if (w.kind === "visual" && !svg) {
@@ -218,7 +230,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
   } catch (e) {
     if (e instanceof Refused && e.code === "own-key-gone") return await fail(w, null, KEY_GONE);
     log.error({ work: workId, stage, ms: Date.now() - startedAt, err: String(e).slice(0, 300) }, "ai work failed");
-    return await fail(w, null, FAILED(w.credits));
+    return await fail(w, null, STOPPED(w.credits));
   } finally { clearInterval(beat); }
 }
 
@@ -360,9 +372,9 @@ export async function tellProjectRun(t: Tx, w: Landed): Promise<boolean> {
 }
 
 /** Failed once: the row says why, and its credits go back in the same write, under the credit lock; a second failure finds it failed already. */
-async function fail(w: Landed & { credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
+async function fail(w: Landed & { kind?: string; credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
   await tx(async (t) => {
-    const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", body: null, error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
+    const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", ...(w.kind === "text" ? {} : { body: null }), error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }) /* a text piece keeps what it wrote before it stopped (item 34.5) */.where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
     // the run's last piece may be this one; outside a run (or a change) the person is told on their own, and the conversation says it,
     // so the card's "Started" is never the last word (design/38 #3)
     if (flipped) await noticeSafely(t, w.id, async () => {
