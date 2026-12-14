@@ -64,6 +64,8 @@ export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array
   /** who gets a row instead of the market: one company it is offered to, or a society of the poster's that sees it (client call 2026-12-07, brick routes). The confirm
    *  sheet's alone, so the Studio chat never names a company the member did not pick there */ __to: z.array(z.object({ seq: z.number().int().min(1).max(60), companyId: z.string().uuid().optional(), societyId: z.string().uuid().optional() }).refine((t) => !!t.companyId !== !!t.societyId, "Send a job to one company or to one society.")).max(60).optional(),
   /** keep what is posted as this company's own trade for next time (client call 2026-10-19, item 34) */ keep: z.boolean().optional() });
+/** Market rows held for a Pantara AI piece, posted from the server once it is done (design/35): the page need not stay open. */
+export const PostAfterAiInput = PostPlanInput.pick({ planId: true, hold: true, __to: true }).extend({ seqs: z.array(z.number().int().min(1).max(60)).min(1).max(60) });
 export const SetByInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), by: z.enum(["market", "ai"]) });
 export const FitBudgetInput = z.object({ planId: z.string().uuid() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });

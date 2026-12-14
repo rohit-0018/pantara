@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/app/_actions/projects", () => ({ editPlanBrickAction: async () => ({ ok: true }) }));
-vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true, quotes: [], total: 0, skipped: [] }), runProjectAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
+vi.mock("@/app/_actions/project-map", () => ({ quoteRunAction: async () => ({ ok: true, quotes: [], total: 0, skipped: [] }), runProjectAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }), postPlanAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/studio-ai", () => ({ workLiveAction: async () => null }));
 

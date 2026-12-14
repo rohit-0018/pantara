@@ -1,7 +1,7 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { editRows, postPlan, addBrick } from "@/modules/studio/acts/plan";
+import { editRows, postPlan, postAfterAi, addBrick } from "@/modules/studio/acts/plan";
 import { quoteAiWork, runAiWorks } from "@/modules/studio/acts/ai-work";
 import { pieceChoice } from "./piece-choice";
 import { lookBrick } from "@/modules/projects/acts/look";
@@ -101,17 +101,19 @@ export async function runWithEditsAction(a: { planId: string; at: string; edits:
   if (own.length) { const o = await editRows({ planId: String(a.planId), at: String(a.at), set: own, add: [], drop: [] }); if (!o.ok) return o; saved = (o.shows as { at?: string } | undefined)?.at; }
   const estimated = new Set((Array.isArray(a.edits) ? a.edits : []).filter((e) => e?.estimate === true).map((e) => Number(e.seq)));
   const changed = own.filter((e) => Object.keys(e).some((k) => k !== "seq" && !(k === "due" && estimated.has(e.seq)))).length > 0; // a shown estimate is no change of theirs (QA 2026-12-12 #39)
-  // only held rows: saved, nothing runs now; the page posts them once their piece is done (QA 2026-12-10 #6)
-  if (!seqs(a.post).length && !(Array.isArray(a.quoteIds) && a.quoteIds.length) && seqs(a.hold ?? []).length) return { ok: true, says: changed ? "Your changes were saved. Nothing went to the Market yet." : "Nothing went to the Market yet." };
+  // rows held for a Pantara AI piece are handed to the server, which posts them once it is done: the page need not stay open (QA 2026-12-10 #6)
+  const hold = seqs(a.hold ?? []);
+  const later = () => postAfterAi({ planId: String(a.planId), seqs: hold, ...heldAs(a.heldWhen), ...(named.to.__to && { __to: named.to.__to.filter((t) => hold.includes(t.seq)) }) });
+  if (!seqs(a.post).length && !(Array.isArray(a.quoteIds) && a.quoteIds.length) && hold.length) {
+    const h = await later();
+    if (!h.ok) return { ...h, ...(saved && { at: saved }), ...(changed && { says: `Your changes were saved; nothing went out: ${h.says}` }) };
+    return { ...h, says: `${changed ? "Your changes were saved. " : ""}Nothing went to the Market yet. ${h.says}` };
+  }
   const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post, heldWhen: a.heldWhen, routes: a.routes });
-  if (o.ok) return o;
-  return { ...o, ...(saved && { at: saved }), ...(changed && { says: `Your changes were saved; nothing went out: ${o.says}` }) };
-}
-
-/** Human bricks held back for an AI brick are posted once it lands. */
-export async function postReadyAction(a: { planId: string; seqs: number[]; heldWhen?: string; routes?: Route[] }): Promise<Outcome> {
-  const to = await routed(a.routes);
-  return to.ok ? postPlan({ planId: String(a.planId), seqs: seqs(a.seqs), ...heldAs(a.heldWhen), ...to.to }) : to;
+  if (!o.ok) return { ...o, ...(saved && { at: saved }), ...(changed && { says: `Your changes were saved; nothing went out: ${o.says}` }) };
+  if (!hold.length) return o;
+  const h = await later(); // what already went out stays a success; the held half says why it will not post by itself
+  return { ...o, says: `${o.says} ${h.ok ? h.says : `The jobs after Pantara AI will not post by themselves: ${h.says}`}` };
 }
 
 /** A brick opened on a project's map (0117): a posted one counts as a look at its job, a plan brick by its key; the owner's own opens count

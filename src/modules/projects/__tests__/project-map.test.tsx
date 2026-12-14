@@ -11,7 +11,7 @@ import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setu
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }), postPlanAction: async () => ({ ok: true }) }));
-vi.mock("@/app/_actions/project-map", () => ({ moveBrickAction: async () => ({ ok: true }), addBrickAction: async () => ({ ok: true }), quoteRunAction: async () => ({ ok: true, quotes: [], total: 0, skipped: [] }), runProjectAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
+vi.mock("@/app/_actions/project-map", () => ({ moveBrickAction: async () => ({ ok: true }), addBrickAction: async () => ({ ok: true }), quoteRunAction: async () => ({ ok: true, quotes: [], total: 0, skipped: [] }), runProjectAction: async () => ({ ok: true, says: "" }) }));
 
 import { ProjectMap } from "../ui/ProjectMap";
 import { AiResults } from "../ui/AiResults";
