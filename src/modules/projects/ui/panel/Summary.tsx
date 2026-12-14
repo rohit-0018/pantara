@@ -16,7 +16,7 @@ const has = (by: Record<string, bigint>) => Object.values(by).some((v) => v > 0n
 export function Summary({ p, insights, plan, now }: { p: ProjectView; insights: Insights | null; /** the plan's bricks not posted yet and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures; /** the one source of the counts (nowOf) */ now: Now }) {
   const f = p.figures;
   // the project's whole work, not its posted jobs alone (owner 2026-11-28: "0 of 0 closed" beside 2 pieces made and 3 bricks ready)
-  const ai = plan?.ai ?? { total: 0, made: 0, making: 0 }; const toPost = plan?.toPost ?? 0;
+  const ai = plan?.ai ?? { total: 0, made: 0, making: 0 }; const yoursToDo = plan?.yours ?? 0, toPost = plan?.toPost ?? 0; // the owner's own jobs are never posted, so said apart (QA 2026-12-14 A review)
   const { done, all } = now;
   const yours = p.jobs.find((j) => j.mine && !["confirmed", "paid"].includes(j.state));
   const ready = !p.isOwner ? p.jobs.find((j) => j.derived === "open") : undefined;
@@ -40,10 +40,12 @@ export function Summary({ p, insights, plan, now }: { p: ProjectView; insights: 
           </div>
         ))}
       </dl>
-      {(toPost > 0 || ai.total > 0) && (
+      {(toPost > 0 || yoursToDo > 0 || ai.total > 0) && (
         <p className="text-[12px] text-ink-2">
           {toPost > 0 && <>Not posted yet: <b className="font-semibold text-ink">{toPost} job{toPost === 1 ? "" : "s"}</b></>}
-          {toPost > 0 && ai.total > 0 && " · "}
+          {toPost > 0 && yoursToDo > 0 && " · "}
+          {yoursToDo > 0 && <>Yours to do: <b className="font-semibold text-ink">{yoursToDo}</b></>}
+          {(toPost > 0 || yoursToDo > 0) && ai.total > 0 && " · "}
           {ai.total > 0 && <>Pantara AI made <b className="font-semibold text-ink">{ai.made} of {ai.total}</b>{ai.making ? `, ${ai.making} being made` : ""}</>}
         </p>
       )}

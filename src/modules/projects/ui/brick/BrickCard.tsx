@@ -37,6 +37,7 @@ export const ruleOf = (solid: string, { ai = false, done = false }: { ai?: boole
 
 /** Where a node stands in a word and its ink: Pantara AI's part when it makes the brick, else the job's own word. */
 export function nodeState(n: MapNode, ai: AiShown | null): { word: string; ink: string } {
+  if (n.hold) return { word: n.label, ink: "text-ink-3" };
   if (ai) return { word: ai.state === "running" && ai.progress !== undefined ? `Making ${Math.round(ai.progress * 100)}%` : AI_STATE[ai.state].word, ink: AI_STATE[ai.state].ink };
   return { word: n.state === "held" || n.state === "ended" ? n.label : MARK[n.state].word, ink: MARK[n.state].ink };
 }

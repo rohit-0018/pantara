@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { mapNodes, withSamples, layoutMap, layoutFor, chainOf, fitView, startView, boxHeight, zoomAt, NODE, ZOOM, READABLE, type MapJob, type MapBrick } from "../map";
+import { mapOf } from "../map-of";
+import { nodeState } from "../ui/brick/BrickCard";
+import { nodeKind } from "../ui/map-model";
+import type { Brick } from "../workspace-queries";
 import { runList, startRun, tick, overall, aiAble, IDLE, RUN_MS } from "../run-preview";
 
 const job = (id: string, derived: string, over: Partial<MapJob> = {}): MapJob => ({
@@ -9,6 +13,15 @@ const job = (id: string, derived: string, over: Partial<MapJob> = {}): MapJob =>
 const brick = (seq: number, over: Partial<MapBrick> = {}): MapBrick => ({ planId: "p1", seq, title: `Brick ${seq}`, fieldName: "Design", hue: { solid: "#ff9159", deep: "#a3522b" }, after: [], postedJobId: null, price: null, ai: null, ...over });
 
 describe("the project's map", () => {
+  it("draws the owner's own jobs as Yours then Done with no price, and a locked brick as Locked (QA 2026-12-14 A)", () => {
+    // @spec design/19 "You" jobs: the map word is "Yours" until Mark done, then "Done" · client checklist 2026-12-14 locked bricks
+    const b = (seq: number, o: Partial<Brick>) => ({ planId: "p1", seq, title: `Row ${seq}`, price: "12000", currency: "GBP", fieldId: "GN", fieldName: "Other work", hue: { solid: "#000", room: "", deep: "#000" }, after: [], postedJobId: null, ...o }) as Brick;
+    const p = { id: "pr", jobs: [], deps: [] } as never;
+    const nodes = mapOf(p, [{ planId: "p1", at: "t", done: [], market: [b(1, { yours: { done: false, ready: [], links: [] } }), b(2, { yours: { done: true, ready: [], links: [] } }), b(3, { locked: true }), b(4, {})] }], {} as never, { samples: false });
+    const said = nodes.map((n) => [nodeState(n, null).word, n.price, nodeKind(n, null)]);
+    expect(said).toEqual([["Yours", null, "waiting"], ["Done", null, "made"], ["Locked", "£120", "waiting"], ["Not posted", "£120", "next"]]);
+    expect(nodes.map((n) => n.hold ?? null)).toEqual(["yours", null, "locked", null]);
+  });
   it("draws jobs with their links and the plan's unposted bricks; a posted brick is drawn as its job", () => {
     // @spec §Projects · 2 (see which jobs are blocked) · Kirill 2026-11-22: the map is the project's main view
     const jobs = [job("a", "done"), job("b", "blocked")];

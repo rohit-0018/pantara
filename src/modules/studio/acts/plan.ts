@@ -97,7 +97,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
   }
   for (const r of out) if (r.weeks) weeksOf[r.seq] = r.weeks;
   const cost: Record<string, bigint> = {};
-  for (const r of out) if (r.price && r.fieldId !== CAPITAL_FIELD && !madeByAi(r)) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price; // Pantara AI's rows are paid in credits (board.planCost)
+  for (const r of out) if (r.price && r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && r.by !== "you") cost[r.currency] = (cost[r.currency] ?? 0n) + r.price; // Pantara AI's rows are paid in credits (board.planCost)
   // longest chain of medians; a row without a measured duration contributes nothing and the estimate says so through thinRows
   const memo = new Map<number, number>();
   const chain = (seq: number, seen: Set<number>): number => {

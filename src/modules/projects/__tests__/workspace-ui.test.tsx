@@ -6,7 +6,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }), postPlanAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/projects", () => ({ editPlanBrickAction: async () => ({ ok: true }), removeJobAction: async () => ({ ok: true }), setDependencyAction: async () => ({ ok: true }), removeDependencyAction: async () => ({ ok: true }) }));
 
-import { AiBrickRow, BrickRow } from "../ui/JobRows";
+import { AiBrickRow, BrickRow, readyToPost } from "../ui/JobRows";
+import { BrickControls } from "../ui/Workspace";
+import { doneSeqsOf } from "../ui/map-model";
 import type { Brick } from "../workspace-queries";
 import type { ProjectView } from "../project-queries";
 
@@ -40,5 +42,28 @@ describe("a project's jobs list shows what Pantara AI can do apart from the mark
     const html = renderToStaticMarkup(market(brick(1, "Cafe name and logo", {}), false));
     expect(html).toContain("Pantara AI can do this");
     expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*disabled=""/);
+  });
+});
+
+describe("the owner's own jobs and locked rows in the lists (QA 2026-12-14 A review)", () => {
+  // @spec design/19 "You" jobs never post · client checklist 2026-12-14 locked rows
+  const yours = (done: boolean) => ({ ...brick(1, "Open a business bank account"), price: null, yours: { done, ready: [], links: [] } }) as Brick;
+  const locked = { ...brick(2, "Shop signage", {}), price: null, locked: true } as Brick;
+  const w = { planId: "plan-1", at: "t", done: [], market: [yours(false), locked] } as never;
+  it("asks no price of them, says Yours or Locked, and offers no Pantara AI switch", () => {
+    const html = renderToStaticMarkup(<>{market(yours(false))}{market(locked)}<BrickControls b={yours(false)} w={w} canEdit /><BrickControls b={locked} w={w} canEdit /></>);
+    expect(html).not.toContain("Set a price to post it.");
+    expect(html).toContain(">Yours<"); expect(html).toContain(">Locked<");
+    expect(html).not.toContain("Pantara AI can do this");
+  });
+  it("prints no price on the owner's own job, as the map shows none (QA 2026-12-14 A round 2)", () => {
+    const html = renderToStaticMarkup(market({ ...yours(true), price: "15000" } as Brick));
+    expect(html).not.toContain("£150");
+    expect(html).toContain(">Done<");
+  });
+  it("lets a row that waits on the owner's job post once that job is marked done", () => {
+    const after = { ...brick(3, "Bookkeeping set-up"), after: [{ seq: 1, title: "Open a business bank account" }] } as Brick;
+    expect(readyToPost(after, doneSeqsOf([yours(false), after]))).toBe(false);
+    expect(readyToPost(after, doneSeqsOf([yours(true), after]))).toBe(true);
   });
 });

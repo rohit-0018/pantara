@@ -325,6 +325,29 @@ describe("several pieces asked for in one message (owner 2026-12-03)", () => {
     expect(t.text).toMatch(/website is on its way too/);
   });
 
+  // @spec QA 2026-12-14 · a job named "Landing page copy" repriced: its edit card, and no "the website isn't started yet" round after it
+  it("no extra round when the turn is about one job whose title names a piece", async () => {
+    const s = await setUp(); const asked: string[] = []; const jobId = uuidv7();
+    await db().insertInto("jobs").values({ id: jobId, code: `J-LP${jobId.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: s.co.id, title: "Landing page copy", field_id: "GR", price: 40000n, currency: "GBP", state: "open", criteria: JSON.stringify([{ text: "Done" }]), posted_at: new Date() } as never).execute();
+    const said = "change the price of my Landing page copy job to 500";
+    let back = "";
+    setEngineForTests(model(async (req) => { asked.push(req.message); back = await req.call("jobs_edit", { jobId, price: "500", intent: said }); return "Here is the change to confirm."; }));
+    const t = await s.turn(said);
+    expect(back).toMatch(/card is drawn/);
+    expect(asked).toEqual([said]);
+    expect(t.text).not.toMatch(/isn.t started/i);
+  });
+
+  // @spec QA 2026-12-14 review · a job's title drops only its own piece: a logo asked beside the edit still gets its round
+  it("a job edit beside a piece asked for still gets the round for that piece, naming only it", async () => {
+    const s = await setUp(); const asked: string[] = []; const jobId = uuidv7();
+    await db().insertInto("jobs").values({ id: jobId, code: `J-LQ${jobId.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: s.co.id, title: "Landing page copy", field_id: "GR", price: 40000n, currency: "GBP", state: "open", criteria: JSON.stringify([{ text: "Done" }]), posted_at: new Date() } as never).execute();
+    const said = "change the price of my Landing page copy job to 500 and also make me a logo";
+    setEngineForTests(model(async (req) => { asked.push(req.message); if (asked.length === 1) await req.call("jobs_edit", { jobId, price: "500", intent: said }); return asked.length === 1 ? "Here is the change to confirm." : "The logo is on its way."; }));
+    await s.turn(said);
+    expect(asked).toEqual([said, STILL_ASKED(["a logo"])]);
+  });
+
   it("no extra round when the turn waits on the member's answers, or when every asked piece started", async () => {
     const s = await setUp(); let calls = 0;
     setEngineForTests(model(async (req) => { calls++; await req.call("ask_member", { questions: [{ q: "Which cars?", options: ["New", "Pre-owned"] }] }); return "Pick from the choices."; }));

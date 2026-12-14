@@ -62,7 +62,7 @@ export function NodeDetails({ n, ai, x, slot, onClose, titleOf = (c) => c, paral
       </div>
       <h3 id="nd-title" ref={head} tabIndex={-1} className="text-[18px] font-semibold leading-[1.25] tracking-[-0.01em] text-ink outline-none break-words">{n.title}</h3>
       <div className="flex items-center gap-2 flex-wrap">
-        {ai ? <AiBadge ai={ai} /> : <StateMark state={n.state} word={n.label} />}
+        {ai && !n.hold ? <AiBadge ai={ai} /> : <StateMark state={n.state} word={n.label} />}
         {n.mine && <span className="rounded-full bg-sunk px-2 h-[22px] inline-flex items-center text-[11px] font-semibold text-ink-2">Yours</span>}
         <BrickTags ai={x?.ai} optional={x?.optional} />
       </div>
@@ -79,6 +79,7 @@ export function NodeDetails({ n, ai, x, slot, onClose, titleOf = (c) => c, paral
         </dl>
       )}
       {notes.length > 0 && <div className="grid gap-1 text-[12.5px] text-ink-2">{notes.map((t) => <p key={t}>{t}</p>)}</div>}
+      {n.hold === "locked" && <p className="text-[12.5px] text-ink-2">Locked past your plan&apos;s limit. <Link href="/premium" className="font-semibold text-ink underline underline-offset-2">See plans</Link></p>}
       {(n.sample || madeInPreview) && <p className="text-[12.5px] text-ink-2 leading-[1.5]">{madeInPreview ? "Made in the preview run: nothing was made or charged." : "A sample of how Pantara AI's bricks sit on the map."}</p>}
       {x?.result && (
         <section aria-label="What got done" className="grid gap-2">

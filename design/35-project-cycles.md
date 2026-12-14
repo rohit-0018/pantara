@@ -20,6 +20,15 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
     - "X of Y done" counts posted jobs plus the plan's bricks to post plus Pantara AI's pieces; done is closed jobs plus the pieces made.
     - A line under the counts: "Not posted yet: 3 jobs · Pantara AI made 2 of 2" (and how many are being made).
     - With nothing posted, the figure is the plan's, labelled "Planned": "what the jobs to post come to; nothing is posted yet".
+    - The owner's own jobs ("Yours", design/19) count in no planned worth; rows locked past the plan's limit do, as the plan card's
+      total (`planCost`) counts them (QA 2026-12-14 A). On the map they read "Yours" then "Done" with no price, and "Locked" with
+      See plans (`map.ts` `hold`).
+    - A Yours job is part of the project: undone it is still to do (`toPost`), marked done it counts in done (`yoursDone`), on the page and
+      the Projects list alike; locked and Yours rows are never ready or unpriced in either (`planCountsOf` reads `locksOf` and `runPlan`).
+    - A row that waits on a Yours job may post once that job is marked done (`doneSeqsOf`); the lists ask no price of Yours or locked
+      rows, show them no Pantara AI switch, and the Summary says the undone ones as "Yours to do", not "Not posted yet".
+      In Run, a priced row that waits on an undone Yours job is in no lane to post: it shows under "Waits on your own job"
+      (`runPlan` `afterYours`), and keeps the run card on the page.
     - With jobs posted, the worth stays theirs, with "and £X more planned, not posted".
   - Tested in `projects/__tests__/plan-figures.test.ts`, `summary-ui.test.tsx` (the screenshot's case) and
     `tests/journeys/project-column.spec.ts` (a template project's Summary).
@@ -149,7 +158,8 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   sheet has "Who gets it": anyone on the Market (the default), one company by its handle, or one of the poster's societies. One company is
   a direct offer as the job form makes it (`jobs/acts/post.ts` `offeredTo`, `writeOffer`), never on the market; a society's job is seen in
   that room only. `studio.postPlan` takes the routes as `__to`, set by the sheet alone; a handle nobody has is refused before an edit is
-  saved or a credit spent, and a route that cannot be used posts nothing. The choice is kept for jobs that post later while the page is
+  saved or a credit spent, and a route that cannot be used posts nothing. Once any job goes elsewhere, each folded row going to the
+  Market says "Anyone on the Market" (QA 2026-12-14 C). The choice is kept for jobs that post later while the page is
   open. Still to come, waiting on Jamie: a default route, who may change it, own team and In-House. Tests:
   `projects/__tests__/routes.test.ts`, `post-sheet.test.tsx`.
 - **Budget pots, 2026-12-14** (Checklist 45). A fold on the owner's project page, before Activity: each pot's size and what is committed,

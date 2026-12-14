@@ -99,7 +99,8 @@ describe("a website's logo and kit at serve (owner 2026-12-03)", () => {
   it("a website in a chat with another business's logo keeps its own (owner 2026-12-03: Thistle & Steep's site took Wick & Wax's)", async () => {
     // @spec owner 2026-12-03 · "my sister is starting a candle shop … make a logo for her shop too"
     const p = await makePerson(); const co = await makeCompany(p.id);
-    const plan = async (objective: string) => { const id = uuidv7(); await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective, state: "draft", path: "piece", rows: "[]" }).execute(); return id; };
+    // plans made in one millisecond have no id order; real plans never are (CI flake 2026-12-14)
+    const plan = async (objective: string) => { const id = uuidv7(Date.now() + ++made); await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective, state: "draft", path: "piece", rows: "[]" }).execute(); return id; };
     const logo = async (planId: string, name: string) => db().insertInto("studio_ai_works").values({ id: uuidv7(), company_id: co.id, person_id: p.id, plan_id: planId, seq: 1, kind: "visual", title: "Logo", state: "done", credits: 10, svg: svg("#222222"), meta: { name, palette: [] }, created_at: new Date(Date.now() + ++made * 1000) } as never).execute();
     const teaLogo = await plan("Thistle & Steep logo"), teaSite = await plan("One-page Thistle & Steep website"), candle = await plan("Wick & Wax logo"), plain = await plan("A one-page website for the shop");
     await logo(teaLogo, "Thistle & Steep"); await logo(candle, "Wick & Wax");

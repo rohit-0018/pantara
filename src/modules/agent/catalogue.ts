@@ -63,6 +63,18 @@ const cutLines = (i: Record<string, unknown>, actor: Actor) => {
   ];
 };
 
+const AS_WRITTEN_PRICE = "Price as written, as the member says it: 250 is 250.00, never pence or cents.";
+const LICENSED_LINE = "Work a licence governs goes in its licensed field, with settled prices or not: an FCA authorisation, registration or permission in Compliance (CM).";
+/** A job's price the model writes as people do, in minor units for the act: £250 drawn as £2.50 was the model's own pence sum (QA 2026-12-14 #52). */
+const PRICED_AS_WRITTEN = new Set(["jobs_post", "jobs_edit"]);
+const FCA = String.raw`(?:fca|financial conduct authority)`, FCA_ASK = String.raw`(?:authori[sz]ation|registration|permissions?)`;
+// the work is getting the licence, not work for a firm that holds one ("Bookkeeping for an FCA-regulated broker" stays Other work)
+const LICENSED: [RegExp, string][] = [[new RegExp(String.raw`\b${FCA}\s+${FCA_ASK}\b|\b${FCA_ASK}\s+(?:from|with|by)\s+the\s+${FCA}\b|\b(?:apply|applying|application)\s+(?:to|with)\s+the\s+${FCA}\b|\b${FCA}\s+applications?\b|(?:^|\b(?:get|getting|become|becoming|be|being)\s+)(?:fca[- ](?:authori[sz]ed|registered)|(?:authori[sz]ed|registered)\s+(?:by|with)\s+the\s+${FCA})\b`, "im"), "CM"]];
+/** A job filed under Other work whose words name its regulator goes to that licensed field, so the licence check holds (QA 2026-12-14 #52). */
+export function licensedField(fieldId: unknown, words: string): unknown {
+  return fieldId === "GN" ? LICENSED.find(([re]) => re.test(words))?.[1] ?? fieldId : fieldId;
+}
+
 function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card>): ActTool {
   const t = tierOf(act.actName);
   if (!t || isNever(t)) throw new Error(`${act.actName} is not a tool (tiers.ts)`);
@@ -108,11 +120,11 @@ export const ACT_TOOLS: ActTool[] = [
   defineTool(sizeAiChange, "Ask Pantara AI to change one of its results: workId from ai_results and the change in the member's words (`ask`). The card prices it for free; a second card then spends the credits and makes the next version. Never for a result ai_results did not list.",
     (i) => ({ title: "Price this change, free", lines: [clip(String(i.ask ?? ""), 240), "You see what it costs before anything is spent."], yes: "Price it" })),
   defineTool(deletePlan, "Delete a plan that is not posted.", () => ({ title: "Delete the plan", lines: ["The plan and its rows go; nothing posted is touched. This cannot be undone."] })),
-  defineTool(saveDraft, "Save a job as a draft (title, description, fieldId, criteria, price) the member finishes on the posting form. Never posts.",
+  defineTool(saveDraft, `Save a job as a draft (title, description, fieldId, criteria, price) the member finishes on the posting form. Never posts. ${AS_WRITTEN_PRICE}`,
     (i) => ({ title: "Save a job draft", lines: [String((i.body as Record<string, unknown>)?.title ?? "")] })),
-  defineTool(postJob, "Post one job to the market. Price in minor units (pence, cents); at least one done criterion.",
+  defineTool(postJob, `Post one job to the market. ${AS_WRITTEN_PRICE} At least one done criterion. ${LICENSED_LINE}`,
     (i) => ({ title: `Post "${String(i.title ?? "")}"`, lines: [`${money(i.price, i.currency)} · field ${String(i.fieldId ?? "")}`, ...list(i.criteria).map((c) => `Done when: ${c}`), i.visibility === "members" ? "Seen by members only" : "On the public market"] })),
-  defineTool(editJob, "Change an open job the company posted, with nobody working on it. Read it first (my_jobs or job_status) to get its id as jobId, and send only the fields that change: title, description, fieldId, jobTypeCode (kind of work), price (minor units: pence, cents) with currency, deadline (a date, null clears), criteria (the whole list of done-when checks), paymentTerms, visibility (public, members or society) with societyId. The card shows each field before and after. Say nothing is changed until the member confirms.",
+  defineTool(editJob, "Change an open job the company posted, with nobody working on it. Read it first (my_jobs or job_status) to get its id as jobId, and send only the fields that change: title, description, fieldId, jobTypeCode (kind of work), price (as written: 250 is 250.00) with currency, deadline (a date, null clears), criteria (the whole list of done-when checks), paymentTerms, visibility (public, members or society) with societyId. The card shows each field before and after. Say nothing is changed until the member confirms.",
     async (i, actor) => ({ ...(await jobEditCard(i, actor)), yes: "Update the live job", no: "Keep as is" })),
   defineTool(repriceJobs, "Change the price of every job in this conversation's project by a whole percent (10 raises each by ten percent, -10 lowers each), rounded to the nearest minor unit with halves up. Only jobs nobody has picked up change; the rest are named and left as they are. One card for the whole batch.",
     async (i, actor) => {
@@ -263,18 +275,18 @@ const OFFER_TEMPLATE: ReadTool = {
 };
 
 const PROJECT_READ: ReadTool = {
-  name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline), what they add up to, its brief, every plan cut for it (all of them, not only the latest; rows not yet posted are in the plans), and the facts read from the documents the company attached to it.",
+  name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price as written e.g. 500.00, currency, deadline), what they add up to, its brief, every plan cut for it (all of them, not only the latest; rows not yet posted are in the plans), and the facts read from the documents the company attached to it.",
   input_schema: { type: "object", properties: {} },
   async run(i, actor) {
     const [rows, documents, context] = await Promise.all([projectJobs(actor.companyId!, String(i.projectId ?? "")), documentsForModel(actor.companyId!, String(i.projectId ?? "")), projectContext(actor.companyId!, String(i.projectId ?? ""))]);
-    const whole = context ? { brief: context.brief, plans: context.plans } : {};
+    const whole = context ? { brief: context.brief, plans: context.plans.map((pl) => ({ ...pl, rows: pl.rows.map((r) => ({ ...r, price: r.price ? toDecimalString(r.price) : null })) })) } : {}; // as written, as jobs_edit takes it (QA 2026-12-14 #52)
     const more = documents.length > 0 || !!context?.plans.length || !!context?.brief.objective;
     const docs = more ? { ...whole, documents: documents.map((d) => (d.read ? { name: d.name, facts: d.facts } : { name: d.name, notRead: true })) } : {};
     if (!rows.length) return { rows: 0, thin: !more, sources: [], text: more ? JSON.stringify({ jobs: [], note: "This project has no jobs yet. Its brief, plans and documents are below: use them, and name the document a fact comes from.", ...docs }) : "This project has no jobs yet." };
     const f = rows[0]!; const n = insight(rows);
     return { rows: rows.length, thin: false, sources: [{ table: "projects", id: f.project_id, label: f.project_title, href: `/projects/${f.project_code}` }],
       text: JSON.stringify({ project: { code: f.project_code, title: f.project_title }, open: n.open, inProgress: n.working, nearestDue: n.due, stillToPay: n.worth.map(([c, v]) => fmt(v, c)),
-        jobs: rows.map((r) => ({ code: r.code, title: r.title, state: r.state, pickedUp: !!r.holder_company_id, price: String(r.price), currency: r.currency, deadline: r.deadline })), ...docs }) };
+        jobs: rows.map((r) => ({ code: r.code, title: r.title, state: r.state, pickedUp: !!r.holder_company_id, price: toDecimalString(r.price), currency: r.currency, deadline: r.deadline })), ...docs }) };
   },
 };
 const Ask = z.object({ questions: z.array(z.object({ q: z.string(), options: z.array(z.string()), multi: z.boolean().optional(), recommended: z.number().int().optional() })) });
@@ -508,7 +520,23 @@ const BOTH = new Set(["ai_results", "show_piece", "studio_sizeAiChange"]);
 export function cleanObjective(o: string): string {
   const out = o.replace(DONT_KNOW_SAID, " ").replace(/\b(?:my\s+)?answers?(?:ed)?\s*:[\s\S]*$/i, " ").split(/(?<=[.!?])\s+/).filter((x) => !/^[.\s]*$/.test(x) && !/\?\s*$/.test(x) && !/^\s*I don.t know\b/i.test(x) && !/assume (?:what is usual|none)/i.test(x))
     .join(" ").replace(/\s+/g, " ").trim();
-  return out.length >= 3 ? out : o.trim();
+  const kept = out.length >= 3 ? out : o.trim();
+  return unpairedQuotesOut(kept); // a lone quote left from a quoted title (QA 2026-12-14 #59)
+}
+/** The quote marks with no partner, taken out; pairs stay. A straight quote opens at the start or after a space or bracket when a word follows,
+ *  else it closes; curly ones open and close as drawn. */
+function unpairedQuotesOut(s: string): string {
+  const drop = new Set<number>(); const straight: number[] = []; const curly: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"') {
+      if ((i === 0 || /[\s([{]/.test(s[i - 1]!)) && i + 1 < s.length && !/\s/.test(s[i + 1]!)) straight.push(i);
+      else if (straight.pop() === undefined) drop.add(i);
+    } else if (c === "“") curly.push(i);
+    else if (c === "”" && curly.pop() === undefined) drop.add(i);
+  }
+  for (const i of [...straight, ...curly]) drop.add(i);
+  return drop.size ? s.split("").filter((_, i) => !drop.has(i)).join("").replace(/\s+/g, " ").trim() : s;
 }
 const PROJECT_CUT = new Set(["studio_decompose", "ask_member"]);
 /** A project's conversation works on the project's own plans as the Studio does: read, change, Pantara AI's work, post (user 2026-11-26). */
@@ -536,12 +564,14 @@ export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
   return { ...s, properties: { ...props, intent: INTENT }, required: [...((s.required as string[]) ?? []).filter((k) => !k.startsWith("__")), "intent"] };
 }
 
+const typedPrice = (s: Record<string, unknown>) => ({ ...s, properties: { ...(s.properties as object), price: { type: "string", description: AS_WRITTEN_PRICE } } });
+
 /** What the model is given. */
 export function specs(scoped: boolean | "job" = false): Spec[] {
   const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) || BOTH.has(n) || PROJECT_PLAN.has(n) || PROJECT_READS.has(n) : !PROJECT_TOOLS.has(n));
   return [
     ...READ_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
-    ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),
+    ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: PRICED_AS_WRITTEN.has(t.name) ? typedPrice(schemaOf(t.act)) : schemaOf(t.act) })),
   ];
 }
 
@@ -619,6 +649,10 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     return { kind: "refused", tool: name, says: "You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first), assuming the usual for anything not said, and say in one line what you assumed." };
   if (name === "ask_member") given.questions = withContact(withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid), turns, ctx.memberSaid);
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
+  if (PRICED_AS_WRITTEN.has(name)) {
+    if (given.price !== undefined && given.price !== null) { const m = toMinor(String(given.price)); if (m !== null) given.price = m.toString(); }
+    if (given.fieldId !== undefined) given.fieldId = licensedField(given.fieldId, `${String(given.title ?? "")}\n${String(given.description ?? "")}`);
+  }
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; delete given.budgetCurrency; given.__budgetOver = b.amount; if (b.currency) given.__budgetOverCurrency = b.currency; } else if (b) { given.budget = b.amount; if (b.currency) given.budgetCurrency = b.currency; else delete given.budgetCurrency; } else if (typeof given.budget !== "number") delete given.budgetCurrency; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" || name === "show_piece" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;

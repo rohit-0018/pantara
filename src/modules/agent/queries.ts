@@ -162,6 +162,9 @@ export async function projectScope(projectId: string | null, actor: Actor) {
   return (await db().selectFrom("projects").select(["id", "code", "title"]).where(UUID.test(projectId) ? "id" : "code", "=", projectId).where("company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
 }
 
+/** What /studio says when its ?project= did not open: one line whether it is missing or another company's, so an address never tells which. */
+export const projectMissingLine = (asked: string | undefined, found: unknown) => (asked && !found ? "That project is not one of yours to read." : null);
+
 /** The person's own conversations about one project, the one last talked in first. */
 export async function projectThreads(projectId: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(projectId)) return [];

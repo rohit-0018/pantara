@@ -7,7 +7,7 @@ import type { Actor } from "@/core/session";
 import { confirmProposal, declineProposal, hashInput, intentHeard, proposalsOf } from "@/core/agent/proposals";
 import { cardsAfter } from "../cards";
 import { say } from "../acts/say";
-import { callTool, actOf, specs, ACT_TOOLS, type TurnContext } from "../catalogue";
+import { callTool, actOf, specs, ACT_TOOLS, licensedField, type TurnContext } from "../catalogue";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 async function company() {
@@ -21,7 +21,7 @@ async function thread(actor: Actor) {
   return id;
 }
 const SAID = "post a job: index the bridge events for £800";
-const job = (title = "Index the bridge events") => ({ title, description: "Subgraph plus a dashboard.", fieldId: "PR", price: "80000", currency: "GBP", criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", intent: SAID });
+const job = (title = "Index the bridge events") => ({ title, description: "Subgraph plus a dashboard.", fieldId: "PR", price: "800", currency: "GBP", criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", intent: SAID });
 const jobsOf = async (companyId: string) => (await db().selectFrom("jobs").select("id").where("company_id", "=", companyId).execute()).length;
 async function drawn(ctx: TurnContext, args = job()) {
   const c = await callTool("jobs_post", args, ctx);
@@ -245,7 +245,7 @@ describe("a change to a posted job", () => {
   it("is drawn with the job's own before values beside the new ones, and confirms as 'Update the live job'", async () => {
     const { co, actor } = await company(); const t = await thread(actor); const jobId = await edit(co.id, null);
     const said = "make the price 600 and rename it";
-    const c = await callTool("jobs_edit", { jobId, price: "60000", title: "New title", intent: said }, { actor, threadId: t, memberSaid: [said] });
+    const c = await callTool("jobs_edit", { jobId, price: "600", title: "New title", intent: said }, { actor, threadId: t, memberSaid: [said] });
     if (c.kind !== "proposed") throw new Error(JSON.stringify(c));
     expect(c.card.changes).toEqual([{ label: "Title", before: "Old title", after: "New title" }, { label: "Price", before: "£500", after: "£600" }]);
     expect(c.card).toMatchObject({ yes: "Update the live job", no: "Keep as is" });
@@ -309,5 +309,26 @@ describe("one Break this into jobs card at a time (2026-11-25: two waited side b
     if (c.kind !== "proposed") throw new Error("not drawn");
     const kept = await db().selectFrom("agent_proposals").select("input").where("id", "=", c.proposal.id).executeTakeFirstOrThrow();
     expect(kept.input).not.toHaveProperty("budgetCurrency");
+  });
+});
+
+describe("a posting card's price and field", () => {
+  // @spec QA 2026-12-14 #52 · prices in pounds once; FCA work in its licensed field
+  it("reads the price as written and puts FCA work under Compliance, not Other work", async () => {
+    const { actor } = await company(); const t = await thread(actor);
+    const said = "post these as Market jobs: FCA authorisation for consumer credit broking";
+    const c = await callTool("jobs_post", { ...job("FCA authorisation for consumer credit broking"), fieldId: "GN", price: 400, intent: said }, { actor, threadId: t, memberSaid: [said] });
+    if (c.kind !== "proposed") throw new Error(JSON.stringify(c));
+    expect(c.proposal.input).toMatchObject({ price: "40000", fieldId: "CM" });
+    expect(c.card.lines[0]).toBe("£400 · field CM");
+  });
+  it("leaves other work in Other work", () => {
+    expect(licensedField("GN", "AML supervision registration with the ICB")).toBe("GN");
+    expect(licensedField("FE", "A site for an FCA-regulated firm")).toBe("FE");
+    expect(licensedField("GN", "Logo for a solicitor's firm")).toBe("GN");
+  });
+  it("moves only the getting of an FCA authorisation, never work for a firm the FCA regulates", () => {
+    for (const w of ["FCA authorisation for consumer credit broking", "Financial Conduct Authority permission for consumer credit", "Permission from the FCA to broker credit", "Get authorised by the FCA", "Description\nBecome FCA-registered as a small payment institution", "Apply to the FCA for authorisation", "Prepare the FCA application for consumer credit", "Applying with the Financial Conduct Authority"]) expect(licensedField("GN", w)).toBe("CM");
+    for (const w of ["Bookkeeping for an FCA-regulated broker", "Bookkeeping for a broker authorised by the FCA", "Get registered for VAT", "Registered office address for the company", "A website that says we are FCA regulated", "Job application form for an FCA-regulated firm", "Apply the brand to the FCA-regulated broker's site"]) expect(licensedField("GN", w)).toBe("GN");
   });
 });

@@ -1,6 +1,6 @@
 // @spec client call 2026-12-07 · the site check says how fast the page answers and whether its certificate is sound. Pure but for the scan.
 import { describe, it, expect } from "vitest";
-import { extract, checklist, propose, certDays, certProblem, fetchSite, setFetchForTests, SLOW_ANSWER_MS, type Reach } from "../analyse";
+import { extract, checklist, propose, certDays, certProblem, fetchSite, setFetchForTests, tlsFault, untrustedFault, SLOW_ANSWER_MS, type Reach } from "../analyse";
 import { areaOf, AREAS } from "../report";
 
 const check = (reach: Reach, key: string) => checklist({ ...extract(200, "<html></html>"), reach }).find((f) => f.key === key)!;
@@ -73,7 +73,7 @@ describe("a certificate a browser would refuse", () => {
       await expect(fetchSite("https://example.com/")).rejects.toMatchObject({ code: "CERT_HAS_EXPIRED" });
     } finally { setFetchForTests(null); }
   });
-  it("a connection reset once is asked again once, trusted or not (QA 2026-12-12 #32)", async () => {
+  it("a connection reset is asked again, up to three times, trusted or not (QA 2026-12-12 #32)", async () => {
     const calls: boolean[] = [];
     setFetchForTests((async (_u: string | URL | Request, init?: RequestInit & { insecure?: boolean }) => {
       calls.push(!!init?.insecure);
@@ -87,13 +87,52 @@ describe("a certificate a browser would refuse", () => {
     } finally { setFetchForTests(null); }
     let n = 0;
     setFetchForTests((async () => { n++; throw Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }); }) as unknown as typeof fetch);
-    try { await expect(fetchSite("https://example.com/", { certs: "report" })).rejects.toMatchObject({ code: "ECONNRESET" }); expect(n).toBe(2); } finally { setFetchForTests(null); }
+    try {
+      await expect(fetchSite("https://example.com/", { certs: "report" })).rejects.toMatchObject({ code: "ECONNRESET" }); expect(n).toBe(6);
+      n = 0; await expect(fetchSite("https://example.com/")).rejects.toMatchObject({ code: "ECONNRESET" }); expect(n).toBe(3);
+    } finally { setFetchForTests(null); }
     n = 0; // a plain read reset once, then answered: the case badssl.com showed
     setFetchForTests((async () => { if (++n === 1) throw new TypeError("fetch failed", { cause: Object.assign(new Error("read"), { code: "ECONNRESET" }) }); return new Response("ok"); }) as unknown as typeof fetch);
     try { expect((await fetchSite("https://example.com/")).status).toBe(200); expect(n).toBe(2); } finally { setFetchForTests(null); }
     n = 0; // anything else is not asked again
     setFetchForTests((async () => { n++; throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }); }) as unknown as typeof fetch);
     try { await expect(fetchSite("https://example.com/")).rejects.toMatchObject({ code: "ECONNREFUSED" }); expect(n).toBe(1); } finally { setFetchForTests(null); }
+  });
+  it("a trusted read that only resets still reads the page untrusted for the website check (QA 2026-12-13 #32)", async () => {
+    const calls: boolean[] = [];
+    setFetchForTests((async (_u: string | URL | Request, init?: RequestInit & { insecure?: boolean }) => {
+      calls.push(!!init?.insecure);
+      if (!init?.insecure) throw Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" });
+      return new Response("<html><title>Root</title></html>");
+    }) as typeof fetch);
+    try {
+      expect(await fetchSite("https://example.com/", { certs: "report" })).toMatchObject({ status: 200 });
+      expect(calls).toEqual([false, false, false, true]);
+      calls.length = 0;
+      await expect(fetchSite("https://example.com/")).rejects.toMatchObject({ code: "ECONNRESET" });
+      expect(calls).toEqual([false, false, false]);
+    } finally { setFetchForTests(null); }
+  });
+  it("the untrusted read names the socket's own fault, and judges no certificate it was not shown (QA 2026-12-13 #32)", () => {
+    const cert = { raw: Buffer.from("der"), subject: { CN: "example.com" }, subjectaltname: "DNS:example.com" };
+    expect(tlsFault({ authorized: false, authorizationError: "SELF_SIGNED_CERT_IN_CHAIN" }, cert, "example.com")).toBe("SELF_SIGNED_CERT_IN_CHAIN");
+    expect(untrustedFault("CA_MD_TOO_WEAK", new Error("read ECONNRESET"))).toBe("untrusted");
+    expect(untrustedFault(null, new Error("read ECONNRESET"))).toBeNull();
+    expect(untrustedFault(undefined, Object.assign(new Error("x"), { code: "CERT_HAS_EXPIRED" }))).toBe("expired");
+    expect(tlsFault({ authorized: true }, cert, "example.com")).toBeNull();
+    expect(tlsFault({ authorized: true }, cert, "wrong.example.org")).toBe("ERR_TLS_CERT_ALTNAME_INVALID");
+    expect(tlsFault({ authorized: true }, {}, "example.com")).toBeUndefined();
+  });
+  it("a reset trusted read and the socket's own fault name the certificate, kept across a redirect to a sound page (QA 2026-12-14 review)", async () => {
+    setFetchForTests((async (u: string | URL | Request, init?: RequestInit & { insecure?: boolean }) => {
+      const at = String(u);
+      if (at.startsWith("https://example.com")) {
+        if (!init?.insecure) throw Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" });
+        return new Response(null, { status: 301, headers: { location: "https://example.org/", "x-test-tls": "SELF_SIGNED_CERT_IN_CHAIN" } });
+      }
+      return new Response("<html><title>Sound</title></html>");
+    }) as typeof fetch);
+    try { expect(await fetchSite("https://example.com/", { certs: "report" })).toMatchObject({ status: 200, reach: { bad: "untrusted" } }); } finally { setFetchForTests(null); }
   });
   it("a fault that is not the certificate still fails the fetch", async () => {
     setFetchForTests((async () => { throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }); }) as unknown as typeof fetch);

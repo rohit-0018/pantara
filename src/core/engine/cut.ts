@@ -80,32 +80,42 @@ const HARD_BUILDS = /\b(back[- ]?ends?|apis?|databases?|smart contracts?|contrac
 /** A legal or regulated document: Pantara AI drafts it, then a professional checks and signs it (Checklist 18.3, 29: "AI drafts, then a
  *  professional checks and signs"). Terms, a privacy or cookie notice, an engagement letter, a contract or agreement between named parties,
  *  a business's written policies and its staff handbook. Not a smart contract, a lease, a licence or a filing: those are not drafts. */
-const DRAFT_POLICY = /\b(privacy (policy|notice)|terms (of (use|service|business|engagement)|and conditions)|cookie (policy|notice)|engagement letters?|letters? of engagement|(client|customer|service|supplier|employment|consultancy|freelancer?|contractor|partnership|shareholders?'?|founders?'?|non-disclosure|confidentiality|data processing) (agreements?|contracts?)|ndas?|(refund|returns|complaints|data protection|acceptable use|equal opportunit(y|ies)|health and safety|anti-money laundering|money laundering|aml) polic(y|ies)|(staff|employee) handbooks?)\b/i;
+const DRAFT_POLICY = /\b(privacy (policy|notice)|terms (of (use|service|business|engagement)|and conditions)|(booking|cancellation|membership|class|sales|delivery|customer|client) (terms|polic(y|ies))|cookie (policy|notice)|engagement letters?|letters? of engagement|(client|customer|service|supplier|employment|consultancy|freelancer?|contractor|partnership|shareholders?'?|founders?'?|non-disclosure|confidentiality|data processing) (agreements?|contracts?)|ndas?|(refund|returns|complaints|data protection|acceptable use|equal opportunit(y|ies)|health and safety|anti-money laundering|money laundering|aml) polic(y|ies)|(staff|employee) handbooks?)\b/i;
 /** The person's half of a legal document: checking, signing, advising, negotiating or filing it. */
-const LEGAL_PERSON = /\b(review\w*|check\w*|sign\w*|advice|filing|negotiat\w*)\b/i;
+const LEGAL_PERSON = /\b(review\w*|check\w*|sign\w*|advice|filing|negotiat\w*|agree(s|d|ing)?|compar\w*|research\w*|find\w*|set(?!\s+up)|setting(?!\s+up))\b/i;
+/** "Solicitor check of the drafted policy" is the person's half; "Policy drafted, ready for a solicitor's check" is the draft (QA 2026-12-14 F). */
+const personsHalf = (t: string) => { const p = t.search(LEGAL_PERSON), d = t.search(/\bdraft\w*/i); return p >= 0 && (d < 0 || p < d); };
+/** A legal draft by either title: a short working title may drop the document's name (QA 2026-12-14 F). */
+const draftDoc = (shown: string, also?: RowFacts) => (DRAFT_POLICY.test(working(shown, also)) || DRAFT_POLICY.test(shown)) && !personsHalf(working(shown, also)) && !personsHalf(shown);
 /** What a "You" job comes with: what to have ready, and the official pages where it is done (each link checked 2026-12-14). */
 export type OwnerTask = { ready: string[]; links: { label: string; href: string }[] };
 const GOV = (path: string, label: string) => ({ label, href: `https://www.gov.uk/${path}` });
+const AML = /\b((anti[- ])?money[- ]laundering|aml)\b[^.]*\b(supervis\w*|regist\w*)\b|\b(supervis\w*|regist\w*)\b[^.]*\b((anti[- ])?money[- ]laundering|aml)\b/i;
+const AML_BODIES = "(icb|aat|acca|icaew|icas|cima|ciot|att|aia|ipa|professional bod(y|ies))";
 /** Work only the owner can do (Checklist 23: "signing a lease, opening a bank account, registering"; the bookkeeping example in item 22):
  *  nobody else can legally or practically do it, so it is never posted and Pantara AI does not make it. First match wins. Writing,
  *  preparing, comparing or researching any of these is not the owner's act itself, and stays with whoever does that. */
 const OWNER_TASKS: [RegExp, OwnerTask][] = [
-  [/\b(open\w*|set(ting)? up|apply\w* for)\b[^.]*\bbank accounts?\b|^\s*(a )?business bank account\s*$/i,
+  [/\b(open\w*|set(ting)? up|apply\w* for)\s+(?:[\w'’-]+\s+){0,5}bank accounts?\b(?!\s+(feeds?|reconcil\w*|rules?|sync\w*)\b)(?!\s+(in|into|to|for)\s+(the |your |our |a )?(xero|quickbooks|sage|freeagent|accounting|bookkeeping|software|app|ledger)\b)|^\s*(a )?business bank account\s*$/i,
     { ready: ["Photo ID and proof of address for each owner", "The company number, if the business is registered", "What the business does and the money you expect through it"], links: [] }],
   [/\bsign\w*\b[^.]*\blease\b|\blease\b[^.]*\bsign\w*/i,
     { ready: ["The final lease from the landlord, with the rent, the term and the break dates", "Your solicitor's or surveyor's notes, if you had it checked"], links: [GOV("renting-business-property-tenant-responsibilities", "Renting business property: your responsibilities (GOV.UK)")] }],
   [/\b(ico|data protection)\b[^.]*\b(fee|regist\w*)\b/i,
     { ready: ["The business's name and address", "Your number of staff and yearly turnover (they set the fee tier)", "A card or direct debit for the fee"], links: [{ label: "Pay the data protection fee (ICO)", href: "https://ico.org.uk/for-organisations/data-protection-fee/" }] }],
-  [/\b((anti[- ])?money[- ]laundering|aml)\b[^.]*\b(supervis\w*|regist\w*)\b|\b(supervis\w*|regist\w*)\b[^.]*\b((anti[- ])?money[- ]laundering|aml)\b/i,
+  [new RegExp(`^(?=[^.]*\\bhmrc\\b)(?![^.]*\\b${AML_BODIES}\\b)(?=[^.]*(?:${AML.source}))`, "i"),
     { ready: ["Your business details and who runs it", "A fit and proper test for each owner and manager (HMRC asks for it)"], links: [GOV("guidance/money-laundering-regulations-register-with-hmrc", "Register with HMRC for money laundering supervision (GOV.UK)")] }],
+  [AML, // a professional body supervises its own members, not HMRC (QA 2026-12-14 B)
+    { ready: ["Your business details and who runs it", "Which body supervises you: your professional body if you belong to one, else HMRC"], links: [GOV("guidance/money-laundering-regulations-who-needs-to-register", "Who needs to register for money laundering supervision (GOV.UK)")] }],
   [/\bregist\w*\b[^.]*\bvat\b|\bvat\b[^.]*\bregist\w*/i,
     { ready: ["Your Government Gateway login", "The business's turnover and bank details", "The company number or your National Insurance number"], links: [GOV("register-for-vat", "Register for VAT (GOV.UK)")] }],
   [/\bregist\w*\b[^.]*\b(employer|paye)\b|\b(employer|paye)\b[^.]*\bregist\w*/i,
     { ready: ["Your Government Gateway login", "The date you first pay someone", "The company number or your National Insurance number"], links: [GOV("register-employer", "Register as an employer (GOV.UK)")] }],
   [/\bregist\w*\b[^.]*\b(self[- ]assessment|sole trader)\b|\b(self[- ]assessment|sole trader)\b[^.]*\bregist\w*/i,
     { ready: ["Your National Insurance number", "The date you started trading", "Your Government Gateway login, or make one"], links: [GOV("set-up-sole-trader", "Set up as a sole trader (GOV.UK)"), GOV("register-for-self-assessment", "Register for Self Assessment (GOV.UK)")] }],
-  [/\bregist\w*\b[^.]*\bcorporation tax\b/i,
+  [/\bregist\w*\b[^.]*\b(corporation tax|company\b[^.]*\bfor tax)\b/i,
     { ready: ["The company number and registered office", "The date the company started trading"], links: [GOV("corporation-tax", "Corporation Tax (GOV.UK)")] }],
+  [/^\s*regist\w*\s+(the |your |our |a )?(business|practice|firm)\b[^.]*\bfor tax\b/i, // "Register the practice with HMRC for tax" (QA 2026-12-14 B5, B6)
+    { ready: ["Your Government Gateway login", "The company number and the date it started trading, or your National Insurance number if you trade alone"], links: [GOV("corporation-tax", "Corporation Tax, for a limited company (GOV.UK)"), GOV("register-for-self-assessment", "Self Assessment, if you trade alone (GOV.UK)")] }],
   [/^(?![^.]*\blicen[cs]\w*)(?=[^.]*\bfood business\b)[^.]*\bregist\w*/i,
     { ready: ["The premises address", "What food you will make or sell", "Your opening date (register at least 28 days before)"], links: [GOV("food-business-registration", "Register a food business (GOV.UK)")] }],
   [/^\s*(register\w*|registration of) (the |your |a )?(business|company|limited company)\b|^\s*(the )?(business|company) registered\b|\bregist\w*\b[^.]*\bcompanies house\b/i,
@@ -172,7 +182,7 @@ export function aiMode(field: string, shown: string, also?: RowFacts): "full" | 
   if (HUMAN_TYPES.has(also?.typeCode ?? "")) return null;
   if (ownerTask(shown, also)) return null; // the owner's own act (Checklist 23)
   if (FORMS_TRIED.test(title)) return null;
-  if (DRAFT_POLICY.test(title) && !LEGAL_PERSON.test(title)) return "full"; // legal documents are drafts Pantara AI writes (call 2026-11-26, 25:53; Checklist 29)
+  if (draftDoc(shown, also)) return "full"; // legal documents are drafts Pantara AI writes (call 2026-11-26, 25:53; Checklist 29)
   if (isCodeRow(field, title, also)) return "full";
   if (MARKET_FIELDS.has(field)) return null;
   if (DESK_SEARCH.test(title) && !ON_SITE.test(title)) return "full"; // finding and shortlisting premises is research (call 2026-11-26, 07:41)
@@ -199,7 +209,7 @@ export function aiKindOf(shown: string, field: string, also?: RowFacts): AiKind 
   if (mode === "preview") return PREVIEW_KIND;
   if (!mode) return null;
   if (isCodeRow(field, title, also)) return "code";
-  if (DRAFT_POLICY.test(title)) return "document"; // a "supplier contract" is a legal draft, not supplier research
+  if (DRAFT_POLICY.test(title) || DRAFT_POLICY.test(shown)) return "document"; // a "supplier contract" is a legal draft, not supplier research
   const piece = withoutClient(title); // "Website for a sign company" is a website, not a sign
   return AI_WORDS.find(([re]) => re.test(piece))?.[1] ?? "document";
 }
@@ -378,7 +388,7 @@ const LEGAL_WORDS = /\b(legal|polic(y|ies)|terms|privacy|cookies?|contracts?|agr
 export function withPolicyReview(rows: CutRow[], max: number = LIMITS.rows): CutRow[] {
   const facts = (r: CutRow): RowFacts => ({ typeCode: r.typeCode, workTitle: r.workTitle });
   // only a draft Pantara AI actually makes: a policy row without the AI's mark goes to the Market (QA 2026-12-11)
-  const drafts = rows.filter((r) => !!r.ai && DRAFT_POLICY.test(working(r.title, facts(r))) && aiAllowed(r.field, r.title, facts(r)));
+  const drafts = rows.filter((r) => !!r.ai && draftDoc(r.title, facts(r)) && aiAllowed(r.field, r.title, facts(r)));
   if (!drafts.length || rows.length >= Math.min(max, LIMITS.rows)) return rows;
   if (rows.some((r) => !drafts.includes(r) && POLICY_REVIEW.test(r.title) && (r.field === "LE" || LEGAL_WORDS.test(r.title)))) return rows;
   return [...rows, { seq: Math.max(...rows.map((r) => r.seq)) + 1, typeCode: "GAP", gap: true, field: "LE", title: "Check and sign the legal documents", dependsOn: drafts.map((r) => r.seq).sort((a, b) => a - b), phase: "verify",

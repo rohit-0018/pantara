@@ -163,6 +163,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   /** the conversation's plans, a project's pieces as one; and what Pantara saved to the member's Drive from them (owner 2026-12-05) */ tabs?: PlanTab[]; drive?: DriveHere[];
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
   /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
+  /** a ?project= that did not open, said as one line */ missing?: string | null;
   /** what this conversation is for, when the member said */ goal?: Goal | null;
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
@@ -676,6 +677,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>}
         {!col && !empty && (made.length > 0 || madeExtra.length > 0) && <div className={`px-4 pt-2 ${hasSide && right ? "lg:hidden" : ""}`}><MadeHere ws={made} extra={madeExtra} /></div>}
+        {p.missing && <p role="status" className="px-4 pt-3 text-[13px] text-ink-2">{p.missing}</p>}
         {p.scope && !empty && !col && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
         {p.jobScope && !empty && !col && <JobBanner job={p.jobScope} />}
         {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}

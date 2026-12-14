@@ -11,6 +11,7 @@ import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 import { stepsOf } from "./steps";
 import { projectPlanIds } from "@/modules/agent/queries";
 import { aiWorksOf } from "@/modules/studio/ai-queries";
+import { locksOf } from "@/modules/studio/locks";
 
 const DONE = new Set(["confirmed", "paid"]);
 const ENDED = new Set(["withdrawn", "expired", "handed_back"]);
@@ -68,9 +69,10 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
   const ids = [...new Set(byProject.flatMap((x) => x.ids))];
   if (!ids.length) return out;
   const [plans, works] = await Promise.all([
-    db().selectFrom("studio_plans").select(["id", "rows"]).where("id", "in", ids).where("company_id", "=", companyId).execute(),
+    db().selectFrom("studio_plans").select(["id", "rows", "project_id"]).where("id", "in", ids).where("company_id", "=", companyId).execute(),
     Promise.all(ids.map(async (id) => [id, await aiWorksOf(id, companyId)] as const)).then((xs) => new Map(xs)),
   ]);
+  const locks = new Map(await Promise.all(plans.map(async (p) => [p.id, (await locksOf(db(), companyId, p)).locked] as const))); // the page's own locks (agent/cards boardFor)
   type Row = { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; doneAt?: string | null; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] };
   for (const { pid, ids: mine } of byProject) {
     for (const p of plans.filter((x) => mine.includes(x.id))) {
@@ -89,16 +91,16 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
           if (st === "running") f.ai.making++; else if (st === "done") f.ai.made++; else if (st === "failed") f.failed++;
         } else if (r.fieldId !== CAPITAL_FIELD) {
           f.toPost++;
-          if (!r.price || BigInt(r.price) <= 0n) f.unpriced++;
-          if (r.price && BigInt(r.price) > 0n) { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
+          if (r.price && BigInt(r.price) > 0n && r.by !== "you") { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
         } else f.capital++;
       }
-      // ready by Run's own rule (runPlan): priced, and waiting on no piece Pantara AI has still to make, as the project page counts it
-      f.ready += runPlan(all.map((r) => {
+      // ready and unpriced by Run's own rule (runPlan): priced, not locked or the owner's, and waiting on no piece Pantara AI has still to make, as the project page counts it
+      const run = runPlan(all.map((r) => {
         const mode = modeOf(r), state = stateOf(r);
-        return { seq: r.seq, after: (r.dependsOn ?? []).map((seq) => ({ seq })), postedJobId: r.postedJobId ?? null, price: r.price ?? null, capital: r.fieldId === CAPITAL_FIELD ? {} : null,
+        return { seq: r.seq, after: (r.dependsOn ?? []).map((seq) => ({ seq })), postedJobId: r.postedJobId ?? null, price: r.price ?? null, capital: r.fieldId === CAPITAL_FIELD ? {} : null, yours: r.by === "you" ? { done: !!r.doneAt } : undefined, locked: locks.get(p.id)?.has(r.seq),
           ai: r.ai && r.by === "ai" && mode ? { by: "ai", mode, can: true, work: state ? { state } : null } : null };
-      }) as Parameters<typeof runPlan>[0]).post.length;
+      }) as Parameters<typeof runPlan>[0]);
+      f.ready += run.post.length; f.unpriced += run.unpriced.length;
       out.set(pid, f);
     }
   }

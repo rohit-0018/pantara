@@ -17,6 +17,7 @@ import { postPlanAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
 import type { ProjectView } from "../project-queries";
 import { JobMark } from "./chain";
+import { notReadyWhy } from "./map-model";
 import "./project.css";
 
 export type Gate = { ok: true } | { ok: false; why: string };
@@ -27,8 +28,8 @@ const NO_FACTS: Facts = { saved: new Set(), looks: new Map(), waits: new Map(), 
 const WORK: Record<string, { word: string; cls: string }> = { running: { word: "Working", cls: "bg-brand-soft text-brand-ink" }, done: { word: "Ready", cls: "bg-verified-room text-verified-deep" }, failed: { word: "Did not finish", cls: "bg-disputed-room text-disputed-deep" } };
 const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] ?? "");
 
-/** A row can go out when it has a price, is not locked capital or Pantara's own, and everything it waits on is posted or made. */
-export const readyToPost = (b: Brick, done: Set<number>) => !b.postedJobId && b.price !== null && BigInt(b.price) > 0n && !b.capital?.locked && b.ai?.by !== "ai" && b.after.every((a) => done.has(a.seq));
+/** A row can go out when it has a price, is not locked, the owner's own or Pantara's own, and everything it waits on is posted or made. */
+export const readyToPost = (b: Brick, done: Set<number>) => !b.postedJobId && b.price !== null && BigInt(b.price) > 0n && !b.capital?.locked && !b.locked && !b.yours && b.ai?.by !== "ai" && b.after.every((a) => done.has(a.seq));
 
 export function Badge({ cls, children }: { cls: string; children: React.ReactNode }) {
   return <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap ${cls}`}>{children}</span>;
@@ -128,24 +129,24 @@ export function BrickRow({ b, planId, at, of, canEdit, ready, doneSeqs, poster, 
   const id = `${planId}-${b.seq}`;
   const waits = b.after.filter((a) => !doneSeqs.has(a.seq));
   const facts: Facts = { ...NO_FACTS, steps: new Map([[id, { projectId: poster.id, code: poster.code, step: b.seq, of }]]), waits: b.after.length ? new Map([[id, { codes: b.after.map((a) => `#${a.seq}`), unseen: 0, depth: 1 }]]) : new Map() };
-  const status = b.capital?.locked ? "Locked" : b.price === null ? "Needs a price" : waits.length ? `Waits on ${waits.map((a) => a.seq).join(", ")}` : "Ready to post";
+  const status = b.yours ? (b.yours.done ? "Done" : "Yours") : b.capital?.locked || b.locked ? "Locked" : b.price === null ? "Needs a price" : waits.length ? `Waits on ${waits.map((a) => a.seq).join(", ")}` : "Ready to post";
   const kind = b.capital ? "capital" : b.ai?.by === "ai" ? "ai" : "market";
   return (
     <Shell accent={b.hue.solid} title={b.title} code={`#${b.seq}`} who={<Who kind={kind} />} wait={b.after.length ? `after ${b.after.map((a) => `#${a.seq}`).join(", ")}` : null}
       field={<FieldMark id={b.fieldId} name={b.fieldName} hue={b.hue} size={30} />}
       chip={<Badge cls={status === "Ready to post" ? "bg-verified-room text-verified-deep" : "bg-sunk text-ink-2"}>{status}</Badge>}
-      price={b.price === null ? <span className="text-[12px] text-ink-3">no price</span> : <Money minor={price} currency={b.currency} size={14} />}>
+      price={b.yours ? null : b.price === null ? <span className="text-[12px] text-ink-3">no price</span> : <Money minor={price} currency={b.currency} size={14} />}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-ink-2">
         {b.weeks ? <span>about {Math.round(b.weeks * 10) / 10} week{b.weeks === 1 ? "" : "s"}{b.weeksFrom === "default" ? " (rough)" : ""}</span> : null}
         {b.after.length === 0 ? <span className="font-semibold text-verified-deep">Can start now</span> : <span>Waits on {b.after.map((a) => `${a.seq}. ${a.title}`).join(", ")}{waits.length === 0 ? " (posted)" : ""}</span>}
-        {b.price !== null && <span>{fmt(BigInt(b.price), b.currency)}<span className="ml-1"><PriceFrom r={{ price: BigInt(b.price), priceFrom: b.priceFrom, priceSource: b.priceSource, suggested: b.suggested }} /></span></span>}
+        {b.price !== null && !b.yours && <span>{fmt(BigInt(b.price), b.currency)}<span className="ml-1"><PriceFrom r={{ price: BigInt(b.price), priceFrom: b.priceFrom, priceSource: b.priceSource, suggested: b.suggested }} /></span></span>}
         {b.capital?.locked && b.capital.why && <span className="text-ink-3">{b.capital.why}</span>}
       </div>
-      {b.ai && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} quote={canEdit ? <RunAiWorkButton planId={planId} seq={b.seq} mode={b.ai.mode} oneTap /> : undefined} />}
+      {b.ai && !b.locked && !b.yours && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} quote={canEdit ? <RunAiWorkButton planId={planId} seq={b.seq} mode={b.ai.mode} oneTap /> : undefined} />}
       <Checks items={b.criteria} />
       {canEdit && (
         <div className="flex flex-wrap items-center gap-3">
-          {ready ? <Post planId={planId} seqs={[b.seq]} label="Post this job" tone="dark" /> : !b.capital?.locked && b.ai?.by !== "ai" && <p className="text-[12.5px] text-ink-3">{b.price === null ? "Set a price to post it." : waits.length ? "Post what it waits on first." : ""}</p>}
+          {ready ? <Post planId={planId} seqs={[b.seq]} label="Post this job" tone="dark" /> : !b.capital?.locked && b.ai?.by !== "ai" && <p className="text-[12.5px] text-ink-3">{notReadyWhy({ ...b, after: waits })}</p>}
         </div>
       )}
       {canEdit && (

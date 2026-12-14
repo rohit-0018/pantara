@@ -20,7 +20,7 @@ vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) })
 vi.mock("@/modules/projects/acts/look", () => ({ lookBrick: vi.fn() }));
 vi.mock("@/modules/jobs/acts/look", () => ({ look: vi.fn() }));
 
-import { PostSheet, sheetEdits, lineOf, type SheetRow } from "../ui/PostSheet";
+import { PostSheet, sheetEdits, lineOf, goesTo, type SheetRow } from "../ui/PostSheet";
 
 const row = (seq: number, title: string, o: Partial<SheetRow> = {}): SheetRow => ({ seq, title, field: "Legal", hue: "#7c5cff", price: "60000", currency: "GBP", scope: "Forming the company.", criteria: ["Certificate in hand", "Owners listed"], due: "2031-01-15", waits: false, ...o });
 const draw = (market: SheetRow[], ai = { titles: ["Market research", "Supply plan"], credits: 50 }) => renderToStaticMarkup(<PostSheet open={false} onClose={() => {}} market={market} unpriced={[{ seq: 9, title: "Money raise", field: "Capital", hue: "#000" }]} ai={ai} busy={false} says={null} onConfirm={() => {}} />);
@@ -183,6 +183,21 @@ describe("who gets each job (client call 2026-12-07, brick routes)", () => {
     expect(html).toMatch(/Who gets it<select[^>]*><option value="" selected="">Anyone on the Market<\/option><option value="company">One company<\/option><\/select>/);
     const inOne = renderToStaticMarkup(<PostSheet open={false} onClose={() => {}} market={[row(2, "Company set-up")]} unpriced={[]} ai={{ titles: [], credits: 0 }} rooms={[{ id: "r1", name: "Builders" }]} busy={false} says={null} onConfirm={() => {}} />);
     expect(inOne).toContain('<optgroup label="Only a society"><option value="r1">Builders</option></optgroup>');
+  });
+  it("draws each folded row's recipient when one job is routed and one is not (QA 2026-12-14 C review)", async () => {
+    vi.resetModules();
+    vi.doMock("react", async () => { const R = await vi.importActual<typeof import("react")>("react"); let n = 0; return { ...R, useState: (v: unknown) => R.useState(n++ === 2 ? { 2: { seq: 2, kind: "company", to: "kestrel" } } : v) }; });
+    const { PostSheet: Sheet } = await import("../ui/PostSheet");
+    const html = renderToStaticMarkup(<Sheet open={false} onClose={() => {}} market={[row(2, "Company set-up"), row(3, "Legal view")]} unpriced={[]} ai={{ titles: [], credits: 0 }} busy={false} says={null} onConfirm={() => {}} />);
+    vi.doUnmock("react"); vi.resetModules();
+    const legal = text(html.slice(html.indexOf("Legal view"))), setUp = text(html.slice(html.indexOf("Company set-up"), html.indexOf("Legal view")));
+    expect(setUp).toContain("· Only @kestrel");
+    expect(legal.slice(0, legal.indexOf("Due"))).toContain("· Anyone on the Market");
+  });
+  it("names the Market on each folded row once any job goes elsewhere, so none posts there unseen (QA 2026-12-14 C)", () => {
+    expect(goesTo(undefined, [])).toBeNull();
+    expect(goesTo(undefined, [], true)).toBe("Anyone on the Market");
+    expect(goesTo({ seq: 2, kind: "company", to: "kestrel" }, [], true)).toBe("Only @kestrel");
   });
   it("stops before anything is saved or spent when no company has the handle, and reaches the post when one does", async () => {
     const real = await vi.importActual<typeof import("@/app/_actions/project-map")>("@/app/_actions/project-map");

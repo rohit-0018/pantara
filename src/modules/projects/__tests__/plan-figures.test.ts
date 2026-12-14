@@ -33,6 +33,11 @@ describe("a project's whole work", () => {
     const now = nowOf({ figures: { total: 2, closed: 0, stopped: 0 }, jobs: [] } as never, f, 1);
     expect(now).toMatchObject({ waiting: 3, yours: 1, confirm: 1, done: 1, all: 2 + 1 + 2 });
   });
+  it("leaves the owner's own jobs out of what the plan comes to, and keeps locked ones as the plan card does (QA 2026-12-14 A)", () => {
+    // @spec design/19 "You" jobs count in no cost; studio/board planCost counts locked rows
+    const f = planFigures(ws([brick(1, { price: "52000" }), brick(2, { price: "12000", yours: { done: false, ready: [], links: [] } }), brick(3, { price: "30000", locked: true })]));
+    expect(f.planned).toEqual({ GBP: 82000n });
+  });
   it("a project with no plan has nothing to add", () => {
     expect(planFigures([])).toEqual({ toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {} });
   });

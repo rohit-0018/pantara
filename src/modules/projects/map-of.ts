@@ -19,7 +19,7 @@ export function mapOf(p: ProjectView, ws: Workspace[], tz: Fmt, opts: { samples:
     planId: b.planId, seq: b.seq, title: b.title, fieldName: b.fieldName, hue: { solid: b.hue.solid, deep: b.hue.deep }, after: b.after, postedJobId: b.postedJobId,
     // Pantara AI's piece is paid in credits, never in money (design/35 cycle 3: the map showed "£300 · Made by AI" for a 10-credit piece)
     price: b.ai?.by === "ai" && b.ai.mode !== "preview" ? (b.ai.credits ? `${b.ai.credits} credit${b.ai.credits === 1 ? "" : "s"}` : "Credits") : b.price === null ? null : fmt(BigInt(b.price), b.currency),
-    ai: b.ai ? { by: b.ai.by, what: b.ai.what, work: b.ai.work } : null,
+    ai: b.ai ? { by: b.ai.by, what: b.ai.what, work: b.ai.work } : null, ...(b.yours && { yours: { done: b.yours.done } }), ...(b.locked && { locked: true }),
   }));
   const nodes = mapNodes(jobs, p.deps, bricks);
   return opts.samples ? withSamples(nodes, `/studio?project=${p.id}`) : nodes;

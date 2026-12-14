@@ -17,6 +17,7 @@ import { ProjectMap } from "../ui/ProjectMap";
 import { AiResults } from "../ui/AiResults";
 import { runPlan, runPick, moveCheck, dropLinks } from "../ui/map-model";
 import type { Brick } from "../workspace-queries";
+import { BrickList } from "../ui/BrickList";
 
 const brick = (seq: number, title: string, over: Partial<Brick> = {}) => ({
   planId: "plan-1", seq, title, price: "250000", currency: "GBP", after: [], unlocks: [], criteria: [], weeks: 2, weeksFrom: "default", priceFrom: "estimate", priceSource: null,
@@ -106,10 +107,10 @@ describe("the project map", () => {
     expect(html.match(/role="switch"/g)).toHaveLength(1);
     expect(html).toContain("Run this project"); expect(html).toContain("Add a brick");
     // two lanes say what happens to their jobs; each job has its own tick and each lane a select-all, every one ticked to start (user 2026-11-27)
-    expect(html).toContain("Pantara AI makes these"); expect(html).toContain("Posted to the Market");
+    expect(html).toContain("Pantara AI makes these"); expect(html).toContain("To post on the Market"); expect(html).not.toContain("Posted to the Market"); // the lane lists jobs not posted yet (QA 2026-12-14 56b)
     const boxes = html.match(/<input type="checkbox" class="sr-only"[^>]*>/g) ?? [];
     expect(boxes.filter((b) => b.includes('aria-label="Include '))).toHaveLength(3);
-    expect(boxes.filter((b) => b.includes('aria-label="Select all jobs Pantara AI makes"') || b.includes('aria-label="Select all jobs posted to the Market"'))).toHaveLength(2);
+    expect(boxes.filter((b) => b.includes('aria-label="Select all jobs Pantara AI makes"') || b.includes('aria-label="Select all jobs to post on the Market"'))).toHaveLength(2);
     expect(boxes.filter((b) => !b.includes('checked=""'))).toEqual([]);
     // the lease waits on the logo and says so; the bar at the foot says what the press does (user 2026-11-27: "run this project needs to be intuitive")
     expect(html).toMatch(/title="Posted once the Pantara AI job it waits on is done"[^>]*>Waits for Pantara AI</);
@@ -171,5 +172,29 @@ describe("a dropped brick takes its place on the map (owner, 2026-11-14)", () =>
   it("never waits on itself or on a brick that waits on it", () => {
     expect(dropLinks([w(1), w(2, 1), w(3, 1, 2)], 2, 3)).toEqual([]);
     expect(dropLinks([w(1), w(5), w(2, 1), w(3, 2, 5)], 1, 3)).toEqual([{ seq: 1, dependsOn: [5] }]);
+  });
+});
+
+describe("a market job after the owner's own job (QA 2026-12-14 A review)", () => {
+  // @spec design/19 "You" jobs: a row after one waits for its Mark done
+  const yours = (done: boolean) => brick(1, "Open a business bank account", { price: "15000", yours: { done, ready: [], links: [] } } as never);
+  it("is neither posted nor held while that job is not done, after Pantara AI's piece or not, and is said apart", () => {
+    const only = runPlan([yours(false), brick(2, "Bookkeeping set-up", { after: [{ seq: 1, title: "Bank" }] })]);
+    expect([only.post, only.held, only.afterYours].map((l) => l.map((b) => b.seq))).toEqual([[], [], [2]]);
+    const both = runPlan([yours(false), brick(3, "Logo", { ai: ai("ai") }), brick(2, "Shop sign", { after: [{ seq: 1, title: "Bank" }, { seq: 3, title: "Logo" }] })]);
+    expect([both.post, both.held, both.afterYours].map((l) => l.map((b) => b.seq))).toEqual([[], [], [2]]);
+    expect(runPlan([yours(true), brick(2, "Bookkeeping set-up", { after: [{ seq: 1, title: "Bank" }] })]).post.map((b) => b.seq)).toEqual([2]);
+  });
+  it("shows in the run card with no box to post it, and asks for the owner's job first", () => {
+    const html = renderToStaticMarkup(<ProjectMap w={{ planId: "plan-1", at: "t", done: [], market: [], planState: "draft", fields: [], bricks: [yours(false), brick(2, "Bookkeeping set-up", { after: [{ seq: 1, title: "Bank" }] }), brick(3, "Lease")] } as never} canEdit />);
+    expect(html).toContain("Waits on your own job"); expect(html).toContain("Mark it done first");
+    expect(html.slice(html.indexOf("Waits on your own job"))).toContain("Bookkeeping set-up");
+    expect(html).not.toContain('aria-label="Include Bookkeeping set-up"');
+    expect(html).toContain('aria-label="Include Lease"');
+  });
+  it("prints no price on the owner's own job in the Bricks list", () => {
+    const html = renderToStaticMarkup(<BrickList ws={[{ planId: "plan-1", at: "t", done: [], market: [], bricks: [yours(false), yours(true)] } as never]} />);
+    expect(html).not.toContain("£150");
+    expect(html).toContain(">Yours<"); expect(html).toContain(">Done<");
   });
 });

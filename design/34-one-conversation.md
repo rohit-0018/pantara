@@ -88,7 +88,7 @@ is deployed when green, and this file says what it found.
   - Tested in `tests/journeys/project-column.spec.ts` (new), `templates.spec.ts` and `agent/__tests__/plan-words.test.ts`.
 - **Cycle 3, 2026-11-28: the Dock is the Studio.**
   - "Ask about this page", for anyone who may act for a company, opens the Studio itself (`agent/ui/StudioDock`: `StudioChat` as a
-    column, `column.screen`), so the same conversation, cards, questions, memory, code, files and posting are on every page.
+    column, `column.screen`), so the same conversation, cards, questions, memory, code, files and posting are on every page. Its empty start is passed as fixed values, so the refresh after a turn keeps the question and answer in the dock (QA 2026-12-14 #57).
   - The page reaches the model: `agent.say` keeps `screen` on a new conversation, the turn route sends `page`, and `pageLine` tells the
     model where it is asked from and to answer page questions from `screen_help`.
   - "What is this page?" / "What can I do here?" is answered at once from the page's own guide (`pageAnswer`: one sentence, then three
