@@ -19,7 +19,7 @@ export const CHECKS: Kind[] = [
   { key: "bank", name: "Business bank account", words: /\bbank(ing)? accounts?\b/i }, // a bank-account job on the map reads Planned, as the others do (QA 2026-12-10 #11)
   { key: "identity", name: "Identity check" },
   { key: "security", name: "Cybersecurity", field: "SC", words: /\b(cyber\w*|security|pen(etration)? ?test\w*)\b/i, ask: "Write a cybersecurity checklist for this business", brick: { title: "Cybersecurity review", fieldId: "SC" } },
-  { key: "legal", name: "Legal (terms and privacy)", field: "LE", words: /\b(terms( of (service|use))?|privacy|legal)\b/i, ask: "Draft the terms of service and privacy policy for this business", brick: { title: "Legal review of terms and privacy", fieldId: "LE" } },
+  { key: "legal", name: "Legal (terms and privacy)", field: "LE", words: /\b(terms( of (service|use))?|privacy|legal)\b/i, ask: "Draft the terms of service and privacy policy for this business", brick: { title: "Check and sign the legal documents", fieldId: "LE" } },
 ];
 
 const MET_JOB = new Set(["delivered", "confirmed", "paid"]);
