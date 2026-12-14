@@ -21,7 +21,7 @@ const QUIET_HUE = { solid: "var(--color-mute)", room: "var(--color-mute-room)", 
 
 export const eyebrow = "text-[12px] font-semibold text-ink-3";
 
-export type BrickData = { seq: number; title: string; optional?: boolean; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from" | "gate">;
+export type BrickData = { seq: number; title: string; optional?: boolean; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from" | "gate" | "yours">;
 export type Ref = { seq: number; title: string };
 
 export const hueOf = (hue?: FieldHue) => hue?.hue ?? QUIET_HUE;
@@ -70,6 +70,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
   const wrap = (field: "price" | "title" | "raise", value: string, node: React.ReactNode) => mine ? <InlineEdit ctx={mine} seq={r.seq} field={field} value={value} currency={r.currency} pencil={field === "title" ? pencil : undefined}>{node}</InlineEdit> : node;
   // the one tag a closed brick carries: posted, or capital, or Pantara AI; everything else is in the opened brick
   const tag = r.postedJobId ? <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-verified-room text-verified-deep text-[11.5px] font-semibold">Posted</span>
+    : r.yours ? <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-held-room text-held-deep text-[11.5px] font-semibold">{r.yours.done ? "Done by you" : "Yours to do"}</span> /* the owner's own job (Checklist 23) */
     : r.capital && r.raise ? <span className={`inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[11.5px] font-semibold ${r.capital.locked ? "bg-sunk text-ink-2" : "bg-d-cp-room text-gold-ink"}`}>{r.capital.locked && <ChainLock size={11} />}{CAPITAL_KIND[r.capital.kind]}{r.capital.locked && " · locked"}</span>
     : r.ai?.can && !r.capital ? <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-brand-soft text-brand-ink text-[11.5px] font-semibold"><Mark size={12} />{r.ai.mode === "preview" ? "Preview by Pantara AI" : r.ai.by === "ai" ? "Pantara AI does this" : "Pantara AI can do this"}</span>
     : null;
@@ -94,7 +95,8 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
           <span className="col-start-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 min-w-0 pt-1">{/* on a tight brick the price wraps under the pill, still at the right */}
             {tag || r.optional ? <span className="flex gap-1.5 group-open:hidden">{tag}{r.optional && <span title="Good to have, not needed for the goal now" className="inline-flex items-center h-6 px-2.5 rounded-full bg-sunk text-ink-2 text-[11.5px] font-semibold">Optional</span>}</span> : <span />}
             <span className="ml-auto shrink-0 grid justify-items-end gap-1 text-right">
-              {r.capital ? (r.raise
+              {r.yours ? <span className="text-[11.5px] font-semibold text-ink-3 rounded-full bg-sunk px-2.5 py-0.5 whitespace-nowrap">Never posted</span>
+              : r.capital ? (r.raise
                 ? <><span className="text-[11.5px] font-semibold text-gold-ink leading-none">Raising up to</span>{wrap("raise", toInputString(r.raise.minor), <span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(BigInt(r.raise.minor), r.raise.currency)}</span>)}</>
                 : wrap("raise", "", <span className="text-[11.5px] font-semibold text-gold-ink rounded-full bg-d-cp-room px-2.5 py-0.5 whitespace-nowrap">Raise amount not set</span>))
               : r.price && r.ai?.by !== "ai" ? <><span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(r.price, r.currency)}</span>{note && <span className="text-[11.5px] leading-none text-ink-3 whitespace-nowrap" title={note === "estimate" ? (sourceOf(r.priceSource) ? `Estimate, from ${sourceOf(r.priceSource)}` : "An estimate: no finished job like this to price it from yet") : undefined}>{note}</span>}</>

@@ -72,6 +72,8 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
   for (const r of rows) {
     // a capital row is a raise, not a price: never filled from settled work and never in the cost (user decision 2026-11-08)
     if (r.fieldId === CAPITAL_FIELD) { priced[r.seq] = { p50: null, n: 0, thin: true, sample: [], weeks: null }; weeksOf[r.seq] = null; out.push({ ...r, price: r.price ?? null }); continue; }
+    // the owner's own job is never posted, so it is never priced (Checklist 23; live check 2026-12-14: an estimate was filled in after the cut)
+    if (r.by === "you") { priced[r.seq] = { p50: null, n: 0, thin: true, sample: [], weeks: null }; weeksOf[r.seq] = null; const { priceFrom: _f, priceSource: _s, ...rest } = r; void _f; void _s; out.push({ ...rest, price: null }); continue; }
     const t = r.typeCode ? await typicalPrice(r.fieldId, r.typeCode, r.currency, viewer) : null; // the sample names only jobs the planner may open (P4-3)
     if (t && !t.thin) {
       priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: false, sample: t.sample, basis: "type", typeN: t.n, weeks: t.weeks };
@@ -228,10 +230,10 @@ async function toCap(tx: Tx, actor: Actor, rows: PlanRow[], p: { id: string; pro
 /** Every cut leaves its work priced (QA 2026-11-08), after settled work has had its say: a row still empty takes the middle of the cut's other
  *  prices in its currency, else an even share of what the budget has left, as an estimate with no source ("AI estimate"); capital rows stay empty. */
 export function estimateGaps(rows: PlanRow[], budget: bigint | null = null): PlanRow[] {
-  const empty = rows.filter((r) => r.price == null && r.fieldId !== CAPITAL_FIELD);
+  const empty = rows.filter((r) => r.price == null && r.fieldId !== CAPITAL_FIELD && r.by !== "you");
   if (!empty.length) return rows;
   return rows.map((r) => {
-    if (r.price != null || r.fieldId === CAPITAL_FIELD) return r;
+    if (r.price != null || r.fieldId === CAPITAL_FIELD || r.by === "you") return r;
     const priced = rows.filter((x) => x.price != null && x.fieldId !== CAPITAL_FIELD && x.currency === r.currency).map((x) => x.price!);
     const mid = [...priced].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[Math.floor((priced.length - 1) / 2)];
     const left = budget !== null ? (budget - priced.reduce((a, v) => a + v, 0n)) / BigInt(empty.filter((x) => x.currency === r.currency).length) : 0n;

@@ -108,7 +108,7 @@ const OWNER_TASKS: [RegExp, OwnerTask][] = [
     { ready: ["The company number and registered office", "The date the company started trading"], links: [GOV("corporation-tax", "Corporation Tax (GOV.UK)")] }],
   [/^(?![^.]*\blicen[cs]\w*)(?=[^.]*\bfood business\b)[^.]*\bregist\w*/i,
     { ready: ["The premises address", "What food you will make or sell", "Your opening date (register at least 28 days before)"], links: [GOV("food-business-registration", "Register a food business (GOV.UK)")] }],
-  [/^\s*(register\w*|registration of) (the |your |a )?(business|company|limited company)\b/i,
+  [/^\s*(register\w*|registration of) (the |your |a )?(business|company|limited company)\b|^\s*(the )?(business|company) registered\b|\bregist\w*\b[^.]*\bcompanies house\b/i,
     { ready: ["The company name and registered office address", "Each director's and shareholder's details", "The SIC code for what the business does"], links: [GOV("limited-company-formation", "Set up a limited company (GOV.UK)"), GOV("set-up-sole-trader", "Or set up as a sole trader (GOV.UK)")] }],
   [/\b(xero|quickbooks)\b[^.]*\bpartner\w*/i,
     { ready: ["Your practice's details and qualifications", "The email you will use with clients"], links: [{ label: "Xero partner programme", href: "https://www.xero.com/uk/partner-programs/partners/" }] }],

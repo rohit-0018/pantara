@@ -82,3 +82,14 @@ describe("a \"You\" job on the plan", () => {
     expect((await rowsOf(id)).find((r) => r.seq === 1)!.by).toBeUndefined();
   });
 });
+
+describe("a \"You\" job is never priced (live check 2026-12-14)", () => {
+  it("estimate and estimateGaps leave it without a price; the cut's own words for registering the company are the owner's", async () => {
+    const { estimate, estimateGaps } = await import("../acts/plan");
+    const rows = [{ ...row(1, "Open a business bank account", { by: "you" }), price: null }, { ...row(2, "Indemnity insurance from a broker"), price: 50000n }] as never;
+    expect((await estimate(rows)).rows.find((r) => r.seq === 1)!.price).toBeNull();
+    expect(estimateGaps(rows, 300000n).find((r) => r.seq === 1)!.price).toBeNull();
+    expect(ownerTask("Company registered at Companies House")).not.toBeNull();
+    expect(ownerTask("Register for AML supervision with HMRC")).not.toBeNull();
+  });
+});
