@@ -1,6 +1,7 @@
 // The platform templates as the Studio's start screen offers them (Kirill 2026-11-22): every template in an open field, with an estimate of
 // what it costs and how long it runs from the settled work there is (the anonymous figures /prices prints), and whether a model will cut it.
 import { db } from "@/core/db/client";
+import { locksOf } from "./locks";
 import { planFor, biggerPlan } from "@/core/plans";
 import { env } from "@/core/env";
 import { engine } from "@/core/ports/engine";
@@ -96,7 +97,7 @@ const PHASE_WORD: Record<string, string> = { ground: "Groundwork", build: "Build
 /** What the Studio says once a template is opened as a project (design/32): the template, each answer and what it changed, the plan by phase
  *  and who makes what, as markdown for the project's conversation. Read from the plan and its template; nothing is written here. */
 export async function templateSummary(planId: string, companyId: string): Promise<string | null> {
-  const p = await db().selectFrom("studio_plans").select(["rows", "template_label", "template_answers", "objective"]).where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst();
+  const p = await db().selectFrom("studio_plans").select(["id", "rows", "template_label", "template_answers", "objective", "project_id"]).where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst();
   if (!p?.template_label) return null;
   const t = await db().selectFrom("cut_templates").select(["title", "rows", "questions"]).where("label", "=", p.template_label).executeTakeFirst();
   if (!t) return null;
@@ -111,13 +112,16 @@ export async function templateSummary(planId: string, companyId: string): Promis
   const picked = questions.flatMap((q) => q.options.filter((o) => ([] as string[]).concat(given[q.id]!).includes(o.value)));
   const out = new Set(picked.flatMap((o) => o.drop ?? []));
   const meant = [...(t.rows as CutRow[]).filter((r) => !out.has(r.seq)).map((r) => r.title), ...picked.flatMap((o) => (o.add ?? []).map((r) => r.title))];
-  const later = meant.filter((title) => !rows.some((r) => r.title === title));
+  const later = meant.filter((title) => !rows.some((r) => r.title === title)); // a plan cut before every row was kept (client checklist 2026-12-14)
+  const locks = await locksOf(db(), companyId, p);
+  const shut = rows.filter((r) => locks.locked.has(r.seq)).map((r) => r.title);
   const place = p.objective.split("\n").slice(1).join(" ").trim(); // "Based in Leeds." under the title
   return [
     `**Your plan from the template "${t.title}"**${place ? `\n${place}` : ""}`,
     notes.length ? `**Your answers**\n${notes.map((n) => `- ${n.ask} **${n.said}**`).join("\n")}` : "",
     changed.length ? `**What that changed**\n${changed.join("\n")}` : "**What that changed**\nNothing: the template as written fits.",
     `**The plan: ${rows.length} job${rows.length === 1 ? "" : "s"}**\n${phases.map((x) => `- ${PHASE_WORD[x.ph] ?? x.ph}: ${x.n.map((r) => r.title).join(" · ")}`).join("\n")}`,
+    shut.length ? `**Locked (${shut.length})**\n${locks.says} Locked: ${shut.join(" · ")}.` : "",
     later.length ? `**Listed for later (${later.length})**\nYour plan takes ${rows.length} jobs at a time, so these wait: ${later.join(" · ")}. A bigger plan (Plans) takes them all now.` : "",
     ai ? `Pantara AI can make ${ai} of these here; the rest go to companies on the Market when you post them.` : "Each job goes to companies on the Market when you post it.",
     "Check the prices on the map, then post the jobs you are ready for. Ask me to change anything.",

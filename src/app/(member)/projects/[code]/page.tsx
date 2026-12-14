@@ -153,7 +153,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <Invitation p={p} gate={gate} />
         {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
         {p.isOwner && <MadeHere ws={ws} canEdit={canEdit} />}
-        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} bricks={bricks} canEdit={canEdit} openable rooms={rooms} />)}
+        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} />)}
         <div className="grid gap-5 min-w-0">
           <div id="bricks" className="scroll-mt-4 grid gap-3 min-w-0">
             <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} counts={counts} covered={bizChecks ? ["website", "brand", "legal", "security"] : []} />

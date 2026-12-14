@@ -26,7 +26,8 @@ in words, and the model reads it verbatim.
 The model is asked for less than the ceilings above allow (`SIMPLE` in `cut.ts`): a title of at most seven everyday words a business
 owner understands ("Security audit of the contracts", not "Stateful invariant suite against the core"), a scope of one or two short
 sentences and two or three checks. There is no target number of rows (2026-11-14): as many as the goal has separately payable pieces of
-work, one per trade or supplier; `LIMITS.rows` (24) and the plan's `studio_jobs` cap stay the only ceilings.
+work, one per trade or supplier; `LIMITS.rows` (24) is the only ceiling. Since 2026-12-14 the plan's `studio_jobs` cap no longer cuts rows
+off: it counts a project's jobs and the rows past it are shown locked until an upgrade (design/06, `studio/locks.ts`).
 Technical detail lives in the scope and checks, never the title. A model cut is held to three checks after `normaliseCut`; a template
 keeps what its author wrote, and a hand edit can still reach the ceilings. The written-up trades in `db/seed/system/cuts*.ts` still use
 specialist titles; rewriting them in plain words waits on the client's wording for the ten brick types (open question in DEVIATIONS).

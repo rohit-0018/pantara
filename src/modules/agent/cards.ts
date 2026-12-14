@@ -13,13 +13,15 @@ import { log } from "@/core/log";
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
 import { isPicture } from "@/modules/studio/ai-work";
+import { locksOf } from "@/modules/studio/locks";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 
 /** The plan's board with the field colours and job-type names the canvas uses. */
 export async function boardFor(p: Plan): Promise<BoardData> {
-  const [hues, types, extras] = await Promise.all([fieldHues(), jobTypes(), boardExtras(p)]);
-  return boardOf(p, hues, Object.fromEntries(types.map((t) => [t.code, t.name])), extras);
+  const [hues, types, extras, locks] = await Promise.all([fieldHues(), jobTypes(), boardExtras(p), locksOf(db(), p.company_id, p)]);
+  const b = boardOf(p, hues, Object.fromEntries(types.map((t) => [t.code, t.name])), extras);
+  return locks.locked.size ? { ...b, locks: locks.says, bricks: b.bricks.map((c) => (locks.locked.has(c.seq) ? { ...c, locked: true } : c)) } : b;
 }
 
 export async function planCardsOf(p: Plan, seqs: Set<number>): Promise<PlanCard[] | undefined> {

@@ -34,6 +34,7 @@ export type PlanCard = {
   priceFrom?: "settled" | "estimate" | "member"; priceSource?: string | null;
   /** a capital row's raise target (its price stays empty); null: no amount yet */ raise?: { minor: string; currency: string } | null;
   /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[];
+  /** past the plan's jobs a project: shown, not posted or made until an upgrade (client checklist 2026-12-14) */ locked?: boolean;
 };
 
 export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";
@@ -47,6 +48,7 @@ export type ChartData =
   | { kind: "bars"; title: string; unit: "money" | "count" | "points"; currency?: string; rows: { label: string; value: string; max?: string; href?: string; note?: string }[]; /** said under the chart: what was left off */ foot?: string };
 /** A plan's board as the canvas and the thread both draw it. */
 export type BoardData = {
+  /** why some jobs are locked and what opens them, when any are (studio/locks.ts) */ locks?: string | null;
   planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
   /** the weeks with every row on the market, set when Pantara AI's rows shorten the plan */ marketWeeks?: number; /** what Pantara AI's rows cost in credits; never in `cost` (client call 2026-11-21) */ credits?: number; /** how many rows Pantara AI makes, said even when their credits are not known */ aiRows?: number;
   unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
