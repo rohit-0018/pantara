@@ -381,3 +381,20 @@ already out and the press only records a claim. Money arriving by a webhook or a
 cards say the reason before the press (`payerGate`); the job's work panel says it on the press. Plan purchases (`premium.subscribe`, the
 investor plans) are not gated on purpose: they pay Pantara, not another member, so the introduction §8 protects is not at stake.
 Tests: `money/__tests__/payer-identity.test.ts`, `escrow.test.ts` (the identity case).
+
+**Who checks, and once (Checklist 16-17, 2026-12-14).** Stripe, through the account Pantara already has; each person once, before money moves.
+- *Taking work:* Stripe checks who the payee is when they sign up to get paid (Connect). When the account becomes payable
+  (`payout_destination.ready`), `verification.connectChecked` records a passed person check for whoever opened it (the actor on
+  `payout_destination.added`), closes a person check they had started, and tells them. Migration 0144 does the same for accounts already
+  payable. Nobody is checked twice: someone who passed already gets nothing new.
+- *Paying for work:* the person check before the first payment (`payerChecked`, above), by Stripe Identity when `IDENTITY_ADAPTER=stripe`.
+  Once passed it does not lapse, so it is asked once.
+- *Capital:* founders raising and investors applying need the person check on the account first (`verification.recordResult`); their
+  investor or raiser status (accreditation, financials) is a separate review of documents Stripe does not read.
+- *Society owners who charge:* paid membership is not built yet; when it is, the owner is paid through the same Connect sign-up.
+- *A person at Pantara steps in only when Stripe cannot decide:* Stripe's `requires_input` with an `*_unverified_other` reason sets
+  `needs_review` and keeps the check open; the member is told a person is looking. A clear failure (an expired document, a face that
+  does not match, consent declined) fails as before and the member can try again. `pendingChecks` (Operations → Checks) lists a Stripe
+  check only when it needs review, with the session to open in Stripe; `verification.recordResult` refuses a Stripe check Stripe is
+  still deciding (code `with-stripe`). A person check never asks for uploads when Stripe runs it.
+Tests: `verification/__tests__/identity-by-stripe.test.ts`, `stripe-identity.test.ts`.

@@ -79,7 +79,7 @@ export const rules = {
     if (subject.companyId === actor.companyId) return "You posted this job; you cannot hold it too.";
     if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can accept work.";
     if (actor.companyState === "restricted") return `Your company is restricted: ${stateReason(actor)}. Accepting is off until that is lifted.`;
-    if (!subject.identityPassed) return "Pass an identity check before accepting work (Settings → Verification).";
+    if (!subject.identityPassed) return "Pass an identity check before accepting work (Settings → Verification), or set up getting paid with Stripe (Money → Payouts), which checks who you are.";
     return jobNeeds(subject)?.why ?? true;
   }) as Rule<{ companyId: string; fieldId: string; identityPassed: boolean; investorPassed: boolean; requiresLicence: string | null; hasLicence: boolean }>,
 } as const;

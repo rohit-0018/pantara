@@ -23,6 +23,8 @@ export const recordResult = defineAct({
     const row = await tx.selectFrom("identity_checks").selectAll().where("id", "=", input.checkId).forUpdate().executeTakeFirst();
     if (!row) throw new Refused("No such check.", "not-found");
     if (row.state !== "started") throw new Refused(`That check was already ${row.state} on ${fmtDate(row.checked_at, actor.settings)} by ${row.checked_by}.`, "already-decided");
+    // Checklist 17: a person at Pantara steps in only when Stripe cannot decide
+    if (row.provider === "stripe" && !row.needs_review) throw new Refused("Stripe is still checking this one. A person at Pantara steps in only when Stripe cannot decide.", "with-stripe");
     const now = new Date();
     // an investor or raiser check passes only on what the Capital Tab document asks; the reviewer confirms or corrects what the member said (0090)
     let capital: { region: Region | null; country: string | null; basis: string | null; statement_at: string | null; min_investment_minor: bigint | null; min_investment_currency: string | null; expires_at: Date | null } | null = null;

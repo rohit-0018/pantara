@@ -45,6 +45,10 @@ const NEXT: Record<keyof typeof KIND_LABEL, string> = {
   raise_closed: "A person at Pantara checks the filing by hand. You get an email and a notification when it is decided; the badge shows the moment it passes.",
 };
 
+/** Checklist 16-17: Stripe checks a person; a person at Pantara only when Stripe cannot decide. Nothing to upload either way. */
+const BY_STRIPE = "Stripe checks your document and a selfie, usually within minutes. You get an email and a notification when it is decided; Accept opens on every job the moment it passes. Setting up getting paid with Stripe (Money → Payouts) also counts: you are never checked twice.";
+const BY_PERSON = "Stripe could not decide on its own, so a person at Pantara is checking what you sent to Stripe. You get an email and a notification when it is decided; there is nothing to do now.";
+
 export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: Fmt | string }) {
   const checks = await checksFor(actor.personId, actor.companyId);
   const docs = await documentsOf(checks.map((c) => c.id));
@@ -78,8 +82,9 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                   </ActForm>
                 )}
               </div>
-              {latest?.state === "started" && <p className="mt-3 rounded-[12px] bg-surface px-3 py-2 text-[13px] leading-[1.45]">{NEXT[kind]}</p>}
-              {latest?.state === "started" && (() => {
+              {latest?.state === "started" && <p className="mt-3 rounded-[12px] bg-surface px-3 py-2 text-[13px] leading-[1.45]">{latest.provider === "stripe" ? (latest.needs_review ? BY_PERSON : BY_STRIPE) : NEXT[kind]}</p>}
+              {latest?.state === "passed" && latest.provider === "stripe" && latest.notes && <p className="mt-3 text-[12.5px] text-ink-2">{latest.notes}</p>}
+              {latest?.state === "started" && latest.provider !== "stripe" && (() => {
                 const mine = docs.filter((d) => d.check_id === latest.id);
                 return (
                   <div className="mt-3 rounded-[12px] bg-surface px-3 py-3 grid gap-2.5">
