@@ -22,13 +22,13 @@ import { typicalPrice, stats } from "@/modules/prices/queries";
 import { CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
 import { z } from "zod";
 import { fmt, toMinor, toDecimalString, CURRENCIES } from "@/core/money";
-import { underCap, openJobsOf, openJobsNeeded, planFor, biggerPlan, intoProject } from "@/core/plans";
-import { capWord } from "@/core/plan-shape";
+import { underCap, openJobsOf, openJobsNeeded, planFor, intoProject } from "@/core/plans";
 import { acyclic, dropRow } from "../reshape";
 import { gateWhy } from "../gates";
 import { JobBody } from "@/modules/jobs/schema";
 import { enqueue } from "@/core/jobs";
 import { heldNow, type HeldRow } from "../held";
+import { locksOf } from "../locks";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
@@ -170,14 +170,13 @@ export const decompose = defineAct({
       if (!pr || pr.company_id !== actor.companyId) throw new Refused("No such project.", "not-found");
     }
     const { registry, templates, fields } = await registryAndTemplates(db(), actor.companyId!);
-    const plan = await planFor(db(), actor.companyId!);
     const eng = await engine(); const currency = ownCurrency(actor); const pick = input.template ? null : pickModel(input.__model); // a trade picked from the list is cut by the rules, so no model is weighed
     // metering runs in its own transactions: a refusal later rolls the act back, the engine_calls row and the refund stay
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => {
       const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template, input.__answers) : null)
-        ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency: input.budgetCurrency ?? currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }));
-      const max = Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined;
-      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry, max), max) } : r;
+        ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency: input.budgetCurrency ?? currency } : undefined, currency, registry, templates, fields, model: pick?.id, signal }));
+      // the whole cut is kept: rows past the plan's limit are shown locked, never left out (client checklist 2026-12-14)
+      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry)) } : r;
       return fit.outcome === "answered" && fit.path !== "model" ? ({ ...fit, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : fit; // only a model's cut is weighed (user 2026-11-17)
     }, CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
@@ -194,9 +193,9 @@ export const decompose = defineAct({
       await giveBack(actor.companyId!, m);
       throw new Refused("That project was deleted while this was being broken down, so nothing was saved; no credits were used.", "not-found");
     }
-    const capped = await toCap(tx, actor, planRows(res.rows, actor, input.raise));
-    const rows = capped.rows;
     const id = uuidv7();
+    const capped = await toCap(tx, actor, planRows(res.rows, actor, input.raise), { id, project_id: input.projectId ?? null });
+    const rows = capped.rows;
     const first = await estimate(rows, actor);
     const currency = ownCurrency(actor);
     const budgetCurrency = input.budgetCurrency === "USD" && currency === "USDC" ? currency : input.budgetCurrency ?? currency; // "$40k" to a USDC company is its own money (QA 2026-12-12 #49)
@@ -219,14 +218,11 @@ export const decompose = defineAct({
   },
 });
 
-/** A cut kept to the plan's jobs per brief (Plans p2 "Studio: jobs one brief can be broken into"): the first rows, with links to rows left out dropped. */
-async function toCap(tx: Tx, actor: Actor, rows: PlanRow[]): Promise<{ rows: PlanRow[]; said: string; left: string[] }> {
-  const plan = await planFor(tx, actor.companyId!);
-  const max = plan.caps.studio_jobs;
-  if (rows.length <= max) return { rows, said: "", left: [] };
-  const kept = rows.slice(0, max); const seqs = new Set(kept.map((r) => r.seq));
-  const bigger = await biggerPlan(tx, "studio_jobs", max);
-  return { rows: kept.map((r) => ({ ...r, dependsOn: r.dependsOn.filter((d) => seqs.has(d)) })), said: ` ${plan.name} breaks a brief into at most ${capWord(max)} jobs, so the last ${rows.length - max} ${rows.length - max === 1 ? "was" : "were"} left out; ${bigger} on Plans takes more.`, left: rows.slice(max).map((r) => r.title) };
+/** A cut against the plan's jobs a project (Plans p2 "Studio: jobs one brief can be broken into", counted a project since the client checklist
+ *  2026-12-14): every row is kept, and the ones past the limit are said to be locked until an upgrade (studio/locks.ts), never left out. */
+async function toCap(tx: Tx, actor: Actor, rows: PlanRow[], p: { id: string; project_id: string | null }): Promise<{ rows: PlanRow[]; said: string; left: string[] }> {
+  const l = await locksOf(tx, actor.companyId!, { ...p, rows });
+  return { rows, said: l.says ? ` ${l.says}` : "", left: [] };
 }
 
 /** Every cut leaves its work priced (QA 2026-11-08), after settled work has had its say: a row still empty takes the middle of the cut's other
@@ -278,7 +274,7 @@ export const tailorPlan = defineAct({
     const answers = answersFor(t.questions, input.answers);
     const cut = tailor(t.rows, t.questions, answers, registry);
     if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
-    const capped = await toCap(tx, actor, planRows(withPolicyReview(cut, (await planFor(tx, actor.companyId!)).caps.studio_jobs), actor));
+    const capped = await toCap(tx, actor, planRows(withPolicyReview(cut), actor), p);
     const est = await estimate(capped.rows, actor);
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), why: null, assumed: null, basis: null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: capped.rows.length } });
@@ -310,7 +306,7 @@ export const savePlan = defineAct({
     if (p.state === "posted") throw new Refused("This plan is posted; edit the jobs themselves.", "posted");
     // checked under the row lock: a turn or another tab saving between the form's read and this write would otherwise be lost
     if (input.at && new Date(p.updated_at).toISOString() !== input.at) throw new Refused("This plan changed since it was drawn; here it is now. Make your change again.", "stale", { href: `/studio/${p.id}` });
-    const { est } = await writeRows(tx, actor, p, input.rows, { title: input.title, cap: true });
+    const { est } = await writeRows(tx, actor, p, input.rows, { title: input.title });
     await emit({ name: "studio.plan_saved", subjectType: "studio_plan", subjectId: p.id, data: { rows: input.rows.length } });
     return did(`Saved: ${input.rows.length} job${input.rows.length === 1 ? "" : "s"}, ${costWords(est.estimate)}.`, { href: `/studio/${p.id}`, shows: est.estimate });
   },
@@ -319,7 +315,7 @@ export const savePlan = defineAct({
 const costWords = (e: Estimate) => Object.entries(e.cost).map(([c, v]) => fmt(v, c)).join(" · ") || "no cost yet";
 
 /** A plan's rows checked and written under its lock (numbers, waits, loops, the cap, posted rows, open fields), then priced; savePlan and editRows both end here. */
-async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownPlan>>, input: PlanRow[], o: { title?: string; cap: boolean; exact?: boolean }) {
+async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownPlan>>, input: PlanRow[], o: { title?: string; exact?: boolean }) {
   const seqs = new Set(input.map((r) => r.seq));
   if (seqs.size !== input.length) throw new Refused("Two rows share a number.", "dup-seq");
   for (const r of input) for (const d of r.dependsOn) {
@@ -327,8 +323,7 @@ async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownP
     if (!seqs.has(d)) throw new Refused(`Row ${r.seq} waits on row ${d}, which is not in the plan.`, "bad-dependency");
   }
   if (!acyclic(input)) throw new Refused("Those dependencies make a loop.", "cycle");
-  const plan = await planFor(tx, actor.companyId!);
-  if (o.cap && input.length > plan.caps.studio_jobs) throw new Refused(`${plan.name} breaks a brief into at most ${capWord(plan.caps.studio_jobs)} jobs and this plan has ${input.length}. Take out ${input.length - plan.caps.studio_jobs}, or move to ${await biggerPlan(tx, "studio_jobs", plan.caps.studio_jobs)} on Plans.`, "cap");
+  // a row past the plan's limit is kept and shown locked until an upgrade (studio/locks.ts, client checklist 2026-12-14), never refused here
   // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
   const stored = p.rows as { seq: number; title: string; workTitle?: string | null; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
   const postedBySeq = new Map(stored.map((r) => [r.seq, r]));
@@ -434,7 +429,7 @@ export const editRows = defineAct({
     }
     const checked = z.array(PlanRow).min(1).max(60).safeParse(rows.map(serialise));
     if (!checked.success) { const i = checked.error.issues[0]!; throw new Refused(`Row ${rows[Number(i.path[0])]?.seq ?? "?"}: ${i.message}`, "input"); }
-    const { est, at } = await writeRows(tx, actor, p, checked.data, { cap: checked.data.length > stored.length, exact: input.__exact });
+    const { est, at } = await writeRows(tx, actor, p, checked.data, { exact: input.__exact });
     if (p.state === "posted") await tx.updateTable("studio_plans").set({ state: "draft" }).where("id", "=", p.id).execute(); // the new job is to post
     const changed = changes.map((s) => s.seq);
     // the changed rows' values before, from the same locked read, for the chat's Undo
@@ -474,7 +469,7 @@ export const addBrick = defineAct({
     if (seq > 60) throw new Refused("This project's plan holds rows numbered up to 60; take one out before adding another.", "seq-limit");
     const checked = z.array(PlanRow).min(1).max(60).safeParse([...stored, newRow(input, seq, actor)].map(serialise));
     if (!checked.success) throw new Refused(`The new job: ${checked.error.issues[0]!.message}`, "input");
-    const { est } = await writeRows(tx, actor, p, checked.data, { cap: true });
+    const { est } = await writeRows(tx, actor, p, checked.data, {});
     if (p.state === "posted") await tx.updateTable("studio_plans").set({ state: "draft" }).where("id", "=", p.id).execute(); // the new job is to post
     await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed: [], added: [seq], dropped: [], skipped: [] } });
     const row = est.rows.find((r) => r.seq === seq);
@@ -521,6 +516,9 @@ export const postPlan = defineAct({
     // sets no hold, so investors' money never passes through Pantara); Pantara's charge is the flat raise fee, invoiced at posting (Capital Tab)
     const chosen = named.filter((r) => !r.postedJobId && !byAi.includes(r)).map((r) => (r.fieldId === CAPITAL_FIELD ? { ...r, price: r.raise ? BigInt(r.raise) : null, scope: raiseScope(r.scope ?? null, r.raise ?? null, r.currency) } : r));
     if (!chosen.length) throw new Refused(all.some((r) => r.postedJobId) ? "Those rows are posted already." : byAi.length ? "Every row left is set to Pantara AI, so there is nothing to post." : "Pick at least one row.", "none");
+    const locks = await locksOf(tx, actor.companyId!, p); // a job past the plan's limit stays on the map, locked until an upgrade (client checklist 2026-12-14)
+    const shut = chosen.filter((r) => locks.locked.has(r.seq)).map((r) => r.seq);
+    if (shut.length) throw new Refused(`${RowWord(shut)} ${they(shut, "is", "are")} locked. ${locks.says ?? ""}`.trim(), "locked", { href: "/premium" });
     const gated = chosen.map((r) => gateWhy(all, r.seq)).find(Boolean); // a costly row waits on its test of demand (client feedback 2026-11-29)
     if (gated) throw new Refused(gated, "gated");
     const capital = chosen.filter((r) => r.fieldId === CAPITAL_FIELD);

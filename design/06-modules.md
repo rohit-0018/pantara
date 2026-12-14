@@ -423,6 +423,12 @@ transaction; unpriced rows refuse), `deletePlan`; pages `/studio`, `/studio/[id]
 A swapped adapter (`jev` fake) is proven to be what the act calls.
 Week 3 close 2026-10-26: a brief is cut to the plan's `studio_jobs` (Free 9, Operator 40, House no limit) with the act's
 sentence naming what was left out, a saved plan past it is refused, and the post panel says when a plan is at it (Plans p2).
+Since 2026-12-14 (client checklist, items 17-23) the cap counts a project's jobs, every plan in it together, and nothing is left out or
+refused: `studio/locks.ts` `locksOf` works out on every read which rows are past it (posted rows count first, then the plan's order) and
+says "Free holds 9 jobs a project, so 2 jobs are locked; Operator on Plans opens them." The cut asks the engine for the whole plan
+(`LIMITS.rows` stays the hard ceiling); the board marks each locked card (`PlanCard.locked`, `BoardData.locks`); the map says "Locked"
+and Run project leaves them out with the sentence and a link to Plans; `studio.postPlan` and `studio.quoteAiWork` refuse a locked row
+(code `locked`); a template's summary lists them. An upgrade opens them at once, since nothing is stored.
 2026-11-14: `studio.decompose` takes the conversation's brief (`__brief`, set by the server) and the budget to the engine and stores what
 the cut rests on in `studio_plans.basis` (0083) and each row's `from`; the model call runs in the act's `prepare`, before its transaction,
 for up to six minutes, and a cut that came back incomplete is refused with `cannot-cut-retry`, which leaves its card to press again

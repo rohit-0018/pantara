@@ -58,19 +58,18 @@ describe("the plan table (Pantara-Plans.pdf p1–p2)", () => {
     }
   });
 
-  it("the Studio cuts a brief into at most 9 jobs on Free and says so; Operator keeps up to 40; a saved plan past the cap is refused", async () => {
+  it("Free opens 9 jobs a project and shows the rest locked, saying so; a saved plan past it is kept; Operator opens up to 40 (client checklist 2026-12-14)", async () => {
     const rows = Array.from({ length: 12 }, (_, i) => ({ seq: i + 1, typeCode: "GAP", gap: true, field: "PR", title: `Step number ${i + 1}`, dependsOn: i ? [i] : [] }));
     setEngineForTests({ ...rulesEngine, decompose: async () => ({ outcome: "answered", path: "model", from: "the model", confidence: 0.5, rows }) });
     await field();
     try {
       const free = await company();
       const cut = await decompose({ objective: "Twelve steps of protocol work, in order" }, { actor: free.actor });
-      expect(cut.ok && cut.says).toContain("Free breaks a brief into at most 9 jobs, so the last 3 were left out; Operator on Plans takes more.");
+      expect(cut.ok && cut.says).toContain("Free holds 9 jobs a project, so 3 jobs are locked; Operator on Plans opens them.");
       const plan = (await planById((shows(cut) as { planId: string }).planId, free.co.id))!;
-      expect(plan.rows.map((r) => r.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-      const tenth = { ...plan.rows[8]!, seq: 10, title: "One step too many", dependsOn: [] };
-      expect(await savePlan({ planId: plan.id, rows: [...plan.rows, tenth].map((r) => ({ ...r, price: r.price?.toString() ?? null })) }, { actor: free.actor }))
-        .toMatchObject({ ok: false, code: "cap", says: "Free breaks a brief into at most 9 jobs and this plan has 10. Take out 1, or move to Operator on Plans." });
+      expect(plan.rows).toHaveLength(12); // nothing left out
+      const extra = { ...plan.rows[11]!, seq: 13, title: "One step more", dependsOn: [] };
+      expect(await savePlan({ planId: plan.id, rows: [...plan.rows, extra].map((r) => ({ ...r, price: r.price?.toString() ?? null })) }, { actor: free.actor })).toMatchObject({ ok: true });
       const op = await company("operator");
       const whole = await decompose({ objective: "Twelve steps of protocol work, in order" }, { actor: op.actor });
       expect((await planById((shows(whole) as { planId: string }).planId, op.co.id))!.rows).toHaveLength(12);

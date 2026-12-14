@@ -137,10 +137,10 @@ describe("studio.editRows", () => {
     expect(rows.find((r) => r.seq === 6)!.dependsOn).toEqual([5]);
   });
 
-  it("a plan cut before a smaller allowance still takes a price; only a longer one is held to the cap", async () => {
-    const s = await setUp(Array.from({ length: 12 }, (_, i) => row(i + 1))); // the free allowance is 9 jobs a brief
+  it("a plan past its allowance still takes a price, and a row added past it is kept, locked, never refused (client checklist 2026-12-14)", async () => {
+    const s = await setUp(Array.from({ length: 12 }, (_, i) => row(i + 1))); // the free allowance is 9 jobs a project
     expect(await editRows({ planId: s.id, at: await s.at(), set: all(12, 100) }, { actor: s.actor })).toMatchObject({ ok: true });
-    expect(await editRows({ planId: s.id, at: await s.at(), add: [{ title: "One more", fieldId: "FE" }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "cap" });
+    expect(await editRows({ planId: s.id, at: await s.at(), add: [{ title: "One more", fieldId: "FE" }] }, { actor: s.actor })).toMatchObject({ ok: true });
   });
 
   it.each([

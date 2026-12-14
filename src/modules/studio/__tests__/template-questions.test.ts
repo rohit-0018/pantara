@@ -124,7 +124,7 @@ describe("using a template", () => {
     expect(turn[0]!.body).toMatch(new RegExp(`\\*\\*The plan: ${titles.length} jobs\\*\\*`));
   });
 
-  it("on a plan that breaks a brief into fewer jobs, the summary lists the rest for later instead of losing them", async () => {
+  it("on a plan that holds fewer jobs, every job is kept and the summary names the locked ones and what opens them (client checklist 2026-12-14)", async () => {
     const { startTemplateAction } = await import("@/app/_actions/agent");
     const p = await makePerson(); const co = await makeCompany(p.id); who.actor = await actorFor(p.id, co.id, "owner");
     const t = STARTER_TEMPLATES.find((x) => x.label === "starter-bakery")!;
@@ -132,10 +132,10 @@ describe("using a template", () => {
     expect(o, JSON.stringify(o)).toMatchObject({ ok: true });
     const plan = await db().selectFrom("studio_plans").select(["rows", "project_id"]).where("company_id", "=", co.id).executeTakeFirstOrThrow();
     const kept = (plan.rows as unknown[]).length;
-    expect(kept).toBeLessThan(t.rows.length); // the plan's ceiling
+    expect(kept).toBeGreaterThan(9); // every job is kept, past Free's 9 a project
     const turn = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as h", "h.id", "u.thread_id").select("u.body").where("h.project_id", "=", plan.project_id!).executeTakeFirstOrThrow();
-    expect(turn.body).toContain(`**Listed for later (${t.rows.length - kept})**\nYour plan takes ${kept} jobs at a time`);
-    expect(turn.body).toContain(t.rows.at(-1)!.title);
+    expect(turn.body).toContain(`**Locked (${kept - 9})**\nFree holds 9 jobs a project, so ${kept - 9} jobs are locked; Operator on Plans opens them.`);
+    expect(turn.body).not.toContain("Listed for later");
   });
 
   it("the project list counts the plan's work: its bricks to post, Pantara AI's pieces and what they come to (design/35 cycle 2)", async () => {

@@ -1,5 +1,6 @@
 // studio.quoteAiWork / runAiWork / editAiWork / sizeAiChange / changeAiWork — a plan row set to Pantara AI is made by Claude, for credits (client call 2026-11-07, P12; design/09 §Pantara AI work)
 import { readDocuments } from "@/core/documents";
+import { locksOf } from "../locks";
 import { keepWorkFiles } from "@/core/agent/work-files";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
@@ -21,7 +22,7 @@ import { recolour, setText, textOf, coloursOf } from "../svg-edit";
 /** The row's AI piece checked under the plan's lock: who may, that the row can be made, and the work already there. */
 async function aiRowFor(tx: Tx, actor: Actor, planId: string, seq: number) {
   // the plan row is locked first: two presses for the same row queue here, and the second finds the first's work
-  const p = await tx.selectFrom("studio_plans").select(["id", "company_id", "rows", "objective"]).where("id", "=", planId).forUpdate().executeTakeFirst();
+  const p = await tx.selectFrom("studio_plans").select(["id", "company_id", "rows", "objective", "project_id"]).where("id", "=", planId).forUpdate().executeTakeFirst();
   if (!p || p.company_id !== actor.companyId) throw new Refused("No such plan.", "not-found");
   const can = aiWorkAllowed(actor); // the job.post rule, as may() checks it
   if (!can.ok) throw new Refused(can.why, "not-allowed");
@@ -52,6 +53,8 @@ export const quoteAiWork = defineAct({
     const { p, row, eng, last } = await aiRowFor(tx, actor, input.planId, input.seq);
     if (last?.state === "running") return did<QuoteShows>(`Pantara AI is already making row ${input.seq}.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "running", credits: 0 } });
     if (last?.state === "done" && !input.redo) return did<QuoteShows>(`Row ${input.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
+    const locks = await locksOf(tx, actor.companyId!, p); // a job past the plan's limit is not made until an upgrade (client checklist 2026-12-14)
+    if (locks.locked.has(input.seq)) throw new Refused(`Row ${input.seq} is locked. ${locks.says ?? ""}`.trim(), "locked", { href: "/premium" });
     const form = formOf(row);
     const pf = pieceFormOf(form, row.ai?.kind);
     const pm = pieceModel({ form: pf, picked: input.__model, best: input.__best ?? true, own: await ownKeyPays(tx, actor.companyId!) });

@@ -269,7 +269,7 @@ export function PlanBoard({ w, canEdit }: BoardProps) {
         {editable && <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="h-9 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{adding ? "Close" : "+ Add a brick"}</button>}
       </div>
       {editable && adding && <AddBrick w={w} bricks={order.map((s) => by.get(s)!)} onDone={() => setAdding(false)} />}
-      <RunProject planId={w.planId} at={w.at} dues={w.dues} bricks={bricks} canEdit={canEdit} />
+      <RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} />
       <div className="relative rounded-[24px] bg-sunk p-3 md:p-5 min-w-0 shadow-[inset_0_1px_0_var(--color-line)]">
         {/* the clash note takes the legend's row, never the bricks' (client call 2026-11-07) */}
         <div className="relative px-1 pb-2 flex items-center gap-3">

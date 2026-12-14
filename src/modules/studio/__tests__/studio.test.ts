@@ -359,7 +359,7 @@ describe("the Studio", () => {
     setEngineForTests({ name: "jev", async decompose(req) { asked = { brief: req.brief, budget: req.budget, currency: req.currency, maxRows: req.maxRows }; return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows, why: basis.summary, assumed: basis.assumptions[0]!.assumed, basis, usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
     try {
       const out = await decompose({ objective: "Audit our contracts", budget: 100, __brief: brief }, { actor: me.actor });
-      expect(asked).toEqual({ brief, budget: { amount: 100, currency: "GBP" }, currency: "GBP", maxRows: 9 }); // the answers and the budget reach the engine as the member gave them
+      expect(asked).toEqual({ brief, budget: { amount: 100, currency: "GBP" }, currency: "GBP", maxRows: undefined }); // the whole cut is asked for; rows past the limit are locked, not cut (client checklist 2026-12-14). The answers and the budget reach the engine as the member gave them
       expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. Key figures: the Market work comes to about £5,000, more than your budget of £100, about 3 weeks (rough) end to end. An audit of your Ethereum contracts before release. Ask me to fit the plan to your budget.");
       const planId = shows(out).planId as string;
       const kept = await planById(planId, me.co.id);
