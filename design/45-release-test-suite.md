@@ -115,7 +115,7 @@ failure paths, covered by unit tests). The other 38 keep the result of their las
 | ID | What | Steps | Must happen | Last |
 |---|---|---|---|---|
 | PRJ-01 | Activity | Project page → Activity → Older; as another company | Newest first, who and when, 20 a page; others refused | PASS |
-| PRJ-02 | Legal review job | Cut a plan with a policy Pantara AI drafts | "Legal review of terms and privacy", waiting on the draft; none when the policy goes to the market | PASS |
+| PRJ-02 | Legal check-and-sign job | Cut a plan with a legal document Pantara AI drafts (terms, privacy notice, engagement letter, a contract) | "Check and sign the legal documents", waiting on the draft; none when the policy goes to the market | PASS |
 | PRJ-03 | Company set-up | "I have no company yet" | Set-up in Other work, no licence line; licensed jobs say which licence | PASS |
 | PRJ-04 | Who gets it | Project → Run → confirm sheet | Each job: Anyone on the Market, One company, a society the company is in (#78) | PASS |
 | PRJ-05 | One company | One company → @handle → post | Offered only to them, they are told; not on the Market | PASS |

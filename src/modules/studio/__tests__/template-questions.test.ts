@@ -85,7 +85,7 @@ describe("every template's questions", () => {
   });
 });
 
-const REVIEW = "Legal review of terms and privacy";
+const REVIEW = "Check and sign the legal documents";
 describe("using a template", () => {
   beforeAll(async () => {
     await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();

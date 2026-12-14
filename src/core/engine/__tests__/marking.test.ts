@@ -339,7 +339,8 @@ describe("Pantara AI writes code (client 2026-11-30)", () => {
       expect(aiMode(f!, t!), t).toBe("full");
       expect(aiKindOf(t!, f!), t).toBe("code");
     }
-    for (const [f, t] of [["PR", "Deploy the contract to mainnet"], ["SC", "Security audit of the contract"], ["PR", "Launch the token"], ["IN", "Server and hosting set-up"], ["LE", "Shareholder contract"], ["GN", "Supplier contract"]]) expect(aiMode(f!, t!), t).not.toBe("full");
+    for (const [f, t] of [["PR", "Deploy the contract to mainnet"], ["SC", "Security audit of the contract"], ["PR", "Launch the token"], ["IN", "Server and hosting set-up"]]) expect(aiMode(f!, t!), t).not.toBe("full");
+    for (const [f, t] of [["LE", "Shareholder contract"], ["GN", "Supplier contract"]]) expect(aiKindOf(t!, f!), t).toBe("document"); // a legal contract is a written draft, not code (Checklist 29)
     expect(aiKindOf("Smart contract architecture spec", "PR")).toBe("technical spec"); // a desk piece about code stays a written piece
     expect(aiCriteria("code")).toEqual(["Every file of the code written out whole, ready to compile", "Tests for what the code must do", "How to compile, test and deploy it, step by step"]);
   });
