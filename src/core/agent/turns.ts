@@ -35,6 +35,8 @@ export type PlanCard = {
   /** a capital row's raise target (its price stays empty); null: no amount yet */ raise?: { minor: string; currency: string } | null;
   /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[];
   /** past the plan's jobs a project: shown, not posted or made until an upgrade (client checklist 2026-12-14) */ locked?: boolean;
+  /** the owner's own job (Checklist 23): never posted; what to have ready and where it is done, and whether they marked it done */
+  yours?: { done: boolean; ready: string[]; links: { label: string; href: string }[] };
 };
 
 export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";

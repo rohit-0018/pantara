@@ -36,7 +36,8 @@ export const PlanRow = z.object({
   due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   weeks: z.number().min(0.5).max(104).optional().nullable(), // the member's own time for the job; unset, the board guesses (client 2026-11-05)
   /** Pantara AI could make it; `by` says who does (client call 2026-11-07) */ ai: z.object({ kind: z.string().max(40), what: z.string().max(120).nullable(), aiHours: z.number().min(0).max(200).nullable(), marketWeeks: z.number().min(0).max(104).nullable() }).optional().nullable(),
-  by: z.enum(["market", "ai"]).optional(),
+  /** "you": the owner's own act, never posted and not Pantara AI's (Checklist 23) */ by: z.enum(["market", "ai", "you"]).optional(),
+  /** when the owner marked their own ("you") job done */ doneAt: z.string().datetime().optional().nullable(),
   /** the member moved it to the market themselves (setBy), so no default moves it back */ byPicked: z.boolean().optional(),
   capital: z.enum(["equity", "raise"]).optional().nullable(),
   /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional: z.boolean().optional(),
@@ -66,6 +67,7 @@ export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array
   /** keep what is posted as this company's own trade for next time (client call 2026-10-19, item 34) */ keep: z.boolean().optional() });
 /** Market rows held for a Pantara AI piece, posted from the server once it is done (design/35): the page need not stay open. */
 export const PostAfterAiInput = PostPlanInput.pick({ planId: true, hold: true, __to: true }).extend({ seqs: z.array(z.number().int().min(1).max(60)).min(1).max(60) });
+export const MarkYoursInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), done: z.boolean() });
 export const SetByInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), by: z.enum(["market", "ai"]) });
 export const FitBudgetInput = z.object({ planId: z.string().uuid() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });

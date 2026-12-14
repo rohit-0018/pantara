@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";
 import { Icon } from "@/ui/icons";
 import { fmt } from "@/core/money";
-import { quoteRunAction, runWithEditsAction, type RunQuote } from "@/app/_actions/project-map";
+import { quoteRunAction, runWithEditsAction, markYoursAction, type RunQuote } from "@/app/_actions/project-map";
 import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
 import { runPlan, OPEN_BRICK, REVIEW_RUN, brickState, stalledHeld, takeReview, chainDues, type ReviewAsk } from "./map-model";
@@ -132,6 +132,36 @@ function Lane({ id, title, sub, allName, chip, rows, off, setOff, disabled, onOp
 
 const KIND_INK = { making: "text-brand-ink", made: "text-verified-deep", waiting: "text-delivered-deep", market: "text-ink-2", next: "text-ink-3" } as const;
 /** After the run: every brick on its lane with one state word (design/35). A failure is said once, in Made for this project; here it is only "Stopped". */
+/** The owner's own jobs (Checklist 23): only they can do them, so they are never posted. Each comes with what to have ready and the official
+ *  page where it is done; the owner marks it done here. */
+function Yours({ planId, bricks, canEdit }: { planId: string; bricks: Brick[]; canEdit: boolean }) {
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  const [says, setSays] = useState<string | null>(null);
+  const done = (seq: number) => start(async () => { const o = await markYoursAction({ planId, seq, done: true }); if (o.ok) router.refresh(); else setSays(o.says); });
+  return (
+    <div className="grid gap-2.5 rounded-[16px] border border-line bg-sunk p-3.5">
+      <div className="grid gap-0.5">
+        <h3 className="text-[14px] font-semibold text-ink">Yours to do</h3>
+        <p className="text-[12.5px] text-ink-2">Only you can do {bricks.length === 1 ? "this" : "these"}, so {bricks.length === 1 ? "it is" : "they are"} never posted. What to have ready, and where to do it:</p>
+      </div>
+      <ul className="grid gap-2">
+        {bricks.map((b) => (
+          <li key={b.seq} className="grid gap-1.5 rounded-[12px] bg-surface px-3 py-2.5">
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <b className="text-[13.5px] text-ink min-w-0">{b.title}</b>
+              {canEdit && <button type="button" disabled={busy} onClick={() => done(b.seq)} className="shrink-0 h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink hover:bg-sunk">Mark done</button>}
+            </div>
+            {b.yours!.ready.length > 0 && <ul className="list-disc pl-5 text-[12.5px] text-ink-2">{b.yours!.ready.map((r) => <li key={r}>{r}</li>)}</ul>}
+            {b.yours!.links.length > 0 && <p className="flex flex-wrap gap-x-3 gap-y-1 text-[12.5px]">{b.yours!.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">{l.label}</a>)}</p>}
+          </li>
+        ))}
+      </ul>
+      {says && <p role="alert" className="text-[12.5px] text-disputed-deep">{says}</p>}
+    </div>
+  );
+}
+
 function Ran({ id, bricks }: { id: string; bricks: Brick[] }) {
   const [all, setAll] = useState(false);
   const lanes = [
@@ -264,6 +294,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
       </>}
       {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, licence: b.licence, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: chained[seq]!, dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
         unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} rooms={rooms} busy={busy} says={fail} onConfirm={go} />}
+      {run.yours.length > 0 && <Yours planId={planId} bricks={run.yours} canEdit={canEdit} />}
       {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.locked.length > 0 && <p className="text-[12.5px] text-ink-2"><Icon name="lock" size={13} className="inline align-[-2px] text-ink" /> {locks ?? `${n(run.locked.length, "job")} ${run.locked.length === 1 ? "is" : "are"} locked past your plan's limit.`} <a href="/premium" className="font-semibold text-ink underline underline-offset-2">See plans</a></p>}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}

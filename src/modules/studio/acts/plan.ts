@@ -29,8 +29,8 @@ import { JobBody } from "@/modules/jobs/schema";
 import { enqueue } from "@/core/jobs";
 import { heldNow, type HeldRow } from "../held";
 import { locksOf } from "../locks";
-import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, withCompanySetUp, withFormCheck, withPolicyReview } from "@/core/engine/cut";
+import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
+import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { planCost, planWeeks, madeByAi, budgetOf } from "../board";
@@ -253,7 +253,7 @@ export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | nu
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
 function planRows(cut: CutRow[], actor: Actor, raise?: number): PlanRow[] {
-  return cut.map((r) => ({ seq: r.seq, ...(r.gate && { gate: r.gate }), title: r.title, ...(r.workTitle && { workTitle: r.workTitle }), fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: aiMode(r.field, r.title, rowFacts({ typeCode: r.gap ? null : r.typeCode, ai: r.ai, scope: r.scope, workTitle: r.workTitle })) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
+  return cut.map((r) => ({ seq: r.seq, ...(r.gate && { gate: r.gate }), title: r.title, ...(r.workTitle && { workTitle: r.workTitle }), fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(ownerTask(r.title, { workTitle: r.workTitle }) ? { by: "you" as const } : r.ai && { ai: r.ai, by: aiMode(r.field, r.title, rowFacts({ typeCode: r.gap ? null : r.typeCode, ai: r.ai, scope: r.scope, workTitle: r.workTitle })) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && !ownerTask(r.title, { workTitle: r.workTitle }) && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
 }
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
 const doneChecks = (title: string) => [`Done: ${title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"];
@@ -286,6 +286,16 @@ export const tailorPlan = defineAct({
 async function dependOn(tx: Tx, projectId: string, rows: { seq: number; dependsOn: number[] }[], bySeq: Map<number, string>) {
   const links = rows.flatMap((r) => r.dependsOn.filter((d) => bySeq.has(d)).map((d) => ({ project_id: projectId, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! })));
   if (links.length) await tx.insertInto("project_dependencies").values(links).onConflict((oc) => oc.doNothing()).execute();
+}
+
+/** The owner's own job is theirs whoever wrote the row: a title naming it is a "you" row; a "you" row renamed to other work is the market's
+ *  again (Checklist 23). A posted row keeps what it was. */
+function withDoer<R extends { title: string; workTitle?: string | null; by?: "market" | "ai" | "you"; doneAt?: string | null; postedJobId?: string | null }>(r: R): R {
+  if (r.postedJobId) return r;
+  const mine = !!ownerTask(r.title, { workTitle: r.workTitle });
+  if (mine && r.by !== "you") return { ...r, by: "you" };
+  if (!mine && r.by === "you") { const { by: _b, doneAt: _d, ...rest } = r; void _b; void _d; return rest as R; }
+  return r;
 }
 
 const serialise = (r: PlanRow) => ({ ...r, price: r.price?.toString() ?? null });
@@ -325,14 +335,14 @@ async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownP
   if (!acyclic(input)) throw new Refused("Those dependencies make a loop.", "cycle");
   // a row past the plan's limit is kept and shown locked until an upgrade (studio/locks.ts, client checklist 2026-12-14), never refused here
   // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
-  const stored = p.rows as { seq: number; title: string; workTitle?: string | null; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
+  const stored = p.rows as { seq: number; title: string; workTitle?: string | null; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; doneAt?: string | null; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
   const postedBySeq = new Map(stored.map((r) => [r.seq, r]));
   const nth = (rows: { title: string }[]) => { const k = new Map<string, number>(); return rows.map((r) => { const n = k.get(r.title) ?? 0; k.set(r.title, n + 1); return `${n}|${r.title}`; }); };
   const byTitle = new Map(nth(stored).map((key, i) => [key, stored[i]!])); // a job keeps its reasons wherever it moves; a renamed or new one has none (QA 2026-11-14)
   const keyOf = nth(input);
   for (const [seq, stored] of postedBySeq) if (stored.postedJobId && !input.some((r) => r.seq === seq && r.title === stored.title)) throw new Refused(`Row ${seq} is posted already; it cannot be removed, renamed or renumbered here. Edit the job itself.`, "posted-row");
   // an editor that does not know the AI marking keeps it as stored (client call 2026-11-07)
-  const rows = input.map((r, i) => { const was = postedBySeq.get(r.seq); return { ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.workTitle === undefined && was?.workTitle && was.title === r.title ? { workTitle: was.workTitle } : {}) /* a board save keeps the cut's working title on rows it did not rename (review of #62) */, ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...(r.from === undefined && byTitle.get(keyOf[i]!)?.from ? { from: byTitle.get(keyOf[i]!)!.from } : {}), ...priceMark(r.price, was) }; });
+  const rows = input.map((r, i) => { const was = postedBySeq.get(r.seq); return withDoer({ ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.workTitle === undefined && was?.workTitle && was.title === r.title ? { workTitle: was.workTitle } : {}) /* a board save keeps the cut's working title on rows it did not rename (review of #62) */, ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(was?.doneAt ? { doneAt: was.doneAt } : {}) /* the board never sends it */, ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...(r.from === undefined && byTitle.get(keyOf[i]!)?.from ? { from: byTitle.get(keyOf[i]!)!.from } : {}), ...priceMark(r.price, was) }); });
   const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
   for (const r of input) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
   const est = await estimate(rows, actor, !o.exact, false); // an estimate becomes settled only when the member takes the suggestion (clears the price)
@@ -424,7 +434,7 @@ export const editRows = defineAct({
     const added: number[] = [];
     for (const a of input.add) {
       if (next > 60) throw new Refused("A plan holds rows numbered up to 60; take one out before adding another.", "seq-limit");
-      rows.push(newRow(a, next, actor));
+      rows.push(withDoer(newRow(a, next, actor)));
       added.push(next++);
     }
     const checked = z.array(PlanRow).min(1).max(60).safeParse(rows.map(serialise));
@@ -467,7 +477,7 @@ export const addBrick = defineAct({
     const stored = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const seq = Math.max(0, ...stored.map((r) => r.seq)) + 1;
     if (seq > 60) throw new Refused("This project's plan holds rows numbered up to 60; take one out before adding another.", "seq-limit");
-    const checked = z.array(PlanRow).min(1).max(60).safeParse([...stored, newRow(input, seq, actor)].map(serialise));
+    const checked = z.array(PlanRow).min(1).max(60).safeParse([...stored, withDoer(newRow(input, seq, actor))].map(serialise));
     if (!checked.success) throw new Refused(`The new job: ${checked.error.issues[0]!.message}`, "input");
     const { est } = await writeRows(tx, actor, p, checked.data, {});
     if (p.state === "posted") await tx.updateTable("studio_plans").set({ state: "draft" }).where("id", "=", p.id).execute(); // the new job is to post
@@ -510,12 +520,14 @@ export const postPlan = defineAct({
     if (p.state === "posted") throw new Refused("Already posted.", "posted");
     const all = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const named = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
+    const yours = named.filter((r) => r.by === "you" && !r.postedJobId); // the owner's own act: never posted (Checklist 23)
+    if (input.seqs?.length && yours.length) throw new Refused(`${RowWord(yours.map((r) => r.seq))} ${they(yours.map((r) => r.seq), "is", "are")} yours to do: only the owner can, so ${they(yours.map((r) => r.seq), "it is", "they are")} on your to-do list, never posted.`, "yours");
     const byAi = named.filter((r) => r.by === "ai" && !r.postedJobId && aiMode(r.fieldId, r.title, factsOf(r)) === "full"); // a preview rides beside its market build; a row the rules no longer give Pantara AI goes to the market (review of #61)
     if (input.seqs?.length && byAi.length) throw new Refused(`${RowWord(byAi.map((r) => r.seq))} ${they(byAi.map((r) => r.seq), "is", "are")} set to Pantara AI, so ${they(byAi.map((r) => r.seq), "it is", "they are")} not posted; switch ${they(byAi.map((r) => r.seq), "it", "them")} to Market first.`, "by-ai");
     // a row Pantara AI makes is not put on the market. A capital job is a raise: it is listed at the amount it seeks and holds nothing (writeJob
     // sets no hold, so investors' money never passes through Pantara); Pantara's charge is the flat raise fee, invoiced at posting (Capital Tab)
-    const chosen = named.filter((r) => !r.postedJobId && !byAi.includes(r)).map((r) => (r.fieldId === CAPITAL_FIELD ? { ...r, price: r.raise ? BigInt(r.raise) : null, scope: raiseScope(r.scope ?? null, r.raise ?? null, r.currency) } : r));
-    if (!chosen.length) throw new Refused(all.some((r) => r.postedJobId) ? "Those rows are posted already." : byAi.length ? "Every row left is set to Pantara AI, so there is nothing to post." : "Pick at least one row.", "none");
+    const chosen = named.filter((r) => !r.postedJobId && !byAi.includes(r) && !yours.includes(r)).map((r) => (r.fieldId === CAPITAL_FIELD ? { ...r, price: r.raise ? BigInt(r.raise) : null, scope: raiseScope(r.scope ?? null, r.raise ?? null, r.currency) } : r));
+    if (!chosen.length) throw new Refused(all.some((r) => r.postedJobId) ? "Those rows are posted already." : byAi.length || yours.length ? "Every row left is Pantara AI's or yours to do, so there is nothing to post." : "Pick at least one row.", "none");
     const locks = await locksOf(tx, actor.companyId!, p); // a job past the plan's limit stays on the map, locked until an upgrade (client checklist 2026-12-14)
     const shut = chosen.filter((r) => locks.locked.has(r.seq)).map((r) => r.seq);
     if (shut.length) throw new Refused(`${RowWord(shut)} ${they(shut, "is", "are")} locked. ${locks.says ?? ""}`.trim(), "locked", { href: "/premium" });
@@ -565,7 +577,7 @@ export const postPlan = defineAct({
       await dependOn(tx, project.id, allPosted, bySeq);
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
     }
-    const everyRowPosted = rowsAfter.every((r) => r.postedJobId || (r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full"));
+    const everyRowPosted = rowsAfter.every((r) => r.postedJobId || r.by === "you" || (r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full"));
     // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
     const kept = input.keep ? await keepAsTemplate(tx, actor, { objective: p.objective, rows: rowsAfter.filter((r) => r.postedJobId) }, (input.title ?? headline(p.objective)).slice(0, 160)).catch((e) => { if (e instanceof Refused) return null; throw e; }) : null;
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rowsAfter), state: everyRowPosted ? "posted" : p.state, project_id: project?.id ?? p.project_id ?? null }).where("id", "=", p.id).execute();
@@ -609,6 +621,26 @@ const factsOf = (r: { typeCode?: string | null; ai?: { kind?: string } | null; s
 const aiMarkOf = (title: string, fieldId: string, typeCode?: string | null) => { const kind = aiKindOf(title, fieldId, { typeCode }); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: aiMode(fieldId, title, { typeCode }) === "full" ? "ai" as const : "market" as const } : {}; };
 
 /** studio.setBy — one row done by a supplier on the market or by Pantara AI (client call 2026-11-07, Path A / Path B). */
+/** studio.markYours — the owner says they did their own job, or takes that back (Checklist 23). Only a "you" row; the plan's other rows
+ *  are untouched. */
+export const markYours = defineAct({
+  name: "studio.markYours",
+  input: MarkYoursInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    const rows = p.rows as (Omit<PlanRow, "price"> & { price: string | null })[];
+    const r = rows.find((x) => x.seq === input.seq);
+    if (!r) throw new Refused(`There is no row ${input.seq} in this plan.`, "not-found");
+    if (r.by !== "you") throw new Refused(`Row ${r.seq} is not yours to do: it is ${r.by === "ai" ? "Pantara AI's" : "for the market"}.`, "not-yours");
+    if (!!r.doneAt === input.done) throw new Refused(input.done ? `${r.title} is marked done already.` : `${r.title} is not marked done.`, "empty");
+    const doneAt = input.done ? new Date().toISOString() : null;
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, doneAt } : x))), updated_at: new Date() }).where("id", "=", p.id).execute();
+    await emit({ name: input.done ? "studio.yours_done" : "studio.yours_undone", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq } });
+    return did(input.done ? `${r.title}: done.` : `${r.title} is back on your to-do list.`, { shows: { seq: r.seq, done: input.done } });
+  },
+});
+
 export const setBy = defineAct({
   name: "studio.setBy",
   input: SetByInput,
@@ -620,6 +652,7 @@ export const setBy = defineAct({
     const r = rows.find((x) => x.seq === input.seq);
     if (!r) throw new Refused(`There is no row ${input.seq} in this plan.`, "not-found");
     if (r.postedJobId) throw new Refused(`Row ${r.seq} is posted already, so it stays with the market.`, "posted-row");
+    if (r.by === "you") throw new Refused(`Row ${r.seq} is yours to do: only the owner can, so it stays on your to-do list.`, "yours");
     if (input.by === "ai" && r.ai && aiMode(r.fieldId, r.title, factsOf(r)) === "preview") throw new Refused(`Row ${r.seq} is built on the market; ask Pantara AI for a preview of it for your developer instead.`, "preview-only");
     const code = !r.ai && isCodeRow(r.fieldId, r.title, factsOf(r)); // a code row cut before Pantara AI wrote code (client 2026-11-30)
     const unmarked = !r.ai && !code && namesPiece(r.workTitle ?? r.title) && aiAllowed(r.fieldId, r.title, factsOf(r)); // stored before today's rules allowed it (aiRowOf)
@@ -634,7 +667,7 @@ export const setBy = defineAct({
 
 /** Pure: estimated rows scaled so the plan's work (capital rows aside) adds up to the budget; settled and member prices stay. Null when those alone
  *  reach it, or leave less than one whole unit for each estimate. */
-export function fitRows<R extends { seq: number; fieldId: string; currency: string; price: bigint | null; priceFrom?: string; priceSource?: string | null; by?: "market" | "ai"; ai?: unknown }>(rows: R[], budget: bigint, currency: string): R[] | null {
+export function fitRows<R extends { seq: number; fieldId: string; currency: string; price: bigint | null; priceFrom?: string; priceSource?: string | null; by?: "market" | "ai" | "you"; ai?: unknown }>(rows: R[], budget: bigint, currency: string): R[] | null {
   const work = rows.filter((r) => r.fieldId !== CAPITAL_FIELD && r.currency === currency && r.price && !madeByAi(r)); // Pantara AI rows are paid in credits, not from the budget
   const scales = (r: R) => r.priceFrom === "estimate" && !isFixedFee(r.priceSource);
   const fixed = work.filter((r) => !scales(r)).reduce((a, r) => a + r.price!, 0n);
