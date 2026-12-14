@@ -6,6 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { ownerTask, aiMode } from "@/core/engine/cut";
 import { postPlan, markYours, setBy, savePlan } from "../acts/plan";
 import { lockedSeqs } from "../locks";
+import { ownerToDos } from "../queries";
 import { runPlan, brickState } from "@/modules/projects/ui/map-model";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
@@ -91,5 +92,22 @@ describe("a \"You\" job is never priced (live check 2026-12-14)", () => {
     expect(estimateGaps(rows, 300000n).find((r) => r.seq === 1)!.price).toBeNull();
     expect(ownerTask("Company registered at Companies House")).not.toBeNull();
     expect(ownerTask("Register for AML supervision with HMRC")).not.toBeNull();
+  });
+});
+
+describe("the owner's to-do list (Checklist 46)", () => {
+  it("lists the open You jobs of plans in the company's projects, by project_id or the project conversation that cut them", async () => {
+    // @spec Checklist 46 · the to-do list: what waits on the owner, read once for Home
+    const { actor, id } = await setUp([row(1, "Open a business bank account", { by: "you", price: null }), row(2, "Register for VAT", { by: "you", price: null, doneAt: new Date().toISOString() }), row(3, "Logo")]);
+    expect(await ownerToDos(actor.companyId!)).toEqual([]); // a plan in no project is the Studio's, not a project to-do
+    const pid = uuidv7(), code = `P-Y${pid.slice(-5).toUpperCase()}`;
+    await db().insertInto("projects").values({ id: pid, code, company_id: actor.companyId!, title: "Bookkeeping in Leeds", objective: "" }).execute();
+    await db().insertInto("assistant_threads").values({ id: uuidv7(), company_id: actor.companyId!, person_id: actor.personId, title: "Books", project_id: pid, plan_ids: [id] }).execute();
+    expect(await ownerToDos(actor.companyId!)).toEqual([{ planId: id, seq: 1, title: "Open a business bank account", projectCode: code, projectTitle: "Bookkeeping in Leeds" }]);
+    await db().updateTable("studio_plans").set({ project_id: pid }).where("id", "=", id).execute();
+    expect((await markYours({ planId: id, seq: 1, done: true }, { actor })).ok).toBe(true);
+    expect(await ownerToDos(actor.companyId!)).toEqual([]); // marked done: off Home and off the project's Waiting on you
+    const other = await setUp([row(1, "Sign the lease for the shop", { by: "you", price: null })]);
+    expect(await ownerToDos(other.actor.companyId!)).toEqual([]); // another company's projects are not this one's
   });
 });

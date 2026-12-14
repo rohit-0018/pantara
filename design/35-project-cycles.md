@@ -100,8 +100,12 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   - **Head and Now strip** (`ProjectHead`, `NowStrip`): the ring and four buttons, Making · Made · Waiting on you · On the Market. A button shows
     only those bricks on the map (`#bricks[data-focus]`, each brick carries `data-brick`) and scrolls to them; pressed again it shows all.
   - **One count source** (`plan-figures.ts` `nowOf`): the ring, the strip, Run, the Bricks line, the Summary and the list read it, so no
-    section counts the work its own way. Waiting on you = pieces that stopped + market bricks with no price + companies asking. Made =
-    Pantara AI's pieces made + posted jobs closed (confirmed or paid; their bricks carry `data-brick="made"`). On the Market = posted jobs
+    section counts the work its own way. Waiting on you = the owner's to-do list (Checklist 46): posted jobs handed in for them to confirm
+    + their own "You" jobs not done + pieces that stopped + market bricks with no price + companies asking. Home's Needs you now lists the
+    same items: the confirm moves from the work list, and the open "You" jobs from studio `ownerToDos` (a plan in a project by its
+    project_id or the project conversation that cut it, as the page reads it), each to the project's Run, where Mark done is. A "You" job
+    is never counted to post; done, it counts in Made and in the whole work. Made =
+    Pantara AI's pieces made + the owner's jobs done + posted jobs closed (confirmed or paid; their bricks carry `data-brick="made"`). On the Market = posted jobs
     open, in hand, delivered or disputed; with none, its line says "N ready to post" (priced, waiting on no unmade piece: Run's "go to the
     Market", never an unpriced brick), else what was posted ("1 done · 2 withdrawn"), else "None posted". The whole work (ring, Bricks
     line, list card's "N planned") = posted jobs not withdrawn + unposted market bricks + raise (capital) bricks + Pantara AI's pieces, so a
