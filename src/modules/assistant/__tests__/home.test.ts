@@ -41,6 +41,16 @@ describe("Home: needs you now", () => {
   });
 });
 
+describe("Home: the owner's own jobs", () => {
+  // @spec Checklist 46 · the to-do list: Home lists the owner's own jobs beside the job moves, each to its project
+  it("lists them after the member's moves and before what falls due, each to its project's run", () => {
+    const { rows } = needsNow({ overdue: [], toMove: [row("c", { move: "confirm" })], next: [row("f", { deadline: h(30), waitsOn: "Acme to confirm" })] },
+      { ...none, yours: [{ planId: "p1", seq: 2, title: "Open a business bank account", projectCode: "P-AB", projectTitle: "Bookkeeping in Leeds" }] }, now);
+    expect(rows.map((r) => r.kind)).toEqual(["move", "yours", "soon"]);
+    expect(rows[1]).toMatchObject({ key: "yours-p1-2", href: "/projects/P-AB#run", title: "Open a business bank account", what: "Yours to do · Bookkeeping in Leeds", when: null });
+  });
+});
+
 describe("Home: projects, live", () => {
   // @spec Kirill review 2026-11-22 · Home should surface diagrams and live status
   it("marks a step late when its date has passed and it is still live; a dispute is not lateness", async () => {

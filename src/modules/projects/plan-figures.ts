@@ -11,6 +11,7 @@ export type PlanFigures = {
   /** raise bricks not posted yet: drawn on the map, so counted in the whole work (QA 2026-12-10 #3) */ capital: number;
   /** Pantara AI's pieces in the plan, how many made, how many being made */ ai: { total: number; made: number; making: number };
   /** Pantara AI's pieces that stopped, and market bricks with no price: both wait on the member */ failed: number; unpriced: number;
+  /** the owner's own jobs not done yet, and posted jobs handed in that the owner has to confirm: both wait on them (Checklist 23, 46); and the owner's jobs done, part of the whole work and what is made */ yours: number; confirm: number; yoursDone: number;
   /** the first titles of what is being made, made and waiting, for the Now strip */ names: { making: string[]; made: string[]; waiting: string[] };
   /** what the unposted market bricks come to, by currency, in minor units */ planned: Record<string, bigint>;
 };
@@ -18,25 +19,27 @@ export type PlanFigures = {
 export function planFigures(ws: Workspace[]): PlanFigures {
   const bricks: Brick[] = ws.flatMap((w) => w.bricks ?? [...w.done, ...w.market]);
   const ai = bricks.filter((b) => b.ai?.by === "ai" && b.ai.mode !== "preview" && !b.postedJobId);
-  const market = bricks.filter((b) => !b.postedJobId && b.ai?.by !== "ai" && !b.capital);
+  const market = bricks.filter((b) => !b.postedJobId && b.ai?.by !== "ai" && !b.capital && !b.yours); // the owner's own jobs are never posted (Checklist 23)
   const planned: Record<string, bigint> = {};
   for (const b of market) if (b.price && BigInt(b.price) > 0n) planned[b.currency] = (planned[b.currency] ?? 0n) + BigInt(b.price);
   const runs = ws.map((w) => runPlan(w.bricks ?? [...w.done, ...w.market]));
   const unpriced = runs.flatMap((r) => r.unpriced);
+  const yours = runs.flatMap((r) => r.yours);
+  const confirm = bricks.filter((b) => b.postedJobId && b.jobState === "delivered"); // handed in: the poster confirms or disputes, as Home's "Your move" says
   const state = (s: "done" | "running" | "failed") => ai.filter((b) => b.ai?.work?.state === s);
   const first = (bs: Brick[]) => bs.slice(0, 2).map((b) => b.title);
-  return { toPost: market.length, ready: runs.reduce((t, r) => t + r.post.length, 0), capital: bricks.filter((b) => !b.postedJobId && b.capital && b.ai?.by !== "ai").length, ai: { total: ai.length, made: state("done").length, making: state("running").length }, failed: state("failed").length, unpriced: unpriced.length,
-    names: { making: first(state("running")), made: first(state("done")), waiting: first([...state("failed"), ...unpriced]) }, planned };
+  return { toPost: market.length, ready: runs.reduce((t, r) => t + r.post.length, 0), capital: bricks.filter((b) => !b.postedJobId && b.capital && b.ai?.by !== "ai").length, ai: { total: ai.length, made: state("done").length, making: state("running").length }, failed: state("failed").length, unpriced: unpriced.length, yours: yours.length, confirm: confirm.length, yoursDone: bricks.filter((b) => b.yours?.done && !b.postedJobId).length,
+    names: { making: first(state("running")), made: first(state("done")), waiting: first([...confirm, ...yours, ...state("failed"), ...unpriced]) }, planned };
 }
 
-export type Now = { /** market bricks with no price, and pieces that stopped: both part of waiting */ unpriced: number; failed: number; /** Pantara AI's pieces in the plan */ ai: number; making: number; made: number; /** failed pieces and unpriced bricks, then companies asking */ waiting: number; market: number; readyToPost: number; done: number; all: number; /** posted jobs closed, and withdrawn or lapsed */ closed: number; stopped: number };
+export type Now = { /** market bricks with no price, and pieces that stopped: both part of waiting */ unpriced: number; failed: number; /** Pantara AI's pieces in the plan */ ai: number; making: number; made: number; /** everything on the owner's to-do list for this project (Checklist 46): handed-in jobs to confirm, their own jobs, failed pieces, unpriced bricks, companies asking */ waiting: number; yours: number; confirm: number; market: number; readyToPost: number; done: number; all: number; /** posted jobs closed, and withdrawn or lapsed */ closed: number; stopped: number };
 const LIVE = new Set(["open", "accepted", "delivered", "disputed"]);
 
 /** The one source of the project's counts (design/35, Now strip): the head's ring, the Now strip, Run, the Bricks line, the Summary and the
  *  Business checks all read this, so no section counts the work its own way. stopped (withdrawn, expired) is not work to do (design/38 #6). */
 export function nowOf(p: Pick<ProjectView, "figures" | "jobs">, plan: PlanFigures, asks = 0): Now {
   return {
-    unpriced: plan.unpriced, failed: plan.failed, ai: plan.ai.total, making: plan.ai.making, made: plan.ai.made + p.figures.closed, waiting: plan.failed + plan.unpriced + asks, market: p.jobs.filter((j) => LIVE.has(j.state)).length, readyToPost: plan.ready,
-    done: p.figures.closed + plan.ai.made, all: p.figures.total - p.figures.stopped + plan.toPost + plan.ai.total + plan.capital, closed: p.figures.closed, stopped: p.figures.stopped,
+    unpriced: plan.unpriced, failed: plan.failed, ai: plan.ai.total, making: plan.ai.making, made: plan.ai.made + plan.yoursDone + p.figures.closed, waiting: plan.failed + plan.unpriced + plan.yours + plan.confirm + asks, yours: plan.yours, confirm: plan.confirm, market: p.jobs.filter((j) => LIVE.has(j.state)).length, readyToPost: plan.ready,
+    done: p.figures.closed + plan.ai.made + plan.yoursDone, all: p.figures.total - p.figures.stopped + plan.toPost + plan.ai.total + plan.capital + plan.yours + plan.yoursDone, closed: p.figures.closed, stopped: p.figures.stopped,
   };
 }

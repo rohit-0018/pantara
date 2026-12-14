@@ -1,11 +1,26 @@
 import { questionsOf } from "@/core/engine/tailor";
 import { db } from "@/core/db/client";
+import { sql } from "kysely";
 import { creditsAvailable, priceFor } from "@/core/ports/engine";
 import { planFor, openJobsOf, openProjectsOf } from "@/core/plans";
 import type { PlanRow } from "./schema";
 import { ENDED_JOB as ENDED_JOB_SET } from "./analytics";
 import { estimate, capitalLock, type Estimate } from "./acts/plan";
 import type { Viewer } from "@/modules/jobs/queries";
+
+/** The owner's own jobs still to do, across the company's projects (Checklist 46, the to-do list): a "You" row with no doneAt, never
+ *  posted. A plan belongs to a project as the project page reads it (agent projectPlanIds): its project_id, or a project conversation
+ *  that cut it. Home lists these beside the job moves, and the project's "Waiting on you" counts the same rows (projects/plan-figures). */
+export async function ownerToDos(companyId: string, limit = 20): Promise<{ planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[]> {
+  const plans = await db().selectFrom("studio_plans as p")
+    .innerJoin("projects as pr", (j) => j.on(sql<boolean>`pr.id = coalesce(p.project_id, (select t.project_id from assistant_threads t where t.company_id = p.company_id and p.id = any(t.plan_ids) and t.project_id is not null limit 1))`))
+    .select(["p.id", "p.rows", "pr.code", "pr.title"]).where("p.company_id", "=", companyId).where("pr.company_id", "=", companyId)
+    .orderBy("p.updated_at", "desc").limit(50).execute();
+  const out: { planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[] = [];
+  for (const p of plans) for (const r of p.rows as { seq: number; title: string; by?: string; doneAt?: string | null; postedJobId?: string | null }[])
+    if (r.by === "you" && !r.doneAt && !r.postedJobId) out.push({ planId: p.id, seq: r.seq, title: r.title, projectCode: p.code, projectTitle: p.title });
+  return out.slice(0, limit);
+}
 
 /** One plan. A plan not yet posted is priced again on every read, from the settled work there is now: the estimate stored when it was cut
  *  went stale, and a row said "no settled job in Security & Audit" while /prices showed one (26 C-6). Rows keep the prices they carry. */

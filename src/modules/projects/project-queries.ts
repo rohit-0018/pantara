@@ -71,15 +71,16 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
     db().selectFrom("studio_plans").select(["id", "rows"]).where("id", "in", ids).where("company_id", "=", companyId).execute(),
     Promise.all(ids.map(async (id) => [id, await aiWorksOf(id, companyId)] as const)).then((xs) => new Map(xs)),
   ]);
-  type Row = { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] };
+  type Row = { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; doneAt?: string | null; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] };
   for (const { pid, ids: mine } of byProject) {
     for (const p of plans.filter((x) => mine.includes(x.id))) {
-      const f = out.get(pid) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
+      const f = out.get(pid) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
       const all = (Array.isArray(p.rows) ? p.rows : []) as Row[];
       const modeOf = (r: Row) => (r.ai ? aiMode(r.fieldId ?? "", r.title ?? "", rowFacts({ typeCode: r.typeCode, ai: r.ai as { kind?: string }, scope: r.scope, workTitle: r.workTitle })) : null);
       const stateOf = (r: Row) => works.get(p.id)?.get(r.seq)?.state ?? null;
       for (const r of all) {
         if (r.postedJobId) continue;
+        if (r.by === "you") { if (r.doneAt) f.yoursDone++; else f.yours++; continue; } // the owner's own job: never posted, waits on them (Checklist 23, 46)
         // Pantara AI's as the board reads it (studio/board rowMarks): it may make the row, not as a preview, and the row is set to it (design/38 #5)
         const mode = modeOf(r);
         if (r.ai && r.by === "ai" && mode && mode !== "preview") {

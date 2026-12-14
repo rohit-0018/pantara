@@ -10,6 +10,7 @@ import type { Need } from "../../home";
 const KIND: Record<Need["kind"], { label: string; ink: string }> = {
   late: { label: "Late", ink: "var(--color-disputed-deep)" },
   move: { label: "Your move", ink: "var(--color-brand-ink)" },
+  yours: { label: "Yours to do", ink: "var(--color-brand-ink)" },
   soon: { label: "Due soon", ink: "var(--color-held-deep)" },
   messages: { label: "Messages", ink: "var(--color-verified-deep)" },
   notices: { label: "Notices", ink: "var(--color-ink-3)" },

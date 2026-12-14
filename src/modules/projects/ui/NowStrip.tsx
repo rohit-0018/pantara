@@ -15,7 +15,7 @@ export function NowStrip({ now, names, asks = 0, notPosted }: { now: Now; names:
   const cells: { kind: NowKind; n: number; word: string; sub: string }[] = [
     { kind: "making", n: now.making, word: "Making", sub: list(names.making, notPosted && now.readyToPost + now.making === 0 ? "Not started" : "Nothing being made") },
     { kind: "made", n: now.made, word: "Made", sub: list(names.made, now.closed ? `${now.closed} done on the Market` : "Nothing yet") },
-    { kind: "waiting", n: now.waiting, word: "Waiting on you", sub: [asks ? `${asks} ${asks === 1 ? "company asks" : "companies ask"}` : "", now.unpriced ? `${now.unpriced} need a price` : "", now.failed ? `${now.failed} stopped` : ""].filter(Boolean).join(" · ") || "Nothing needs you" },
+    { kind: "waiting", n: now.waiting, word: "Waiting on you", sub: [now.confirm ? `${now.confirm} to confirm` : "", now.yours ? `${now.yours} yours to do` : "", asks ? `${asks} ${asks === 1 ? "company asks" : "companies ask"}` : "", now.unpriced ? `${now.unpriced} need a price` : "", now.failed ? `${now.failed} stopped` : ""].filter(Boolean).join(" · ") || "Nothing needs you" },
     { kind: "market", n: now.market, word: "On the Market", sub: now.market ? "Posted, open or in hand" : now.readyToPost ? `${now.readyToPost} ready to post` : [now.closed ? `${now.closed} done` : "", now.stopped ? `${now.stopped} withdrawn` : ""].filter(Boolean).join(" · ") || "None posted" },
   ];
   const press = (k: NowKind, n: number) => {

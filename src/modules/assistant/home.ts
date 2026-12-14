@@ -8,7 +8,7 @@ export type WorkLike = {
   move: string | null; waitsOn: string | null; overdue: boolean; demo?: boolean | null; hue_solid?: string | null;
 };
 export type Need = {
-  key: string; kind: "late" | "move" | "soon" | "messages" | "notices" | "money"; href: string; title: string; what: string;
+  key: string; kind: "late" | "move" | "yours" | "soon" | "messages" | "notices" | "money"; href: string; title: string; what: string;
   /** "2 days late", "due in 5 hours"; null when the row has no clock */ when: string | null;
   code?: string; state?: string; demo?: boolean; hue?: string; money?: { minor: bigint; currency: string };
 };
@@ -28,7 +28,7 @@ const soonest = (a: WorkLike, z: WorkLike) => (at(a.deadline) ?? Infinity) - (at
 
 export function needsNow(
   work: { overdue: WorkLike[]; toMove: WorkLike[]; next: WorkLike[] },
-  extra: { messages: number; notices: number; owed: { minor: bigint; currency: string }[] },
+  extra: { messages: number; notices: number; owed: { minor: bigint; currency: string }[]; /** the owner's own jobs in their projects (studio ownerToDos) */ yours?: { planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[] },
   now = new Date(), max = 8,
 ): { rows: Need[]; more: number } {
   const t = +now, seen = new Set<string>(), rows: Need[] = [];
@@ -42,6 +42,8 @@ export function needsNow(
   for (const r of [...work.overdue].sort(soonest)) job(r, "late", r.move ? `Your move: ${r.move}` : r.waitsOn ? `Waiting on ${r.waitsOn}` : "Past its deadline", due(r));
   // then the member's own moves, soonest deadline first, a move with no deadline last
   for (const r of [...work.toMove].sort(soonest)) job(r, "move", `Your move: ${r.move}`, due(r));
+  // then the owner's own jobs in their projects, the work only they can do (Checklist 23, 46): the same rows the project counts as waiting on them
+  for (const y of extra.yours ?? []) rows.push({ key: `yours-${y.planId}-${y.seq}`, kind: "yours", href: `/projects/${y.projectCode}#run`, title: y.title, what: `Yours to do · ${y.projectTitle}`, when: null, code: y.projectCode });
   // then what falls due within a week and waits on somebody else
   for (const r of [...work.next].sort(soonest)) { const d = at(r.deadline); if (d !== null && d >= t && d - t <= WEEK) job(r, "soon", r.waitsOn ? `Waiting on ${r.waitsOn}` : "Due soon", due(r)); }
 

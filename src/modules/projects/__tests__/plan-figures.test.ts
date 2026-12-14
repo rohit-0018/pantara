@@ -1,6 +1,6 @@
 // The Summary counts the project's whole work (owner 2026-11-28): posted jobs, the plan's bricks not posted yet and Pantara AI's pieces.
 import { describe, it, expect } from "vitest";
-import { planFigures } from "../plan-figures";
+import { planFigures, nowOf } from "../plan-figures";
 import type { Workspace, Brick } from "../workspace-queries";
 
 const brick = (seq: number, o: Partial<Brick>): Brick => ({ planId: "p", seq, title: `Job ${seq}`, price: null, currency: "GBP", fieldId: "GN", fieldName: "Other work", hue: { solid: "", room: "", deep: "" }, typeName: null, typeCode: null, scope: null, criteria: [], phase: null, postedJobId: null, after: [], unlocks: [], jobState: null, jobCode: null, ...o } as Brick);
@@ -19,7 +19,21 @@ describe("a project's whole work", () => {
     ]));
     expect(f).toMatchObject({ toPost: 3, ai: { total: 3, made: 2, making: 1 }, planned: { GBP: 140000n } });
   });
+  it("counts the owner's own jobs and the handed-in jobs to confirm as waiting on them, the same rows Home lists", () => {
+    // @spec Checklist 46 · the to-do list: what waits on the owner, one source for the project and Home
+    const f = planFigures(ws([
+      brick(1, { title: "Open a business bank account", yours: { done: false, ready: [], links: [] } } as never),
+      brick(2, { title: "Register for VAT", yours: { done: true, ready: [], links: [] } } as never), // done: off the list
+      brick(3, { title: "Logo", postedJobId: "j1", jobState: "delivered" }), // handed in: the owner confirms
+      brick(4, { title: "Website", postedJobId: "j2", jobState: "accepted" }), // in hand: waits on the other side
+      brick(5, { price: "60000" }),
+    ]));
+    expect(f).toMatchObject({ yours: 1, confirm: 1, yoursDone: 1, unpriced: 0, toPost: 1 });
+    expect(f.names.waiting).toEqual(["Logo", "Open a business bank account"]);
+    const now = nowOf({ figures: { total: 2, closed: 0, stopped: 0 }, jobs: [] } as never, f, 1);
+    expect(now).toMatchObject({ waiting: 3, yours: 1, confirm: 1, done: 1, all: 2 + 1 + 2 });
+  });
   it("a project with no plan has nothing to add", () => {
-    expect(planFigures([])).toEqual({ toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, names: { making: [], made: [], waiting: [] }, planned: {} });
+    expect(planFigures([])).toEqual({ toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {} });
   });
 });
