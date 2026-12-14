@@ -9,7 +9,7 @@ import { log } from "@/core/log";
 import { encrypt, openSecret } from "@/core/secret";
 import { seal, unseal } from "@/core/login-flow";
 import { googleAccess, markReconnect, RECONNECT_SAYS } from "@/core/google-access";
-import { googlePort, googleClient, GoogleAuthLost, GOOGLE_SCOPES, type GoogleGrant, type DriveUpload } from "@/core/ports/google";
+import { googlePort, googleClient, GoogleAuthLost, GMAIL_SEND_SCOPE, type GoogleGrant, type DriveUpload } from "@/core/ports/google";
 import { renderOffice } from "@/core/engine/office";
 import { aiWorkById, pictureFile, siteLogo } from "@/modules/studio/ai-queries";
 import { downloadOf, officeOf } from "@/modules/studio/ai-download";
@@ -21,7 +21,6 @@ type Sealed = Omit<GoogleGrant, "expiresAt"> & { expiresAt: number };
 /** The callback hands the act Google's answer sealed, so an act trusts nothing a form could type (accounts.connectLogin's rule). */
 export const sealGrant = (g: GoogleGrant) => seal("google-grant", { ...g, expiresAt: +g.expiresAt }, GRANT_MS);
 const openGrant = (blob: string) => unseal<"google-grant", Sealed>("google-grant", blob);
-const NEEDED = GOOGLE_SCOPES.filter((s) => s.includes("/gmail."));
 const OFF = "Google is not set up on Pantara yet.";
 const DRIVE_OFF = "Google refused access to Drive (error 403): reconnect Google and leave the Drive box ticked; if it still fails, Drive is not switched on for Pantara yet.";
 
@@ -34,8 +33,9 @@ export const connectGoogle = defineAct({
     may(actor, "person.self", null);
     const g = openGrant(input.grant);
     if (!g) throw new Refused("That took too long. Connect Google again.", "bad-ticket");
-    // each box on Google's consent screen can be unticked; without both Gmail ones the tools fail one by one later
-    if (!NEEDED.every((s) => g.scopes.includes(s))) throw new Refused("Google did not give every permission asked for. Connect again and leave the boxes ticked: reading your mail, and sending mail you confirm.", "scopes");
+    // each box on Google's consent screen can be unticked; sending is what the connector is for. Reading the inbox, when the host asks for
+    // it, may be left unticked: the reading tools are then simply not offered (connectors/tools.ts)
+    if (!g.scopes.includes(GMAIL_SEND_SCOPE)) throw new Refused("Google did not give Pantara permission to send mail you confirm. Connect again and leave that box ticked.", "scopes");
     const prior = await tx.selectFrom("google_connections").select(["id", "subject", "refresh_enc"]).where("person_id", "=", actor.personId).forUpdate().executeTakeFirst();
     const row = { subject: g.subject, email: g.email, scopes: g.scopes.join(" ").slice(0, 2000), access_enc: encrypt(g.access), refresh_enc: g.refresh ? encrypt(g.refresh) : prior?.subject === g.subject ? prior.refresh_enc : null, expires_at: new Date(g.expiresAt), state: "live", updated_at: new Date() };
     if (prior) await tx.updateTable("google_connections").set(row).where("id", "=", prior.id).execute();

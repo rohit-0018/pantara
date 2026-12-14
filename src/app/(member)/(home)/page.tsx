@@ -145,9 +145,10 @@ export default async function Home() {
           {/* the score as the one Trust Score card the platform wears everywhere (client 2026-12-03: "keep this design everywhere") */}
           <PRoom className="grid gap-3 justify-items-center content-center text-center min-w-0 overflow-hidden" style={{ boxShadow: "inset 0 3px 0 var(--color-verified)" }}>
             <Label>Your standing</Label>
-            {!record || record.confirmed === 0 ? (
-              <div className="font-display font-[800] text-[20px] tracking-[-0.02em]">No score yet</div>
-            ) : <ScoreCard value={record.score} max={100} sub="out of 100" />}
+            {/* one score everywhere (client checklist 2026-12-14: "today Home shows 0 and the project shows 76"): the same stored score the
+                record and the project head show, before the first confirmed job too, saying so */}
+            {record ? <ScoreCard value={record.score} max={100} sub={record.confirmed === 0 ? "out of 100 · no confirmed work yet" : "out of 100"} />
+              : <div className="font-display font-[800] text-[20px] tracking-[-0.02em]">No company yet</div>}
             <ButtonLink href={recordHref} tone="line" size="sm">Open your record</ButtonLink>
           </PRoom>
           {openByField}

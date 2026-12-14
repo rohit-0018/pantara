@@ -4,17 +4,17 @@ import type { Actor } from "@/core/session";
 import { sql } from "kysely";
 import { within } from "@/core/rate";
 import { googleAccess, markReconnect } from "@/core/google-access";
-import { GOOGLE_SCOPES, googlePort, GoogleAuthLost, type DocBlock, type DocForEdit } from "@/core/ports/google";
+import { GOOGLE_SCOPES, GMAIL_READ_SCOPE, googlePort, GoogleAuthLost, type DocBlock, type DocForEdit } from "@/core/ports/google";
 import { DriveId } from "./schema";
 
 const DRIVE_SCOPE = GOOGLE_SCOPES.find((s) => s.endsWith("/drive.file"))!;
 
-export type GoogleConnection = { email: string; state: "live" | "reconnect"; since: Date; drive: boolean };
+export type GoogleConnection = { email: string; state: "live" | "reconnect"; since: Date; drive: boolean; /** the inbox may be read (gmail.readonly granted) */ reads: boolean };
 
 export async function googleConnectionOf(viewer: Actor | null): Promise<GoogleConnection | null> {
   if (!viewer?.personId) return null;
   const r = await db().selectFrom("google_connections").select(["email", "state", "created_at", "scopes"]).where("person_id", "=", viewer.personId).executeTakeFirst();
-  return r ? { email: r.email, state: r.state === "live" ? "live" : "reconnect", since: r.created_at, drive: r.scopes.split(" ").includes(DRIVE_SCOPE) } : null;
+  return r ? { email: r.email, state: r.state === "live" ? "live" : "reconnect", since: r.created_at, drive: r.scopes.split(" ").includes(DRIVE_SCOPE), reads: r.scopes.split(" ").includes(GMAIL_READ_SCOPE) } : null;
 }
 
 /** The member's own time zone, so a mail's time reads as theirs, not its sender's. */

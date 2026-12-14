@@ -99,6 +99,9 @@ const envSchema = z.object({
   // "Continue with …" (core/ports/login.ts): a provider shows on /enter and /join only when both of its values are set
   GOOGLE_CLIENT_ID: z.string().max(300).optional(),
   GOOGLE_CLIENT_SECRET: z.string().max(300).optional(),
+  // reading a member's inbox (gmail.readonly) is a restricted scope: Google's yearly security assessment first. Off, the Studio connector
+  // asks only to send mail the member confirms (client checklist 2026-12-14: "start with sending emails only, add reading the inbox later")
+  GOOGLE_GMAIL_READ: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // the Studio's Telegram (core/ports/telegram.ts): Pantara's bot, made in @BotFather with Business Mode on; the secret is the webhook's
   // X-Telegram-Bot-Api-Secret-Token, set by `npm run telegram:webhook`. Shown only once "telegram" is on in core/features.ts
   TELEGRAM_BOT_TOKEN: z.string().regex(/^\d{3,20}:[A-Za-z0-9_-]{20,100}$/).optional(),

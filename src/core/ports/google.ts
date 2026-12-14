@@ -5,7 +5,13 @@ import { Google, decodeIdToken, OAuth2RequestError } from "arctic";
 import { env } from "../env";
 import { identityFromClaims } from "./login";
 
-export const GOOGLE_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/drive.file"];
+export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+export const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+/** Every scope the connector can hold. What it asks for is `googleScopes()`: reading the inbox only once GOOGLE_GMAIL_READ is on. */
+export const GOOGLE_SCOPES = ["openid", "email", GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE, "https://www.googleapis.com/auth/drive.file"];
+/** Send first, read later (client checklist 2026-12-14): sending is a "sensitive" scope, reading a "restricted" one with a yearly
+ *  security assessment, so the inbox is asked for only when the host says Google approved it. */
+export const googleScopes = () => GOOGLE_SCOPES.filter((s) => s !== GMAIL_READ_SCOPE || env().GOOGLE_GMAIL_READ);
 
 export type GoogleTokens = { access: string; refresh: string | null; expiresAt: Date; scopes: string[] };
 export type GoogleGrant = GoogleTokens & { subject: string; email: string; emailVerified?: boolean };
@@ -268,7 +274,7 @@ function real(clientId: string, secret: string): GooglePort {
   return {
     name: "google",
     authUrl(state, verifier) {
-      const u = g.createAuthorizationURL(state, verifier, GOOGLE_SCOPES);
+      const u = g.createAuthorizationURL(state, verifier, googleScopes());
       u.searchParams.set("access_type", "offline");
       u.searchParams.set("prompt", "consent select_account"); // consent again, so Google hands a refresh token on every connect
       u.searchParams.set("include_granted_scopes", "true");
