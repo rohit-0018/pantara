@@ -5,6 +5,8 @@ import { onEvent } from "@/core/events";
 import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
+import { fmt } from "@/core/money";
+import { potsFor } from "./pot-queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 const OVER = ["confirmed", "paid", "withdrawn", "expired", "handed_back"]; // a step that is over is never "unblocked"
@@ -33,3 +35,27 @@ for (const name of ["job.confirmed", "job.paid", "dispute.decided"]) {
     await tellUnblocked(tx, dependants.map((d) => d.job_id));
   });
 }
+
+// A pot at 80% warns the owner once a period (Checklist 45.4): checked when a job is posted, alone (job.posted, its project_id) or from a
+// plan (studio.posted, after the plan's rows carry the job). A job's price and Pantara's fee count from posting (item 11).
+export async function warnPots(tx: Tx, projectId: string) {
+  const p = await tx.selectFrom("projects").select(["id", "code", "title", "company_id"]).where("id", "=", projectId).executeTakeFirst();
+  if (!p) return;
+  const { pots } = await potsFor(tx, p.id, p.company_id);
+  for (const pot of pots) {
+    if (!pot.figures.warn || pot.warnedFor === pot.periodNow) continue;
+    await tx.updateTable("project_pots").set({ warned_for: pot.periodNow }).where("id", "=", pot.id).execute();
+    const pct = Math.round(pot.figures.share * 100);
+    await notifyCompany(tx, p.company_id, { category: "projects", kind: "pot.warning", title: `${pot.name} is at ${pct}%`, body: `${p.title} · ${pot.name} has ${fmt(pot.figures.left < 0n ? 0n : pot.figures.left, pot.currency)} left${pot.period === "month" ? " this month" : ""}.`, href: `/projects/${p.code}#pots` }, { roles: ["owner"] });
+  }
+}
+onEvent("job.posted", "projects.potWarning", async (e, tx) => {
+  const j = await tx.selectFrom("jobs").select("project_id").where("id", "=", e.subjectId).executeTakeFirst();
+  if (j?.project_id) await warnPots(tx, j.project_id);
+});
+onEvent("studio.posted", "projects.potWarningPlan", async (e, tx) => {
+  const code = (e.data as { project?: string | null } | null)?.project;
+  if (!code) return;
+  const p = await tx.selectFrom("projects").select("id").where("code", "=", code).executeTakeFirst();
+  if (p) await warnPots(tx, p.id);
+});

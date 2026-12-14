@@ -36,6 +36,8 @@ import { OPEN_WORK } from "@/modules/agent/ui/useWorkLive";
 import { AskBar } from "@/modules/projects/ui/AskBar";
 import { MadeHere } from "@/modules/projects/ui/MadeHere";
 import { Fold } from "@/modules/projects/ui/Fold";
+import { potsOf } from "@/modules/projects/pot-queries";
+import { Pots, potsLine } from "@/modules/projects/ui/Pots";
 import { AiResults } from "@/modules/projects/ui/AiResults";
 import { BusinessChecks } from "@/modules/projects/ui/BusinessChecks";
 import { businessChecksOf } from "@/modules/projects/checks-queries";
@@ -111,7 +113,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   ]);
   const gate = sayOnce(canAct);
   const logAfter = cursorFrom(sp.log);
-  const [bizChecks, activity, sharedBrief, unread] = await Promise.all([businessChecksOf(p.id, actor), projectActivityOf(p.id, actor, logAfter), p.isOwner ? null : briefForMember(p.id, actor), mine ? unreadPieces(p.id, mine) : 0]); // the project's own company only (design/35 business checks, Activity)
+  const [bizChecks, activity, sharedBrief, unread, pots] = await Promise.all([businessChecksOf(p.id, actor), projectActivityOf(p.id, actor, logAfter), p.isOwner ? null : briefForMember(p.id, actor), mine ? unreadPieces(p.id, mine) : 0, p.isOwner ? potsOf(p.id, actor) : null]); // the project's own company only (design/35 business checks, Activity)
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
   const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
   const meter = chat?.id ? await contextFor(chat.id, actor, pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null; // the meter as the server assembles the next turn
@@ -163,6 +165,7 @@ export default async function Project({ params, searchParams }: { params: Promis
             {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
             {watch && <div id="monitoring" className="scroll-mt-4"><Fold title="Monitoring" line={watchLine(watch, watchWhen)} short={watchWhen.site || watchWhen.brand ? "On" : "Off"}><ProjectWatch w={watch} when={watchWhen} gate={canAct.ok ? allowed(actor, "company.edit", null) : canAct} /></Fold></div>}
             {venture && <Fold title="Venture brief" hash="venture-brief" line={venture.proposals.length ? `${venture.proposals.length} ${venture.proposals.length === 1 ? "suggestion waits" : "suggestions wait"} for your yes` : venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} fill={{ price: readPrice, unread }} /></Fold>}
+            {pots && <div id="pots" className="scroll-mt-4"><Fold title="Budget pots" hash="pots" line={potsLine(pots)} short={String(pots.pots.length)}><Pots projectId={p.id} read={pots} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} /></Fold></div>}
             {activity && <div id="activity" className="scroll-mt-4"><Fold title="Activity" line={activity.rows[0] ? `${activity.rows[0].says}${activity.rows[0].about ? ` · ${activity.rows[0].about}` : ""} · ${fmtDate(activity.rows[0].at, tz)}` : "Nothing yet"} open={!!logAfter}><Activity code={p.code} rows={activity.rows} older={activity.older} paged={!!logAfter} tz={tz} /></Fold></div>}
             <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} sold={sold} />
           </section>

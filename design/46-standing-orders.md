@@ -5,6 +5,15 @@
 > pots are money only, one per plan or area inside a project, no carry-over unless switched on, Pantara's fee counted at posting;
 > the approval limit starts at £0 with a first-time offer; managers act within the owner's limits, every change in Activity with
 > undo. This document is kept for its history; the build follows the client's answers.
+>
+> **Built 2026-12-14: budget pots** (items 9, 11-15, 45). `project_pots` (one per plan, or one for the rest of the project) and
+> `company_limits` (how far managers may go). `projects/pots.ts` does the sums: a job counts from posting at its price plus Pantara's
+> fee (committed), then the rail's own amount once held (held) and paid out (spent); left is the size, plus any carry-over, less all
+> three. Each pot shows the credits its plans used in its period. The acts are `projects.setPot`, `removePot`, `undoPotChange`
+> (owner only) and `setManagerLimit` (owner only); each change is a `pot.*` event on the project, read on Activity and beside the
+> pots with Undo. A pot at 80% notifies the owners once a period (`projects/events.ts` `warnPots`, on `job.posted` and
+> `studio.posted`). The project page's **Budget pots** row shows them and the project's total. `fitsPot` is the check Rules will use
+> before starting work (item 10). Defaults taken: DEVIATIONS 2026-12-14. **Next: Rules** (items 7, 8, 10, 12's first-time offer).
 
 For Kirill and Jamie, from the engineering team. 12 December 2026. Nothing here is built yet. Please answer the six questions at the end
 before we build it.

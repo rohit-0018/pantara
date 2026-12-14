@@ -415,6 +415,13 @@ export interface CompanyFields {
   kind: string;
 }
 
+export interface CompanyLimits {
+  company_id: string;
+  currency: Generated<string>;
+  managers_up_to_minor: Generated<Int8>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface CompanyModelKeys {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -1444,6 +1451,22 @@ export interface ProjectMembers {
   state: Generated<string>;
 }
 
+export interface ProjectPots {
+  ask_above_minor: Generated<Int8>;
+  carry_over: Generated<boolean>;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  id: string;
+  name: string;
+  period: string;
+  plan_id: string | null;
+  project_id: string;
+  size_minor: Int8;
+  updated_at: Generated<Timestamp>;
+  warned_for: string | null;
+}
+
 export interface Projects {
   business_context: string | null;
   business_profile: Json | null;
@@ -2123,6 +2146,7 @@ export interface DB {
   check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
+  company_limits: CompanyLimits;
   company_model_keys: CompanyModelKeys;
   competition_entries: CompetitionEntries;
   confirmations: Confirmations;
@@ -2210,6 +2234,7 @@ export interface DB {
   project_documents: ProjectDocuments;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
+  project_pots: ProjectPots;
   project_sold_jobs: ProjectSoldJobs;
   projects: Projects;
   rail_webhooks: RailWebhooks;

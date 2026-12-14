@@ -4,6 +4,8 @@ import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { deleteProject } from "@/modules/projects/acts/delete";
+import { setPot, removePot, undoPotChange, setManagerLimit } from "@/modules/projects/acts/pots";
+import { toMinor } from "@/core/money";
 import { editVentureBrief, decideVentureBrief, setProjectInstructions } from "@/modules/projects/acts/venture-brief";
 import { fillVentureBrief } from "@/modules/projects/acts/brief-fill";
 import { SHAREABLE, type Shareable } from "@/modules/projects/venture";
@@ -71,3 +73,13 @@ export async function editVentureBriefAction(_: Outcome | null, d: FormData): Pr
 export async function setProjectInstructionsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setProjectInstructions({ projectId: str(d, "projectId"), instructions: str(d, "instructions") ?? "" }); }
 export async function fillVentureBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return fillVentureBrief({ projectId: str(d, "projectId") }); }
 export async function decideVentureBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideVentureBrief({ proposalId: str(d, "proposalId"), accept: str(d, "accept") === "yes" }); }
+
+/** Budget pots (Checklist 45): amounts are typed in whole units and pence, as a price is ("300", "1,250.50"). */
+const minorOf = (d: FormData, k: string) => { const t = (str(d, k) ?? "").trim(); return t === "" ? "0" : (toMinor(t)?.toString() ?? "x"); };
+export async function setPotAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const plan = str(d, "planId");
+  return setPot({ projectId: str(d, "projectId"), potId: str(d, "potId") || null, planId: plan && plan !== "rest" ? plan : null, name: str(d, "name"), sizeMinor: minorOf(d, "size"), currency: str(d, "currency"), period: str(d, "period"), carryOver: d.get("carryOver") === "on", askAboveMinor: minorOf(d, "askAbove") });
+}
+export async function removePotAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removePot({ potId: str(d, "potId") }); }
+export async function undoPotChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return undoPotChange({ projectId: str(d, "projectId"), eventId: str(d, "eventId") }); }
+export async function setManagerLimitAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setManagerLimit({ minor: minorOf(d, "minor"), currency: str(d, "currency") }); }
