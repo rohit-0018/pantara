@@ -24,6 +24,9 @@ import { startRun, WEEK_MS } from "./acts/ai";
 import { changeOf, changeNotice, WATCH_MS } from "./watch";
 import { planFor } from "@/core/plans";
 import type { Finding } from "./analyse";
+import { googleDataPort, GoogleAuthLost, GoogleDataRefused, GSC_MAX_ROWS } from "@/core/ports/google-data";
+import { googleDataAccess, markDataReconnect } from "@/core/google-data-access";
+import { syncWindow, gscRows, ga4Rows, AI_SOURCE_FILTER, type FirstPartyRow } from "./first-party";
 
 /** A scan left running this long by a runner that died is claimed again. */
 const STALE_MS = 5 * 60_000;
@@ -300,3 +303,65 @@ export async function runWeekly(now = new Date()) {
   return due.length;
 }
 registerJob("seo.weekly", async () => { await runWeekly(); });
+
+// ── First-party outcome data (GEO spec §9.6, §26): the company's Search Console and GA4, read once a day ──────────────────────────────
+// A sync reads the whole window and replaces it in one transaction, so a day Google revises is read again and a sync run twice is the
+// same. Google's refusal is kept on the link in plain words (the page shows it); a lost token marks the link to reconnect.
+const FP_CHUNK = 2000;
+const asDay = (d: string) => sql<Date>`${d}::date`;
+const fpSays = (e: unknown) => e instanceof GoogleDataRefused
+  ? e.status === 403 ? "Google refused (403): the Search Console or Analytics API is not switched on for Pantara's Google project, or this Google account lost access to the site or property."
+    : e.status === 404 ? "Google could not find the chosen site or property (404): choose it again." : `Google refused the read (${e.status}). Pantara tries again tomorrow.`
+  : "Google did not answer in time. Pantara tries again tomorrow.";
+
+export async function syncFirstParty(companyId: string, now = new Date()): Promise<"synced" | "none" | "reconnect" | "failed"> {
+  const link = await db().selectFrom("seo_google_links").select(["gsc_site", "ga4_property", "updated_at"]).where("company_id", "=", companyId).executeTakeFirst();
+  if (!link || (!link.gsc_site && !link.ga4_property)) return "none";
+  const port = googleDataPort();
+  const access = await googleDataAccess(companyId);
+  if (!port || !access.ok) return access.ok || access.why !== "reconnect" ? "none" : "reconnect";
+  const w = syncWindow(now);
+  const asked = new Date();
+  let rows: FirstPartyRow[] = [];
+  const capped: string[] = [];
+  try {
+    if (link.gsc_site) {
+      const ai = await port.gsc(access.token, link.gsc_site, { start: w.aiStart, end: w.end, dims: ["date", "page", "country", "device"], scope: "generativeAi" });
+      const all = await port.gsc(access.token, link.gsc_site, { start: w.start, end: w.end, dims: ["date"], scope: "overall" });
+      if (ai.capped) capped.push("Search Console");
+      rows = rows.concat(gscRows("google_ai", ai.rows), gscRows("google_all", all.rows));
+    }
+    if (link.ga4_property) {
+      const g = await port.ga4(access.token, link.ga4_property, { start: w.start, end: w.end, sourceRegex: AI_SOURCE_FILTER });
+      if (g.capped) capped.push("Analytics");
+      rows = rows.concat(ga4Rows(g.rows, g.currency));
+    }
+  } catch (e) {
+    if (e instanceof GoogleAuthLost) { await markDataReconnect(companyId, asked); return "reconnect"; }
+    log.warn({ company: companyId, err: String(e) }, "first-party sync failed");
+    await db().updateTable("seo_google_links").set({ sync_says: fpSays(e) }).where("company_id", "=", companyId).execute();
+    return "failed";
+  }
+  await tx(async (t) => {
+    // the link as it is now: a site or property changed while Google was read is left for the next sync
+    const now2 = await t.selectFrom("seo_google_links").select(["gsc_site", "ga4_property"]).where("company_id", "=", companyId).forUpdate().executeTakeFirst();
+    if (!now2 || now2.gsc_site !== link.gsc_site || now2.ga4_property !== link.ga4_property) return;
+    const sets = [...(link.gsc_site ? ["google_ai", "google_all"] as const : []), ...(link.ga4_property ? ["ai_referral"] as const : [])];
+    await t.deleteFrom("seo_first_party").where("company_id", "=", companyId).where("dataset", "in", sets).where("day", ">=", asDay(w.start)).where("day", "<=", asDay(w.end)).execute();
+    for (let i = 0; i < rows.length; i += FP_CHUNK)
+      await t.insertInto("seo_first_party").values(rows.slice(i, i + FP_CHUNK).map((r) => ({ id: uuidv7(), company_id: companyId, ...r }))).execute();
+    await t.updateTable("seo_google_links").set({ synced_at: new Date(), sync_says: capped.length ? `${capped.join(" and ")} had more rows than Pantara keeps a day (${GSC_MAX_ROWS.toLocaleString("en-GB")}); the smallest pages are left out.` : null }).where("company_id", "=", companyId).execute();
+  });
+  return "synced";
+}
+registerJob("seo.firstPartySync", async (payload) => { await syncFirstParty(String(payload.companyId)); });
+
+/** Every company with a live link and something chosen, once a day; each in turn, so one slow Google answer delays only its own. */
+export async function syncAllFirstParty(): Promise<number> {
+  if (!googleDataPort()) return 0;
+  const due = await db().selectFrom("seo_google_links").select("company_id").where("state", "=", "live")
+    .where((eb) => eb.or([eb("gsc_site", "is not", null), eb("ga4_property", "is not", null)])).execute();
+  for (const d of due) await syncFirstParty(d.company_id).catch((e) => log.error({ company: d.company_id, err: String(e) }, "first-party sync crashed"));
+  return due.length;
+}
+registerJob("seo.firstPartyDaily", async () => { await syncAllFirstParty(); });

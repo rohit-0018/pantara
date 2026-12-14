@@ -7,6 +7,7 @@ import { toMinor } from "@/core/money";
 import { scan, postProposed } from "@/modules/seo/acts/scan";
 import { watchSite } from "@/modules/seo/acts/watch";
 import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers, setWeekly, createBrandProject, markDone, trackCompetitor, setFacts, shareRun, unshareRun } from "@/modules/seo/acts/ai";
+import { chooseGoogleData, syncGoogleData, disconnectGoogleData } from "@/modules/seo/acts/first-party";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 export async function scanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return scan({ site: str(d, "site"), markets: (str(d, "markets") ?? "").split(",").map((s) => s.trim()).filter(Boolean) }); }
@@ -46,3 +47,9 @@ export async function suggestPromptsAction(projectId: string) {
   return promptIdeas(actor.companyId, actor.personId, projectId);
 }
 
+// GEO first-party data (GEO spec §26): the company's Search Console site and GA4 property; "" in a select is "do not read it"
+export async function chooseGoogleDataAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  return chooseGoogleData({ site: str(d, "site") || null, property: str(d, "property") || null });
+}
+export async function syncGoogleDataAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return syncGoogleData({}); }
+export async function disconnectGoogleDataAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectGoogleData({}); }

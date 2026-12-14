@@ -120,7 +120,8 @@ export const TIERS: Record<string, Tier | Never> = {
   "records.uploadDocument": { never: FILES }, "records.uploadImage": { never: FILES }, "jobs.attachRaiseDocument": { never: FILES }, "jobs.removeRaiseDocument": "commit",
 
   "seo.scan": "commit", "seo.postProposed": "commit", "seo.watchSite": "commit",
-  "seo.setBrands": "commit", "seo.addPrompt": "commit", "seo.editPrompt": "commit", "seo.retirePrompt": "commit", "seo.runAnswers": "commit", "seo.createBrandProject": "commit", "seo.markDone": "commit", "seo.trackCompetitor": "commit", "seo.setFacts": "commit", "seo.shareRun": "commit", "seo.unshareRun": "commit", "seo.setWeekly": "commit",
+  "seo.setBrands": "commit", "seo.addPrompt": "commit", "seo.editPrompt": "commit", "seo.retirePrompt": "commit", "seo.runAnswers": "commit", "seo.createBrandProject": "commit", "seo.markDone": "commit", "seo.trackCompetitor": "commit", "seo.setFacts": "commit", "seo.shareRun": "commit", "seo.unshareRun": "commit", "seo.setWeekly": "commit", "seo.syncGoogleData": "commit",
+  "seo.connectGoogleData": { never: AUTH }, "seo.disconnectGoogleData": { never: AUTH }, "seo.chooseGoogleData": { never: "The site and property are picked on the First-party tab from the list Google gives." },
 
   "societies.create": "commit", "societies.apply": "commit", "societies.post": "commit", "societies.vote": "commit",
   "societies.inviteCompany": "commit", "societies.decideApplication": "commit", "societies.declineInvite": "commit",
