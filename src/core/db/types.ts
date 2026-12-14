@@ -854,6 +854,7 @@ export interface IdentityChecks {
   kind: string;
   min_investment_currency: string | null;
   min_investment_minor: Int8 | null;
+  needs_review: Generated<boolean>;
   notes: string | null;
   person_id: string | null;
   provider: string;

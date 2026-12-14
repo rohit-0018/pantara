@@ -26,7 +26,8 @@ export default async function Checks() {
             {pending.map((c) => (
               <Card key={c.id} tone="sunk" className="ops-st ops-st-warn py-3 text-[13px]">
                 <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {fmtDate(c.created_at, when)} · {c.provider === "manual" ? "checked by hand" : <>via {c.provider}</>}</div>
-                {c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
+                {c.needs_review ? <div className="text-ink-2 mt-1">{c.notes} Open session {c.provider_ref} in Stripe (Identity) to see the document and selfie, then record the result here.</div>
+                  : c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
                 {(c.kind === "investor" || c.kind === "raiser") && <div className="text-ink-2 mt-1">They gave: {[c.region, c.country, c.basis && c.basis !== "raiser" ? BASIS_LABEL[c.basis as keyof typeof BASIS_LABEL] : null, c.statement_at && `statement signed ${c.statement_at}`, c.min_investment_minor != null && `minimum $${(BigInt(c.min_investment_minor) / 100n).toLocaleString("en-US")}`].filter(Boolean).join(" · ") || "nothing yet"}</div>}
                 {(() => { const ds = docs.filter((d) => d.check_id === c.id); return (
                   <div className="mt-2">{ds.length === 0 ? <span className="text-ink-2">No documents attached.</span> : (

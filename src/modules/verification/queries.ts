@@ -6,7 +6,7 @@ import type { CheckKind } from "@/core/ports/identity";
  *  member's name or address (24 E-14: an operator with no name was shown by email). */
 export async function checksFor(personId: string, companyId: string | null) {
   return db().selectFrom("identity_checks as c").leftJoin("persons as p", (j) => j.on(sql`p.id::text`, "=", sql.ref("c.checked_by")))
-    .select(["c.id", "c.kind", "c.state", "c.provider", "c.checked_at", "c.notes", "c.created_at", "c.person_id", "c.company_id", sql<boolean>`p.id is not null`.as("checked_by_staff")])
+    .select(["c.id", "c.kind", "c.state", "c.provider", "c.needs_review", "c.checked_at", "c.notes", "c.created_at", "c.person_id", "c.company_id", sql<boolean>`p.id is not null`.as("checked_by_staff")])
     .where((eb) => companyId ? eb.or([eb("c.person_id", "=", personId), eb.and([eb("c.company_id", "=", companyId), eb("c.kind", "<>", "person")])]) : eb("c.person_id", "=", personId)) // a colleague's person check is theirs (QA row 22)
     .orderBy("c.created_at", "desc").execute();
 }
@@ -32,12 +32,12 @@ export async function passed(personId: string, companyId: string | null): Promis
   };
 }
 
-/** Operator view: checks waiting for a decision, oldest first. */
+/** Operator view: checks waiting for a person's decision, oldest first. A check with Stripe is Stripe's until it cannot decide (Checklist 17). */
 export async function pendingChecks(limit = 100) {
   return db().selectFrom("identity_checks as c")
     .leftJoin("persons as p", "p.id", "c.person_id").leftJoin("companies as co", "co.id", "c.company_id")
-    .select(["c.id", "c.kind", "c.provider", "c.notes", "c.created_at", "c.region", "c.country", "c.basis", sql<string | null>`c.statement_at::text`.as("statement_at"), "c.min_investment_minor", "co.kind as company_kind", "p.email as person_email", "p.name as person_name", "co.name as company_name", "co.handle as company_handle"])
-    .where("c.state", "=", "started").orderBy("c.created_at", "asc").limit(limit).execute();
+    .select(["c.id", "c.kind", "c.provider", "c.provider_ref", "c.needs_review", "c.notes", "c.created_at", "c.region", "c.country", "c.basis", sql<string | null>`c.statement_at::text`.as("statement_at"), "c.min_investment_minor", "co.kind as company_kind", "p.email as person_email", "p.name as person_name", "co.name as company_name", "co.handle as company_handle"])
+    .where("c.state", "=", "started").where((eb) => eb.or([eb("c.provider", "<>", "stripe"), eb("c.needs_review", "=", true)])).orderBy("c.created_at", "asc").limit(limit).execute();
 }
 
 /** Operator view: decided checks, newest first, naming who decided. */
