@@ -156,6 +156,11 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   held, spent and left (price plus Pantara's fee), the credits its plan used, a bar that turns amber at 80% and red when over, and the
   project's total on the fold's line. Owners and managers (within the owner's limit) add and change pots; the owner sets the managers'
   limit and undoes any change from the list under the pots. design/46 has the model.
+- **Rules, 2026-12-14** (Checklist 7, 8, 10, 12). A fold after Budget pots: each Rule in a sentence ("AI assistants name cafe.co.uk in at
+  least 60% of answers", "cafe.co.uk passes every website check"), what the last weekly check found, a switch, and what it costs in credits
+  (the weekly AI answers it reads; the website check is free). Crossed, it tells the owner, or puts its work on the to-do list (Home's
+  "Rule crossed" row, and Post the work / Not now on the Rule), or starts the work within the limits. Work held back shows why, and the first
+  time it is the per-item limit, offers "Let Pantara AI spend up to £__ per job without asking?". design/46 has the model.
 - **Monitoring, 2026-12-11** (client call 2026-12-07, always-on monitoring). A fold on the owner's project page switches two weekly checks:
   the website in the project's first reference link, and the AI answers of the brand whose own website that is (`seo/project-watch.ts`,
   `seo/ui/ProjectWatch.tsx`). They are Business analytics' own schedules (`seo.watchSite`, `seo.setWeekly`), so a switch in either place is

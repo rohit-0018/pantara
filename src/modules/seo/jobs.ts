@@ -10,7 +10,7 @@ import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN, isCh
 import { geoFindings } from "./geo";
 import { hostOf } from "./report";
 import "./mail";
-import { afterEvent } from "@/core/events";
+import { afterEvent, emitEvent } from "@/core/events";
 import { enqueue } from "@/core/jobs";
 import { Refused } from "@/core/errors";
 import { engine, metered, priceFor, type Metered, type ObserveResult } from "@/core/ports/engine";
@@ -68,6 +68,7 @@ export async function runScan(id: string) {
     const checks = findings.filter((f) => !f.note); // a note (a market that could not be placed) is no check, so no score
     const ai = await aiReadiness(s.site!, r.body);
     await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, ai, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
+    await siteChecked(s.company_id, s.site, checks.filter((f) => !f.ok).length).catch((err) => log.warn({ scan: id, err: String(err) }, "rules not read")); // a project's Rules read it (Checklist 7)
     if (s.weekly) return await tellChange(s, findings); // a weekly check speaks only when something moved; its report is on the page
     // one mail, the branded report, in place of the notice's plain one (audit 2026-11-10: a scan sent both); the member's mail setting holds
     const bad = checks.filter((f) => !f.ok);
@@ -82,6 +83,7 @@ export async function runScan(id: string) {
     await db().updateTable("visibility_scans").set({ state: "failed", error: code ? `${says} Fault ${code}.` : says, done_at: new Date() }).where("id", "=", id).execute();
     // a site that stopped answering is the news a weekly check is for; Pantara's own fault is not the site's
     if (s.weekly && !code) await tx(async (t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.site_changed", title: `This week's check of ${hostOf(s.site)} could not read the site`, body: says, href: "/seo/site" }));
+    if (!code) await siteChecked(s.company_id, s.site, null).catch((err) => log.warn({ scan: id, err: String(err) }, "rules not read")); // a site that is down crosses a site Rule
     // a scan that fails costs nothing: the credits it took come back once, however often the job retries
     if (s.credits > 0) await tx(async (t) => {
       const reason = `refund:visibility:${id}`;
@@ -93,6 +95,11 @@ export async function runScan(id: string) {
     });
     log.warn({ scan: id, err: String(e).slice(0, 200) }, "seo scan failed; credits returned"); // the row holds the failure; the queue does not retry it
   }
+}
+
+/** A finished check, for the Rules on its website (projects/events.ts checkRules): how many checks failed, or null when the site could not be read. */
+async function siteChecked(companyId: string, site: string | null, problems: number | null) {
+  if (site) await tx((t) => emitEvent(t, null, { name: "seo.site_checked", subjectType: "company", subjectId: companyId, data: { companyId, host: hostOf(site), problems } }));
 }
 
 /** A finished weekly check against the site's last finished one before it: told when a check broke or came right, quiet otherwise. */
@@ -264,6 +271,11 @@ export async function runAnswersBatch(runId: string) {
   const frozen = await db().selectFrom("ai_vis_runs as r").innerJoin("ai_vis_brands as b", (j) => j.onRef("b.project_id", "=", "r.project_id").onRef("b.company_id", "=", "r.company_id"))
     .select(["b.id", "b.name", "b.is_target", "b.domains", "b.active"]).where("r.id", "=", runId).execute();
   const closed = await db().updateTable("ai_vis_runs").set({ state, done_at: new Date(), figures: figures ? JSON.stringify(figures) : null, brands: JSON.stringify(frozen) }).where("id", "=", runId).where("state", "=", "running").returning("id").executeTakeFirst();
+  // the share of answers that name the business, for the Rules on its website (Checklist 7); none while the engines failed (spec §42)
+  const vis = figures?.visibility, named = vis && (vis.type === "measured" || vis.type === "derived") && vis.value !== null && (read?.completion ?? 1) >= 0.8 ? vis.value : null;
+  if (closed && state !== "failed") await tx((t) => emitEvent(t, null, { name: "seo.ai_checked", subjectType: "company", subjectId: run.company_id, data: { companyId: run.company_id, runId, visibility: named,
+    domains: frozen.filter((b) => b.is_target && b.active).flatMap((b) => (Array.isArray(b.domains) ? (b.domains as string[]) : [])) } }))
+    .catch((err) => log.warn({ run: runId, err: String(err) }, "rules not read")); // a Rule that fails never stops the run being told
   if (closed) await tx(async (t) => notify(t, { personId: run.requested_by, companyId: run.company_id, category: "system", kind: "seo.ai_run_done",
     title: state === "failed" ? "No AI answers came back" : `AI answers are in: ${n("completed")} answered${n("failed") ? `, ${n("failed")} failed` : ""}`,
     body: state === "failed" ? "Nothing was charged for the answers that failed." : "Open them to see where your business is named, and the pages the engines cited.", href: `/seo/ai?run=${runId}` }));

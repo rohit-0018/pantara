@@ -14,6 +14,7 @@ import { allFields, fieldsOf } from "@/modules/companies/queries";
 import { onboardedAt, preferencesOf } from "@/modules/accounts/queries";
 import { creditsLeft } from "@/modules/premium/queries";
 import { ownerToDos } from "@/modules/studio/queries";
+import { ruleToDos } from "@/modules/projects/rule-queries";
 import { ongoingProjects } from "@/modules/projects/queries";
 import { unreadMessages } from "@/modules/messages/queries";
 import { needsNow, projectsLive } from "@/modules/assistant/home";
@@ -47,7 +48,7 @@ export default async function Home() {
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   if (!actor.companyId && actor.verified && !(await onboardedAt(actor.personId))) redirect("/start"); // "who" not answered yet (Kirill 2026-10-21, stage 3)
   const co = actor.companyId;
-  const [work, list, record, p, fields, navSteps, jar, credits, projects, messages, notices, checks, mine, prefs, counts, yours] = await Promise.all([
+  const [work, list, record, p, fields, navSteps, jar, credits, projects, messages, notices, checks, mine, prefs, counts, yours, ruleWork] = await Promise.all([
     co ? workFigures(co) : null, // the counts the head says (late, in hand, owed), demonstration rows not counted
     co ? workList(co, {}, { limit: 200 }) : null, // the rows "Needs you now" and the work chart are drawn from (the work list's own read)
     co ? recordSummary(co) : null,
@@ -62,6 +63,7 @@ export default async function Home() {
     co ? fieldsOf(co) : null, preferencesOf(actor.personId), // the company's fields and the sectors picked when joining
     co ? marketFieldCounts({}, actor) : null, // the Market's open jobs per field, as its Field menu counts them
     co ? ownerToDos(co) : [], // the owner's own jobs in their projects, as each project's "Waiting on you" counts them (Checklist 46)
+    co && actor.role === "owner" ? ruleToDos(co) : [], // work a Rule put on the to-do list (Checklist 7, 43)
   ]);
   const showAll = jar.get(NAV_COOKIE)?.value === "all";
   const gettingAround = !!navSteps && !actor.operator && !showAll; // the card shows its steps (search/ui/GettingAround)
@@ -77,7 +79,7 @@ export default async function Home() {
   const creditsNow = credits ? { left: Number(credits.left), monthly: Number(credits.monthly ?? 0) } : null;
 
   const owed = Object.entries(work?.owed ?? {}).map(([currency, minor]) => ({ currency, minor }));
-  const needs = list ? needsNow(list, { messages, notices, owed, yours }, new Date(), 6) : { rows: [], more: 0 }; // six, two to a row (user 2026-11-24: it took too much space)
+  const needs = list ? needsNow(list, { messages, notices, owed, yours, rules: ruleWork }, new Date(), 6) : { rows: [], more: 0 }; // six, two to a row (user 2026-11-24: it took too much space)
   // the work chart counts real rows only; demonstration rows still show in the list above, tagged
   const real = list ? list.rows.filter((r) => !r.demo) : [];
   const segs = [

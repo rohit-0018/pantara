@@ -14,6 +14,8 @@ export const ACTIVITY: Record<string, Words> = {
   "project.venture_brief_accepted": "Proposed brief change accepted", "project.venture_brief_dismissed": "Proposed brief change dismissed",
   "project.sold_added": "Sale added", "project.sold_removed": "Sale taken out",
   "pot.set": (d) => (d.before ? `Pot changed: ${String(d.name ?? "")}` : `Pot set up: ${String(d.name ?? "")}`), "pot.removed": (d) => `Pot removed: ${String(d.name ?? "")}`, "pot.undone": (d) => `Pot change undone: ${String(d.name ?? "")}`,
+  "rule.set": (d) => (d.switched ? `Rule switched ${d.switched === "on" ? "on" : "off"}: ${String(d.name ?? "")}` : d.before ? `Rule changed: ${String(d.name ?? "")}` : `Rule set: ${String(d.name ?? "")}`), "rule.removed": (d) => `Rule removed: ${String(d.name ?? "")}`, "rule.undone": (d) => `Rule change undone: ${String(d.name ?? "")}`,
+  "rule.crossed": (d) => `Rule crossed: ${String(d.rule ?? "")} (${String(d.found ?? "")})`, "rule.worked": (d) => `${d.auto ? "By Rule" : "From a Rule"}: posted ${String(d.code ?? "")}`, "rule.put_off": (d) => `Rule work put off: ${String(d.work ?? d.name ?? "")}`,
   "studio.decomposed": (d) => `Plan made${typeof d.rows === "number" ? `: ${d.rows} bricks` : ""}`, "studio.plan_tailored": "Plan fitted to the answers",
   "studio.plan_saved": "Plan edited", "studio.rows_edited": "Bricks edited", "studio.budget_fitted": "Prices fitted to the budget",
   "studio.row_by": (d) => (d.by === "ai" ? "Brick moved to Pantara AI" : "Brick moved to the Market"),

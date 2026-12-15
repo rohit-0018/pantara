@@ -63,3 +63,15 @@ describe("Home: projects, live", () => {
     expect(p!.due).toBe("24 Nov");
   });
 });
+
+describe("Home: work a Rule put on the to-do list", () => {
+  // @spec Checklist 7.2, 43 · Suggest the work: it goes on the to-do list; work a limit held back says Pantara asks first
+  it("lists it after the member's moves and before the owner's own jobs, each to its project's Rules", () => {
+    const { rows } = needsNow({ overdue: [], toMove: [row("c", { move: "confirm" })], next: [] },
+      { ...none, yours: [{ planId: "p1", seq: 2, title: "Open a business bank account", projectCode: "P-AB", projectTitle: "Cafe" }],
+        rules: [{ ruleId: "r1", title: "Fix the problems on cafe.co.uk", heldWhy: null, projectCode: "P-AB", projectTitle: "Cafe" }, { ruleId: "r2", title: "Get cafe.co.uk named", heldWhy: "It does not fit in what is left in the pot.", projectCode: "P-AB", projectTitle: "Cafe" }] }, now);
+    expect(rows.map((r) => r.kind)).toEqual(["move", "rule", "rule", "yours"]);
+    expect(rows[1]).toMatchObject({ key: "rule-r1", href: "/projects/P-AB#rules", title: "Fix the problems on cafe.co.uk", what: "A Rule suggests it · Cafe" });
+    expect(rows[2]).toMatchObject({ what: "Pantara asks first · Cafe" });
+  });
+});

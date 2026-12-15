@@ -13,7 +13,21 @@
 > (owner only) and `setManagerLimit` (owner only); each change is a `pot.*` event on the project, read on Activity and beside the
 > pots with Undo. A pot at 80% notifies the owners once a period (`projects/events.ts` `warnPots`, on `job.posted` and
 > `studio.posted`). The project page's **Budget pots** row shows them and the project's total. `fitsPot` is the check Rules will use
-> before starting work (item 10). Defaults taken: DEVIATIONS 2026-12-14. **Next: Rules** (items 7, 8, 10, 12's first-time offer).
+> before starting work (item 10). Defaults taken: DEVIATIONS 2026-12-14.
+>
+> **Built 2026-12-14: Rules** (items 7, 8, 10, 12). `project_rules`: one line on one project's website, watched on the weekly checks that
+> already run, `ai_mentions` (at least this % of AI answers name the business) or `site_problems` (at most this many failed website checks; a
+> site that cannot be read crosses it). The seo jobs say what each finished check found (`seo.ai_checked`, `seo.site_checked`, with the
+> host); `projects/events.ts` `checkRules` reads them against every Rule switched on, and acts once a crossing, re-armed when the line is
+> kept again: **Tell me** notifies the owners and writes `rule.crossed` to Activity; **Suggest the work** also puts the Rule's work on the
+> to-do list (`waiting`); **Start the work** queues `studio.ruleStart`, which posts the work through `studio.postRuleWork` in the name of
+> the member who set the Rule only if it passes the readiness check (title, brief, field, done criteria, fixed price, deadline), fits the
+> project's own pot ("the rest of the project") under its per-item limit and in what is left (`fitsPot`), and stays within the plan's open
+> jobs; otherwise the work waits on the owner with the reason, and they are told. The Studio posts it because it composes the Market. The
+> acts are `projects.setRule`, `switchRule`, `removeRule`, `putOffRuleWork`, `undoRuleChange` (owner only); a manager sets Tell me
+> and Suggest within the owner's managers' limit (the work's price plus fee), never Start (item 10: only the owner switches that on).
+> Rules cost no credits of their own: each says the credits the weekly AI answers it reads take. Reviews wait on the Google profile
+> connector. Defaults taken: DEVIATIONS 2026-12-14 (Rules).
 
 For Kirill and Jamie, from the engineering team. 12 December 2026. Nothing here is built yet. Please answer the six questions at the end
 before we build it.

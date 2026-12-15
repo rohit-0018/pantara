@@ -36,13 +36,13 @@ async function ownProject(tx: Tx, actor: Actor, projectId: string) {
 }
 
 /** A manager sets a pot and its per-item rule only up to what the owner allows; the owner is not held to it. */
-async function withinManagerLimit(tx: Tx, actor: Actor, companyId: string, amounts: bigint[], currency: string) {
+export async function withinManagerLimit(tx: Tx, actor: Actor, companyId: string, amounts: bigint[], currency: string, what = "pots") {
   if (actor.role === "owner") return;
   const l = await tx.selectFrom("company_limits").select(["managers_up_to_minor", "currency"]).where("company_id", "=", companyId).executeTakeFirst();
   const cap = BigInt(l?.managers_up_to_minor ?? 0), capCurrency = l?.currency ?? "GBP";
-  if (cap === 0n) throw new Refused("An owner has not let managers set pots yet. Ask an owner to set how far managers may go.", "manager-limit");
-  if (capCurrency !== currency) throw new Refused(`Managers may set pots in ${capCurrency} only, as the owner allowed.`, "manager-limit");
-  if (amounts.some((a) => a > cap)) throw new Refused(`Managers may set a pot up to ${fmt(cap, capCurrency)}, as the owner allowed.`, "manager-limit");
+  if (cap === 0n) throw new Refused(`An owner has not let managers set ${what} yet. Ask an owner to set how far managers may go.`, "manager-limit");
+  if (capCurrency !== currency) throw new Refused(`Managers may set ${what} in ${capCurrency} only, as the owner allowed.`, "manager-limit");
+  if (amounts.some((a) => a > cap)) throw new Refused(`Managers may set ${what === "pots" ? "a pot" : what} up to ${fmt(cap, capCurrency)}, as the owner allowed.`, "manager-limit");
 }
 
 export const setPot = defineAct({

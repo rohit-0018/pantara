@@ -1,0 +1,61 @@
+// studio.postRuleWork: the work a project's Rule suggests, posted on the Market (Checklist items 7, 10). The owner posts it from the to-do
+// list; or, when the owner set the Rule to start the work, the server posts it in their name (studio.ruleStart) only within every limit:
+// under the pot's per-item limit, inside what is left in the project's own pot, within the plan's open jobs, and past the readiness check.
+// Anything short of that and the work waits for the owner, with the reason. The Studio posts it because it composes the Market.
+import { z } from "zod";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { intoProject } from "@/core/plans";
+import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
+import { potsFor } from "@/modules/projects/pot-queries";
+import { fitsPot } from "@/modules/projects/pots";
+import { listWords, missingForWork, ruleWords } from "@/modules/projects/rules";
+
+export const PostRuleWorkInput = z.object({
+  ruleId: z.string().uuid(),
+  /** the server, for a Rule set to start the work (studio.ruleStart): held to the limits a member's own post is not */ __auto: z.boolean().optional(),
+});
+
+/** Why a Rule may not start its work by itself now, or null when every limit is met (item 10). */
+export function limitsWhy(read: Awaited<ReturnType<typeof potsFor>>, price: bigint, currency: string): string | null {
+  const pot = read.pots.find((p) => p.planId === null);
+  if (!pot) return "No pot covers this project's own work. Add a pot for the rest of the project, and Pantara can start work within it.";
+  if (pot.currency !== currency) return `The pot ${pot.name} is in ${pot.currency}; the work is priced in ${currency}.`;
+  const fit = fitsPot({ sizeMinor: pot.figures.size, currency: pot.currency, period: pot.period, carryOver: pot.carryOver, createdAt: new Date(), askAboveMinor: pot.askAbove }, pot.figures, price);
+  return fit.ok ? null : fit.why;
+}
+
+export const postRuleWork = defineAct({
+  name: "studio.postRuleWork",
+  input: PostRuleWorkInput,
+  requires: "company",
+  rate: { gate: "jobs.post", subject: (_, a) => a.companyId ?? a.personId },
+  async run({ input, actor, tx, emit }) {
+    const r = await tx.selectFrom("project_rules as r").innerJoin("projects as p", "p.id", "r.project_id").selectAll("r").select(["p.code"]).where("r.id", "=", input.ruleId).forUpdate("r").executeTakeFirst();
+    if (!r) throw new Refused("No such Rule.", "not-found");
+    may(actor, "job.poster", { companyId: r.company_id });
+    if (input.__auto) {
+      if (!r.active || r.action !== "start") throw new Refused("That Rule no longer starts work by itself.", "not-start");
+      if (r.state !== "crossed") throw new Refused("The line is kept again, so there is nothing to start.", "kept");
+    } else if (!r.waiting) throw new Refused("Nothing from that Rule waits on you.", "not-waiting");
+    const criteria = Array.isArray(r.work_criteria) ? (r.work_criteria as string[]) : [];
+    const work = { title: r.work_title, brief: r.work_brief, fieldId: r.work_field_id, criteria, priceMinor: r.work_price_minor === null ? null : BigInt(r.work_price_minor), currency: r.currency, days: r.work_days };
+    const missing = missingForWork(work); // the readiness check (item 50): nothing half-written reaches a person
+    if (missing.length) throw new Refused(`The work needs ${listWords(missing)} before it can be posted. Change the Rule.`, "not-ready");
+    if (input.__auto) {
+      const why = limitsWhy(await potsFor(tx, r.project_id, r.company_id), work.priceMinor!, work.currency);
+      if (why) throw new Refused(why, "over-limit");
+    }
+    const body = bodyOf({ title: work.title, description: `${work.brief}\n\nFrom the Rule: ${ruleWords(r)}.`, fieldId: work.fieldId, price: work.priceMinor!.toString(), currency: work.currency,
+      deadline: new Date(Date.now() + work.days! * 86400_000), criteria: criteria.map((text) => ({ text })) });
+    await intoProject(tx, r.company_id, r.project_id); // the new open job opens the project: Free's one project holds here too
+    const out = await writeJob(tx, actor, body, { projectId: r.project_id }); // the plan's open-jobs cap is checked inside (item 10.3)
+    const last = await tx.selectFrom("project_jobs").select((eb) => eb.fn.max("position").as("m")).where("project_id", "=", r.project_id).executeTakeFirst();
+    await tx.insertInto("project_jobs").values({ project_id: r.project_id, job_id: out.jobId, position: Number(last?.m ?? 0) + 1 }).onConflict((oc) => oc.doNothing()).execute();
+    await tx.updateTable("project_rules").set({ waiting: false, held_why: null, job_id: out.jobId, updated_at: new Date() }).where("id", "=", r.id).execute();
+    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, ruleId: r.id } });
+    await emit({ name: "rule.worked", subjectType: "project", subjectId: r.project_id, data: { ruleId: r.id, name: ruleWords(r), code: out.code, auto: !!input.__auto } });
+    return did(`Posted as ${out.code}: "${body.title}". It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
+  },
+});

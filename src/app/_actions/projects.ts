@@ -5,6 +5,8 @@ import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependenc
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { deleteProject } from "@/modules/projects/acts/delete";
 import { setPot, removePot, undoPotChange, setManagerLimit } from "@/modules/projects/acts/pots";
+import { setRule, switchRule, removeRule, putOffRuleWork, undoRuleChange } from "@/modules/projects/acts/rules";
+import { postRuleWork } from "@/modules/studio/acts/rules";
 import { toMinor } from "@/core/money";
 import { editVentureBrief, decideVentureBrief, setProjectInstructions } from "@/modules/projects/acts/venture-brief";
 import { fillVentureBrief } from "@/modules/projects/acts/brief-fill";
@@ -82,4 +84,16 @@ export async function setPotAction(_: Outcome | null, d: FormData): Promise<Outc
 }
 export async function removePotAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removePot({ potId: str(d, "potId") }); }
 export async function undoPotChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return undoPotChange({ projectId: str(d, "projectId"), eventId: str(d, "eventId") }); }
+// Rules (Checklist 7-10): a blank price or deadline is none; a price that is not money is refused by the act's own words
+const priceOf = (d: FormData, k: string) => { const t = (str(d, k) ?? "").trim(); return t === "" ? null : (toMinor(t)?.toString() ?? "x"); };
+export async function setRuleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const days = (str(d, "days") ?? "").trim();
+  return setRule({ projectId: str(d, "projectId"), ruleId: str(d, "ruleId") || null, watch: str(d, "watch"), host: str(d, "host"), line: str(d, "line"), action: str(d, "action"),
+    work: { title: str(d, "title") || null, brief: str(d, "brief") || null, fieldId: str(d, "fieldId") || null, criteria: (str(d, "criteria") ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean), priceMinor: priceOf(d, "price"), currency: str(d, "currency") || "GBP", days: days === "" ? null : days } });
+}
+export async function switchRuleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return switchRule({ ruleId: str(d, "ruleId"), on: str(d, "on") === "on" }); }
+export async function removeRuleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeRule({ ruleId: str(d, "ruleId") }); }
+export async function putOffRuleWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return putOffRuleWork({ ruleId: str(d, "ruleId") }); }
+export async function undoRuleChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return undoRuleChange({ projectId: str(d, "projectId"), eventId: str(d, "eventId") }); }
+export async function postRuleWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postRuleWork({ ruleId: str(d, "ruleId") }); }
 export async function setManagerLimitAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setManagerLimit({ minor: minorOf(d, "minor"), currency: str(d, "currency") }); }
