@@ -22,6 +22,9 @@ export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outco
 const FLEETING_MS = 4000;
 const never = () => () => {};
 
+/** An href on another site (Stripe's checkout), which the client router cannot fetch as a page of ours. */
+export const leavesSite = (href: string) => /^https?:\/\//i.test(href) && typeof window !== "undefined" && new URL(href).origin !== window.location.origin;
+
 export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy, confirm, fleeting = false, label, silent = false }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line" | "danger"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
@@ -98,6 +101,8 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
     if (!state) return;
     onDone?.(state);
     if (state.ok) {
+      // another site (a card payment page): the browser goes there itself; the router would first ask it for a page of ours and fail
+      if (follow && state.href && leavesSite(state.href)) { window.location.assign(state.href); return; }
       // push, then refresh: a soft navigation keeps the root layout (rail, banner, badge) from before the act
       if (follow && state.href) router.push(state.href);
       router.refresh();
