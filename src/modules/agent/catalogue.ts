@@ -4,6 +4,7 @@
 import { brandProjectsOf, aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
 import { latestChecksOf } from "@/modules/seo/queries";
 import { businessCheck } from "@/modules/seo/acts/check";
+import { makePaymentLink } from "@/modules/money/acts/links";
 import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
@@ -96,7 +97,7 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
   defineTool(planFromDeals, "Save deals the member listed as a plan of bricks: mode \"separate\" makes one brick per deal, each with the creator's fee as its price; \"one\" makes a single block. Ask the member which, and the fee per brick, first. Free; never posts.",
     (i) => ({ title: "Make the deals into bricks", lines: [`${(i.deals as unknown[] | undefined)?.length ?? 0} deals, ${i.mode === "one" ? "as one block" : "as separate bricks"}`] })),
-  defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration, or a picture or photo-style image such as a hero image, a social post or a product render, made as a real image) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the one card that spends its credits follows by itself: never call studio_quoteAiWork for it.",
+  defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a draft Google Business Profile (its category, description, services and hours, ready to paste in), a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration, or a picture or photo-style image such as a hero image, a social post or a product render, made as a real image) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the one card that spends its credits follows by itself: never call studio_quoteAiWork for it.",
     (i) => ({ title: `Pantara AI makes "${String(i.title ?? "")}"`, lines: [] })),
   // a piece is shared only when the member asks in so many words (owner 2026-11-28: "only those public which the user explicitly tells you")
   defineTool(shareWork, "Make one finished piece Pantara AI made public at its own link that anyone can open. ONLY when the member explicitly asks to share or publish it publicly; never offer it otherwise. workId of the piece.",
@@ -123,6 +124,9 @@ export const ACT_TOOLS: ActTool[] = [
   // the first session makes something real for a business that already runs (Checklist 25): its check, free the first time
   defineTool(businessCheck, "Run a business check of the member's own business: its website (site: the address), its Google listing and reviews, and whether AI assistants name it, each problem with a Fix it. The company's first check is free on every plan; later ones are House's. Offer it when the member runs a business already and has not had one, or asks how their business looks online.",
     (i) => ({ title: "Check the business", lines: [String(i.site ?? ""), "The website, the Google listing and reviews, and what AI assistants say. The first check is free."], yes: "Run the check" })),
+  // a new business takes money from its own customers (Checklist 25): a link on its own Stripe account, never through Pantara
+  defineTool(makePaymentLink, "Make a payment link the member's customers pay through: title (what it is for), amount in minor units (4500 is 45.00) and currency (GBP, EUR or USD). The money goes to the company's own Stripe selling account, which it sets up once at /money/links; Pantara takes nothing. Refused with where to go when that account is not set up.",
+    (i) => ({ title: `A payment link for "${String(i.title ?? "")}"`, lines: [money(i.amount, i.currency), "Your customers pay on Stripe; the money goes to your own Stripe account. Pantara takes nothing."], yes: "Make the link" })),
   defineTool(deletePlan, "Delete a plan that is not posted.", () => ({ title: "Delete the plan", lines: ["The plan and its rows go; nothing posted is touched. This cannot be undone."] })),
   defineTool(saveDraft, `Save a job as a draft (title, description, fieldId, criteria, price) the member finishes on the posting form. Never posts. ${AS_WRITTEN_PRICE}`,
     (i) => ({ title: "Save a job draft", lines: [String((i.body as Record<string, unknown>)?.title ?? "")] })),

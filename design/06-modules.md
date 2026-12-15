@@ -797,6 +797,11 @@ answers cite, the topics, how steady repeat answers are, brands named but not tr
 there too. What a figure counts and the methodology the query writes are behind an "i". SEO & GEO's failed-scan and unchecked-market lines
 are gone. The Report tab has no local data (no run in the dev seed), so its layout is checked by type and unit tests only.
 
+Starter kit for a new business, 2026-12-15 (Checklist 25): the Studio's empty screen offers, beside the check, "Start my business for
+real: a brand, a website, a Google profile and a payment link", which fills the box with `STARTER_KIT` (`agent/next.ts`) for the member to
+finish with what the business is. The brand, the website and the draft Google Business Profile are pieces Pantara AI makes (`makePiece`;
+the website shared at its own link when the member asks); the payment link is `money.makePaymentLink` (design/08 Payment links).
+
 Business check, 2026-12-15 (Checklist 25, "the first session makes something real"): `seo.businessCheck` (`acts/check.ts`) runs, for one
 site, the website scan (`startScan`, shared with `seo.scan`), the Google listing and its reviews (`seo.googleCheck`, the Places API through
 `core/ports/places.ts`, `GOOGLE_PLACES_KEY`; unset, the part says Google is not connected) and an AI answers run (the business set as the

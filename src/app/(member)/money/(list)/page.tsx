@@ -127,7 +127,9 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
             <Refunds d={d} tz={tz} more={seeAll("refunds")} />
           </aside>
         </div>)}
-      {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} stripe={payeeAccounts() !== null} primary={d.toFund.length === 0} /></div>}
+      {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} stripe={payeeAccounts() !== null} primary={d.toFund.length === 0} />
+        {/* the company's own sales, apart from job money (Checklist 25) */}
+        <p className="text-[13px] text-ink-2 mt-4">Selling to your own customers? <Link href="/money/links" className="underline underline-offset-2 font-semibold text-ink">Payment links</Link> take card payments straight to your own Stripe account.</p></div>}
       {tab === "invoices" && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Ledger invoices={d.invoices} companyId={actor.companyId} tz={tz} /></div>}
       {tab === "how" && (
         // the road money travels and, beside it, your last payment as its paper (2026-12-07, the owner: "do how it works the same way")

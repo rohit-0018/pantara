@@ -27,3 +27,8 @@ export const NothingInput = z.object({});
 export const DestinationIdInput = z.object({ destinationId: z.string().uuid() });
 export const RequestPayoutInput = z.object({ destinationId: z.string().uuid(), amount: minor });
 export const RecordPayoutInput = z.object({ payoutId: z.string().uuid(), reference: z.string().trim().min(2).max(120), state: z.enum(["sent", "settled", "failed"]) });
+/** Checklist 25: the selling account and its payment links (a member taking money from its own customers, never through Pantara). */
+export const OpenSellingInput = ConnectStripeInput;
+export const SELL_CURRENCIES = ["GBP", "EUR", "USD"] as const;
+export const PaymentLinkInput = z.object({ title: z.string().trim().min(2, "Say what it is for").max(120), amount: z.union([z.bigint(), z.string().regex(/^\d{1,10}$/)]).transform((v) => BigInt(v)).refine((v) => v >= 50n, "At least 0.50").refine((v) => v <= 99_999_999n, "Up to 999,999.99"), currency: z.enum(SELL_CURRENCIES) });
+export const EndPaymentLinkInput = z.object({ linkId: z.string().uuid() });
