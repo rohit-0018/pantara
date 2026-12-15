@@ -346,6 +346,16 @@ export interface BusinessChecks {
   site: string;
 }
 
+export interface BusinessMemory {
+  company_id: string;
+  kind: string;
+  person_id: string;
+  said: string;
+  thread_id: string | null;
+  updated_at: Generated<Timestamp>;
+  value: string;
+}
+
 export interface Calls {
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
@@ -2247,6 +2257,7 @@ export interface DB {
   backup_chunks: BackupChunks;
   backup_dumps: BackupDumps;
   business_checks: BusinessChecks;
+  business_memory: BusinessMemory;
   calls: Calls;
   capital_raises: CapitalRaises;
   check_documents: CheckDocuments;

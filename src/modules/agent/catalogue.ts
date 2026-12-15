@@ -47,6 +47,7 @@ import { namesPiece } from "@/core/engine/cut";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED, DONT_KNOW_SAID, DONT_KNOW } from "./ask";
 import { briefOf, firstAsk } from "./brief";
+import { founderFacts, founderBrief, unasked, FACT_LABEL } from "./founder";
 import { briefTurns, projectPlanIds, conversation, piecePlans, piecesHere, liveRunCard } from "./queries";
 export { SKIP_ASK };
 
@@ -649,13 +650,20 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   // offered and run alike: BOTH was offered here but refused (user 2026-11-26)
   if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name) || BOTH.has(name) || PROJECT_PLAN.has(name) || PROJECT_READS.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? OUTSIDE_PROJECT : "That works inside a conversation opened from a project in the Studio's sidebar." };
   const turns = name === "studio_decompose" || name === "ask_member" ? await briefTurns(ctx.threadId, ctx.actor) : [];
-  const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
+  // the founder's own words lead the brief as answers (Checklist 26): "Hackney" and a savings figure bind the cut as a clicked answer does
+  const said = name === "studio_decompose" || name === "ask_member" ? founderFacts(ctx.memberSaid.join("\n")) : {};
+  const brief = name === "studio_decompose" ? [...founderBrief(said), ...briefOf(turns, ctx.memberSaid.at(-1))] : [];
   // one question round per piece (call 2026-11-26, 23:54: "never the same question again"; live evals 2026-11-28: a showcase site and a
   // brand asked a second round after the member answered): the piece is quoted from what was said, the usual assumed for the rest
   if (name === "ask_member" && namesPiece(ctx.memberSaid[0] ?? "") && turns.some((t) => t.role !== "member" && Array.isArray(t.parts)
     && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && !(p.questions?.length === 1 && PIECE_OR_PLAN.test(String(p.questions[0]?.q ?? ""))))))
     return { kind: "refused", tool: name, says: "You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first), assuming the usual for anything not said, and say in one line what you assumed." };
   if (name === "ask_member") given.questions = withContact(withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid), turns, ctx.memberSaid);
+  if (name === "ask_member" && Array.isArray(given.questions)) { // a question the founder already answered in their own words is never asked (Checklist 26)
+    const u = unasked(given.questions as { q?: unknown }[], said);
+    if (u.skipped.length && !u.kept.length) return { kind: "read", result: { rows: 0, thin: true, sources: [], asked: [], text: `Not asked: the member already answered every one in their own words (${u.skipped.map((x) => `${FACT_LABEL[x.kind]}: ${said[x.kind]!.value}`).join("; ")}). Go on without asking them again.` } };
+    given.questions = u.kept;
+  }
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
   if (PRICED_AS_WRITTEN.has(name)) {
     if (given.price !== undefined && given.price !== null) { const m = toMinor(String(given.price)); if (m !== null) given.price = m.toString(); }

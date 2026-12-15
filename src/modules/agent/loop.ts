@@ -29,7 +29,9 @@ import { planById } from "@/modules/studio/queries";
 import { capitalLock } from "@/modules/studio/acts/plan";
 import { JobBody } from "@/modules/jobs/schema";
 import { nextSteps } from "./next";
-import { elsewhere, projectTalk, styleOf, piecePlans, pieceTitles, piecesHere, madePieces, conversation, projectScope, jobScope } from "./queries";
+import { elsewhere, projectTalk, styleOf, piecePlans, pieceTitles, piecesHere, madePieces, conversation, projectScope, jobScope, businessMemoryOf } from "./queries";
+import { founderFacts, founderLine, hasFacts, mergeFacts, FACT_KINDS, type FounderFacts } from "./founder";
+import { noteFounder } from "./acts/founder";
 import { HISTORY, earlierDigest, meterFrom, type ContextMeter } from "./context";
 import { projectStateFor } from "@/modules/projects/queries";
 import { projectInstructionsFor } from "@/modules/projects/venture-queries";
@@ -557,10 +559,12 @@ export async function turnScope(a: Pick<TurnIn, "actor" | "threadId" | "message"
   return { pieces, made: await madePieces(pieces, a.actor).catch(() => [] as string[]), titles, planIds, ruled, briefed: askedRounds(a.history) >= 1 ? "once" : false };
 }
 
+const NO_MEMORY: Awaited<ReturnType<typeof businessMemoryOf>> = { facts: {}, threads: {} };
+
 /** What a turn sends, shared with the context meter so the meter is what is sent (design/31 G13). */
 export async function assemble(a: TurnIn, at: Omit<TurnScope, "planIds">) {
   const { pieces, made, titles, ruled, briefed } = at;
-  const [style, [talk, other], general, room, raiser, state, connectors, told] = await Promise.all([
+  const [style, [talk, other], general, room, raiser, state, connectors, told, memory] = await Promise.all([
     styleOf(a.actor.personId),
     a.job ? ["", ""] as const : (a.project ? projectTalk(a.actor, a.project.id, a.threadId).catch(() => ({ text: "", ids: [] })) : Promise.resolve({ text: "", ids: [] as string[] }))
       // a project's conversation reads no other project's: its colours and plans were answered as this one's (status report 2026-12-11, B06)
@@ -572,8 +576,15 @@ export async function assemble(a: TurnIn, at: Omit<TurnScope, "planIds">) {
     a.project ? projectStateFor(a.project.id, a.actor).catch(() => "") : "",
     a.job ? [] : connectorSpecs(a.actor).catch(() => []),
     a.project && a.actor.companyId ? projectInstructionsFor(a.project.id, a.actor.companyId).catch(() => "") : "",
+    a.job ? NO_MEMORY : businessMemoryOf(a.actor).catch(() => NO_MEMORY),
   ]);
+  // the founder's own words first (Checklist 26): what was said in this conversation binds; what the business memory holds from another
+  // conversation is offered as said before
+  const here = a.job ? {} : founderFacts([...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message].join("\n"));
+  const before: FounderFacts = Object.fromEntries(FACT_KINDS.filter((k) => memory.facts[k] && memory.threads[k] !== a.threadId).map((k) => [k, memory.facts[k]]));
+  const founder = founderLine(here, before);
   const pack = ruled.length || a.project || a.job || briefed ? null : industryFor(a.message);
+  const known = mergeFacts(before, here);
   const generalSays = generalLine(general);
   // the planning rules as a skill (design/31 G10): offered when there is something to plan; asking or cutting waits until they are read
   const rules = planningSkill() ? planningRules(a.actor, ruled, a.project, a.job, briefed, a.goal) : "";
@@ -582,7 +593,7 @@ export async function assemble(a: TurnIn, at: Omit<TurnScope, "planIds">) {
   const talkText = talk ? `\n${PROJECT_TALK_LINE}\n<record>${talk}</record>` : "";
   const toldText = told ? `\n${instructionsLine(told)}` : "";
   const earlierText = a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : "";
-  const system = `${fixed}${toldText}${stateText}${talkText}${piecesLine(pieces, made, titles)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${raiser}${earlierText}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`;
+  const system = `${fixed}${toldText}${stateText}${talkText}${piecesLine(pieces, made, titles)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack, known)}` : ""}${founder ? `\n${founder}` : ""}\n${raiser}${earlierText}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`;
   const tools = [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : []), ...connectors];
   const named = fixed.split("\n").filter((l) => (ruled[0] && (l.includes(ruled[0]) || l === AFTER_CUT)) || (a.project && l.includes(a.project.code))).join("\n").length;
   return { system, staticChars: fixed.length, tools, general, rules, sizes: { scope: named + toldText.length + stateText.length + talkText.length, pieces: piecesLine(pieces, made, titles).length, earlier: earlierText.length } };
@@ -638,6 +649,9 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     if (r.part) push(r.part, []);
     res = { outcome: c.kind === "proposed" ? "answered" : "refused", text: said, reason: said } as ConverseResult;
   } else if (eng.converse) {
+    // the founder's own words go into the business memory before the turn reads it (Checklist 26); a refusal never stops the turn
+    const said = a.job ? {} : founderFacts(a.message);
+    if (hasFacts(said)) await noteFounder({ facts: said, threadId: a.threadId }, { actor: a.actor }).catch((e) => log.warn({ threadId: a.threadId, err: String(e) }, "business memory not kept"));
     const { system, staticChars, tools, general, rules } = await assemble(a, { pieces, made: madeIds, titles, ruled, briefed });
     const blocks: Record<string, unknown>[] = []; // a kept file handed back by files_read rides on that tool's result
     let rulesRead = false;

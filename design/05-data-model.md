@@ -39,6 +39,7 @@ rate_attempts(id bigserial pk, gate text, subject_hash text, at timestamptz)
   idx (gate, subject_hash, at);  partitioned by day or swept nightly
 settings_kv(scope text, key text, value jsonb, pk(scope,key))                -- operator-set platform settings
 agent_memories(id uuid pk, person_id uuid fk, company_id uuid fk, body text 3..300, thread_id uuid null fk, created_at, forgotten_at null)  -- 0098, design/31 G5
+business_memory(company_id uuid fk, kind place|money|time|handsOff, value text 1..120, said text 1..220, person_id uuid fk, thread_id uuid null fk, updated_at; pk (company_id, kind))  -- 0151, Checklist 26: the founder's own words, a later saying replaces the earlier
   -- persons.studio_memory boolean default true: off, nothing is read or saved
   -- persons.studio_style text default 'plain' check in (plain, operator): how the Studio writes to the person (0120, design/34)
 assistant_thread_files(thread_id uuid fk cascade, file_id uuid fk cascade, name, doc_kind pdf|text|image, media, created_at, pk(thread_id,file_id))  -- 0099, design/31 G4

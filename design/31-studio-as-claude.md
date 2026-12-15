@@ -126,6 +126,20 @@ Five rules hold across all of it:
   `ELSEWHERE_LINE`, which stays). Settings → Privacy → Studio memory lists each with Forget, Forget everything, and the switch; off, nothing
   is read or saved and the tools are not offered. In the data export.
 
+### The founder's own words first — built 2026-12-15 (Checklist 26)
+
+- Each Studio message is read by rule (`agent/founder.ts`, never the model) for where the business is, the money the founder has, the
+  time they have and how hands-off they want to be; what it finds is kept in the **business memory** (`business_memory`, 0151, one row
+  per company and kind, a later saying replaces the earlier) by `agent.noteFounder`, which the Studio runs and no tool can (tier never).
+- Every turn reads it: what was said in this conversation is binding ("never move the place, never replace the money with a typical
+  figure, never ask it again"); what was said in another conversation is offered as said before.
+- A question the founder's words already answer is taken out of the round (`unasked`) and out of an industry pack's first questions; a
+  premises question stays, since it also asks whether a site is found. A round left empty is not drawn, and the model is told why.
+- The cut's brief opens with the facts as answers, the founder's sentence quoted; the money is asked as a budget, so the plan is held to
+  the savings unless a later budget answer says otherwise ("Hackney" became "Mayfair rents" and a savings figure was ignored in testing).
+- Studio memory off keeps nothing (the words still count in their own conversation); Forget everything clears the facts this person gave;
+  in the data export.
+
 ### G6, G7 · Pantara AI with tools, and longer research — built 2026-11-27
 
 - A text piece (`work.ts`) runs a tool loop of up to 12 rounds (`WorkRequest.tools`, passed by `doAiWork`): `web_fetch` when Read links
