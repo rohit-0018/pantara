@@ -1303,6 +1303,20 @@ export interface PasswordHistory {
   replaced_at: Generated<Timestamp>;
 }
 
+export interface PaymentLinks {
+  active: Generated<boolean>;
+  amount: Int8;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  ended_at: Timestamp | null;
+  id: string;
+  stripe_ref: string;
+  title: string;
+  url: string;
+}
+
 export interface Payments {
   amount: Int8;
   created_at: Generated<Timestamp>;
@@ -1749,6 +1763,15 @@ export interface ScoreHistory {
   components: Generated<Json>;
   id: string;
   score: number;
+}
+
+export interface SellingAccounts {
+  company_id: string;
+  country: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  rail_ref: string;
+  ready_at: Timestamp | null;
 }
 
 export interface SeoFirstParty {
@@ -2302,6 +2325,7 @@ export interface DB {
   onboarding_preferences: OnboardingPreferences;
   pair_access: PairAccess;
   password_history: PasswordHistory;
+  payment_links: PaymentLinks;
   payments: Payments;
   payout_destinations: PayoutDestinations;
   payouts: Payouts;
@@ -2344,6 +2368,7 @@ export interface DB {
   schedules: Schedules;
   schema_migrations: SchemaMigrations;
   score_history: ScoreHistory;
+  selling_accounts: SellingAccounts;
   seo_first_party: SeoFirstParty;
   seo_google_links: SeoGoogleLinks;
   sequences: Sequences;

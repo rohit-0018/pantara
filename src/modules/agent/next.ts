@@ -85,6 +85,8 @@ export function openings(a: { draft: { id: string; objective: string; threadId: 
   const out: Opening[] = [];
   // a company that has not had its business check is offered it first, free (Checklist 25: "the first session makes something real")
   if (a.check) out.push({ label: "Check my business for free: website, Google, reviews, AI answers", href: "/seo/check" });
+  // a new business is made real in its first session (Checklist 25): the words go in the box, the member adds what the business is
+  if (a.check) out.push({ label: "Start my business for real: a brand, a website, a Google profile and a payment link", href: `/studio?ask=${encodeURIComponent(STARTER_KIT)}` });
   if (a.draft) out.push({ label: `Carry on: ${a.draft.objective.slice(0, 70)}${a.draft.objective.length > 70 ? "…" : ""}`, href: a.draft.threadId ? `/studio?c=${a.draft.threadId}` : `/studio/${a.draft.id}` });
   if (a.waiting > 0) out.push({ label: `What is waiting on me? (${a.waiting})`, say: "What is waiting on me?" });
   const trades: Opening[] = a.trades.map((t) => { const said = t.own ? ownTradeSays(t) : t.title; return { label: said, say: said, template: t.label }; });
@@ -117,6 +119,9 @@ export function examplesFor<T extends { label: string; title: string }>(trades: 
   const first = [...new Set([...named, ...DEFAULT_MIX.filter((l) => shown.some((t) => t.label === l))])];
   return { trades: shown, first };
 }
+
+/** What a new business asks for in its first session (Checklist 25: "a brand, a live website, a draft Google profile and a payment link"). */
+export const STARTER_KIT = "Make my new business real: a brand with a logo, a one-page website I can share, a draft of my Google Business Profile, and a payment link for my first customers. My business is: ";
 
 /** mulberry32: a small repeatable random for one seed. */
 function seeded(seed: number): () => number {

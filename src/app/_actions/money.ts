@@ -8,6 +8,7 @@ import type { EscrowShows } from "@/modules/money/ui/money/escrow-shows";
 import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts/settle";
 import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "@/modules/money/acts/payouts";
 import { connectStripe } from "@/modules/money/acts/connect";
+import { openSelling, makePaymentLink, endPaymentLink } from "@/modules/money/acts/links";
 import { opFrom } from "@/core/op";
 import { recordOwedPaid, voidOwed } from "@/modules/money/acts/owed";
 import { fundExtra, addBonus, dropExtra, confirmExtraReceipt } from "@/modules/money/acts/extras"; // every form's op id reaches its act (24 L-18)
@@ -45,3 +46,11 @@ export async function recordPayoutAction(_: Outcome | null, d: FormData): Promis
 
 export async function recordOwedPaidAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordOwedPaid({ invoiceId: str(d, "invoiceId"), reference: str(d, "reference") }); }
 export async function voidOwedAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return voidOwed({ invoiceId: str(d, "invoiceId"), reason: str(d, "reason") }); }
+/** Checklist 25: taking card payments from the company's own customers, on its own Stripe account. */
+export async function openSellingAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return openSelling({ country: str(d, "country") }); }
+export async function makePaymentLinkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const minor = toMinor(str(d, "amount") ?? "");
+  if (minor === null) return { ok: false, refused: true, says: "amount: write a number with up to two decimals", code: "input", field: "amount" };
+  return makePaymentLink({ title: str(d, "title"), amount: minor.toString(), currency: str(d, "currency") });
+}
+export async function endPaymentLinkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return endPaymentLink({ linkId: str(d, "linkId") }); }

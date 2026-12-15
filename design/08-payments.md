@@ -378,6 +378,22 @@ balance; releasing sends the payee's share and leaves the fee behind.
   `payment_intent.succeeded`, `charge.refunded` and `charge.dispute.created`.
 - Tests: `money/__tests__/connect.test.ts`; on a real sandbox, `STRIPE_LIVE_TEST=true npx vitest run stripe-connect-live stripe-live`.
 
+## Payment links: a member's own sales (Checklist 25, built 2026-12-15, 0150)
+
+A new business takes money from its own customers through a payment link (`/money/links`, the Studio's `money_makePaymentLink`). The link is
+a Stripe Payment Link on the company's own **selling account**, which is not the payout account above: it is opened by Pantara
+(`core/ports/selling.ts`, accounts v2, `dashboard: "full"`) with `fees_collector` and `losses_collector` both `stripe` and the merchant
+`card_payments` capability, so Stripe charges the member its card fees and the member carries its own refunds and chargebacks (user
+2026-12-15: the payout account has Pantara collecting fees and losses, right for job money and wrong for a member's own sales). The
+sale is a direct charge on that account: nothing is booked on Pantara's ledger, Pantara takes no fee and never holds the money.
+
+- `money.openSelling` (country) opens the account once per company (`selling_accounts`, its id encrypted) and sends the member to
+  Stripe's onboarding; the page asks Stripe whether card payments are on and keeps `ready_at` the first time they are.
+- `money.makePaymentLink` (title, amount in minor units, GBP, EUR or USD; at least 0.50) is refused until card payments are on, then makes
+  a price and a payment link on the account (idempotent on the link's id) and keeps it in `payment_links`. `money.endPaymentLink` stops it.
+- Owners only (`company.money`). Off unless `RAIL_FIAT=stripe`. Checked against the Stripe sandbox 2026-12-15: a link made on a
+  restricted account opens but cannot take a payment, hence the check before making one.
+
 ## Cancelling a taken job (Take-Rate §5.9, built 2026-12-09)
 
 A taken job not yet delivered can be cancelled by its buyer (`jobs.cancel`, the poster alone) or by both sides (`jobs.cancelTogether`:
