@@ -282,7 +282,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   {/* the job at a glance (2026-11-25): when it is due, where its money is, how many checks are met, when it went up. The money's
                       amount and state are the two sides' and the operator's (seeMoney); anyone else reads how it pays */}
                   {(() => {
-                    const money = seeMoney && hold ? moneyTile(hold, { holder, poster: job.poster_name, holderIsMe: !!job.viewerIsHolder, posterIsMe: !!job.viewerIsPoster }) : { v: pays, sub: "" };
+                    const money = seeMoney && hold ? moneyTile(hold, { holder, poster: job.poster_name, holderIsMe: !!job.viewerIsHolder, posterIsMe: !!job.viewerIsPoster,
+                      onTop: onTop ? { held: onTop.extras.filter((x) => x.state === "held").reduce((a, x) => a + x.amount, 0n), sent: onTop.extras.filter((x) => x.state === "released" && x.settledAt).reduce((a, x) => a + x.price, 0n) } : undefined }) : { v: pays, sub: "" };
                     const tiles = [
                       { k: "Due", v: job.deadline ? fmtDate(job.deadline, tz) : "No deadline", sub: live && days !== null ? (days >= 0 ? `${days} ${days === 1 ? "day" : "days"} left` : `${-days} ${days === -1 ? "day" : "days"} over`) : "", alarm: live && days !== null && days < 0 },
                       { k: "Money", v: money.v, sub: money.sub, alarm: false },

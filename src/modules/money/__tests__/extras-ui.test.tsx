@@ -25,3 +25,23 @@ describe("the Paid on top panel", () => {
     expect(renderToStaticMarkup(<Extras jobId="j" extras={[]} payer={false} canBonus={false} currency="GBP" bonusFee="" gate={gate} />)).toBe("");
   });
 });
+
+import { moneyTile } from "@/modules/jobs/ui/job/parts";
+import { leavesSite } from "@/ui/ActForm";
+
+describe("the job's money, with what was paid on top (live check 2026-12-15)", () => {
+  const hold = (state: string, extra: Record<string, unknown> = {}) => ({ state, amount: 11200n, currency: "GBP", rail: "stripe", rail_ref: "pi_1", rail_release_ref: null, payee_minor: null, fee_minor: null, rail_says: null, needs_account: false, charged_back: false, job_state: "delivered", ...extra }) as never;
+  const who = { holder: "Kestrel Audits", poster: "Harbor Mint Labs", holderIsMe: false, posterIsMe: true };
+  it("counts an extra paid in with the held money, and says one sent on", () => {
+    expect(moneyTile(hold("held"), who)).toEqual({ v: "£112 held", sub: "Releases on both ticks" });
+    expect(moneyTile(hold("held"), { ...who, onTop: { held: 2240n, sent: 0n } })).toEqual({ v: "£134.40 held", sub: "£22.40 of it paid on top · Releases on both ticks" });
+    expect(moneyTile(hold("released", { rail_release_ref: "tr_1", payee_minor: 10000n }), { ...who, onTop: { held: 0n, sent: 2000n } }).sub).toBe("£100 to Kestrel Audits' Stripe account; £20 paid on top, sent to Kestrel Audits");
+  });
+  it("a payment page on another site is left by the browser, not the router", () => {
+    vi.stubGlobal("window", { location: { origin: "https://pantara.onrender.com" } });
+    expect(leavesSite("https://checkout.stripe.com/c/pay/cs_test_1")).toBe(true);
+    expect(leavesSite("https://pantara.onrender.com/money")).toBe(false);
+    expect(leavesSite("/jobs/J-1#changes")).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});

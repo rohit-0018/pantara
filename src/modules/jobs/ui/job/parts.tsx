@@ -197,7 +197,14 @@ export type RoadHold = { state: string; amount: bigint; currency: string; rail_r
   charged_back?: boolean | null; /** the job's state: a split on a withdrawn job is a cancellation */ job_state?: string | null; /** the payer's card share already went back */ payer_paid_back?: boolean | null } | null;
 
 /** The Money tile of the job at a glance: where the hold is in a word and a line, said as the money road says it. */
-export function moneyTile(h: NonNullable<RoadHold>, o: { holder: string; poster: string; holderIsMe: boolean; posterIsMe: boolean }): { v: string; sub: string } {
+export function moneyTile(h: NonNullable<RoadHold>, o: { holder: string; poster: string; holderIsMe: boolean; posterIsMe: boolean; /** paid on top of the hold (Checklist 14): still held, and sent to the worker */ onTop?: { held: bigint; sent: bigint } }): { v: string; sub: string } {
+  const t = moneyTileOf(h, o), top = o.onTop, cash = (m: bigint) => fmt(m, h.currency);
+  if (!top) return t;
+  if ((h.state === "held" || h.state === "frozen") && top.held > 0n) return { v: `${cash(h.amount + top.held)} ${h.state}`, sub: `${cash(top.held)} of it paid on top · ${t.sub}` };
+  if (top.sent > 0n) return { ...t, sub: `${t.sub}; ${cash(top.sent)} paid on top, sent to ${o.holderIsMe ? "you" : o.holder}` };
+  return t;
+}
+function moneyTileOf(h: NonNullable<RoadHold>, o: { holder: string; poster: string; holderIsMe: boolean; posterIsMe: boolean }): { v: string; sub: string } {
   const cash = (m: bigint) => fmt(m, h.currency);
   const card = h.rail === "stripe", sent = !!h.rail_release_ref;
   const payee = BigInt(h.payee_minor ?? 0), fee = BigInt(h.fee_minor ?? 0), back = h.amount - payee - fee, note = settledNote(h.rail_says);
