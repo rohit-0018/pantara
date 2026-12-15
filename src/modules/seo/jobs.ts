@@ -26,6 +26,8 @@ import { planFor } from "@/core/plans";
 import type { Finding } from "./analyse";
 import { googleDataPort, GoogleAuthLost, GoogleDataRefused, GSC_MAX_ROWS } from "@/core/ports/google-data";
 import { googleDataAccess, markDataReconnect } from "@/core/google-data-access";
+import { places } from "@/core/ports/places";
+import { googleFindings, ownListing, placesQuery } from "./google-check";
 import { syncWindow, gscRows, ga4Rows, AI_SOURCE_FILTER, type FirstPartyRow } from "./first-party";
 
 /** A scan left running this long by a runner that died is claimed again. */
@@ -34,6 +36,30 @@ const STALE_MS = 5 * 60_000;
 const at = (id: string, step: number) => db().updateTable("visibility_scans").set({ step }).where("id", "=", id).where("state", "=", "running").execute();
 
 registerJob("seo.scan", async (payload) => runScan(String(payload.scanId)));
+// a business check reads the Google listing at once, the queued copy the backstop (Checklist 25)
+registerJob("seo.googleCheck", async (payload) => googleCheck(String(payload.checkId)));
+afterEvent("seo.check_requested", "seo.googleNow", async (e) => {
+  const id = String((e.data as { checkId?: unknown } | null)?.checkId ?? "");
+  if (id) void googleCheck(id).catch((err) => log.error({ check: id, err: String(err) }, "google check failed to start"));
+});
+
+/** The business's Google listing and reviews, read once: claimed by its state, so the event and the queued job never both read it. A
+ *  runner that dies after the claim leaves it done with nothing read, which the page says as not read. */
+export async function googleCheck(id: string) {
+  const c = await db().updateTable("business_checks").set({ google_state: "done", google_at: new Date() }).where("id", "=", id).where("google_state", "=", "queued").returning(["id", "company_id", "site"]).executeTakeFirst();
+  if (!c) return;
+  const port = places();
+  if (!port) { await db().updateTable("business_checks").set({ google_state: "no-key" }).where("id", "=", id).execute(); return; }
+  const co = await db().selectFrom("companies").select(["name", "location"]).where("id", "=", c.company_id).executeTakeFirstOrThrow();
+  try {
+    const listing = ownListing(await port.find(placesQuery(co)), { name: co.name, site: c.site });
+    const findings = googleFindings(listing, { name: co.name, site: c.site });
+    await db().updateTable("business_checks").set({ google_state: listing ? "done" : "not-found", google: JSON.stringify({ listing, findings }), google_at: new Date() }).where("id", "=", id).execute();
+  } catch (err) {
+    log.warn({ check: id, err: String(err).slice(0, 300) }, "google listing not read");
+    await db().updateTable("business_checks").set({ google_state: "failed", google_at: new Date() }).where("id", "=", id).execute();
+  }
+}
 // started as soon as the scan is asked for, without holding the request: the queued copy is the backstop; a scan waited up to a minute for
 // the cron at "4%" (client call 2026-11-24)
 afterEvent("seo.scan_requested", "seo.scanNow", async (e) => {
@@ -158,13 +184,13 @@ async function refundAsk(companyId: string, observationId: string, credits: numb
 
 /** The classifier's reading of a kept answer (GEO spec §32): validated item by item and stored with its version. It never fails the answer:
  *  when the classifier is off, errors or times out, the answer stays counted by the rules and the recommendation figures leave it out. */
-async function assessAnswer(companyId: string, personId: string, observationId: string, prompt: string, answer: string, brands: { id: string; name: string; aliases: string[]; isTarget?: boolean }[], namedByRules: Set<string>, projectId: string) {
+async function assessAnswer(companyId: string, personId: string, observationId: string, prompt: string, answer: string, brands: { id: string; name: string; aliases: string[]; isTarget?: boolean }[], namedByRules: Set<string>, projectId: string, free = false) {
   try {
     const eng = await engine();
     if (!eng.assess || !brands.length) return;
     const facts = (await db().selectFrom("ai_vis_projects").select("facts").where("id", "=", projectId).executeTakeFirst())?.facts ?? null;
     const targetId = brands.find((b) => b.isTarget)?.id ?? null;
-    const m = await metered({ companyId, personId }, AI_ASSESS_CALL, { observationId }, (signal) => eng.assess!({ prompt, answer, brands, facts, targetId, signal }), 45_000);
+    const m = await metered({ companyId, personId }, AI_ASSESS_CALL, { observationId }, (signal) => eng.assess!({ prompt, answer, brands, facts, targetId, signal }), 45_000, free ? 0 : 1);
     const r = m.result;
     if (r.outcome !== "answered") { log.warn({ observation: observationId, reason: r.reason }, "ai answer not assessed"); return; }
     const checked = validateAssessment(answer, r.items, brands.map((b) => b.id), namedByRules);
@@ -208,7 +234,7 @@ export async function runAnswersBatch(runId: string) {
   // an ask left running by a runner that died may already be charged: it fails as interrupted, never asked (and charged) twice (review 2026-11-27)
   const lost = await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "interrupted", completed_at: new Date() }).where("run_id", "=", runId).where("status", "=", "running").where("started_at", "<", new Date(Date.now() - AI_STALE_MS)).returning("id").execute();
   // its charge cannot be told apart from the ledger, so its price comes back once: the notice says failed answers cost nothing (review 2026-11-27)
-  if (lost.length) { const price = await priceFor(db(), run.company_id, AI_VIS_CALL); for (const l of lost) await refundAsk(run.company_id, l.id, price, null); }
+  if (lost.length && !run.free) { const price = await priceFor(db(), run.company_id, AI_VIS_CALL); for (const l of lost) await refundAsk(run.company_id, l.id, price, null); }
   for (let i = 0; i < AI_BATCH; i++) {
     const o = await db().updateTable("ai_vis_observations").set({ status: "running", started_at: new Date() })
       .where("id", "=", (eb) => eb.selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId)
@@ -221,7 +247,7 @@ export async function runAnswersBatch(runId: string) {
     let m: Metered<ObserveResult>;
     try {
       if (!eng.observe) throw new Refused("No AI model is connected.", "no-model");
-      m = await metered({ companyId: run.company_id, personId: run.requested_by }, AI_VIS_CALL, { model: o.model, prompt: v.text }, (signal) => eng.observe!({ model: o.model, prompt: v.text, signal }), 90_000);
+      m = await metered({ companyId: run.company_id, personId: run.requested_by }, AI_VIS_CALL, { model: o.model, prompt: v.text }, (signal) => eng.observe!({ model: o.model, prompt: v.text, signal }), 90_000, run.free ? 0 : 1);
     } catch (e) {
       const code = e instanceof Refused ? e.code : "error";
       if (!(e instanceof Refused) && (await askAgain(o.id, o.attempts, "timeout"))) continue; // a timeout or a dropped call is tried again
@@ -247,7 +273,7 @@ export async function runAnswersBatch(runId: string) {
       const cites = [...cite("visible_citation", r.citations), ...cite("retrieved_source", r.retrieved)];
       if (cites.length) await t.insertInto("ai_vis_citations").values(cites).onConflict((oc) => oc.doNothing()).execute();
       if (found.length) await t.insertInto("ai_vis_mentions").values(found.map((f) => ({ id: uuidv7(), observation_id: o.id, brand_id: f.brandId, matched_text: f.matched.slice(0, 200), start_offset: f.start, end_offset: f.end, match_type: f.matchType, mention_order: f.order, list_rank: f.listRank, classifier_version: run.classifier_version }))).execute();
-    }); await assessAnswer(run.company_id, run.requested_by, o.id, v.text, r.text, brands, new Set(found.map((f) => f.brandId)), run.project_id); } catch (e) {
+    }); await assessAnswer(run.company_id, run.requested_by, o.id, v.text, r.text, brands, new Set(found.map((f) => f.brandId)), run.project_id, run.free); } catch (e) {
       // an answer paid for but not kept is failed, and its credit comes back once: it is never asked (and charged) again (review 2026-11-27)
       log.error({ run: runId, observation: o.id, err: String(e).slice(0, 300) }, "ai answer not kept");
       await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "not-kept", engine_call_id: m.callId, completed_at: new Date() }).where("id", "=", o.id).execute();

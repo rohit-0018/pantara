@@ -80,9 +80,11 @@ export function ownTradeSays(t: { title: string; jobs?: string[] }): string {
   return `${t.title} again: ${first.join(more ? ", " : " and ")}${more ? ` and ${more} more job${more === 1 ? "" : "s"}` : ""}`;
 }
 
-export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean; jobs?: string[] }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number; /** platform trades that lead the shuffled rest, in order (Checklist 24, `examplesFor`) */ first?: readonly string[] }): Opening[] {
+export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean; jobs?: string[] }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number; /** platform trades that lead the shuffled rest, in order (Checklist 24, `examplesFor`) */ first?: readonly string[]; /** offer the free business check (Checklist 25) */ check?: boolean }): Opening[] {
   const max = a.max ?? 5;
   const out: Opening[] = [];
+  // a company that has not had its business check is offered it first, free (Checklist 25: "the first session makes something real")
+  if (a.check) out.push({ label: "Check my business for free: website, Google, reviews, AI answers", href: "/seo/check" });
   if (a.draft) out.push({ label: `Carry on: ${a.draft.objective.slice(0, 70)}${a.draft.objective.length > 70 ? "…" : ""}`, href: a.draft.threadId ? `/studio?c=${a.draft.threadId}` : `/studio/${a.draft.id}` });
   if (a.waiting > 0) out.push({ label: `What is waiting on me? (${a.waiting})`, say: "What is waiting on me?" });
   const trades: Opening[] = a.trades.map((t) => { const said = t.own ? ownTradeSays(t) : t.title; return { label: said, say: said, template: t.label }; });

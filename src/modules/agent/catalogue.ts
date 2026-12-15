@@ -3,6 +3,7 @@
 // never chosen. Every call above read carries the member's words that asked for it, checked before anything runs or is proposed.
 import { brandProjectsOf, aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
 import { latestChecksOf } from "@/modules/seo/queries";
+import { businessCheck } from "@/modules/seo/acts/check";
 import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
@@ -119,6 +120,9 @@ export const ACT_TOOLS: ActTool[] = [
   // priced free first, then a second card spends the credits (cards.ts changeCard)
   defineTool(sizeAiChange, "Ask Pantara AI to change one of its results: workId from ai_results and the change in the member's words (`ask`). The card prices it for free; a second card then spends the credits and makes the next version. Never for a result ai_results did not list.",
     (i) => ({ title: "Price this change, free", lines: [clip(String(i.ask ?? ""), 240), "You see what it costs before anything is spent."], yes: "Price it" })),
+  // the first session makes something real for a business that already runs (Checklist 25): its check, free the first time
+  defineTool(businessCheck, "Run a business check of the member's own business: its website (site: the address), its Google listing and reviews, and whether AI assistants name it, each problem with a Fix it. The company's first check is free on every plan; later ones are House's. Offer it when the member runs a business already and has not had one, or asks how their business looks online.",
+    (i) => ({ title: "Check the business", lines: [String(i.site ?? ""), "The website, the Google listing and reviews, and what AI assistants say. The first check is free."], yes: "Run the check" })),
   defineTool(deletePlan, "Delete a plan that is not posted.", () => ({ title: "Delete the plan", lines: ["The plan and its rows go; nothing posted is touched. This cannot be undone."] })),
   defineTool(saveDraft, `Save a job as a draft (title, description, fieldId, criteria, price) the member finishes on the posting form. Never posts. ${AS_WRITTEN_PRICE}`,
     (i) => ({ title: "Save a job draft", lines: [String((i.body as Record<string, unknown>)?.title ?? "")] })),
@@ -466,7 +470,7 @@ const SEO_READ: ReadTool = {
   input_schema: { type: "object", properties: {} },
   async run(_i, actor) {
     const scans = await latestChecksOf(actor.companyId!, 3);
-    if (!scans.length) return { rows: 0, thin: true, sources: [{ table: "visibility_scans", id: "none", label: "SEO & GEO", href: "/seo" }], text: "No SEO check has finished yet: run one at /seo with the site's address." };
+    if (!scans.length) return { rows: 0, thin: true, sources: [{ table: "visibility_scans", id: "none", label: "SEO & GEO", href: "/seo" }], text: "No SEO check has finished yet: offer the business check (seo_businessCheck), the first one free, or the member can run one at /seo/check." };
     const lines: string[] = []; const sources = [];
     const more = (n: number, shown: number, what: string) => (n > shown ? [`  …and ${n - shown} more ${what} at /seo.`] : []);
     for (const x of scans) {
