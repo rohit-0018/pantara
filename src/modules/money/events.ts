@@ -10,6 +10,7 @@ import type { Tx } from "@/core/db/client";
 import { releaseIntent, refundIntent, cancelKeepFee } from "./acts/settle";
 import { enqueue } from "@/core/jobs";
 import { chargeOutsideFee, voidOutsideFee } from "./acts/owed";
+import { priceAgreed, extrasFollow } from "./acts/extras";
 
 const emitWith = (tx: Tx, e: Emitted) => (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) =>
   emitEvent(tx, e.actorPersonId ? { personId: e.actorPersonId, companyId: e.actorCompanyId } : null, ev);
@@ -60,6 +61,22 @@ onEvent("job.accepted", "money.ensureHold", ensureHold);
 onEvent("job.edited", "money.ensureHold", ensureHold);
 // a price both sides agreed after it was taken (Checklist 14): a hold not paid in yet is re-priced, its fee worked out on the new total
 onEvent("job.change_decided", "money.ensureHold", async (e, tx) => { const d = e.data as { decision?: string; changed?: { price?: unknown } } | null; if (d?.decision === "agreed" && d.changed?.price) await ensureHold(e, tx); });
+// ... and money already held: a higher price asks for the extra, paid in before hand-in; a lower one goes back at once (Checklist 14.2-14.3)
+onEvent("job.change_decided", "money.heldPrice", async (e, tx) => {
+  const d = e.data as { decision?: string; changeId?: string; changed?: { price?: unknown } } | null;
+  if (d?.decision === "agreed" && d.changed?.price && d.changeId) await priceAgreed(tx, e.subjectId, d.changeId, e.actorPersonId!, emitWith(tx, e));
+});
+// what was paid on top of a hold follows it: to the worker when they get the whole price, back to the payer otherwise (acts/extras.ts)
+onEvent("hold.release_requested", "money.extrasFollow", async (e, tx) => {
+  const d = e.data as { back?: string; cancelled?: string } | undefined;
+  const whole = !d?.cancelled && BigInt(d?.back ?? "0") === 0n;
+  await extrasFollow(tx, e.subjectId, whole ? "release" : "return", whole ? "the job was released" : d?.cancelled ? "the job was cancelled" : "the dispute gave the worker part of the price");
+});
+onEvent("hold.refund_requested", "money.extrasFollow", async (e, tx) => extrasFollow(tx, e.subjectId, "return", "the job's money went back to the payer"));
+onEvent("hold.charged_back", "money.extrasFollow", async (e, tx) => {
+  const was = (e.data as { was?: string } | undefined)?.was;
+  if (was === "held" || was === "frozen") await extrasFollow(tx, e.subjectId, "return", "the payment for the job was charged back");
+});
 // a job paid outside Pantara still pays its fee (Take-Rate §5.8): invoiced to the poster when it is taken (money/owed.ts)
 onEvent("job.accepted", "money.outsideFee", async (e, tx) => chargeOutsideFee(tx, e.subjectId));
 // handed back undelivered, whether the holder gave it back or the poster took back overdue work (27 S-2: only after the grace): the work

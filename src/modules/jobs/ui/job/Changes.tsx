@@ -46,10 +46,10 @@ export function Changes({ jobId, changes, canAsk, priceLocked, criteria, gate, t
           </div>
           <Field label="What “done” means, one per line (blank: the same)"><Textarea name="criteria" rows={3} placeholder={criteria.join("\n")} /></Field>
           <Field label="Why (optional)"><Input name="note" maxLength={1000} /></Field>
-          <p className="text-[12px] text-ink-3">A new price has Pantara&rsquo;s fee worked out again on it. Changed checklist items are ticked again.</p>
+          <p className="text-[12px] text-ink-3">A new price has Pantara&rsquo;s fee worked out again on it. On money already held, a higher price is paid in before the work is handed in, and a lower one goes back to the payer at once. Changed checklist items are ticked again.</p>
         </ActForm>
       </details>}
-      {!canAsk && !open && <p className="text-[13px] text-ink-3">The work has been handed in, so its terms no longer change.</p>}
+      {!canAsk && !open && <p className="text-[13px] text-ink-3">The work has been handed in, so its terms no longer change. The payer may still add a bonus.</p>}
       {past.length > 0 && <ul className="grid gap-1.5">{past.map((c) => (
         <li key={c.id} className="text-[12.5px] flex flex-wrap gap-x-2.5 gap-y-1 items-baseline">
           <span className="font-semibold">{STATE[c.state]}</span>

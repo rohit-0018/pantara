@@ -9,7 +9,8 @@ import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts
 import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "@/modules/money/acts/payouts";
 import { connectStripe } from "@/modules/money/acts/connect";
 import { opFrom } from "@/core/op";
-import { recordOwedPaid, voidOwed } from "@/modules/money/acts/owed"; // every form's op id reaches its act (24 L-18)
+import { recordOwedPaid, voidOwed } from "@/modules/money/acts/owed";
+import { fundExtra, addBonus, dropExtra, confirmExtraReceipt } from "@/modules/money/acts/extras"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -21,6 +22,15 @@ export async function unmarkSentAction(_: Outcome | null, d: FormData): Promise<
 // the wallet's two steps (ADR-016): terms for the connected wallet to fund, then the funding transaction to check on chain
 export async function escrowTermsAction(holdId: string, payer: string): Promise<Outcome<EscrowShows>> { return escrowTerms({ holdId, payer }) as Promise<Outcome<EscrowShows>>; }
 export async function escrowFundedAction(holdId: string, txHash: string): Promise<Outcome> { return escrowFunded({ holdId, txHash }); }
+// money on top of a held job: an agreed higher price, a bonus (Checklist 14)
+export async function fundExtraAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return fundExtra({ extraId: str(d, "extraId") }); }
+export async function dropExtraAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dropExtra({ extraId: str(d, "extraId") }); }
+export async function confirmExtraReceiptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirmExtraReceipt({ extraId: str(d, "extraId"), reference: str(d, "reference") }); }
+export async function addBonusAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const amount = toMinor(str(d, "amount") ?? "");
+  if (amount === null) return { ok: false, refused: true, says: "amount: write a number with up to two decimals", code: "input", field: "amount" };
+  return addBonus({ jobId: str(d, "jobId"), amount: amount.toString(), note: opt(d, "note") });
+}
 export async function confirmReceiptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirmReceipt({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
 export async function receiveLateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return receiveLate({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
 export async function dismissLateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismissLate({ holdId: str(d, "holdId") }); }
