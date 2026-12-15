@@ -77,7 +77,7 @@ describe("simple bricks (client call 2026-11-03)", () => {
   it("asks the model for plain short titles, two or three checks and three to eight rows, and holds a model cut to three checks while a template keeps its own", () => {
     expect(FORMAT_RULES).toContain(`at most ${SIMPLE.titleWords} everyday words`);
     expect(FORMAT_RULES).toContain("two or three lines");
-    expect(FORMAT_RULES).toMatch(/there is no target number/); // the answers decide the jobs, not a count (QA 2026-11-14)
+    expect(FORMAT_RULES).toMatch(/never padded to reach a number/); // the answers decide the jobs, not a count (QA 2026-11-14); Checklist 21 gives a range to aim for
     const five = ["One", "Two", "Three", "Four", "Five"];
     const out = parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Security audit of the contracts", criteria: five, dependsOn: [] }], refusal: "" }, registry);
     expect(out!.rows[0]!.criteria).toEqual(["One", "Two", "Three"]);

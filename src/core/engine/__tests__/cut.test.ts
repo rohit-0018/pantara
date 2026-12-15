@@ -1,6 +1,6 @@
 // design/19: one door for every cut. Pure: no database, no network.
 import { describe, it, expect } from "vitest";
-import { normaliseCut } from "../cut";
+import { normaliseCut, LIMITS } from "../cut";
 import { fits, clears, cutFromTemplates, cutFromNamedTemplate } from "../rules";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { fromLine } from "@/modules/studio/ui/hue";
@@ -44,7 +44,7 @@ describe("normaliseCut", () => {
       for (const r of out) { expect(r.scope).toBeTruthy(); expect(r.criteria!.length).toBeGreaterThanOrEqual(2); expect(r.phase).toBeTruthy(); }
     }
     expect(normaliseCut("nonsense", registry)).toEqual([]);
-    expect(normaliseCut(Array.from({ length: 40 }, (_, i) => ({ seq: i + 1, typeCode: "SEC.FUZZ", title: `Suite ${i}`, dependsOn: [] })), registry).length).toBe(24);
+    expect(normaliseCut(Array.from({ length: 40 }, (_, i) => ({ seq: i + 1, typeCode: "SEC.FUZZ", title: `Suite ${i}`, dependsOn: [] })), registry).length).toBe(LIMITS.rows);
   });
 });
 
