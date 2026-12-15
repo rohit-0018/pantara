@@ -1467,6 +1467,34 @@ export interface ProjectPots {
   warned_for: string | null;
 }
 
+export interface ProjectRules {
+  action: string;
+  active: Generated<boolean>;
+  checked_at: Timestamp | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  crossed_at: Timestamp | null;
+  currency: Generated<string>;
+  held_why: string | null;
+  host: string;
+  id: string;
+  job_id: string | null;
+  last_value: number | null;
+  line: number;
+  project_id: string;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  waiting: Generated<boolean>;
+  watch: string;
+  work_brief: string | null;
+  work_criteria: Generated<Json>;
+  work_days: number | null;
+  work_field_id: string | null;
+  work_price_minor: Int8 | null;
+  work_title: string | null;
+}
+
 export interface Projects {
   business_context: string | null;
   business_profile: Json | null;
@@ -2235,6 +2263,7 @@ export interface DB {
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   project_pots: ProjectPots;
+  project_rules: ProjectRules;
   project_sold_jobs: ProjectSoldJobs;
   projects: Projects;
   rail_webhooks: RailWebhooks;

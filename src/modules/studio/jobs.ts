@@ -8,7 +8,7 @@ import { db, tx, type Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { env } from "@/core/env";
-import { notify } from "@/core/notify";
+import { notify, notifyCompany } from "@/core/notify";
 import { engine, metered, creditPrice, type WorkResult, type Metered } from "@/core/ports/engine";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { Refused } from "@/core/errors";
@@ -32,6 +32,7 @@ import { setText, smallSizeCheck } from "./svg-edit";
 import { kinPlans, ownBrandFirst, siteLogo, aiWorksOf } from "./ai-queries";
 import { heldNow, HELD_LOOK_MS, HELD_WAIT_MS, type HeldRow } from "./held";
 import { postPlan } from "./acts/plan";
+import { postRuleWork } from "./acts/rules";
 import { actorForSeat } from "@/core/session";
 import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
@@ -433,3 +434,21 @@ export async function postHeld(payload: Record<string, unknown>, cursor: unknown
   return left.length ? { done: false, cursor: left, delayMs: HELD_LOOK_MS } : { done: true };
 }
 registerJob("studio.postHeld", (payload, { cursor }) => postHeld(payload, cursor));
+
+/** studio.ruleStart — a Rule set to start the work saw its line crossed (projects/events.ts checkRules): the work is posted in the name of
+ *  the member who set the Rule, only within every limit (studio.postRuleWork with __auto). Held back by any limit, it waits for the owner on
+ *  the to-do list with the reason, and they are told once. Someone who has left the company posts nothing. */
+export async function ruleStart(payload: Record<string, unknown>): Promise<StepResult> {
+  const ruleId = String(payload.ruleId ?? "");
+  const r = await db().selectFrom("project_rules as r").innerJoin("projects as p", "p.id", "r.project_id").select(["r.id", "r.company_id", "r.created_by", "r.work_title", "r.waiting", "p.code", "p.title"]).where("r.id", "=", ruleId).executeTakeFirst();
+  if (!r) return { done: true };
+  const actor = await actorForSeat(r.created_by, r.company_id);
+  const o = actor ? await postRuleWork({ ruleId, __auto: true }, { actor }) : { ok: false as const, says: "The member who set this Rule has left the company, so nothing is posted in their name.", code: "left" };
+  if (o.ok || o.code === "kept" || o.code === "not-start") return { done: true };
+  await tx(async (t) => {
+    await t.updateTable("project_rules").set({ waiting: true, held_why: o.says.slice(0, 300), updated_at: new Date() }).where("id", "=", ruleId).execute();
+    await notifyCompany(t, r.company_id, { category: "projects", kind: "rule.held", title: `Pantara asks first: ${r.work_title ?? "the work"}`.slice(0, 140), body: `${r.title} · ${o.says} It is on your to-do list.`.slice(0, 240), href: `/projects/${r.code}#rules` }, { roles: ["owner"] });
+  });
+  return { done: true };
+}
+registerJob("studio.ruleStart", (payload) => ruleStart(payload));

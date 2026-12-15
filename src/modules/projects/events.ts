@@ -1,12 +1,14 @@
 // A step becoming unblocked raises one notification to whoever holds it (SPEC §Projects · 6, U2): when what it waited on is done, and
 // when the owner takes away what blocked it (a dependency or a job removed, gap P2-13). Once per blocked spell, not once ever: a step
 // blocked again by a new dependency is told again when that clears.
-import { onEvent } from "@/core/events";
+import { onEvent, emitEvent } from "@/core/events";
+import { enqueue } from "@/core/jobs";
 import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
 import { potsFor } from "./pot-queries";
+import { bareHost, crossedOf, ruleWords, valueWords, type RuleAction, type RuleWatch } from "./rules";
 
 const DONE = new Set(["confirmed", "paid"]);
 const OVER = ["confirmed", "paid", "withdrawn", "expired", "handed_back"]; // a step that is over is never "unblocked"
@@ -58,4 +60,35 @@ onEvent("studio.posted", "projects.potWarningPlan", async (e, tx) => {
   if (!code) return;
   const p = await tx.selectFrom("projects").select("id").where("code", "=", code).executeTakeFirst();
   if (p) await warnPots(tx, p.id);
+});
+
+// Rules (Checklist items 7, 8, 10): a finished weekly check is read against every Rule switched on for that website. The first check that
+// finds the line crossed does what the owner chose, once a crossing: tell them, put the work on the to-do list, or start the work within the
+// limits (the Studio's studio.ruleStart posts it, or hands it back to the owner with the reason). A check back on the right side re-arms it.
+export async function checkRules(tx: Tx, companyId: string, watch: RuleWatch, hosts: string[], value: number | null) {
+  const names = [...new Set(hosts.map(bareHost).filter(Boolean))];
+  if (!names.length) return;
+  const rules = await tx.selectFrom("project_rules as r").innerJoin("projects as p", "p.id", "r.project_id").selectAll("r").select(["p.code", "p.title as project_title"])
+    .where("r.company_id", "=", companyId).where("r.watch", "=", watch).where("r.host", "in", names).where("r.active", "=", true).forUpdate().execute();
+  const now = new Date();
+  for (const r of rules) {
+    const c = crossedOf(r.watch, r.line, value);
+    if (c === null) { await tx.updateTable("project_rules").set({ checked_at: now }).where("id", "=", r.id).execute(); continue; }
+    const fresh = c && r.state !== "crossed";
+    await tx.updateTable("project_rules").set({ state: c ? "crossed" : "kept", last_value: value, checked_at: now, ...(fresh && { crossed_at: now, ...(r.action === "suggest" && { waiting: true, held_why: null }) }) }).where("id", "=", r.id).execute();
+    if (!fresh) continue;
+    const rule = ruleWords(r), found = valueWords(r.watch, value), action = r.action as RuleAction;
+    await emitEvent(tx, null, { name: "rule.crossed", subjectType: "project", subjectId: r.project_id, data: { ruleId: r.id, rule, found, action } });
+    const body = action === "tell" ? `${r.project_title} · this week: ${found}.` : action === "suggest" ? `${r.project_title} · this week: ${found}. "${r.work_title ?? "The work"}" is on your to-do list.` : `${r.project_title} · this week: ${found}. Pantara is starting "${r.work_title ?? "the work"}" within your limits.`;
+    await notifyCompany(tx, companyId, { category: "projects", kind: "rule.crossed", title: `Rule crossed: ${rule}`.slice(0, 140), body: body.slice(0, 240), href: `/projects/${r.code}#rules` }, { roles: ["owner"] });
+    if (action === "start") await enqueue("studio.ruleStart", { ruleId: r.id }, { tx });
+  }
+}
+onEvent("seo.ai_checked", "projects.rulesAi", async (e, tx) => {
+  const d = (e.data ?? {}) as { companyId?: string; domains?: string[]; visibility?: number | null };
+  if (d.companyId) await checkRules(tx, d.companyId, "ai_mentions", d.domains ?? [], typeof d.visibility === "number" ? Math.round(d.visibility * 100) : null);
+});
+onEvent("seo.site_checked", "projects.rulesSite", async (e, tx) => {
+  const d = (e.data ?? {}) as { companyId?: string; host?: string; problems?: number | null };
+  if (d.companyId && d.host) await checkRules(tx, d.companyId, "site_problems", [d.host], typeof d.problems === "number" ? d.problems : null);
 });

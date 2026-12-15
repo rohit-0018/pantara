@@ -110,6 +110,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "projects.proposeVentureBrief": "draft", "projects.setInstructions": { never: "The instructions Pantara AI follows in a project are written by its owner on the project page, never by the AI itself." }, "projects.fillVentureBrief": { never: "Filling the brief from the project is a button on the project page, with its price on it; in a conversation a change is proposed with projects_proposeVentureBrief." }, "projects.editVentureBrief": "commit", "projects.decideVentureBrief": "commit", "projects.delete": "money",
   // budget pots (Checklist 45): a pot is the owner's limit, confirmed on a card; how far managers may go is the owner's own, on the project page
   "projects.setPot": "commit", "projects.removePot": "money", "projects.undoPotChange": "commit",
+  "projects.setRule": "commit", "projects.switchRule": "commit", "projects.removeRule": "commit", "projects.putOffRuleWork": "commit", "projects.undoRuleChange": "commit", // Rules (Checklist 7-10): a proposal the owner confirms
   "projects.setManagerLimit": { never: "How far managers may set pots is the owner's own choice, made on the project page." }, // a proposal changes nothing until the owner says yes (design/39)
 
   "race.optIn": "commit", "race.optOut": "commit",
@@ -140,7 +141,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "crm.link": "commit", "crm.reply": "commit", "crm.askChannel": "commit", "crm.privacy": "commit", "crm.remove": "money", "crm.removeHandle": "money", "crm.merge": "money",
   "studio.savePlan": "draft", "studio.editRows": "draft", "studio.addBrick": "draft", "studio.planFromDeals": "draft", "studio.makePiece": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
   "studio.decompose": "commit", // metered: asked before credits are spent; answering its questions is that ask (user 2026-11-26) (the card no longer names them, client 2026-11-04)
-  "studio.postPlan": "commit", "studio.postAfterAi": "commit", "studio.decideGate": "commit", // a test result opens or keeps closed the rows after it
+  "studio.postRuleWork": "commit", "studio.postPlan": "commit", "studio.postAfterAi": "commit", "studio.decideGate": "commit", // a test result opens or keeps closed the rows after it
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
   "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit", "studio.setAiVersions": "commit", "studio.shareWork": "commit", "studio.unshareWork": "commit",
   "studio.editPiece": { never: "A piece's text is edited only by the member's own Save in the side panel's editor." },

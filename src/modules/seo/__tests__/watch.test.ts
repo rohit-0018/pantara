@@ -99,3 +99,16 @@ describe("what changed", () => {
     expect(changeNotice("a.co", { broke: [], fixed: [] })).toBeNull();
   });
 });
+
+describe("a finished check, for a project's Rules", () => {
+  // @spec Checklist 7 · a Rule is read on the weekly checks that already run: how many problems the website check found, or that it was down
+  it("says how many checks failed, and that a site which did not answer could not be read", async () => {
+    const me = await house(); await checked(me); await watchSite({ site: SITE, on: true }, { actor: me.actor });
+    const said = () => db().selectFrom("events").select("data").where("name", "=", "seo.site_checked").where("subject_id", "=", me.co.id).orderBy("at").orderBy("id").execute();
+    serve(GOOD.replace("<head>", `<head><meta name="robots" content="noindex">`));
+    await week(me, 1);
+    serve("down", 503);
+    await week(me, 2);
+    expect((await said()).map((e) => e.data)).toEqual([{ companyId: me.co.id, host: "example.com", problems: 1 }, { companyId: me.co.id, host: "example.com", problems: null }]);
+  });
+});
