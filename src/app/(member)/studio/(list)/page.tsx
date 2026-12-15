@@ -18,7 +18,7 @@ import { planById, startingTrades } from "@/modules/studio/queries";
 import { templateCards, aiCuts } from "@/modules/studio/template-queries";
 import { starterCards } from "@/modules/agent/starters";
 import { quote } from "@/modules/assistant/queries";
-import { studioThreads, conversation, projectScope, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads, pieceGroups } from "@/modules/agent/queries";
+import { studioThreads, conversation, projectScope, projectMissingLine, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads, pieceGroups } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
@@ -53,6 +53,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   ]);
   // a project's conversation shows the project's board too, whatever the chat itself has touched
   const home = !convo && sp.project ? await projectScope(sp.project, actor) : null; // a project's home: its conversations and its board
+  const missing = convo ? null : projectMissingLine(sp.project, home); // (QA 2026-12-14 #56, #60)
   const planIds = [...new Set([...(await projectPlanIds(convo?.project_id ?? home?.id ?? null, actor)), ...((convo?.plan_ids ?? []) as string[])])];
   const planId = sp.plan && planIds.includes(sp.plan) ? sp.plan : planIds[planIds.length - 1];
   const [plan, hues, types] = planId ? await Promise.all([planById(planId, actor.companyId, actor), fieldHues(), jobTypes()]) : [null, null, []];
@@ -98,7 +99,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       planProject={plan?.project_id ?? null}
       meter={convo ? await contextFor(convo.id, actor, pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null}
       connector={<StudioConnectors actor={actor} to={convo ? `/studio?c=${convo.id}` : "/studio"} />}
-      scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
+      missing={missing} scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />
   );

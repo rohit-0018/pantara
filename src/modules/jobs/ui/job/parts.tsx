@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
-import { RELEASE_CONFIRM_WITHIN, fmt } from "@/core/money";
+import { RELEASE_CONFIRM_WITHIN, fmt, settledNote } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { Faced } from "@/ui/FaceName";
 import { possessive } from "@/ui/labels";
@@ -200,8 +200,8 @@ export type RoadHold = { state: string; amount: bigint; currency: string; rail_r
 export function moneyTile(h: NonNullable<RoadHold>, o: { holder: string; poster: string; holderIsMe: boolean; posterIsMe: boolean }): { v: string; sub: string } {
   const cash = (m: bigint) => fmt(m, h.currency);
   const card = h.rail === "stripe", sent = !!h.rail_release_ref;
-  const payee = BigInt(h.payee_minor ?? 0), fee = BigInt(h.fee_minor ?? 0), back = h.amount - payee - fee;
-  const sends = h.needs_account ? (o.holderIsMe ? "set up Stripe under Money → Payouts to receive it" : `waits for ${o.holder} to set up Stripe`) : card && !h.rail_says ? "Stripe is sending it" : "an operator confirms it";
+  const payee = BigInt(h.payee_minor ?? 0), fee = BigInt(h.fee_minor ?? 0), back = h.amount - payee - fee, note = settledNote(h.rail_says);
+  const sends = h.needs_account ? (o.holderIsMe ? "set up Stripe under Money → Payouts to receive it" : `waits for ${o.holder} to set up Stripe`) : card && !h.rail_says ? "Stripe is sending it" : note ? `${note.replace(/^The card/, "the card")}; an operator confirms it` : "an operator confirms it";
   // where a released hold went: the escrow's wallet, the holder's own Stripe account (a transfer), else their Pantara balance
   const paidTo = h.rail_ref?.startsWith("escrow:") ? h.rail_ref : h.rail_release_ref ?? "";
   if (h.charged_back) return { v: "Charged back", sub: `The payer's bank took ${cash(h.amount)} back` }; // QA 2026-12-12 #37
@@ -257,6 +257,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   // a split with nothing to the payee (both cancelled) went back whole: the payee received nothing (QA 2026-12-11)
   const sent = !!hold?.rail_release_ref, split = s === "split", back = s === "refunded" || (split && hold?.payee_minor != null && BigInt(hold.payee_minor) === 0n), frozen = s === "frozen";
   const alone = split && !back && hold?.job_state === "withdrawn"; // the poster cancelled alone: a cancellation, not a decided split (QA 2026-12-12 #44)
+  const note = settledNote(hold?.rail_says);
   // index of the stop the money is on: 0 promised, 1 paid in, 2 held, 3 released, 4 reached (5 = all done)
   const at = !hold ? 0 : s === "pending" ? 1 : s === "held" || frozen ? 2 : (s === "released" || split || back) && !sent ? 3 : 5;
   const cur = Math.min(at, 4);
@@ -317,6 +318,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     facts.push({ say: `Back to ${card ? "the card that paid" : poster} · ${cash(hold.amount - payee - fee)}`, tone: !card || sent || hold.payer_paid_back ? "done" : "wait" });
     facts.push({ say: `Half the fee to ${holder} · ${cash(payee)}`, tone: sent ? "done" : "wait" });
     facts.push({ say: `Fee kept ${cash(fee)}`, tone: "wait" });
+    if (!sent && note) facts.push({ say: note, tone: "wait" });
     if (!sent) facts.push(hold.needs_account ? { say: `Waits for ${holder} to set up Stripe`, tone: "wait" } : card && !hold.rail_says ? { say: "Stripe sends it in a minute or two", tone: "wait" } : { say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
   }
   if (hold && at >= 3 && !back && !alone) {
@@ -324,6 +326,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     if (payee !== null && fee > 0n) facts.push({ say: `Fee ${cash(fee)}`, tone: "wait" });
     if (split && payee !== null) facts.push({ say: `Share ${cash(payee + fee)} of ${cash(hold.amount)}`, tone: "wait" });
     if (!split) facts.push({ say: byTicks ? "On both ticks" : "Operator decision", tone: "wait" });
+    if (!sent && note) facts.push({ say: note, tone: "wait" });
     if (!sent) facts.push(hold.needs_account ? { say: `Waits for ${holder} to set up Stripe`, tone: "wait" } : hold.rail === "stripe" && !hold.rail_says ? { say: "Stripe sends it in a minute or two", tone: "wait" } : { say: RELEASE_CONFIRM_WITHIN.charAt(0).toUpperCase() + RELEASE_CONFIRM_WITHIN.slice(1), tone: "wait" });
   }
   if (hold && back) {

@@ -13,7 +13,7 @@ export type PlanFigures = {
   /** Pantara AI's pieces that stopped, and market bricks with no price: both wait on the member */ failed: number; unpriced: number;
   /** the owner's own jobs not done yet, and posted jobs handed in that the owner has to confirm: both wait on them (Checklist 23, 46); and the owner's jobs done, part of the whole work and what is made */ yours: number; confirm: number; yoursDone: number;
   /** the first titles of what is being made, made and waiting, for the Now strip */ names: { making: string[]; made: string[]; waiting: string[] };
-  /** what the unposted market bricks come to, by currency, in minor units */ planned: Record<string, bigint>;
+  /** what the unposted market bricks come to, by currency, in minor units, the owner's own jobs aside (QA 2026-12-14 A) */ planned: Record<string, bigint>;
 };
 
 export function planFigures(ws: Workspace[]): PlanFigures {
@@ -21,7 +21,7 @@ export function planFigures(ws: Workspace[]): PlanFigures {
   const ai = bricks.filter((b) => b.ai?.by === "ai" && b.ai.mode !== "preview" && !b.postedJobId);
   const market = bricks.filter((b) => !b.postedJobId && b.ai?.by !== "ai" && !b.capital && !b.yours); // the owner's own jobs are never posted (Checklist 23)
   const planned: Record<string, bigint> = {};
-  for (const b of market) if (b.price && BigInt(b.price) > 0n) planned[b.currency] = (planned[b.currency] ?? 0n) + BigInt(b.price);
+  for (const b of market) if (b.price && BigInt(b.price) > 0n && !b.yours) planned[b.currency] = (planned[b.currency] ?? 0n) + BigInt(b.price);
   const runs = ws.map((w) => runPlan(w.bricks ?? [...w.done, ...w.market]));
   const unpriced = runs.flatMap((r) => r.unpriced);
   const yours = runs.flatMap((r) => r.yours);

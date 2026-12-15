@@ -42,7 +42,7 @@ beforeAll(async () => {
 });
 afterEach(() => setEngineForTests(null));
 
-const JOB = { title: "Index the bridge events", description: "x", fieldId: "PR", price: "80000", currency: "GBP", criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" };
+const JOB = { title: "Index the bridge events", description: "x", fieldId: "PR", price: "800", currency: "GBP", criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" };
 
 describe("with a model", () => {
   it("a write the model was steered to by a record's text is not drawn, and it is told why", async () => {

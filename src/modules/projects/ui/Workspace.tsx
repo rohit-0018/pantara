@@ -16,6 +16,7 @@ import type { ProjectView } from "../project-queries";
 import { BrickTags, MediumBrick } from "./brick/BrickCard";
 import type { BrickExtra } from "./brick/extras";
 import { DoneResult } from "./DoneResult";
+import { doneSeqsOf, notReadyWhy } from "./map-model";
 
 const NO_FACTS: Facts = { saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map(), docs: new Map() };
 const WORK: Record<string, { word: string; ink: string }> = { running: { word: "Working", ink: "text-brand-ink" }, done: { word: "Ready", ink: "text-verified-deep" }, failed: { word: "Did not finish", ink: "text-disputed-deep" } };
@@ -40,8 +41,8 @@ function DoneByUs({ b, planId, x }: { b: Brick; planId?: string; x?: BrickExtra 
   );
 }
 
-/** A row can go out when it has a price, is not locked capital or Pantara's own, and everything it waits on is posted or made. */
-const readyToPost = (b: Brick, done: Set<number>) => !b.postedJobId && b.price !== null && BigInt(b.price) > 0n && !b.capital?.locked && b.ai?.by !== "ai" && b.after.every((a) => done.has(a.seq));
+/** A row can go out when it has a price, is not locked, the owner's own or Pantara's own, and everything it waits on is posted or made. */
+const readyToPost = (b: Brick, done: Set<number>) => !b.postedJobId && b.price !== null && BigInt(b.price) > 0n && !b.capital?.locked && !b.locked && !b.yours && b.ai?.by !== "ai" && b.after.every((a) => done.has(a.seq));
 
 function Post({ planId, seqs, label, tone }: { planId: string; seqs: number[]; label: string; tone: "dark" | "line" }) {
   return (
@@ -61,7 +62,7 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz, x }
     <li className="rounded-[18px] border border-line bg-surface p-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)] items-start">
       <div className="grid gap-2 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge cls={posted ? "bg-open-room text-open-deep" : "bg-sunk text-ink-2"}>{posted ? STATE_LABEL[b.jobState ?? ""] ?? b.jobState : b.capital?.locked ? "Locked" : b.price === null ? "Needs a price" : !b.after.every((a) => doneSeqs.has(a.seq)) ? `Waits on ${b.after.filter((a) => !doneSeqs.has(a.seq)).map((a) => a.seq).join(", ")}` : "Ready to post"}</Badge>
+          <Badge cls={posted ? "bg-open-room text-open-deep" : "bg-sunk text-ink-2"}>{posted ? STATE_LABEL[b.jobState ?? ""] ?? b.jobState : b.yours ? (b.yours.done ? "Done" : "Yours") : b.capital?.locked || b.locked ? "Locked" : b.price === null ? "Needs a price" : !b.after.every((a) => doneSeqs.has(a.seq)) ? `Waits on ${b.after.filter((a) => !doneSeqs.has(a.seq)).map((a) => a.seq).join(", ")}` : "Ready to post"}</Badge>
           {/* the Pantara AI tag beside the Optional one (client call 2026-11-26, 07:18); before posting, the switch below says who does it */}
           <BrickTags ai={x?.ai} optional={b.optional} short={!posted && !!b.ai} />
           {posted && b.jobCode && <Link href={`/jobs/${b.jobCode}`} className="text-[12px] font-semibold text-ink-2 hover:underline">Open the job</Link>}
@@ -72,13 +73,13 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz, x }
             <span aria-hidden>·</span>
             {b.after.length === 0 ? <span className="font-semibold text-verified-deep">Can start now</span> : <span>Waits on {b.after.map((a) => `${a.seq}. ${a.title}`).join(", ")}{b.after.every((a) => doneSeqs.has(a.seq)) ? " (posted)" : ""}</span>}
             <span aria-hidden>·</span>
-            <span>{b.price === null ? "No price yet" : <>{fmt(BigInt(b.price), b.currency)}<span className="ml-1"><PriceFrom r={{ price: BigInt(b.price), priceFrom: b.priceFrom, priceSource: b.priceSource, suggested: b.suggested }} /></span></>}</span>
+            <span>{b.yours ? "Yours to do" : b.price === null ? "No price yet" : <>{fmt(BigInt(b.price), b.currency)}<span className="ml-1"><PriceFrom r={{ price: BigInt(b.price), priceFrom: b.priceFrom, priceSource: b.priceSource, suggested: b.suggested }} /></span></>}</span>
           </p>
         )}
-        {!posted && b.ai && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} />}
+        {!posted && b.ai && !b.locked && !b.yours && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} />}
         {b.criteria.length > 0 && <ul className="grid gap-0.5 text-[12.5px] text-ink-2 list-disc pl-4">{b.criteria.slice(0, 4).map((c) => <li key={c}>{c}</li>)}</ul>}
         {!posted && canEdit && ready && <Post planId={planId} seqs={[b.seq]} label="Post this job" tone="dark" />}
-        {!posted && canEdit && !ready && <p className="text-[12.5px] text-ink-3">{b.capital?.locked ? b.capital.why : b.price === null ? "Set a price to post it." : b.after.length ? "Post what it waits on first." : ""}</p>}
+        {!posted && canEdit && !ready && <p className="text-[12.5px] text-ink-3">{notReadyWhy(b)}</p>}
         {!posted && canEdit && <EditBrick b={b} planId={planId} at={at} />}
       </div>
       <div aria-label={`How "${b.title}" looks on the market`} className="min-w-0 pointer-events-none select-none" inert>
@@ -106,7 +107,7 @@ function EditBrick({ b, planId, at }: { b: Brick; planId: string; at: string }) 
   );
 }
 
-const doneOf = (w: Data) => new Set([...w.done, ...w.market].filter((b) => b.postedJobId || b.ai?.by === "ai").map((b) => b.seq));
+const doneOf = (w: Data) => doneSeqsOf([...w.done, ...w.market]);
 const posting = (rows: { b: Brick; w: Data }[]) => [...new Set(rows.map(({ w }) => w))].map((w) => ({ w, seqs: rows.filter((r) => r.w === w && readyToPost(r.b, doneOf(w))).map((r) => r.b.seq) }));
 
 /** An unposted market brick's controls, in its details on the map (Kirill, 2026-11-22): Pantara AI's switch where it can make it, post it
@@ -117,9 +118,9 @@ export function BrickControls({ b, w, canEdit }: { b: Brick; w: Data; canEdit: b
   const d = doneOf(w), ready = readyToPost(b, d);
   return (
     <div className="grid gap-2">
-      {b.ai && <AiSwitch ai={b.ai} seq={b.seq} planId={w.planId} />}
+      {b.ai && !b.locked && !b.yours && <AiSwitch ai={b.ai} seq={b.seq} planId={w.planId} />}
       {ready ? <Post planId={w.planId} seqs={[b.seq]} label="Post this job" tone="dark" />
-        : <p className="text-[12.5px] text-ink-3">{b.capital?.locked ? b.capital.why : b.price === null ? "Set a price to post it." : b.after.length ? "Post what it waits on first." : ""}</p>}
+        : <p className="text-[12.5px] text-ink-3">{notReadyWhy(b)}</p>}
       <EditBrick b={b} planId={w.planId} at={w.at} />
     </div>
   );

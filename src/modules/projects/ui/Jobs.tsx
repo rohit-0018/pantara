@@ -11,6 +11,7 @@ import type { ProjectView } from "../project-queries";
 import { stepWord } from "../steps";
 import { AiBrickRow, BrickRow, JobRow, Post, readyToPost, type Gate } from "./JobRows";
 import { OrderMode } from "./OrderMode";
+import { doneSeqsOf } from "./map-model";
 import { ReorderForm } from "./ReorderForm";
 import "./project.css";
 
@@ -40,7 +41,7 @@ export function Jobs({ p, ws, gate, tz, candidates, now, canEdit }: { p: Project
   const g = gate();
   const bricks = ws.flatMap((w) => (w.bricks ?? [...w.done, ...w.market]).map((b) => ({ b, w })));
   const byJob = new Map(bricks.filter(({ b }) => b.postedJobId).map(({ b }) => [b.postedJobId!, b]));
-  const doneOf = (w: Workspace) => new Set((w.bricks ?? [...w.done, ...w.market]).filter((b) => b.postedJobId || b.ai?.by === "ai").map((b) => b.seq));
+  const doneOf = (w: Workspace) => doneSeqsOf(w.bricks ?? [...w.done, ...w.market]);
   const unposted = bricks.filter(({ b }) => !b.postedJobId && b.ai?.by !== "ai");
   const made = bricks.filter(({ b }) => !b.postedJobId && b.ai?.by === "ai");
   const readyBy = [...new Set(unposted.map(({ w }) => w))].map((w) => ({ w, seqs: unposted.filter((r) => r.w === w && readyToPost(r.b, doneOf(w))).map((r) => r.b.seq) })).filter((r) => r.seqs.length > 1);

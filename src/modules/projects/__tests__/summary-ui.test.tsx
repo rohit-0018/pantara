@@ -37,6 +37,13 @@ describe("the project's Summary", () => {
     expect(html).toContain("1 being made");
     expect(html).toMatch(/more planned, not posted/);
   });
+  it("never says the owner's own jobs are not posted yet: they are said as Yours to do (QA 2026-12-14 A review)", () => {
+    // @spec design/19 "You" jobs are never posted
+    const p = project(), pl = { ...fig({ toPost: 1, ai: { total: 0, made: 0, making: 0 }, planned: {} }), yours: 2 };
+    const html = renderToStaticMarkup(<Summary p={p} insights={null} plan={pl} now={nowOf(p, pl)} />);
+    expect(html).toMatch(/Not posted yet: <b[^>]*>1 job<\/b>/);
+    expect(html).toMatch(/Yours to do: <b[^>]*>2<\/b>/);
+  });
   it("with no plan, as before", () => {
     const html = renderToStaticMarkup(<Summary p={project({ closed: 0, total: 0 })} insights={null} now={nowOf(project(), NONE)} />);
     expect(html).toContain("0 of 0 done");

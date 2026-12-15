@@ -11,6 +11,7 @@ export type MapNode = {
   /** Pantara AI makes this brick; null: the market does */ ai: { state: AiState; href: string | null; what: string | null } | null;
   price: string | null; holder: string | null; due: string | null; href: string | null;
   waitsOn: string[]; blockedBy: string[]; unseenBlockers: number; frees: number; planId: string | null; seq: number | null;
+  /** a plan row the market never gets: the owner's own job, or one past the plan's limit until an upgrade */ hold?: "yours" | "locked";
 };
 
 export type MapJob = {
@@ -20,6 +21,7 @@ export type MapJob = {
 export type MapBrick = {
   planId: string; seq: number; title: string; fieldName: string; hue: { solid: string; deep: string }; after: { seq: number }[]; postedJobId: string | null;
   price: string | null; ai?: { by: "market" | "ai"; what: string | null; work: { state: "running" | "done" | "failed"; href: string } | null } | null;
+  yours?: { done: boolean }; locked?: boolean;
 };
 
 const STATE: Record<string, MapState> = { done: "done", ended: "ended", blocked: "waiting", open: "open", running: "held" };
@@ -45,12 +47,14 @@ export function mapNodes(jobs: MapJob[], deps: { job_id: string; depends_on_job_
   for (const b of bricks) {
     if (b.postedJobId) continue;
     const work = b.ai?.by === "ai" ? b.ai.work : null;
+    // the same words as brickState: the owner's own job is never a market brick, a locked one waits on an upgrade (QA 2026-12-14 A)
+    const hold = b.yours ? (b.yours.done ? undefined : "yours") : b.locked && !work ? "locked" : undefined;
     out.push({
       id: key(b), kind: "brick", title: b.title, code: `#${b.seq}`, field: { name: b.fieldName, solid: b.hue.solid, deep: b.hue.deep },
-      state: work?.state === "done" ? "done" : "draft", label: b.ai?.by === "ai" ? "Not started" : "Not posted yet", after: b.after.map((a) => nodeOf(b.planId, a.seq)).filter((x): x is string => !!x),
+      state: work?.state === "done" || b.yours?.done ? "done" : "draft", label: b.yours ? (b.yours.done ? "Done" : "Yours") : hold ? "Locked" : b.ai?.by === "ai" ? "Not started" : "Not posted yet", after: b.after.map((a) => nodeOf(b.planId, a.seq)).filter((x): x is string => !!x),
       mine: false, ai: b.ai?.by === "ai" ? { state: work?.state ?? "idle", href: work?.href ?? null, what: b.ai.what } : null,
-      price: b.price, holder: null, due: null, href: `/studio/${b.planId}`, waitsOn: [], blockedBy: [], unseenBlockers: 0,
-      frees: bricks.filter((x) => !x.postedJobId && x.planId === b.planId && x.after.some((a) => a.seq === b.seq)).length, planId: b.planId, seq: b.seq,
+      price: b.yours ? null : b.price, holder: null, due: null, href: `/studio/${b.planId}`, waitsOn: [], blockedBy: [], unseenBlockers: 0,
+      frees: bricks.filter((x) => !x.postedJobId && x.planId === b.planId && x.after.some((a) => a.seq === b.seq)).length, planId: b.planId, seq: b.seq, ...(hold && { hold }),
     });
   }
   return out;

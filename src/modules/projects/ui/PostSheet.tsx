@@ -52,9 +52,9 @@ export function sheetEdits(rows: SheetRow[], line: (r: SheetRow) => Line): Sheet
   });
 }
 
-/** Pure: who a job goes to, beside its field in the folded line; null for the Market, which the heading says. */
-export function goesTo(r: Route | undefined, rooms: Room[]): string | null {
-  if (!r) return null;
+/** Pure: who a job goes to, beside its field in the folded line; null for the Market, which the heading says unless some jobs go elsewhere. */
+export function goesTo(r: Route | undefined, rooms: Room[], mixed = false): string | null {
+  if (!r) return mixed ? "Anyone on the Market" : null; // a folded row must not post to the open Market unseen (QA 2026-12-14 C)
   if (r.kind === "society") return `Only ${rooms.find((x) => x.id === r.to)?.name ?? "a society"}`;
   const h = r.to.trim().replace(/^@/, "");
   return h ? `Only @${h}` : "One company";
@@ -78,7 +78,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
   const live = market;
   const why = (r: SheetRow) => problem(line(r)) ?? (routes[r.seq]?.kind === "company" && !routes[r.seq]!.to.trim() ? "Write the company's handle, or send the job to the Market." : null);
   const bad = live.filter((r) => why(r));
-  const goes = (r: SheetRow) => goesTo(routes[r.seq], rooms), onMarket = live.filter((r) => !routes[r.seq]);
+  const onMarket = live.filter((r) => !routes[r.seq]), goes = (r: SheetRow) => goesTo(routes[r.seq], rooms, onMarket.length < live.length);
   const total = live.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
   const cur = live[0]?.currency ?? "GBP";
   const route = (r: SheetRow, v: string) => setRoutes((m) => { const { [r.seq]: was, ...rest } = m; return !v ? rest : { ...rest, [r.seq]: v === "company" ? { seq: r.seq, kind: "company", to: was?.kind === "company" ? was.to : "" } : { seq: r.seq, kind: "society", to: v } }; });

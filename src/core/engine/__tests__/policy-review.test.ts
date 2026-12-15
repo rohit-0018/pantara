@@ -52,3 +52,17 @@ describe("AI drafts the legal documents, a solicitor checks and signs them", () 
     expect(withPolicyReview([policy(1), row(2, "Sign-up page with the terms", { field: "FE" })])).toHaveLength(3); // a sign-up page is not a sign-off
   });
 });
+
+describe("a privacy policy and booking terms drafted (QA 2026-12-14 F)", () => {
+  it("is Pantara AI's draft whichever title names it, and gets the one check-and-sign row", () => {
+    // @spec Checklist 18.3, 29 · the yoga plan's "Privacy policy and booking terms drafted" went to the Market with its own solicitor check
+    for (const [t, w] of [["Privacy policy and booking terms drafted", undefined], ["Privacy policy and booking terms drafted", "Booking terms, cancellation policy and privacy wording for the yoga studio's class booking form"],
+      ["Booking and cancellation terms", undefined], ["Draft the cancellation policy", undefined], ["Privacy policy and booking terms drafted", "Privacy policy and booking terms drafted for the site, ready for a solicitor's check"]] as const)
+      expect([t, w, aiMode("LE", t, { workTitle: w })]).toEqual([t, w, "full"]);
+    for (const t of ["Solicitor check of privacy policy and terms", "Solicitor check of the drafted booking terms", "Agree trading terms with suppliers", "Compare rental terms with landlords", "Find hire terms",
+      "Agree delivery terms with the courier", "Compare sales terms with rivals", "Set the class policy for the studio", "Compare courier delivery terms", "Research competitors' membership terms"]) expect([t, aiMode("LE", t)]).toEqual([t, null]);
+    expect(aiMode("LE", "Set up the privacy policy")).toBe("full"); // "set up" is drafting, not the person's half (QA 2026-12-14 review)
+    const draft = policy(1, "Privacy policy and booking terms drafted");
+    expect(withPolicyReview([row(2, "Yoga studio website"), { ...draft, seq: 1, workTitle: "Booking terms, cancellation policy and privacy wording for the class booking form" }]).at(-1)).toMatchObject({ title: "Check and sign the legal documents", dependsOn: [1] });
+  });
+});

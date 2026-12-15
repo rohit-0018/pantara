@@ -9,7 +9,7 @@ import { redactForViewer } from "@/core/visibility";
 import { bump, stays } from "./reprice";
 import { profileFacts } from "./profile";
 import { sql } from "kysely";
-import { fmt } from "@/core/money";
+import { fmt, toDecimalString } from "@/core/money";
 import { businessChecksOf } from "./checks-queries";
 import { documentsForModel } from "./document-queries";
 import { workspaceOf } from "./workspace-queries";
@@ -94,7 +94,7 @@ export async function projectJobs(companyId: string, projectId?: string) {
 
 /** The most of the project's state a turn of its conversation carries; the rest is read with studio_project. */
 export const STATE_CHARS = 5_000;
-type StateRow = { seq: number; title?: string; price?: string | null; postedJobId?: string | null; by?: string };
+type StateRow = { seq: number; title?: string; price?: string | null; currency?: string | null; postedJobId?: string | null; by?: string };
 type Basis = { answers?: { effect?: string }[]; assumptions?: { about?: string; assumed?: string }[] } | null;
 const line = (s: string | null | undefined, n: number) => { const t = (s ?? "").replace(/[#*_`>|]/g, " ").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
@@ -135,7 +135,7 @@ export async function projectStateFor(projectId: string, actor: Actor): Promise<
       const w = work.get(`${pl.id}:${r.seq}`); const j = jobs.find((x) => x.id === r.postedJobId);
       const piece = !w ? "" : w.state === "done" ? ` · Pantara AI made "${line(w.title, 80)}" v${w.version}, /projects/${p.code}?open=${w.id}${line(w.name || w.head, 120) ? `: ${line(w.name || w.head, 120)}` : ""}`
         : w.state === "running" ? " · Pantara AI is making it now" : ` · Pantara AI did not finish it${w.error ? `: ${line(w.error, 120)}` : ""}`;
-      out.push(`  ${r.seq}. ${line(r.title, 80)} · ${r.by === "ai" ? "Pantara AI" : "market"}${r.price ? ` · ${r.price}` : ""}${j ? ` · posted ${j.code}, ${j.state}` : ""}${piece}`);
+      out.push(`  ${r.seq}. ${line(r.title, 80)} · ${r.by === "ai" ? "Pantara AI" : r.by === "you" ? "the owner's own job, never posted" : "market"}${r.price && r.by !== "you" ? ` · ${toDecimalString(r.price)}${r.currency ? ` ${r.currency}` : ""}` : ""}${j ? ` · posted ${j.code}, ${j.state}` : ""}${piece}`);
     }
     return out.join("\n");
   });

@@ -63,6 +63,7 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
     <div className="grid gap-6 pt-2 min-w-0">
       <SetUp label="Business analytics" href={pick ? `/seo?project=${pick.id}` : "/seo"} />
       {pick && <ForProject p={pick} />}
+      {project && !pick && <p role="status" className="text-[13px] text-ink-2">That project is not one of yours to read.</p>}{/* as /seo says it (QA 2026-12-14 #60) */}
       <header className="arrive flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
         <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">AI answers</h1>
         {s.projects.length > 0 && <BrandProjects projects={s.projects} at={s.project?.id ?? null} gate={gate} />}

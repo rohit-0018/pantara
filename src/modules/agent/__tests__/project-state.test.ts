@@ -54,6 +54,7 @@ describe("the project's state in its own conversation", () => {
     expect(s.length).toBeLessThanOrEqual(STATE_CHARS);
     expect(s).toContain(`?open=${workId}`);
     expect(s).toMatch(/older plans? left out here/);
+    expect(s).toContain("1. Bakery website · Pantara AI · 9.00 GBP"); // prices as written, as jobs_edit takes them (QA 2026-12-14 review)
     const other = await makePerson();
     expect(await projectStateFor(project.id, await actorFor(other.id, (await makeCompany(other.id)).id, "owner"))).toBe("");
   });

@@ -22,6 +22,35 @@ describe("planCountsOf", () => {
     const f = (await planCountsOf([projectId], co.id)).get(projectId)!;
     expect(f).toMatchObject({ toPost: 3, unpriced: 1, ready: 1, ai: { total: 1 } });
   });
+  it("leaves the owner's own job out of what the plan comes to and of what is ready to post (QA 2026-12-14 A)", async () => {
+    // @spec design/19 "You" jobs: no cost, never posted
+    const p = await makePerson(); const co = await makeCompany(p.id);
+    const projectId = uuidv7();
+    await db().insertInto("projects").values({ id: projectId, code: `P-Y${projectId.slice(-5).toUpperCase()}`, company_id: co.id, title: "Books", objective: "Bookkeeping practice" }).execute();
+    const rows = [
+      { seq: 1, title: "Terms of business", fieldId: "LE", price: "52000", currency: "GBP", by: "market", dependsOn: [], postedJobId: null },
+      { seq: 2, title: "Open a business bank account", fieldId: "GN", price: "12000", currency: "GBP", by: "you", dependsOn: [], postedJobId: null },
+    ];
+    await db().insertInto("studio_plans").values({ id: uuidv7(), company_id: co.id, person_id: p.id, project_id: projectId, objective: "Bookkeeping practice", state: "draft", path: "manual", rows: JSON.stringify(rows) }).execute();
+    const f = (await planCountsOf([projectId], co.id)).get(projectId)!;
+    expect(f).toMatchObject({ ready: 1, planned: { GBP: 52000n } });
+  });
+  it("counts locked rows and the owner's own jobs as the page does: neither ready nor unpriced, a done one done (QA 2026-12-14 A review)", async () => {
+    // @spec client checklist 2026-12-14 (Free holds 9 jobs a project) · design/19 "You" jobs
+    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id);
+    const projectId = uuidv7();
+    await db().insertInto("projects").values({ id: projectId, code: `P-L${projectId.slice(-5).toUpperCase()}`, company_id: co.id, title: "Cafe", objective: "Open a cafe" }).execute();
+    const rows = [
+      ...Array.from({ length: 11 }, (_, i) => ({ seq: i + 1, title: `Job ${i + 1}`, fieldId: "LE", price: "10000", currency: "GBP", by: "market", dependsOn: [], postedJobId: null })),
+      { seq: 12, title: "Open a business bank account", fieldId: "GN", price: null, currency: "GBP", by: "you", dependsOn: [], postedJobId: null },
+      { seq: 13, title: "Pay the ICO fee", fieldId: "GN", price: null, currency: "GBP", by: "you", dependsOn: [], postedJobId: null, doneAt: "2026-12-14T10:00:00Z" },
+    ];
+    await db().insertInto("studio_plans").values({ id: uuidv7(), company_id: co.id, person_id: p.id, project_id: projectId, objective: "Open a cafe", state: "draft", path: "manual", rows: JSON.stringify(rows) }).execute();
+    const list = (await planCountsOf([projectId], co.id)).get(projectId)!;
+    const page = planFigures(await workspaceOf(projectId, actor));
+    expect(list).toMatchObject({ toPost: 11, ready: 9, unpriced: 0, yours: 1, yoursDone: 1 }); // rows 10 and 11 are past Free's 9
+    expect({ toPost: list.toPost, ready: list.ready, unpriced: list.unpriced, yours: list.yours, yoursDone: list.yoursDone }).toEqual({ toPost: page.toPost, ready: page.ready, unpriced: page.unpriced, yours: page.yours, yoursDone: page.yoursDone });
+  });
 });
 
 describe("planCountsOf against the project page", () => {

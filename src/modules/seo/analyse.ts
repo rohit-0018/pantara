@@ -4,7 +4,7 @@ import { distribution } from "./geo";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
-import type { TLSSocket } from "node:tls";
+import { checkServerIdentity, type PeerCertificate, type TLSSocket } from "node:tls";
 import { env } from "@/core/env";
 
 /** `note`: said, but not a check (a market Pantara cannot place), so it counts in no score. `market`/`lang`: a GEO finding's market (geo.ts). */
@@ -35,6 +35,18 @@ export function certProblem(e: unknown): CertProblem | null {
   if (/UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT|CERT_UNTRUSTED|CERT_REVOKED|CERT_NOT_YET_VALID|CERT_SIGNATURE_FAILURE|INVALID_CA/.test(code)
     || /unable to verify the first certificate|unable to get (?:local )?issuer certificate/i.test(m)) return "untrusted";
   return null;
+}
+
+/** Pure: the fault a browser would refuse on an untrusted read; null when sound, undefined when a resumed session shows no certificate (QA 2026-12-13 #32). */
+export function tlsFault(sock: { authorized: boolean; authorizationError?: unknown }, peer: { raw?: unknown }, host: string): string | null | undefined {
+  if (!sock.authorized) return String(sock.authorizationError ?? "UNABLE_TO_VERIFY_LEAF_SIGNATURE");
+  if (!peer.raw) return undefined;
+  return checkServerIdentity(host.replace(/^\[|\]$/g, ""), peer as PeerCertificate) ? "ERR_TLS_CERT_ALTNAME_INVALID" : null;
+}
+
+/** Pure: the fault of a page read untrusted, from its socket's word, else from the trusted read's own error (QA 2026-12-14 review). */
+export function untrustedFault(tls: string | null | undefined, trusted: unknown): CertProblem | null {
+  return tls !== undefined ? (tls ? certProblem({ code: tls }) ?? "untrusted" : null) : certProblem(trusted);
 }
 
 const wasReset = (e: unknown) => /ECONNRESET/.test(`${(e as { code?: string })?.code ?? ""} ${(e as { cause?: { code?: string } })?.cause?.code ?? ""}`) || /socket hang up/i.test(String((e as { message?: string })?.message ?? ""));
@@ -96,8 +108,8 @@ async function publicAddress(u: URL): Promise<{ address: string; family: 4 | 6 }
 }
 
 type Cert = { left: number; life: number };
-type Got = { status: number; location: string | null; body: string; ms?: number; cert?: Cert };
-type GotBytes = { status: number; location: string | null; body: Buffer; type: string | null; ms?: number; cert?: Cert };
+type Got = { status: number; location: string | null; body: string; ms?: number; cert?: Cert; tls?: string | null };
+type GotBytes = { status: number; location: string | null; body: Buffer; type: string | null; ms?: number; cert?: Cert; tls?: string | null };
 const DAY = 86_400_000;
 /** Pure: a certificate's days left and length from its two dates; undefined when they do not read (a resumed connection carries no certificate). */
 export function certDays(from: string | undefined, to: string | undefined, now: number): Cert | undefined {
@@ -120,8 +132,9 @@ function getPinnedBytes(u: URL, pin: { address: string; family: 4 | 6 }, signal:
       const ms = Math.round(performance.now() - t0);
       const peer = u.protocol === "https:" ? (res.socket as TLSSocket).getPeerCertificate() : undefined; // read now: the socket is gone once the body ends
       const cert = certDays(peer?.valid_from, peer?.valid_to, Date.now());
+      const tls = insecure && peer ? tlsFault(res.socket as TLSSocket, peer, u.hostname) : undefined;
       res.on("data", (c: Buffer) => { if (bytes < max) { chunks.push(c.subarray(0, max - bytes)); bytes += c.length; } else res.destroy(); });
-      const done = () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks), type: res.headers["content-type"] ?? null, ms, cert });
+      const done = () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks), type: res.headers["content-type"] ?? null, ms, cert, tls });
       res.on("end", done);
       res.on("error", reject);
       res.on("close", done);
@@ -139,18 +152,19 @@ export async function fetchSite(url: string, o: { certs?: "report" } = {}): Prom
   const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10_000);
   try {
     // redirects are followed by hand so that every hop is judged: a public site must not lead the scan to a private address
+    let bad: CertProblem | null = null; // a refused certificate on any hop is the site's, even when it sends the scan on to a sound one
     for (let hop = 0; hop <= 5; hop++) {
       const pin = await publicAddress(u);
       const get = (insecure: boolean) => fetchImpl !== fetch
-        ? (async (): Promise<Got> => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal, ...(insecure && { insecure: true }) } as RequestInit); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000) }; })() // tests stub the transport
+        ? (async (): Promise<Got> => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal, ...(insecure && { insecure: true }) } as RequestInit); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000), ...(insecure && r.headers.has("x-test-tls") && { tls: r.headers.get("x-test-tls") || null }) }; })() // tests stub the transport
         : getPinned(u, pin, ac.signal, insecure);
-      // a connection reset once is asked again once: badssl.com and other hosts drop a fresh connection now and then (QA 2026-12-12 #32)
-      const twice = (insecure: boolean) => get(insecure).catch((e: unknown) => (wasReset(e) ? get(insecure) : Promise.reject(e)));
-      let bad: CertProblem | null = null;
-      const res = await twice(false).catch(async (e: unknown) => {
-        bad = o.certs === "report" && u.protocol === "https:" ? certProblem(e) : null;
-        if (!bad) throw e;
-        return twice(true);
+      // a reset connection is asked again, up to three times: badssl.com and other hosts drop fresh connections often (QA 2026-12-13 #32)
+      const tries = (insecure: boolean, n = 3): Promise<Got> => get(insecure).catch((e: unknown) => (n > 1 && wasReset(e) ? tries(insecure, n - 1) : Promise.reject(e)));
+      const res = await tries(false).catch(async (e: unknown) => {
+        if (o.certs !== "report" || u.protocol !== "https:" || !(certProblem(e) || wasReset(e))) throw e;
+        const r = await tries(true);
+        bad ??= untrustedFault(r.tls, e);
+        return r;
       });
       if (res.status >= 300 && res.status < 400 && res.location && hop < 5) { u = new URL(res.location, u); continue; }
       if (res.status >= 300 && res.status < 400 && res.location) throw new Error("too many redirects");

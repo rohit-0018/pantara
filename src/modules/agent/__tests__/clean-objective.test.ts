@@ -16,4 +16,13 @@ describe("cleanObjective", () => {
     expect(cleanObjective("Open a bakery in York")).toBe("Open a bakery in York");
     expect(cleanObjective("How do I raise money for my cafe?")).toBe("How do I raise money for my cafe?");
   });
+  // @spec QA 2026-12-14 #59 · a cut project's title keeps no stray quote
+  it("drops a lone quote mark, and keeps quotes that pair", () => {
+    expect(cleanObjective('Start an online shop" selling my handmade candles. I have no company yet.')).toBe("Start an online shop selling my handmade candles. I have no company yet.");
+    expect(cleanObjective('Open "The Bean" cafe in York')).toBe('Open "The Bean" cafe in York');
+    expect(cleanObjective('He said "hi" and "bye')).toBe('He said "hi" and bye');
+    expect(cleanObjective('Start an online shop" selling "Wick & Wax" candles')).toBe('Start an online shop selling "Wick & Wax" candles');
+    expect(cleanObjective('"Start an online shop" selling "Wick & Wax candles')).toBe('"Start an online shop" selling Wick & Wax candles');
+    expect(cleanObjective("Open “The Bean” cafe” in York")).toBe("Open “The Bean” cafe in York");
+  });
 });

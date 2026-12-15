@@ -37,6 +37,12 @@ export function brickState(b: Pick<Brick, "postedJobId" | "ai" | "price" | "jobS
 }
 export const wordOf = (b: Parameters<typeof brickState>[0]) => brickState(b).word;
 
+/** The rows a later row may follow: posted, Pantara AI's, or the owner's own job marked done (QA 2026-12-14 A review). */
+export const doneSeqsOf = (bricks: Pick<Brick, "seq" | "postedJobId" | "ai" | "yours">[]) => new Set(bricks.filter((b) => b.postedJobId || b.ai?.by === "ai" || b.yours?.done).map((b) => b.seq));
+/** Why a row that is not ready cannot post yet; nothing for the owner's own job or a locked one, which never post from here. */
+export const notReadyWhy = (b: Pick<Brick, "yours" | "locked" | "capital" | "price" | "after">): string =>
+  b.yours || b.locked ? "" : b.capital?.locked ? b.capital.why ?? "" : b.price === null ? "Set a price to post it." : b.after.length ? "Post what it waits on first." : "";
+
 type Run = Pick<Brick, "seq" | "after" | "postedJobId" | "ai" | "capital" | "price" | "locked" | "yours">;
 
 const priced = (b: Run) => b.price !== null && BigInt(b.price) > 0n;
@@ -50,15 +56,24 @@ export function runPlan<B extends Run>(bricks: B[]) {
     const x = by.get(a.seq);
     return !!x && (aiOpen(x) || (!x.postedJobId && waitsOnAi(x, seen)));
   });
+  // a row after the owner's own job waits for its Mark done, as its own line says (doneSeqsOf; QA 2026-12-14 A review)
+  const waitsOnYours = (b: B, seen = new Set<number>()): boolean => b.after.some((a) => {
+    if (seen.has(a.seq)) return false;
+    seen.add(a.seq);
+    const x = by.get(a.seq);
+    return !!x && !x.postedJobId && ((!!x.yours && !x.yours.done) || waitsOnYours(x, seen));
+  });
   const human = bricks.filter((b) => !b.postedJobId && !b.locked && !b.yours && b.ai?.by !== "ai" && !b.capital && priced(b));
   return {
     start: bricks.filter((b) => aiOpen(b) && !b.locked && b.ai!.can && b.ai!.work?.state !== "running"),
     running: bricks.filter((b) => b.ai?.work?.state === "running"),
-    post: human.filter((b) => !waitsOnAi(b)),
+    post: human.filter((b) => !waitsOnAi(b) && !waitsOnYours(b)),
     unpriced: bricks.filter((b) => !b.postedJobId && !b.locked && !b.yours && b.ai?.by !== "ai" && !b.capital && !priced(b)),
     /** the owner's own jobs still to do: on their to-do list, never posted (Checklist 23) */
     yours: bricks.filter((b) => !!b.yours && !b.yours.done && !b.postedJobId),
-    held: human.filter((b) => waitsOnAi(b)),
+    held: human.filter((b) => waitsOnAi(b) && !waitsOnYours(b)),
+    /** priced market rows that wait on the owner's own job not yet marked done: shown, posted once it is */
+    afterYours: human.filter((b) => waitsOnYours(b)),
     /** past the plan's jobs a project: shown on the map, left out of every run until an upgrade */
     locked: bricks.filter((b) => b.locked && !b.postedJobId && !b.ai?.work),
   };
@@ -138,11 +153,12 @@ export const projectHomeOf = (plan: { state: string; project: { code: string } |
 export const workIdOf = (href: string | null): string | null => href?.split("/").pop() || null;
 
 /** The Now-strip kind of a map node, for the Now strip's filter (design/35). */
-export function nodeKind(n: { kind: string; price: string | null; ai: unknown; field?: { name: string }; state?: string }, ai: { state: string } | null): NowKind | "next" {
+export function nodeKind(n: { kind: string; price: string | null; ai: unknown; field?: { name: string }; state?: string; hold?: string }, ai: { state: string } | null): NowKind | "next" {
+  if (n.hold) return "waiting";
   if (ai?.state === "running") return "making";
   if (ai?.state === "done") return "made";
   if (ai?.state === "failed") return "waiting";
-  if (n.kind === "job") return n.state === "done" ? "made" : "market"; // a closed job is Made, as the Now strip counts it (QA 2026-12-10 #3)
+  if (n.kind === "job" || n.state === "done") return n.state === "done" ? "made" : "market"; // a closed job is Made, as the Now strip counts it (QA 2026-12-10 #3)
   if (n.ai) return "next";
   return n.price || n.field?.name === "Capital" ? "next" : "waiting"; // a raise has no price and is not Run's unpriced (runPlan skips capital)
 }

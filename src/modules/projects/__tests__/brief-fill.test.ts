@@ -67,12 +67,12 @@ describe("filling the brief from the project", () => {
     expect((await fillVentureBrief({ projectId: id }, { actor: other.actor })).ok).toBe(false); expect(asked).toHaveLength(0);
     await fillVentureBrief({ projectId: id }, { actor: me.actor }); expect(asked[0]!.message).not.toContain("Secret");
   });
-  it("keeps only what fits: one change a section, within its length, nothing the brief says or that waits, five decisions at most", () => {
+  it("keeps only what fits: one change a section, within its length, nothing the brief says or that waits, every new decision at once", () => {
     const b: VentureBrief = { what: "A budgeting app.", audience: null, positioning: null, brandName: null, voice: null, decisions: [{ text: "iOS first", at: "" }], links: [], shared: [], updatedAt: null, instructions: null };
     const c = (section: string, body: string) => ({ section, body });
     const out = suggestionsOf([c("what", "a budgeting app"), c("voice", "Plain"), c("voice", "Warm"), c("audience", "x".repeat(1501)), c("positioning", "Cheaper"), c("decision", "iOS first."), ...Array.from({ length: 8 }, (_, i) => c("decision", `Choice ${i}`)), c("links", "https://x")], b,
       [{ section: "positioning", body: "Faster", state: "proposed" }], []);
-    expect(out.map((s) => `${s.section}:${s.body}`)).toEqual(["voice:Plain", "decision:Choice 0", "decision:Choice 1", "decision:Choice 2", "decision:Choice 3", "decision:Choice 4"]);
+    expect(out.map((s) => `${s.section}:${s.body}`)).toEqual(["voice:Plain", ...Array.from({ length: 8 }, (_, i) => `decision:Choice ${i}`)]);
     expect(parseFill("no json")).toBeNull(); expect(parseFill('{"changes":"x"}')).toBeNull(); expect(parseFill('Here: {"changes":[]}')).toEqual([]);
   });
   it("takes a reworded repeat for the same suggestion, so filling again with nothing new costs nothing", () => {
@@ -84,6 +84,23 @@ describe("filling the brief from the project", () => {
       c("decision", "Launch on iOS before the web version.")], b, kept, [])).toEqual([]);
     // a real change of words is still a suggestion
     expect(suggestionsOf([c("audience", "Small bakeries in Leeds that sell online")], b, [{ section: "audience", body: "Small bakeries in London that sell online", state: "dismissed" }], [])).toHaveLength(1);
+  });
+});
+
+describe("a refill after every suggestion is decided", () => {
+  it("takes a decision that restates or adds detail to what the brief says for nothing new, and keeps one that settles something new", () => {
+    // @spec QA 2026-12-14 #48 · each refill found 1-2 overlapping decisions and charged 5 credits
+    const b: VentureBrief = { what: "Dependable, scheduled coffee for home.", audience: "Busy professionals in Bengaluru who drink coffee at home.", positioning: null, brandName: null, voice: null,
+      decisions: [{ text: "Launch in Bengaluru first.", at: "" }, { text: "A waitlist page runs first, so demand can be read before money goes into the store, packaging or ads.", at: "" }], links: [], shared: [], updatedAt: null, instructions: null };
+    const d = (body: string) => ({ section: "decision", body });
+    expect(suggestionsOf([d("Each waitlist sign-up is stored with its Bengaluru area, plan preference and brew method, so the team can read demand before spending on the store, packaging or ads."),
+      d("Busy Bengaluru professionals get their coffee at home, launched in Bengaluru first.")], b, [], [])).toEqual([]);
+    expect(suggestionsOf([d("Subscriptions ship every two weeks from the Mysuru roastery by courier.")], b, [], [])).toHaveLength(1);
+    expect(suggestionsOf([d("Coffee for busy professionals ships weekly to home in Bengaluru.")], b, [], [])).toHaveLength(1); // a new fact in the brief's own words
+  });
+  it("brings every new decision in one fill, up to the brief's room for 30", () => {
+    const b: VentureBrief = { what: null, audience: null, positioning: null, brandName: null, voice: null, decisions: Array.from({ length: 29 }, (_, i) => ({ text: `Decided ${i}`, at: "" })), links: [], shared: [], updatedAt: null, instructions: null };
+    expect(suggestionsOf(["Alpha", "Beta", "Gamma"].map((body) => ({ section: "decision", body })), b, [], [])).toEqual([expect.objectContaining({ body: "Alpha" })]);
   });
 });
 

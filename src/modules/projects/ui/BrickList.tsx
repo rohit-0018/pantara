@@ -24,7 +24,7 @@ export function BrickList({ ws }: { ws: Workspace[] }) {
                     <span className="text-[14px] font-medium leading-snug line-clamp-2 text-ink">{b.title}</span>
                     <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 min-w-0"><span className="truncate">{b.fieldName}</span>{ai && <Mark size={12} />}<span className={`font-semibold ${INK[st.kind]}`}>{st.word}</span></span>
                   </span>
-                  <span className="text-[13px] font-semibold tabular-nums text-ink text-right">{b.price !== null && !ai ? fmt(BigInt(b.price), b.currency) : ai && b.ai?.credits ? `${b.ai.credits} credits` : "No price"}</span>
+                  <span className="text-[13px] font-semibold tabular-nums text-ink text-right">{b.yours ? "" : b.price !== null && !ai ? fmt(BigInt(b.price), b.currency) : ai && b.ai?.credits ? `${b.ai.credits} credits` : "No price"}</span>
                 </button>
               </li>
             );

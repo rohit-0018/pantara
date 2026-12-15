@@ -162,6 +162,19 @@ function Yours({ planId, bricks, canEdit }: { planId: string; bricks: Brick[]; c
   );
 }
 
+/** Market jobs that wait on the owner's own job: in no lane to post until it is marked done (QA 2026-12-14 A review). */
+export function AfterYours({ bricks }: { bricks: Brick[] }) {
+  return (
+    <div className="grid gap-2 rounded-[16px] border border-dashed border-line p-3.5">
+      <div className="grid gap-0.5">
+        <h3 className="text-[14px] font-semibold text-ink">Waits on your own job</h3>
+        <p className="text-[12.5px] text-ink-2">Mark it done first, then {bricks.length === 1 ? "this job" : "these jobs"} can be posted.</p>
+      </div>
+      <ul className="grid gap-1.5">{bricks.map((b) => <li key={b.seq} className="rounded-[12px] bg-sunk px-3 py-2 text-[13.5px] text-ink">{b.title}</li>)}</ul>
+    </div>
+  );
+}
+
 function Ran({ id, bricks }: { id: string; bricks: Brick[] }) {
   const [all, setAll] = useState(false);
   const lanes = [
@@ -285,7 +298,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
         {editing && <p role="status" className="rounded-[12px] border border-line bg-sunk px-3 py-2 text-[12.5px] leading-relaxed text-ink-2">Hold a card by <Icon name="grip" size={14} className="inline align-[-2px] text-ink" /> and drag it to the other side, or press its button. Cards with <Icon name="lock" size={13} className="inline align-[-2px] text-ink" /> stay where they are.</p>}
         <div className={`grid gap-3 ${both || editing ? "@3xl:grid-cols-2" : ""}`}>
           {(aiRows.length > 0 || editing) && <Lane id={`ai-${planId}`} title="Pantara AI makes these" sub="Starts now, paid in credits" allName="Select all jobs Pantara AI makes" chip={<Mark size={32} />} rows={aiRows} off={off} setOff={setOff} disabled={busy} onOpen={openBrick} moving={moving("ai")} />}
-          {(marketRows.length > 0 || editing) && <Lane id={`mk-${planId}`} title="Posted to the Market" sub="People can take them once posted" allName="Select all jobs posted to the Market" chip={<span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] border border-line bg-surface text-ink"><Icon name="market" /></span>} rows={marketRows} off={off} setOff={setOff} disabled={busy} onOpen={openBrick} moving={moving("market")} />}
+          {(marketRows.length > 0 || editing) && <Lane id={`mk-${planId}`} title="To post on the Market" sub="People can take them once posted" allName="Select all jobs to post on the Market" chip={<span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] border border-line bg-surface text-ink"><Icon name="market" /></span>} rows={marketRows} off={off} setOff={setOff} disabled={busy} onOpen={openBrick} moving={moving("market")} />}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-4">
           <p id={`${id}-sum`} className={`flex-1 min-w-[min(100%,14rem)] text-[13.5px] ${anything ? "font-medium text-ink" : "text-ink-3"}`}>{summary}</p>
@@ -295,6 +308,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
       {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, licence: b.licence, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: chained[seq]!, dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
         unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} rooms={rooms} busy={busy} says={fail} onConfirm={go} />}
       {run.yours.length > 0 && <Yours planId={planId} bricks={run.yours} canEdit={canEdit} />}
+      {run.afterYours.length > 0 && <AfterYours bricks={run.afterYours} />}
       {!(aiRows.length || marketRows.length) && !quotes && bricks.length > 0 && <Ran id={id} bricks={bricks} />}
       {run.locked.length > 0 && <p className="text-[12.5px] text-ink-2"><Icon name="lock" size={13} className="inline align-[-2px] text-ink" /> {locks ?? `${n(run.locked.length, "job")} ${run.locked.length === 1 ? "is" : "are"} locked past your plan's limit.`} <a href="/premium" className="font-semibold text-ink underline underline-offset-2">See plans</a></p>}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "job")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}

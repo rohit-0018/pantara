@@ -344,6 +344,8 @@ balance; releasing sends the payee's share and leaves the fee behind.
   is sent. A hand record is refused while Stripe sends it or a Stripe job for the hold is mid-call, records Stripe's reference instead
   when Stripe already sent it, and is refused when Stripe sent it to a payee with no live account left. Known limit: an hour turning in
   the milliseconds between the last check and Stripe's reply; the next look finds what Stripe sent.
+- **A card payment that settled in another currency:** both sides read why on the job and in Money ("The card payment settled in GBP, not EUR, so
+  Stripe cannot send it on"), not only the operator on /ops/money (PAY-42).
 - **Unpaid checkouts:** `checkout.session.completed` holds money only when `payment_status` is `paid`; a delayed method is held by its
   `payment_intent.succeeded`.
 - **Switching on:** `RAIL_FIAT=stripe` with both Stripe secrets. The webhook needs `checkout.session.completed`,

@@ -6,7 +6,7 @@ const row = (price: string | null, by: string, posted = false) => ({ seq: 1, tit
 describe("a project's plan in words, with no model", () => {
   it("says how many jobs the plan has, what they come to and who makes them", () => {
     // @spec design/34 cycle 2
-    const text = JSON.stringify({ jobs: [], plans: [{ rows: [row("60000", "market"), row("80000", "market"), row(null, "Pantara AI"), row("30000", "Pantara AI", true)] }] });
+    const text = JSON.stringify({ jobs: [], plans: [{ rows: [row("600.00", "market"), row("800.00", "market"), row(null, "Pantara AI"), row("300.00", "Pantara AI", true)] }] });
     expect(planWords(text, "GBP")).toBe("Nothing is posted yet. The plan has 3 jobs, about £1,400 in all: Pantara AI makes 1, the other 2 go to the Market. Post the ones you are ready for from the map.");
   });
   it("with no plan, says so and offers to plan it", () => {

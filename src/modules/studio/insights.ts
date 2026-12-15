@@ -63,7 +63,7 @@ export type CostReading = { currency: string; jobs: string; fee: string; pay: st
 export type Readings = { prices: PriceReading[]; network: NetworkReading[]; cost: CostReading[]; unpriced: number };
 
 // still to post on the market: not posted, not a raise, not made by Pantara AI (paid in credits, not in money; design/38 #4, as the board's planCost)
-const open = (p: Pick<Plan, "rows">) => (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP" && !paidInCredits(p, r);
+const open = (p: Pick<Plan, "rows">) => (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP" && !paidInCredits(p, r) && r.by !== "you"; // the owner's own job is never posted (QA 2026-12-14 A)
 
 /** Pure: every priced job's price beside what settled work in its field came to, the sample size, or none when too few (client call 2026-11-13). */
 export function priceReadings(p: Plan): PriceReading[] {
@@ -108,7 +108,7 @@ export type PlanMoney = { /** every market job, posted ones at their job's curre
  *  £1,782 where the plan's market work came to less, and it had no fee to quote. Same rows and fee as the board and Insights. */
 export function planMoney(p: Plan, posted?: Posted): PlanMoney {
   // a job paid in money: not a raise (its fee is the raise's own) and not paid in credits, posted or not
-  const rows = asPosted(p.rows, posted).filter((r) => r.fieldId !== "CP" && !paidInCredits(p, r));
+  const rows = asPosted(p.rows, posted).filter((r) => r.fieldId !== "CP" && !paidInCredits(p, r) && r.by !== "you");
   const post = costReadings(p);
   return { all: costOf(rows), toPost: post.cost, unpriced: { all: rows.filter((r) => !r.price).length, toPost: post.unpriced }, aiRows: p.rows.filter((r) => paidInCredits(p, r)).length };
 }
