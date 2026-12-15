@@ -14,12 +14,12 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
-import { planById, startingTrades } from "@/modules/studio/queries";
+import { planById, startingTrades, memberWork } from "@/modules/studio/queries";
 import { templateCards, aiCuts } from "@/modules/studio/template-queries";
 import { starterCards } from "@/modules/agent/starters";
 import { quote } from "@/modules/assistant/queries";
 import { studioThreads, conversation, projectScope, projectMissingLine, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads, pieceGroups } from "@/modules/agent/queries";
-import { openings } from "@/modules/agent/next";
+import { openings, examplesFor } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
 import { fmt } from "@/core/money";
@@ -47,8 +47,8 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     if (last.kind === "c" && (await spokenThread(last.id, actor))) redirect(`/studio?c=${last.id}`);
     if (last.kind === "p" && (await projectScope(last.id, actor))) redirect(`/studio?project=${last.id}`);
   }
-  const [threads, convo, q, trades, desk, work, ongoing, held, pins, ownPays] = await Promise.all([
-    studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
+  const [threads, convo, q, trades, member, desk, work, ongoing, held, pins, ownPays] = await Promise.all([
+    studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), memberWork(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
     studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor), ownKeyInUse(actor.companyId),
   ]);
   // a project's conversation shows the project's board too, whatever the chat itself has touched
@@ -66,7 +66,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   // the first suggestions come from where the company stands: its newest plan not posted, what waits on it, then its own trades first
   const draft = desk.cuts.find((c) => c.state === "draft") ?? null;
   const draftThread = draft ? (await studioThreads(actor, draft.id))[0]?.id ?? null : null;
-  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.filter((t) => !t.label.startsWith("starter-")).map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
+  // the examples fit what the member does, a café, a shop, a service and an app first, crypto only for a member in it (Checklist 24)
+  const examples = examplesFor(trades.filter((t) => !t.own), member);
+  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: [...trades.filter((t) => t.own), ...examples.trades].map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), first: examples.first, asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
   // the start screen's templates, only where it is drawn: a new conversation, not a project's home; the starter ones (client call 2026-11-13)
   // are platform templates too, so the shelf carries them, and they stay out of the suggestions above it
   const [all, ai, starters2] = !convo && !home ? await Promise.all([templateCards(actor.settings.currency, actor.companyId), aiCuts(), starterCards()]) : [[], false, []];

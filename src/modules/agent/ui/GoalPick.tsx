@@ -1,13 +1,16 @@
 "use client";
-// The choice before a new conversation's first words (client call 2026-11-03): found a business, scale one, or both. It is sent with the
-// first message and kept on the conversation, so the brief and the cut start from the right place; it can be left unpicked.
+// The choice before a new conversation's first words: Start a business, Run and grow, or Something else (Checklist 24; client call
+// 2026-11-03 had a fourth, "Both", which older conversations still carry and show). It is sent with the first message and kept on the
+// conversation, so the brief and the cut start from the right place; it can be left unpicked.
 import type { Goal } from "../schema";
 
 export const GOAL_WORDS: Record<Goal, { label: string; line: string }> = {
-  found: { label: "Found a business", line: "From nothing to launch" },
-  scale: { label: "Scale one", line: "Grow what already runs" },
-  both: { label: "Both", line: "Found it, then grow it" },
+  found: { label: "Start a business", line: "From nothing to launch" },
+  scale: { label: "Run and grow", line: "Grow what already runs" },
+  both: { label: "Start and grow", line: "Start it, then grow it" },
 };
+/** The two goals offered; "Something else" is the third (Checklist 24). */
+export const PICKED: Goal[] = ["found", "scale"];
 
 /** "Something else" (client call 2026-11-07): no stored goal, its words go with the first message (`withContext`). */
 export const OTHER = { label: "Something else", line: "Say it in a line" };
@@ -23,10 +26,10 @@ export function GoalPick({ goal, onPick, disabled, other = null, onOther, aside 
   const elseOn = other !== null;
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
-      <legend className="sr-only">First, what are you doing?</legend>{/* said to a screen reader; on screen the four choices speak for themselves (user 2026-11-24: shorter Studio) */}
+      <legend className="sr-only">First, what are you doing?</legend>{/* said to a screen reader; on screen the three choices speak for themselves (user 2026-11-24: shorter Studio) */}
       <div className="relative grid gap-2">
-      <div className={`grid grid-cols-1 gap-1.5 rounded-[22px] bg-sunk p-1.5 shadow-[inset_0_1px_3px_rgba(29,19,32,0.14)] min-w-0 ${onOther ? "sm:grid-cols-2 md:grid-cols-4" : "sm:grid-cols-3"}`}>
-        {(Object.keys(GOAL_WORDS) as Goal[]).map((g, i) => {
+      <div className={`grid grid-cols-1 gap-1.5 rounded-[22px] bg-sunk p-1.5 shadow-[inset_0_1px_3px_rgba(29,19,32,0.14)] min-w-0 ${onOther ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        {PICKED.map((g, i) => {
           const on = goal === g;
           return (
             <button key={g} type="button" aria-pressed={on} onClick={() => { onOther?.(null); onPick(on ? null : g); }} style={{ "--delay": `${80 + i * 70}ms` } as React.CSSProperties} className={tile(on)}>
@@ -36,7 +39,7 @@ export function GoalPick({ goal, onPick, disabled, other = null, onOther, aside 
           );
         })}
         {onOther && (
-          <button type="button" aria-pressed={elseOn} aria-controls={elseOn ? "goal-else" : undefined} onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "290ms" } as React.CSSProperties} className={tile(elseOn)}>
+          <button type="button" aria-pressed={elseOn} aria-controls={elseOn ? "goal-else" : undefined} onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "220ms" } as React.CSSProperties} className={tile(elseOn)}>
             <span className="text-[13.5px] font-semibold">{OTHER.label}</span>
             <span className={sub(elseOn)}>{OTHER.line}</span>
           </button>
