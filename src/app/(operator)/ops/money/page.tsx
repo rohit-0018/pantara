@@ -12,6 +12,8 @@ import { PRoom, Label, H, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { recordReleaseAction, recordRefundAction, dismissLateAction, recordOwedPaidAction, voidOwedAction } from "@/app/_actions/money";
 import { owedForOps } from "@/modules/money/owed";
+import { extrasToConfirm } from "@/modules/money/extra-queries";
+import { confirmExtraReceiptAction } from "@/app/_actions/money";
 import { ReceiptForm, DisputeForm, PayoutForm } from "@/modules/money/ui/ops/OpsForms";
 import { possessive, stateWord } from "@/ui/labels";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
@@ -39,9 +41,10 @@ const holdLine = (h: Hold, when?: Fmt | string) => <>{h.payer_name} → {h.payee
 export default async function OpsMoney() {
   await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
-  const [q, plans, owed] = await Promise.all([opsMoney(), pendingPlans(), owedForOps()]);
+  const [q, plans, owed, extras] = await Promise.all([opsMoney(), pendingPlans(), owedForOps(), extrasToConfirm()]);
   const queues = [
     { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "Payers who said the money is sent come first; the rest only opened the payment instructions. Either way, look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
+    { id: "extras", title: "Paid on top: transfers to look for", hue: "#d97706", n: extras.length, says: "A higher price both sides agreed on a job whose money is held, or a bonus. Look for the reference; confirm only what arrived, and it is held with the job's money." },
     { id: "late", title: "Sent after the job ended", hue: "#c2410c", n: q.lateClaims.length, says: "The payer said the transfer was sent, then the job ended (withdrawn, handed back, taken back or expired) before it arrived. Look for it: if it came, record it and it goes straight back to the payer; if nothing came, clear it and the payer is told." },
     { id: "disputes", title: "Disputes to decide", hue: "#e02b54", n: q.disputes.length + q.disputedJobs.length, says: "The poster disputed a delivery. Read the job and its room, then decide: with money frozen, release, refund or split; with nothing held, whose account of the work stands. Both sides see your reason." },
     { id: "releases", title: "Releases to confirm", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked, or an operator decided a dispute. Confirming moves the money from the holding account into the holder's Pantara balance. Do not send it to their bank now: that is the payout they ask for, which arrives under Payouts asked for." },
@@ -77,6 +80,13 @@ export default async function OpsMoney() {
         <Item key={h.id} hue={sec("receipts").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={<>find {possessive(h.payer_name)} {h.rail === "usdc" ? "USDC payment" : "bank transfer"} of the full amount, then type the reference it arrived with. Only then is it held.</>}>
           {/* the reference is typed from the statement, never filled in from what was expected: a prefilled one confirmed money nobody had looked for */}
           <ReceiptForm holdId={h.id} expected={h.rail_ref} amount={h.amount.toString()} currency={h.currency} />
+        </Item>))}</section>}
+
+      {extras.length > 0 && <section id="extras" className="grid gap-3 scroll-mt-6">{head("extras")}{extras.map((x) => (
+        <Item key={x.id} hue={sec("extras").hue} amount={BigInt(x.amount)} currency={x.currency} top={<><Mono className="whitespace-nowrap">{x.code}</Mono> · <Link className="underline" href={`/jobs/${x.code}`}>{x.title}</Link></>}
+          line={<>{x.kind === "bonus" ? "Bonus" : "Agreed higher price"} from {x.payer_name} · asked {fmtDateTime(x.created_at, when)}{x.rail_ref && <> · reference <Mono>{x.rail_ref}</Mono></>}</>}
+          todo={<>find {possessive(x.payer_name)} bank transfer of the full amount, then type the reference it arrived with.</>}>
+          <ActForm action={confirmExtraReceiptAction} submit="It arrived: hold it" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="extraId" value={x.id} /><Field label="Reference it arrived with"><Input name="reference" required /></Field></ActForm>
         </Item>))}</section>}
 
       {q.lateClaims.length > 0 && <section id="late" className="grid gap-3 scroll-mt-6">{head("late")}{q.lateClaims.map((h) => (

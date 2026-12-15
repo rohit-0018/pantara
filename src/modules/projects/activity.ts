@@ -26,6 +26,7 @@ export const ACTIVITY: Record<string, Words> = {
   "job.question": "Question asked", "job.answered": "Question answered", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Confirmed by both sides",
   "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.cancel_asked": "Asked to cancel", "job.cancelled": "Cancelled", "job.overdue": "Past its deadline", "job.expired": "Expired",
   "job.change_asked": "Change to its terms asked", "job.change_decided": "Change to its terms decided", "job.change_withdrawn": "Change to its terms taken back",
+  "extra.asked": "Payment on top asked for", "extra.held": "Payment on top paid in", "extra.dropped": "Bonus dropped", "price.cut": "Lower price given back",
   "job.disputed": "Disputed", "dispute.decided": "Dispute decided", "job.paid": "Settled",
 };
 export const ACTIVITY_NAMES = Object.keys(ACTIVITY);

@@ -1,8 +1,9 @@
 // jobs.askChange / decideChange / withdrawChange: real jobs change (Checklist items 14-15). Either side of a taken job asks to change its
 // price, deadline or "done" checklist; the other side agrees or declines; one ask stands at a time. An agreed change applies at once and
 // reads on the job's record ("The terms have moved") and on its invoice. Pantara's fee is worked out again on the new price, as the hold
-// is re-priced (money/events.ts on job.change_decided). Once the work is handed in, nothing but a bonus may change. The price of a job
-// whose money is already held, or on its way, does not change here: that needs a top-up or a return on the rail, built next.
+// is re-priced (money/events.ts on job.change_decided). Money already held is never re-priced: a higher price asks the payer for the
+// extra, paid in before the work is handed in, and a lower one goes back at once (money/acts/extras.ts). Once the work is handed in,
+// nothing but a bonus may change (money.addBonus). A payment on its way, or USDC held, keeps its price.
 import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -11,6 +12,7 @@ import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
 import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
+import { sql } from "kysely";
 import { Criterion, futureDate, price } from "../schema";
 
 export const AskChangeInput = z.object({
@@ -41,11 +43,12 @@ function changeable(job: Job) {
 
 /** Why the price may not change now, or null. The held money, or a payment already on its way, is never re-priced quietly. */
 async function priceLock(tx: Tx, jobId: string): Promise<string | null> {
-  const h = await tx.selectFrom("holds").select(["state", "rail", "rail_ref", "payer_sent_at"]).where("job_id", "=", jobId).executeTakeFirst();
-  if (!h || h.state === "pending" && !h.payer_sent_at && !(h.rail !== "stripe" && h.rail_ref)) return null;
-  if (h.state === "pending") return "A payment for the current price is on its way, so the price stays until it arrives.";
-  if (h.state === "cancelled") return null;
-  return "The money for this job is held at the current price, so the price stays as it is. Change the deadline or the checklist, or agree extra work as a new job.";
+  const h = await tx.selectFrom("holds").select(["state", "rail", "rail_ref", "payer_sent_at", "fee_held_minor"]).where("job_id", "=", jobId).executeTakeFirst();
+  if (!h || h.state === "cancelled") return null;
+  if (h.state === "pending") return h.payer_sent_at || (h.rail !== "stripe" && h.rail_ref) ? "A payment for the current price is on its way, so the price stays until it arrives." : null;
+  // held in USDC: the escrow holds one amount and has no way to take more or give part back (ADR-016)
+  if (h.state === "held") return h.rail === "usdc" || h.fee_held_minor === null ? "This job's money is held in USDC, where the price cannot change after it is paid in. Change the deadline or the checklist, or agree extra work as a new job." : null;
+  return "The money for this job has already moved on, so the price stays as it is.";
 }
 
 const otherSide = (job: Job, companyId: string) => (companyId === job.company_id ? job.holder_company_id : job.company_id);
@@ -120,7 +123,13 @@ export const decideChange = defineAct({
     };
     const ev = await emit({ name: "job.change_decided", subjectType: "job", subjectId: job.id, data: { code: job.code, changeId: c.id, decision: "agreed", changed } });
     await notifyCompany(tx, c.by_company_id, { category: "jobs", kind: "job.change_agreed", title: `Agreed: ${job.code} is changed`, body: changeWords({ price: c.price === null ? null : BigInt(c.price), deadline: c.deadline, criteria }, job.currency), href: `/jobs/${job.code}#changes`, eventId: ev.id });
-    return did(`Agreed. ${job.code} now has the new terms${c.price !== null ? ", and Pantara's fee is worked out again on the new price" : ""}.`, { href: `/jobs/${job.code}#changes` });
+    // on money already held, money/events.ts has just asked for the extra or given the difference back: said here in the same words
+    const due = c.price === null ? null : await tx.selectFrom("hold_extras").select("amount").where("change_id", "=", c.id).where("state", "=", "pending").executeTakeFirst();
+    const cut = c.price === null || due ? null : await tx.selectFrom("events").select("data").where("name", "=", "price.cut").where("subject_id", "=", job.id).where(sql<boolean>`data->>'changeId' = ${c.id}`).executeTakeFirst();
+    const money = due ? ` The payer now pays in ${fmt(due.amount, job.currency)} more, the extra and Pantara's fee on it; the work is handed in once it is.`
+      : cut ? ` ${fmt(BigInt((cut.data as { back: string }).back), job.currency)} goes back to the payer now, the difference and Pantara's fee on it.`
+      : c.price !== null ? " Pantara's fee is worked out again on the new price." : "";
+    return did(`Agreed. ${job.code} now has the new terms.${money}`, { href: `/jobs/${job.code}#changes` });
   },
 });
 

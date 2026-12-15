@@ -20,6 +20,8 @@ import { escrow, dealId, toUnits, toMinor } from "@/core/ports/chain";
 import { escrowRef, isEscrowRef, paidToWallets } from "./acts/escrow";
 import { paidByStripe, payeeStripe, lookSent, recordSent } from "./acts/connect";
 import { payeeAccounts } from "@/core/ports/connect";
+import { extraHeld, extraSettled } from "./acts/extras";
+import { uuidv7 } from "@/core/ids";
 
 const fmtMinor = (n: bigint) => toDecimalString(n);
 
@@ -280,10 +282,14 @@ export async function processWebhook(webhookId: string) {
   const p = w.payload as { type?: string; data?: { object?: Record<string, unknown> } };
   const obj = p.data?.object ?? {};
   let holdId = String((obj.metadata as { hold_id?: string } | undefined)?.hold_id ?? "");
+  const extraId = String((obj.metadata as { extra_id?: string } | undefined)?.extra_id ?? ""); // money paid on top of a hold (acts/extras.ts)
   // a Stripe dispute carries none of the payment's metadata, only the payment itself: the hold is the one it funded
   if (!holdId && w.kind.startsWith("charge.") && typeof obj.payment_intent === "string") {
     holdId = (await db().selectFrom("holds").select("id").where("rail_ref", "=", obj.payment_intent).executeTakeFirst())?.id ?? "";
     // its payment's own event may not be applied yet: retried by the queue, and raised for an operator once its retries run out (live QA 2026-12-11)
+    const onTop = !holdId && w.kind === "charge.dispute.created" ? await db().selectFrom("hold_extras").select(["id", "hold_id"]).where("rail_ref", "=", obj.payment_intent).executeTakeFirst() : undefined;
+    // a payment on top of a hold charged back: its money is the extra's alone, and an operator settles it with the bank by hand
+    if (onTop) { await db().updateTable("rail_webhooks").set({ processed_at: new Date(), error: null }).where("id", "=", w.id).execute(); await recordFault({ route: "webhook:stripe", message: `chargeback on payment ${obj.payment_intent}, paid on top of hold ${onTop.hold_id} (extra ${onTop.id}); nothing booked, settle it by hand`, requestId: w.event_id }); return; }
     if (!holdId && w.kind === "charge.dispute.created") throw new Error(`a chargeback on payment ${obj.payment_intent} matches no hold yet`);
   }
   // faults are collected inside the transaction and written once it ends, committed or not: recordFault writes through db(), and
@@ -295,6 +301,8 @@ export async function processWebhook(webhookId: string) {
     if (w.kind === "checkout.session.completed" && obj.payment_status !== "paid") {
       // a delayed payment method: held only once its payment_intent.succeeded says it is paid (QA 2026-12-12 #30)
       log.info({ webhook: w.event_id, status: String(obj.payment_status ?? "") }, "checkout completed unpaid; not held");
+    } else if ((w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") && extraId) {
+      await extraPaid(t, w, extraId, String(obj.payment_intent ?? obj.id ?? w.event_id), obj.amount_total ?? obj.amount_received ?? obj.amount, typeof obj.currency === "string" ? obj.currency.toUpperCase() : null, emit, fault);
     } else if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");
       const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
@@ -332,7 +340,9 @@ export async function processWebhook(webhookId: string) {
       const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : null;
       const h = holdId ? await t.selectFrom("holds").select(["rail_ref", "state"]).where("id", "=", holdId).executeTakeFirst() : null;
       // a split's share going back to the card (returnPart) is not the hold's refund
-      if (holdId && h?.state !== "split" && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
+      // part of the payment given back for a lower agreed price (acts/extras.ts priceAgreed) is not the hold's refund either
+      const cut = holdId && obj.refunded === false && !!(await t.selectFrom("ledger_entries").select("id").where("ref", "like", `cut:%:${holdId}`).executeTakeFirst());
+      if (holdId && !cut && h?.state !== "split" && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
       if (holdId) await chargeBack(t, holdId, String(obj.id ?? w.event_id), emit, fault);
     } else if (w.kind.startsWith("identity.verification_session.")) {
@@ -369,6 +379,69 @@ registerJob("money.refundPayment", async (payload) => {
 
 registerJob("rails.process", async (payload) => { await processWebhook(String(payload.webhookId)); });
 
+/** A card payment for an extra (acts/extras.ts): it must match the extra as it stands now and land while the hold still holds the job's
+ *  money; anything else is a payment for nothing, refunded and raised (24 L-3, L-19). */
+async function extraPaid(t: Tx, w: { id: string; event_id: string }, extraId: string, ref: string, paid: unknown, cur: string | null, emit: (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>, fault: (f: { route: string; message: string; requestId?: string | null }) => Promise<void>) {
+  const seen = await t.selectFrom("hold_extras").select(["hold_id"]).where("id", "=", extraId).executeTakeFirst();
+  if (!seen) { afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `webhook names extra ${extraId}, which does not exist; payment ${ref} left for an operator`, requestId: w.event_id }); }); return; }
+  await lockJobOfHold(t, seen.hold_id);
+  const h = await t.selectFrom("holds").select(["state"]).where("id", "=", seen.hold_id).forUpdate().executeTakeFirstOrThrow();
+  const x = await t.selectFrom("hold_extras").select(["state", "amount", "currency", "rail_ref"]).where("id", "=", extraId).forUpdate().executeTakeFirstOrThrow();
+  if (x.state === "held" && x.rail_ref === ref) return; // the same payment's other event
+  if (x.state !== "pending" || (h.state !== "held" && h.state !== "frozen")) return unmatched(t, w, ref, seen.hold_id, `a payment for extra ${extraId}, which is ${x.state} on a hold that is ${h.state}`);
+  if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(x.amount) || (cur && cur !== x.currency.toUpperCase()))
+    return fault({ route: "webhook:stripe", message: `payment for extra ${extraId} is ${String(paid)} ${cur ?? "?"}, the extra is ${x.amount} ${x.currency}; left pending for an operator`, requestId: w.event_id });
+  await extraHeld(t, extraId, ref, emit);
+}
+
+/** An extra released to the worker or given back to the payer, on the card rail (acts/extras.ts extrasFollow). Asked of Stripe by a key of
+ *  the extra's own, so a retry days later never sends twice. No Stripe account yet: it waits, and the hourly pass asks again. */
+registerJob("money.settleExtra", async (payload) => {
+  const x = await db().selectFrom("hold_extras").innerJoin("holds", "holds.id", "hold_extras.hold_id").innerJoin("jobs", "jobs.id", "hold_extras.job_id")
+    .selectAll("hold_extras").select(["holds.payee_company_id", "jobs.holder_company_id", "jobs.code"]).where("hold_extras.id", "=", String(payload.extraId)).executeTakeFirst();
+  if (!x || x.settle_ref || x.rail !== "stripe" || (x.state !== "released" && x.state !== "refunded") || !x.rail_ref) return;
+  const port = rail("stripe");
+  if (x.state === "refunded") {
+    const r = await port.refundOfPayment!({ paymentRef: x.rail_ref, amount: null, key: `extra-refund:${x.id}`, currency: x.currency });
+    if (r.status === "done") await tx((t) => extraSettled(t, x.id, r.ref));
+    else await recordFault({ route: "job:money.settleExtra", message: `extra ${x.id} on ${x.code} could not be given back automatically (${"says" in r ? r.says : r.status}); return it by hand` });
+    return;
+  }
+  const payee = x.payee_company_id ?? x.holder_company_id;
+  const dest = payee ? await payeeStripe(payee) : null;
+  const destRef = openSecret(dest?.rail_ref);
+  if (!payee || !dest || !destRef) return;
+  const r = await port.transferFromPayment!({ paymentRef: x.rail_ref, amount: BigInt(x.price_minor), key: `extra:${x.id}`, currency: x.currency, destination: destRef });
+  if (r.status !== "done") { await recordFault({ route: "job:money.settleExtra", message: `extra ${x.id} on ${x.code} could not be sent to the worker (${"says" in r ? r.says : r.status}); send it by hand` }); return; }
+  await tx(async (t) => {
+    const fresh = await t.selectFrom("hold_extras").select("settle_ref").where("id", "=", x.id).forUpdate().executeTakeFirst();
+    if (fresh?.settle_ref) return;
+    // Stripe paid the worker's own account: the share the release credited to their balance is a payout already made
+    const id = uuidv7();
+    await sql`select pg_advisory_xact_lock(hashtext(${payee}))`.execute(t);
+    await t.insertInto("payouts").values({ id, company_id: payee, hold_id: null, amount: BigInt(x.price_minor), currency: x.currency, rail: "stripe", destination_id: dest.id, state: "settled", rail_ref: r.ref }).execute();
+    await book(t, `payout:${id}`, x.currency, [
+      { account: ACCOUNT.company(payee), companyId: payee, amount: -BigInt(x.price_minor), kind: "payout" },
+      { account: ACCOUNT.external("stripe"), amount: BigInt(x.price_minor), kind: "payout" },
+    ], { holdId: x.hold_id, jobId: x.job_id });
+    await extraSettled(t, x.id, r.ref);
+  });
+});
+
+/** The difference of a lower agreed price, given back to the card part by part (acts/extras.ts priceAgreed): each under its own key. */
+registerJob("money.returnCut", async (payload) => {
+  const changeId = String(payload.changeId);
+  const pieces = (payload.pieces ?? []) as { id: string; ref: string | null; amount: string; extra: boolean }[];
+  const cur = await db().selectFrom("job_changes").innerJoin("jobs", "jobs.id", "job_changes.job_id").select(["jobs.currency", "jobs.code"]).where("job_changes.id", "=", changeId).executeTakeFirst();
+  if (!cur) return;
+  for (const p of pieces) {
+    if (!p.ref) { await recordFault({ route: "job:money.returnCut", message: `${cur.code}: ${p.amount} of a lower price has no card payment to go back to; return it by hand` }); continue; }
+    const r = await rail("stripe").refundOfPayment!({ paymentRef: p.ref, amount: BigInt(p.amount), key: `cut:${changeId}:${p.id}`, currency: cur.currency });
+    if (r.status !== "done") { await recordFault({ route: "job:money.returnCut", message: `${cur.code}: ${p.amount} of a lower price could not go back to the card (${"says" in r ? r.says : r.status}); return it by hand` }); continue; }
+    if (p.extra) await tx(async (t) => { await t.updateTable("hold_extras").set({ settle_ref: r.ref, settled_at: new Date() }).where("id", "=", p.id).where("state", "=", "refunded").where("settle_ref", "is", null).execute(); });
+  }
+});
+
 /** Stored webhooks never applied (processing and the queue both failed, and Stripe stopped retrying) are queued again; one whose queue row
  *  failed outright is raised once for an operator instead of being retried for ever (24 L-9). */
 export async function sweepWebhooks() {
@@ -388,6 +461,11 @@ export async function sweepWebhooks() {
 registerJob("rails.reconcile", async () => {
   await sweepWebhooks();
   await sweepStripeAccounts();
+  // an extra released or given back on the card and not yet sent (a worker with no Stripe account yet, Stripe down): asked again hourly
+  for (const x of await db().selectFrom("hold_extras").select("id").where("rail", "=", "stripe").where("state", "in", ["released", "refunded"]).where("settle_ref", "is", null).where("amount", ">", "0").limit(200).execute()) {
+    const open = await db().selectFrom("jobs_queue").select("id").where("kind", "=", "money.settleExtra").where(sql<boolean>`payload->>'extraId' = ${x.id}`).where("done_at", "is", null).where("failed_at", "is", null).executeTakeFirst();
+    if (!open) await enqueue("money.settleExtra", { extraId: x.id });
+  }
   // released holds without a reference older than an hour are the gap review 13 A5 names; they are listed for the operator, never guessed
   // the manual and USDC rails always wait on a person: those holds sit in /ops/money (Releases to confirm, Refunds to send), so asking
   // them again or raising a fault each hour only buried the real faults (Rohit's screenshot, 2026-10-17: the same two holds every hour)
