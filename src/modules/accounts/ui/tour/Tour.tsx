@@ -7,8 +7,9 @@
 // card beside it. A stop that asks the member to do something lets the window take presses (walls keep the rest of the page out), says
 // what to do, and ticks it when the page shows it done (./targets holds), going on by itself where it should; its card follows the page
 // as it changes (the Studio thinking, then asking, then planning). Every stop can be skipped, and End tour stops it all. It offers itself
-// once (steps tourIsDue, the server's tourDue); finishing or ending it sets its cookie, and Help (TourButton), or ?tour=1 on any page, runs
-// it again. Keys: the arrows step (not while typing), Escape ends it (not while typing in the page). Still under reduced motion.
+// once, to a member who has just finished joining, and is kept as seen the moment it does (accounts seeTour: the person's own event, so
+// not again on any device; the user, 2026-12-15: "only for first time users just after login ... it shouldn't pop up for that user
+// again"). Help (TourButton), or ?tour=1 on any page, runs it again on request. Keys: the arrows step (not while typing), Escape ends it (not while typing in the page). Still under reduced motion.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -18,6 +19,7 @@ import { MarkFollow } from "../MarkFollow";
 import { stopsFor, partOf, placeCard, holeFor, wallsFor, beatOf, TOUR_EVENT, BAR, PHONE, type Box, type Placed, type Stop } from "./steps";
 import { findTarget, holds, boxOf, fillIdea, firstLink } from "./targets";
 import { TOUR_COOKIE } from "../../tour-cookie";
+import { seeTourAction } from "@/app/_actions/onboarding";
 import "../entry.css";
 import "./tour.css";
 
@@ -79,6 +81,9 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
     const t = window.setTimeout(() => {
       offered.current = true;
       if (asked) { url.searchParams.delete("tour"); window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash); }
+      // offered on its own: that was this person's one time, kept on the person (any device) and in this browser, whatever happens next
+      // (finished, ended, or the tab closed half way); Help still runs it on request
+      else { done(); void seeTourAction().catch(() => {}); }
       open();
     }, asked ? 250 : 1100);
     return () => window.clearTimeout(t);

@@ -7,7 +7,7 @@ import { termsNow } from "@/core/terms";
 import { planFor } from "@/core/plans";
 import { cookies } from "next/headers";
 import { env } from "@/core/env";
-import { TOUR_COOKIE } from "./tour-cookie";
+import { TOUR_COOKIE, TOUR_SEEN } from "./tour-cookie";
 import { tourIsDue } from "./ui/tour/steps";
 
 export async function sessionsFor(personId: string, currentSessionId: string) {
@@ -135,11 +135,18 @@ export async function detailsOf(personId: string) {
   return db().selectFrom("persons").select(["country", "contract_law", "currency", "timezone", "headline", "handle"]).where("id", "=", personId).executeTakeFirstOrThrow();
 }
 
-/** Whether the tour offers itself on this visit (./ui/tour): to a member who finished joining in the last two weeks and has not finished
- *  or skipped it. The cookie is read first, so a member who is done costs no query. */
+/** The tour has been offered to this person once (acts/tour seeTour), on any device. */
+export async function tourSeen(personId: string): Promise<boolean> {
+  return !!(await db().selectFrom("events").select("id").where("subject_type", "=", "person").where("subject_id", "=", personId).where("name", "=", TOUR_SEEN).executeTakeFirst());
+}
+
+/** Whether the tour offers itself on this visit (./ui/tour): once, to a member who has just finished joining, and never again after it was
+ *  offered (the user, 2026-12-15: "only for first time users just after login ... it shouldn't pop up for that user again"). The cookie
+ *  is read first and the join date next, so a member who is done or who joined long ago costs no event read. */
 export async function tourDue(personId: string): Promise<boolean> {
   // the journeys walk the pages as members who have just joined: the tour offering itself would cover what they press (?tour=1 still runs it)
   if (env().APP_ENV === "test") return false;
   const seen = (await cookies()).get(TOUR_COOKIE)?.value;
-  return seen === "done" ? false : tourIsDue(await onboardedAt(personId), seen);
+  if (!tourIsDue(await onboardedAt(personId), seen)) return false;
+  return !(await tourSeen(personId));
 }
