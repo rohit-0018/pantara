@@ -9,6 +9,7 @@ import { viewer } from "@/core/session";
 import { setFields, updateCompany } from "@/modules/companies/acts/company";
 import { saveSocialCard } from "@/modules/accounts/acts/cards";
 import { finishOnboarding } from "@/modules/accounts/acts/onboarding";
+import { seeTour } from "@/modules/accounts/acts/tour";
 import { fieldsOf } from "@/modules/companies/queries";
 import { socialCardOf } from "@/modules/accounts/queries";
 import { listFrom, audiences } from "@/modules/accounts/cards";
@@ -55,3 +56,6 @@ export async function onboardPlaceAction(_: Outcome | null, d: FormData): Promis
 }
 
 export async function skipOnboardingAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return finishOnboarding({ skipped: true }); }
+
+/** The tour offered itself (accounts/ui/tour): kept on the person, so it never offers itself to them again. */
+export async function seeTourAction(): Promise<Outcome> { return seeTour({}); }

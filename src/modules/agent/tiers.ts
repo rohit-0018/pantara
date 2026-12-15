@@ -45,7 +45,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.signOut": { never: SESSION }, "accounts.endSession": { never: SESSION }, "accounts.endOtherSessions": { never: AUTH },
   "accounts.setSessionPlace": { never: SESSION }, "accounts.clearSessionPlace": { never: SESSION }, "accounts.dismissMoved": { never: SESSION },
   "accounts.switchCompany": { never: "A conversation belongs to one company; switch on the bar and start one there." },
-  "accounts.finishOnboarding": { never: "Onboarding is its own short flow." },
+  "accounts.finishOnboarding": { never: "Onboarding is its own short flow." }, "accounts.seeTour": { never: "The tour marks itself seen when it offers itself." },
 
   // operator acts, wherever they live
   "admin.activateSubscription": { never: OPERATOR }, "admin.clearFault": { never: OPERATOR }, "admin.decideAppeal": { never: OPERATOR },

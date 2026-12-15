@@ -520,7 +520,9 @@ The list as it is since 2026-12-08 is under "The rounds of 2026-12-07 and 2026-1
   money, posts or accepts. The page dims with a window round what a stop is about; where the member is asked to act the window takes
   presses, the control to press has the focus, and the card's ask ticks once the page shows it done (`tour/targets` reads the page; no
   page carries anything for the tour), going on by itself. Each part has its own bar and count ("Market, 2 of 6") and a Skip for the
-  rest of it; each ask has Skip step; Back; the cross ends it; arrows and Escape. Finishing or ending sets the `pantara-tour` cookie.
+  rest of it; each ask has Skip step; Back; the cross ends it; arrows and Escape. It is kept as seen the moment it offers itself
+  (`accounts.seeTour`, the person's `person.tour_seen` event, plus the `pantara-tour` cookie), so a member gets it once, just after
+  joining, and never again on any page or device (the user, 2026-12-15).
   Help's "Take the tour" and `?tour=1` on any page run it again. On a phone the card sits above the bottom bar, the Studio's left column
   and plan steps are left out and its plan is one stop on its button.
 - **Navigation** (`ui/nav-places.ts`): ten places, Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital; the Market

@@ -135,8 +135,9 @@ describe("when the tour offers itself", () => {
 
 describe("the tour's own page code", () => {
   const src = readFileSync(path.resolve(__dirname, "../ui/tour/Tour.tsx"), "utf8") + readFileSync(path.resolve(__dirname, "../ui/tour/targets.ts"), "utf8");
-  it("asks no page to carry anything for it and writes nothing itself: it reads the page, moves between pages, fills the Studio's box", () => {
+  it("asks no page to carry anything for it and writes only that it was offered: it reads the page, moves between pages, fills the Studio's box", () => {
     expect(src).not.toMatch(/fetch\(|useActionState|"use server"/);
+    expect(src.match(/Action\(/g) ?? []).toEqual(["Action("]); // seeTourAction, the once-per-person mark, and nothing else
     expect(src).toContain("router.push(");
     expect(src).toContain("STUDIO_SAY");
   });
