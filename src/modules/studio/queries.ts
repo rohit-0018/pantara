@@ -72,6 +72,15 @@ export async function startingTrades(companyId: string) {
     jobs: (Array.isArray(r.rows) ? (r.rows as { title?: string }[]) : []).map((x) => String(x.title ?? "").trim()).filter(Boolean), field: r.field_name }));
 }
 
+/** What the company does, for the Studio's examples (Checklist 24): its trade and description in its own words, and the fields it works in or wants. */
+export async function memberWork(companyId: string): Promise<{ said: string; fields: string[] }> {
+  const [co, fields] = await Promise.all([
+    db().selectFrom("companies").select(["trade", "description"]).where("id", "=", companyId).executeTakeFirst(),
+    db().selectFrom("company_fields").select("field_id").where("company_id", "=", companyId).execute(),
+  ]);
+  return { said: [co?.trade, co?.description].filter(Boolean).join(" ").slice(0, 2000), fields: [...new Set(fields.map((f) => f.field_id))] };
+}
+
 /** What the company's plan leaves room for before it posts (legacy MakeDesk gate notes): open jobs against the cap, and whether one
  *  more project fits, read the same way postPlan checks them (core/plans), so the note and the refusal cannot disagree. */
 export async function postRoom(companyId: string) {

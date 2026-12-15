@@ -80,7 +80,7 @@ export function ownTradeSays(t: { title: string; jobs?: string[] }): string {
   return `${t.title} again: ${first.join(more ? ", " : " and ")}${more ? ` and ${more} more job${more === 1 ? "" : "s"}` : ""}`;
 }
 
-export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean; jobs?: string[] }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number }): Opening[] {
+export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean; jobs?: string[] }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number; /** platform trades that lead the shuffled rest, in order (Checklist 24, `examplesFor`) */ first?: readonly string[] }): Opening[] {
   const max = a.max ?? 5;
   const out: Opening[] = [];
   if (a.draft) out.push({ label: `Carry on: ${a.draft.objective.slice(0, 70)}${a.draft.objective.length > 70 ? "…" : ""}`, href: a.draft.threadId ? `/studio?c=${a.draft.threadId}` : `/studio/${a.draft.id}` });
@@ -89,11 +89,31 @@ export function openings(a: { draft: { id: string; objective: string; threadId: 
   if (a.seed === undefined) { for (const t of trades) { if (out.length >= max) break; out.push(t); } return out; }
   const rnd = seeded(a.seed);
   const mix = (xs: Opening[]) => xs.map((x) => [rnd(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
-  const own = mix(trades.filter((_, i) => a.trades[i]!.own)), rest = mix(trades.filter((_, i) => !a.trades[i]!.own)), asks = mix((a.asks ?? []).map((q) => ({ label: q, say: q })));
+  const lead = (a.first ?? []).map((l) => trades.find((t, i) => t.template === l && !a.trades[i]!.own)).filter((x): x is Opening => !!x);
+  const own = mix(trades.filter((_, i) => a.trades[i]!.own)), rest = [...lead, ...mix(trades.filter((t, i) => !a.trades[i]!.own && !lead.includes(t)))], asks = mix((a.asks ?? []).map((q) => ({ label: q, say: q })));
   // the company's own trades first, then platform trades and plain asks taken in turn so every set has both
   const pool = [...own]; for (let i = 0; i < Math.max(rest.length, asks.length); i++) pool.push(...[rest[i], asks[i]].filter((x): x is Opening => !!x));
   for (const x of pool) { if (out.length >= max) break; out.push(x); }
   return out;
+}
+
+/** Crypto work, by a trade's label or title: shown as an example only to a member whose own work is crypto (Checklist 24: "not mostly crypto"). */
+const CRYPTO = /\b(crypto\w*|tokens?|tokenis\w*|stablecoins?|dao|dex|nfts?|wallet|validators?|on-chain|bridge|mainnet|launchpad|meme[- ]coin|settlement[- ]layer|lending[- ]market|rwa|web3|defi|blockchain|smart contracts?|sdk)\b/i;
+/** The fields that are crypto work: tokens, protocols, chain infrastructure. */
+const CRYPTO_FIELDS = new Set(["TK", "PR", "IN"]);
+/** What a café, a shop, a service and an app look like: the mix every member sees first when nothing they do points elsewhere. */
+export const DEFAULT_MIX = ["starter-cafe", "starter-online-shop", "starter-local-agency", "starter-mobile-app"] as const;
+const SKIP = new Set(["start", "open", "build", "launch", "business", "online", "local", "with", "from", "that", "your", "brand", "services", "service"]);
+const words = (s: string) => new Set((s.toLowerCase().match(/[a-z]{4,}/g) ?? []).map((w) => w.replace(/s$/, "")).filter((w) => !SKIP.has(w)));
+/** Pure: the platform trades to offer as examples, for what this member does (Checklist 24). A crypto trade only for a member in crypto;
+ *  `first`: the trades that lead, in order: those naming what the member does, then the default mix. A company's own trades are not here. */
+export function examplesFor<T extends { label: string; title: string }>(trades: T[], member: { said: string; fields: string[] }): { trades: T[]; first: string[] } {
+  const inCrypto = member.fields.some((f) => CRYPTO_FIELDS.has(f)) || CRYPTO.test(member.said);
+  const shown = trades.filter((t) => inCrypto || !CRYPTO.test(`${t.label.replace(/-/g, " ")} ${t.title}`));
+  const mine = words(member.said);
+  const named = mine.size ? shown.filter((t) => [...words(t.title)].some((w) => mine.has(w))).map((t) => t.label) : [];
+  const first = [...new Set([...named, ...DEFAULT_MIX.filter((l) => shown.some((t) => t.label === l))])];
+  return { trades: shown, first };
 }
 
 /** mulberry32: a small repeatable random for one seed. */

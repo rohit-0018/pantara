@@ -85,7 +85,7 @@ describe("the templates' reel (user 2026-11-27: the client \"wants some advanced
 });
 
 describe("the Studio's first screen around the reel (user 2026-11-27)", () => {
-  it("every template is the house's orange button hung off the right of the four choices, under the row's right end when narrow", () => {
+  it("every template is the house's orange button hung off the right of the three choices (Checklist 24), under the row's right end when narrow", () => {
     // @spec user 2026-11-27 · "leave it hanging to the right side of the something else, just that button hanging, it should be the typical
     // orange button"; user 2026-12-01 · "templates used to hang on the right side ... revert it back", "it used to be smaller"
     const chat = src("StudioChat.tsx");
@@ -93,7 +93,7 @@ describe("the Studio's first screen around the reel (user 2026-11-27)", () => {
     expect(chat).toMatch(/"@min-\[1064px\]\/studio:absolute @min-\[1064px\]\/studio:left-\[calc\(100%\+12px\)\] @min-\[1064px\]\/studio:top-1\/2 @min-\[1064px\]\/studio:-translate-y-1\/2"/);
     expect(chat).not.toMatch(/<TemplateCards open=|tpl-cta/);
     const html = renderToStaticMarkup(<GoalPick goal={null} onPick={() => {}} onOther={() => {}} aside={<span data-aside="">Templates</span>} />);
-    expect(html).toMatch(/<div class="relative grid gap-2"><div class="grid [^"]*md:grid-cols-4">.*Something else.*<\/button><\/div><span data-aside="">Templates<\/span><\/div>/);
+    expect(html).toMatch(/<div class="relative grid gap-2"><div class="grid [^"]*sm:grid-cols-3">.*Something else.*<\/button><\/div><span data-aside="">Templates<\/span><\/div>/);
   });
 
   it("House's buttons and Made by Pantara AI sit a breath apart in the column", () => {
