@@ -58,6 +58,8 @@ onEvent("job.posted", "money.ensureHold", ensureHold);
 onEvent("job.reposted", "money.ensureHold", ensureHold); // a re-posted "held from posting" job asks for its money as a fresh post does (27 S-3)
 onEvent("job.accepted", "money.ensureHold", ensureHold);
 onEvent("job.edited", "money.ensureHold", ensureHold);
+// a price both sides agreed after it was taken (Checklist 14): a hold not paid in yet is re-priced, its fee worked out on the new total
+onEvent("job.change_decided", "money.ensureHold", async (e, tx) => { const d = e.data as { decision?: string; changed?: { price?: unknown } } | null; if (d?.decision === "agreed" && d.changed?.price) await ensureHold(e, tx); });
 // a job paid outside Pantara still pays its fee (Take-Rate §5.8): invoiced to the poster when it is taken (money/owed.ts)
 onEvent("job.accepted", "money.outsideFee", async (e, tx) => chargeOutsideFee(tx, e.subjectId));
 // handed back undelivered, whether the holder gave it back or the poster took back overdue work (27 S-2: only after the grace): the work

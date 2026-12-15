@@ -80,6 +80,15 @@ hold.pending ──fund (rail checkout: card, bank transfer, USDC)──▶ hold
 - Events written outside an act (`job.paid`, `job.expired`, `plan.expired`, `hold.*`)
   go through `emitEvent`, which dispatches listeners like an act's `emit` does.
 
+**Changes to a taken job (2026-12-15, Checklist 14-15).** Either side asks (`jobs.askChange`) to change the price, the deadline or the
+"done" checklist; the other agrees or declines (`jobs.decideChange`); one ask stands at a time (`job_changes`, unique while proposed).
+An agreed change applies at once, re-ticks only the checklist items whose words changed, and is a `job.change_decided` event: the job
+page reads it under "The terms have moved" and the work invoice lists every change both sides agreed. A new price re-prices a hold that
+is not paid in yet (money/events.ts, `ensureHold` on that event), its fee worked out again on the new total (item 14.1). The price stays
+once a payment is on its way (a bank or USDC reference issued, or the payer said they sent it) or the money is held: the top-up paid in
+before the changed work starts, the return of a cut with its fee, and the bonus after hand-in (items 14.2-14.4) need a second payment on
+the hold and are the next piece. Once the work is handed in nothing changes here.
+
 ## Rails (port `PaymentRail`)
 
 ```ts

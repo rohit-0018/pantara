@@ -51,6 +51,7 @@ import { handBack, takeBack, proposeHandOn, decideHandOn, respondToHandOn, withd
 import { saveJob, unsaveJob, saveSearch, deleteSearch } from "@/modules/jobs/acts/saved";
 import { reportRaise } from "@/modules/jobs/acts/report-raise";
 import { rateRaise } from "@/modules/jobs/acts/rate-raise";
+import { askChange, decideChange, withdrawChange } from "@/modules/jobs/acts/changes";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 export async function acceptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return accept({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
@@ -59,6 +60,15 @@ export async function counterOfferAction(_: Outcome | null, d: FormData): Promis
   if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input", field: "price" };
   return counterOffer({ jobId: str(d, "jobId"), price: minor?.toString(), deadline: await deadlineIn(d), note: opt(d, "note") });
 }
+// a taken job's terms changed by both sides (Checklist 14): blank fields stay as they are
+export async function askChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const price = opt(d, "price"); const minor = price ? toMinor(price) : undefined;
+  if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input", field: "price" };
+  const list = opt(d, "criteria")?.split(/\r?\n/).map((t) => t.trim()).filter(Boolean);
+  return askChange({ jobId: str(d, "jobId"), price: minor?.toString(), deadline: await deadlineIn(d), criteria: list?.length ? list.map((text) => ({ text })) : undefined, note: opt(d, "note") });
+}
+export async function decideChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideChange({ changeId: str(d, "changeId"), agree: str(d, "decision") === "agree" }); }
+export async function withdrawChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawChange({ changeId: str(d, "changeId") }); }
 export async function decideCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideCounterOffer({ offerId: str(d, "offerId"), decision: str(d, "decision") }); }
 export async function withdrawCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawCounterOffer({ offerId: str(d, "offerId") }); }
 export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); { const companyId = await companyIdOf(str(d, "companyId")); return companyId ? invite({ jobId: str(d, "jobId"), companyId }) : NO_COMPANY; } }
