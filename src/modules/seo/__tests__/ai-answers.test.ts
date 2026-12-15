@@ -285,7 +285,7 @@ describe("runs over time (GEO spec §4.5, §27, §34)", () => {
     const t = await trendFor(project, s.co.id);
     expect(t.map((x) => x.id)).toEqual([r1.runId, r2.runId]); expect(t[1]!.visibility).toBe(0.5);
     // @spec Checklist 7 · a closed run says the share of answers naming the business, for the Rules on its website
-    const said = await db().selectFrom("events").select("data").where("name", "=", "seo.ai_checked").where("subject_id", "=", s.co.id).execute();
+    const said = await db().selectFrom("events").select("data").where("name", "=", "seo.ai_checked").where("subject_id", "=", s.co.id).orderBy("at").orderBy("id").execute();
     expect(said.map((e) => e.data)).toEqual([r1.runId, r2.runId].map((runId) => ({ companyId: s.co.id, runId, visibility: 0.5, domains: ["beanandco.com"] })));
     expect(trendOf(t).map((p) => p.changed)).toEqual([[], []]);
     const v = (await aiRunOf(r2.runId, s.co.id))!;

@@ -52,7 +52,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "admin.decideReport": { never: OPERATOR }, "admin.makeInviteLink": { never: OPERATOR }, "admin.markFaultSeen": { never: OPERATOR },
   "admin.revokeInviteLink": { never: OPERATOR }, "admin.setMemberState": { never: OPERATOR }, "admin.setPersonState": { never: OPERATOR }, "admin.setPlatformText": { never: OPERATOR }, "admin.setStudioTools": { never: OPERATOR },
   "admin.takeReport": { never: OPERATOR }, "admin.transferRoom": { never: OPERATOR },
-  "money.confirmReceipt": { never: OPERATOR }, "money.decideDispute": { never: OPERATOR }, "money.dismissLate": { never: OPERATOR },
+  "money.confirmReceipt": { never: OPERATOR }, "money.confirmExtraReceipt": { never: OPERATOR }, "money.decideDispute": { never: OPERATOR }, "money.dismissLate": { never: OPERATOR },
   "money.receiveLate": { never: OPERATOR }, "money.recordOwedPaid": { never: OPERATOR }, "money.voidOwed": { never: OPERATOR }, "money.recordPayout": { never: OPERATOR }, "money.recordRefund": { never: OPERATOR },
   "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
   "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
@@ -94,7 +94,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "moderation.appeal": "commit", "moderation.reportCompany": "commit",
 
   // money the company moves
-  "money.fundHold": "money", "money.markSent": "money", "money.unmarkSent": "money", "money.requestPayout": "money",
+  "money.fundHold": "money", "money.fundExtra": "money", "money.addBonus": "money", "money.dropExtra": "money", "money.markSent": "money", "money.unmarkSent": "money", "money.requestPayout": "money",
   "money.escrowFunded": "money", "money.escrowTerms": "money", "money.removePayoutDestination": "money",
   "money.connectStripe": { never: "Stripe is set up on Money, never through a conversation." }, "money.checkStripe": { never: "Stripe is set up on Money, never through a conversation." },
   "money.addPayoutDestination": { never: "Bank details are typed on Money, never through a conversation." },

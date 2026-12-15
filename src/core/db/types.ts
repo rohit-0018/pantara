@@ -824,6 +824,28 @@ export interface HandOns {
   to_company_id: string;
 }
 
+export interface HoldExtras {
+  amount: Int8;
+  change_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  fee_minor: Int8;
+  held_at: Timestamp | null;
+  hold_id: string;
+  id: string;
+  job_id: string;
+  kind: string;
+  note: string | null;
+  price_minor: Int8;
+  rail: string;
+  rail_ref: string | null;
+  settle_ref: string | null;
+  settled_at: Timestamp | null;
+  state: Generated<string>;
+  why: string | null;
+}
+
 export interface Holds {
   amount: Int8;
   created_at: Generated<Timestamp>;
@@ -2228,6 +2250,7 @@ export interface DB {
   google_connections: GoogleConnections;
   hand_ons: HandOns;
   handle_history: HandleHistory;
+  hold_extras: HoldExtras;
   holds: Holds;
   identity_checks: IdentityChecks;
   investor_plans: InvestorPlans;

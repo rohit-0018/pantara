@@ -11,6 +11,7 @@ import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
 import { waitsOnPoster } from "@/core/trust";
 import { fmtDate } from "@/core/when";
+import { fmt } from "@/core/money";
 import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, DeliverInput, DELIVERY_TYPES, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure, CANNOT_TAKE_WORK, THIS_CANNOT_TAKE_WORK } from "../schema";
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
@@ -223,6 +224,9 @@ export const deliver = defineAct({
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
     if (job.state !== "accepted") throw new Refused(`A ${STATE_LABEL[job.state] ?? job.state} job cannot be delivered.`, "not-held");
+    // a higher price both sides agreed on held money is paid in before the work is handed in (Checklist 14.2; money/acts/extras.ts)
+    const due = await tx.selectFrom("hold_extras").select(["amount", "currency"]).where("job_id", "=", job.id).where("kind", "=", "rise").where("state", "=", "pending").executeTakeFirst();
+    if (due) throw new Refused(`The higher price both sides agreed is not paid in yet (${fmt(due.amount, due.currency)} with Pantara's fee). The work is handed in once it is.`, "extra-due");
     const now = new Date();
     await tx.updateTable("jobs").set({ state: "delivered", delivered_at: now }).where("id", "=", job.id).execute();
     await closeHandOns(tx, job, "The holder delivered the job.");

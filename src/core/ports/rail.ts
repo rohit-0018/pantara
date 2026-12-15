@@ -5,7 +5,10 @@ import { env } from "../env";
 import { toDecimalString } from "../money";
 import { escrow, dealId, toUnits, type Sent, type DealState } from "./chain";
 
-export type RailHold = { id: string; amount: bigint; currency: string; jobCode: string; payerCompanyId: string; payeeCompanyId: string | null; railRef: string | null };
+/** `extra`: a payment on top of a hold (hold_extras: an agreed higher price, a bonus), its own checkout, never taken for the hold's own. */
+export type RailHold = { id: string; amount: bigint; currency: string; jobCode: string; payerCompanyId: string; payeeCompanyId: string | null; railRef: string | null; extra?: true };
+/** One payment's money moved under a key of Pantara's: asked of the rail first, so a key once used never moves money twice. */
+export type KeyedMove = { paymentRef: string; key: string; currency: string };
 export type RailResult =
   | { status: "done"; ref: string; /** the rail paid the company itself: its share is not waiting in a balance */ direct?: true }
   | { status: "needs_operator"; says: string; ref?: string }
@@ -28,6 +31,10 @@ export interface PaymentRail {
   /** Read only: what the rail already sent for this hold. */
   sentRef?(h: RailHold, kind: "release" | "returnPart" | "refund"): Promise<string | null>;
   payout(p: { id: string; amount: bigint; currency: string; destinationRef: string }): Promise<RailResult>;
+  /** Part of one payment sent to a connected account (an extra released to the worker). */
+  transferFromPayment?(p: KeyedMove & { amount: bigint; destination: string }): Promise<RailResult>;
+  /** One payment given back, in part (`amount`) or all that is left of it (null): a price cut, an extra not kept. */
+  refundOfPayment?(p: KeyedMove & { amount: bigint | null }): Promise<RailResult>;
   /** The currency a card payment settled in, once known. */
   settledIn?(paymentRef: string): Promise<string | null>;
 }
@@ -122,8 +129,9 @@ export const stripeRail: PaymentRail = {
     const s = await stripe("/checkout/sessions", {
       mode: "payment", customer_email: opts.payerEmail, success_url: `${opts.returnUrl}?funded=${h.id}`, cancel_url: opts.returnUrl,
       "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": h.currency.toLowerCase(), "line_items[0][price_data][unit_amount]": h.amount.toString(),
-      "line_items[0][price_data][product_data][name]": `Pantara ${h.jobCode}`,
-      "payment_intent_data[transfer_group]": `hold:${h.id}`, "payment_intent_data[metadata][hold_id]": h.id, "metadata[hold_id]": h.id,
+      "line_items[0][price_data][product_data][name]": `Pantara ${h.jobCode}${h.extra ? ", on top" : ""}`,
+      ...(h.extra ? { "payment_intent_data[transfer_group]": `extra:${h.id}`, "payment_intent_data[metadata][extra_id]": h.id, "metadata[extra_id]": h.id }
+        : { "payment_intent_data[transfer_group]": `hold:${h.id}`, "payment_intent_data[metadata][hold_id]": h.id, "metadata[hold_id]": h.id }),
     }, opts.idempotencyKey); // a double click or two tabs get the same session back, not a second one to pay (24 L-3)
     return { status: "redirect", href: String(s.url), ref: String(s.id) };
   },
@@ -175,6 +183,26 @@ export const stripeRail: PaymentRail = {
     return { status: "done", ref: String(r.id) };
   }); },
   async payout() { return { status: "done", ref: "stripe-connect-schedule" }; },
+  async transferFromPayment(p) { return orOperator(async () => {
+    if (!p.paymentRef.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this payment; send it by hand." };
+    const sent = ((await stripe(`/transfers?limit=1&transfer_group=${encodeURIComponent(p.key)}`, null)).data as { id: string }[] | undefined)?.[0]?.id;
+    if (sent) return { status: "done", ref: sent, direct: true };
+    const charge = await latestCharge(p.paymentRef);
+    if (!charge?.id) return { status: "needs_operator", says: "The payment has no charge to send from; send it by hand." };
+    const settled = charge.balance_transaction?.currency?.toUpperCase();
+    if (settled && settled !== p.currency.toUpperCase()) return { status: "needs_operator", says: settledElsewhere(settled, p.currency) };
+    const t = await stripe("/transfers", { amount: p.amount.toString(), currency: p.currency.toLowerCase(), destination: p.destination, source_transaction: charge.id, transfer_group: p.key, "metadata[pantara_key]": p.key }, p.key);
+    return { status: "done", ref: String(t.id), direct: true };
+  }); },
+  async refundOfPayment(p) { return orOperator(async () => {
+    if (!p.paymentRef.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this payment; return it by hand." };
+    // no hold_id on it: a hold's own refund and a split's share are found by that, and this is neither
+    const done = ((await stripe(`/refunds?limit=100&payment_intent=${encodeURIComponent(p.paymentRef)}`, null)).data as { id: string; status?: string; metadata?: { pantara_key?: string } }[] | undefined)
+      ?.find((x) => x.metadata?.pantara_key === p.key && x.status !== "failed" && x.status !== "canceled")?.id;
+    if (done) return { status: "done", ref: done };
+    const r = await stripe("/refunds", { payment_intent: p.paymentRef, ...(p.amount !== null ? { amount: p.amount.toString() } : {}), "metadata[pantara_key]": p.key }, p.key);
+    return { status: "done", ref: String(r.id) };
+  }); },
 };
 
 let override: PaymentRail | null = null;

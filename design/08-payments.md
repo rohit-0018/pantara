@@ -85,9 +85,26 @@ hold.pending ──fund (rail checkout: card, bank transfer, USDC)──▶ hold
 An agreed change applies at once, re-ticks only the checklist items whose words changed, and is a `job.change_decided` event: the job
 page reads it under "The terms have moved" and the work invoice lists every change both sides agreed. A new price re-prices a hold that
 is not paid in yet (money/events.ts, `ensureHold` on that event), its fee worked out again on the new total (item 14.1). The price stays
-once a payment is on its way (a bank or USDC reference issued, or the payer said they sent it) or the money is held: the top-up paid in
-before the changed work starts, the return of a cut with its fee, and the bonus after hand-in (items 14.2-14.4) need a second payment on
-the hold and are the next piece. Once the work is handed in nothing changes here.
+while a payment is on its way (a bank or USDC reference issued, or the payer said they sent it), and on USDC held in the escrow.
+
+**Money on top of a held job (2026-12-15, Checklist 14.2-14.4; `hold_extras`, money/acts/extras.ts).** The hold and the payment that
+funded it are never re-priced: every page reads one hold per job, and a chargeback or a split acts on that one payment. What changes after
+it is held sits beside it:
+- *A higher price* (`rise`): the extra and the fee on it (`takeRate(new) − fee held`) are asked of the payer as their own payment;
+  `jobs.deliver` refuses `extra-due` until it is in. A later agreed price replaces a rise not paid in yet.
+- *A lower price*: the difference and the fee on it come off at once, from the newest rise paid in, then the hold (its `amount` and
+  `fee_held_minor` go down). Card: refunded to the card that paid, part by part, each under the key `cut:{change}:{row}`
+  (`money.returnCut`); bank transfer: onto the payer's Pantara balance. A partial refund's `charge.refunded` is not the hold's refund.
+- *A bonus* (`money.addBonus`, the payer alone, before they confirm, also after hand-in): its fee is `takeRateOnPart(total so far,
+  bonus)` ($1,000 on $25,000 is $60). One waits at a time and may be dropped until paid.
+- Paying in: card, its own checkout (`extra_id` in the metadata, never `hold_id`), held by its webhook; bank transfer, a reference
+  the operator confirms under *Paid on top* on /ops/money (`money.confirmExtraReceipt`). USDC has none.
+- Each extra follows its hold: released to the worker (price to them, fee to Pantara, its own work and fee invoices) when the hold is
+  released whole; given back whole to the payer when it is refunded, split by a dispute, cancelled or charged back. Card: a transfer
+  from the extra's own charge (`money.settleExtra`, transfer group `extra:{id}`; no Stripe account yet: asked again hourly by
+  `rails.reconcile`); bank transfer: onto the company's Pantara balance, paid out as any balance is. A chargeback on an extra's own
+  payment is raised for an operator, nothing booked.
+- The job page shows them under *Paid on top*; the work invoice lists every one. Once the work is handed in, nothing but a bonus changes.
 
 ## Rails (port `PaymentRail`)
 

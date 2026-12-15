@@ -52,6 +52,8 @@ import { RaiseDocs } from "@/modules/jobs/ui/job/RaiseDocs";
 import { Delivered } from "@/modules/jobs/ui/job/Delivered";
 import { Changes } from "@/modules/jobs/ui/job/Changes";
 import { jobChangesOf } from "@/modules/jobs/change-queries";
+import { Extras } from "@/modules/money/ui/Extras";
+import { extrasOf } from "@/modules/money/extra-queries";
 import { RaisePipeline } from "@/modules/jobs/ui/job/RaisePipeline";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
@@ -137,6 +139,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const party = job.viewerIsPoster || job.viewerIsHolder;
   const seeMoney = party || !!actor?.operator; // the hold is the two sides' business, and the operator's
   const changes = party ? await jobChangesOf(job.id, actor) : null; // a taken job's terms changed by both sides (Checklist 14-15)
+  const onTop = party && actor?.companyId ? await extrasOf(job.id, actor.companyId) : null; // money paid on top of what is held (Checklist 14.2-14.4)
   const seeBetween = seeMoney;
   // what a reader outside the two sides is shown: no hold, no release, no "Settled" step; a paid job reads as both ticked (26 C-9;
   // DEVIATIONS 2026-10-17 "whether a job is funded is shown to the two sides only")
@@ -475,9 +478,14 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {changes && (job.state === "accepted" || job.state === "delivered" || changes.length > 0) && (
             <Changes jobId={job.id} changes={changes} canAsk={job.state === "accepted"} criteria={job.criteria.map((c) => c.text)} tz={tz}
-              priceLocked={hold && !["pending", "cancelled"].includes(hold.state) ? "The money is held at the current price, so the price stays. Change the deadline or the checklist, or agree extra work as a new job." : null}
+              priceLocked={!hold || ["pending", "cancelled"].includes(hold.state) ? null
+                : hold.state === "held" ? (hold.rail === "usdc" ? "The money is held in USDC, where the price cannot change after it is paid in. Change the deadline or the checklist, or agree extra work as a new job." : null)
+                : "The money for this job has already moved on, so the price stays."}
               gate={actor ? allowed(actor, "job.party", { companyId: job.company_id, holderCompanyId: job.holder_company_id }) : { ok: false, why: "Sign in to act." }} />
           )}
+          {onTop && <Extras jobId={job.id} extras={onTop.extras} payer={onTop.payer} canBonus={onTop.canBonus} currency={onTop.currency} tz={tz}
+            bonusFee={`${fmt(onTop.feeOn(10_000n), onTop.currency)} on a bonus of ${fmt(10_000n, onTop.currency)}, ${fmt(onTop.feeOn(100_000n), onTop.currency)} on ${fmt(100_000n, onTop.currency)}`}
+            gate={actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false, why: "Sign in to act." }} />}
 
           {(job.state === "disputed" || decided) && (
             <Disagreement raisedBy={facts.disputedBy} against={holder} at={day(facts.disputedAt)} outside={!seeBetween}

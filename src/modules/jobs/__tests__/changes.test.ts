@@ -1,5 +1,5 @@
 // A taken job's terms changed by both sides (Checklist items 14-15): either side asks, the other agrees or declines, one ask at a time;
-// an agreed price re-prices a hold not paid in yet with its fee worked out again; held money, or a payment on its way, keeps the price;
+// an agreed price re-prices a hold not paid in yet with its fee worked out again; a payment on its way keeps the price;
 // nothing changes once the work is handed in; every change reads on the job's record and its invoice.
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
@@ -72,7 +72,7 @@ describe("changing a taken job's terms (Checklist 14)", () => {
     expect((await askChange({ jobId: t.jobId, deadline: inDays(9) }, { actor: await actorFor(v.id, t.poster.co.id, "viewer") })).ok).toBe(false);
   });
 
-  it("keeps the price once a payment is on its way or the money is held; the deadline still moves", async () => {
+  it("keeps the price while a payment is on its way; once held, a new price is paid on top or given back (money/extras.test.ts)", async () => {
     // @spec Checklist 14 · the price changes only with both sides; held money is never re-priced quietly
     const t = await taken();
     const hold = (await holdForJob(t.jobId))!;
@@ -80,7 +80,7 @@ describe("changing a taken job's terms (Checklist 14)", () => {
     expect(await askChange({ jobId: t.jobId, price: "90000" }, { actor: t.poster.actor })).toMatchObject({ ok: false, code: "money-held", says: expect.stringContaining("on its way") });
     const op = await actorFor((await makePerson({ operator: true })).id);
     expect((await confirmReceipt({ holdId: hold.id, reference: ref }, { actor: op })).ok).toBe(true);
-    expect(await askChange({ jobId: t.jobId, price: "90000" }, { actor: t.poster.actor })).toMatchObject({ ok: false, code: "money-held", says: expect.stringContaining("held at the current price") });
+    expect((await askChange({ jobId: t.jobId, price: "90000" }, { actor: t.poster.actor })).ok).toBe(true); // replaced by the deadline ask below
     const a = await askChange({ jobId: t.jobId, deadline: inDays(12) }, { actor: t.poster.actor });
     expect((await decideChange({ changeId: changeId(a), agree: true }, { actor: t.holder.actor })).ok).toBe(true);
     expect(BigInt((await holdForJob(t.jobId))!.amount)).toBe(100000n + takeRate(100000n));
