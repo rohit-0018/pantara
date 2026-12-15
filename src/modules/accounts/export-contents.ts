@@ -61,6 +61,7 @@ export const EXPORTED: Part[] = [
   { table: "raise_ratings", col: "person_id", group: "work", says: "Ratings you gave raises in Capital" },
   { table: "job_questions", col: "asked_by_person_id", group: "work", says: "Questions you asked on jobs" },
   { table: "job_questions", col: "answered_by_person_id", key: "job_questions_answered", group: "work", says: "Questions you answered" },
+  { table: "job_changes", col: "by_person_id", group: "work", says: "Changes you asked for to a taken job's price, deadline or checklist, and how each was decided" },
   { table: "job_drafts", col: "person_id", group: "work", says: "Jobs you drafted and did not post" },
   { table: "vouches", col: "offered_by_person_id", group: "work", says: "Vouches you offered" },
   { table: "vouches", col: "confirmed_by_person_id", key: "vouches_confirmed", group: "work", says: "Vouches you confirmed" },
