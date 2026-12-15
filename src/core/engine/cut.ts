@@ -127,6 +127,30 @@ const OWNER_TASKS: [RegExp, OwnerTask][] = [
   [/\bcall\w*\b[^.]*\b(referrals?|introductions?)\b/i,
     { ready: ["A short list of who to call, and what you can offer them"], links: [] }],
 ];
+/** A country outside the UK, named in a plan's goal or answers: its owner's tasks are done with that country's offices, not GOV.UK's. */
+const PLACE_ABROAD = /\b(spain|france|germany|italy|portugal|ireland|netherlands|holland|belgium|austria|switzerland|sweden|norway|denmark|finland|poland|greece|cyprus|malta|croatia|czechia|czech republic|hungary|romania|bulgaria|luxembourg|iceland|estonia|latvia|lithuania|slovakia|slovenia|united states|usa|america|canada|mexico|brazil|argentina|australia|new zealand|india(?! pale)|pakistan|bangladesh|sri lanka|nepal|uae|united arab emirates|dubai|abu dhabi|saudi arabia|qatar|kuwait|bahrain|oman|egypt|morocco|nigeria|kenya|ghana|south africa|singapore|malaysia|indonesia|thailand|vietnam|philippines|hong kong|japan|south korea|madrid|barcelona|m[aá]laga|valencia|seville|sevilla|marbella|paris|lyon|berlin|munich|rome|milan|lisbon|porto|amsterdam|brussels|vienna|zurich|geneva|new york|los angeles|toronto|sydney|melbourne|mumbai|delhi|bangalore|bengaluru)\b/i;
+/** UK places, taken out first: "Northern Ireland" is not Ireland. Nationality words are never read ("a Spanish restaurant in Leeds"). */
+const IN_UK = /\bnorthern ireland\b/gi;
+/** Pure: whether a plan's own words put the business outside the UK. A plan that names no place is a UK one (Pantara's default). */
+export const abroadIn = (said: string) => PLACE_ABROAD.test(said.replace(IN_UK, " "));
+/** UK words in what to have ready, and the plain words that hold anywhere. */
+const UK_WORDS: [RegExp, string][] = [
+  [/Your Government Gateway login, or make one/, "Your login for the tax office's online service, or make one"],
+  [/Your Government Gateway login, to submit/, "Your login for the tax office's online service, to submit"],
+  [/Your Government Gateway login/, "Your login for the tax office's online service"],
+  [/your National Insurance number/g, "your personal tax number"],
+  [/Your National Insurance number/g, "Your personal tax number"],
+  [/ \(HMRC asks for it\)/, ""],
+  [/, else HMRC/, ", else the country's supervisor"],
+  [/The SIC code for what the business does/, "The activity code for what the business does"],
+];
+/** The owner's task as it is done where the plan is: outside the UK the GOV.UK and ICO pages are not the ones to use, so they are left off
+ *  and the UK words become plain ones (live check 2026-12-15: a restaurant in Málaga was sent to GOV.UK and the Government Gateway). */
+export function ownerTaskIn(shown: string, also: RowFacts | undefined, abroad: boolean): OwnerTask | null {
+  const t = ownerTask(shown, also);
+  if (!t || !abroad) return t;
+  return { ready: t.ready.map((r) => UK_WORDS.reduce((s, [re, w]) => s.replace(re, w), r)), links: t.links.filter((l) => !/^https:\/\/(www\.gov\.uk|ico\.org\.uk)\//.test(l.href)) };
+}
 /** The person's preparing or checking, not the owner's own act. */
 const NOT_OWNERS = /\b(draft\w*|prepar\w*|research\w*|compar\w*|shortlist\w*|advice|advis\w*|review\w*|negotiat\w*|search\w*|template\w*|guide)\b/i;
 /** Pure: the owner's own task a row names, or null (Checklist 23). */
