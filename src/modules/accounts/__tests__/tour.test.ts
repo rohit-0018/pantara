@@ -1,60 +1,88 @@
-// The onboarding tour (the user, 2026-12-01; a journey through the product, 2026-12-03): it starts in the Studio asking what you want to
-// build, shows that sentence cut into priced blocks, then the project, Business analytics, Insights, the Market, the Wire, notifications
-// and societies, each card placed beside what it points at; offered on its own only to members who joined in the last two weeks.
+// The onboarding tour (the user, 2026-12-01; a journey through the product, 2026-12-03; one the member does, 2026-12-15: "go here, do
+// this, do that ... one sample studio creation, asks user to enter something ... skip on each one", then "go to markets, my work, wire
+// and projects and finally plan"): the Studio's sections, a first conversation the member drives (pick a goal, type, send), the reply
+// followed as it comes, the plan; then the Market, My Work, the Wire, Projects and Plans, each a part with its own skip; each card placed
+// beside what it points at; offered on its own only to members who joined in the last two weeks.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { JOURNEY, stopsFor, placeCard, holeFor, cutGoal, goalSaid, SUGGESTIONS, tourIsDue, TOUR_DAYS } from "../ui/tour/steps";
+import { JOURNEY, stopsFor, partOf, beatOf, placeCard, holeFor, wallsFor, SUGGESTIONS, STUDIO_SAY, tourIsDue, TOUR_DAYS, type CheckId } from "../ui/tour/steps";
 
 const DASH = /[–—]|--/;
+const by = (id: string) => JOURNEY.find((s) => s.id === id)!;
+const ALL = ["/studio", "/market", "/work", "/wire", "/premium"];
 
 describe("the journey", () => {
-  it("starts in the Studio asking what you want to build, then cuts it, and goes on through the product in the user's order", () => {
-    expect(JOURNEY.map((s) => s.id)).toEqual(["ask", "cut", "project", "analytics", "insights", "market", "wire", "bell", "rooms", "room"]);
-    expect(JOURNEY[0]!.ask).toBe(true);
-    expect(JOURNEY[1]!.illus).toBe("plan");
+  it("walks the Studio, then the Market, My Work, the Wire, Projects and Plans, in the user's order", () => {
+    expect([...new Set(JOURNEY.map((s) => s.part))]).toEqual(["Studio", "Market", "My Work", "Wire", "Projects", "Plans"]);
+    expect(JOURNEY.filter((s) => s.part === "Studio").map((s) => s.id)).toEqual(["side", "house", "templates", "goal", "type", "send", "reply", "plan", "bricks", "open", "plan-phone"]);
     for (const s of JOURNEY) {
       expect(s.at.test(s.go.split("?")[0]!) || !!s.pick, s.id).toBe(true); // its own route reaches it, or a list on to it
-      expect(s.line.length, s.id).toBeLessThanOrEqual(130);
-      expect(`${s.title} ${s.line}`, s.id).not.toMatch(DASH);
+      for (const b of [s, ...(s.phases ?? []).map((p) => p.beat)]) {
+        expect(b.line.length, s.id).toBeLessThanOrEqual(130);
+        expect(`${b.title} ${b.line} ${b.act ?? ""} ${(b.ideas ?? []).join(" ")}`, s.id).not.toMatch(DASH);
+      }
     }
   });
 
-  it("follows a list on to a project or a society, never to making a new one", () => {
-    const project = JOURNEY.find((s) => s.id === "project")!;
-    expect(project.at.test("/projects/P-RJAAAAH")).toBe(true);
-    expect(project.at.test("/projects/new")).toBe(false);
-    expect(project.at.test("/projects")).toBe(false);
-    expect(JOURNEY.find((s) => s.id === "room")!.pick).toContain(':not([href="/societies/new"])');
+  it("asks the member to do each step of the conversation, and knows when it is done", () => {
+    expect(by("goal")).toMatchObject({ done: "goal-picked", auto: true });
+    expect(by("type")).toMatchObject({ done: "typed", leave: "sent", ideas: SUGGESTIONS });
+    expect(by("send")).toMatchObject({ done: "sent", auto: true });
+    expect(by("reply")).toMatchObject({ done: "planned", auto: true });
+    for (const id of ["plan", "bricks", "open", "plan-phone"]) expect(by(id).only, id).toBe("planned"); // passed over with no plan made
+    expect(by("open").at.test("/projects/P-RJAAAAH")).toBe(true); // Open project leaves the Studio and is done there
+    expect(by("open").at.test("/projects/new")).toBe(false);
   });
 
-  it("keeps only the places this member has; notifications are everyone's", () => {
-    expect(stopsFor(["/market"]).map((s) => s.id)).toEqual(["market", "bell"]);
-    expect(stopsFor([]).map((s) => s.id)).toEqual(["bell"]);
+  it("every ask has a way to know it is done, and none of them moves money, posts or accepts", () => {
+    const safe: CheckId[] = ["goal-picked", "typed", "sent", "planned", "brick-open", "project-open", "market-typed", "market-grid", "job-open", "work-switched",
+      "wire-typed", "wire-following", "project-list-view", "project-folded-open", "plans-six", "plans-investors"];
+    for (const s of JOURNEY) if (s.act) expect(safe, s.id).toContain(s.done);
+    // the Wire's post is typed, never sent; the plans are looked at, never chosen
+    expect(`${by("wi-write").line}`).toContain("Nothing goes out until you press Post");
   });
 
-  it("waits for a goal of a few letters, and every idea is one", () => {
-    expect(goalSaid("  ")).toBe(false);
-    expect(goalSaid("ab")).toBe(false);
-    for (const g of SUGGESTIONS) expect(goalSaid(g)).toBe(true);
+  it("follows the pages a member opens on the way: a job from the feed, a project from the list", () => {
+    expect(by("m-job").at.test("/jobs/J-GNAAACP")).toBe(true);
+    expect(by("m-price").pick).toContain('a[href^="/jobs/"]');
+    expect(by("p-list").at.test("/projects")).toBe(true);
+    expect(by("p-list").at.test("/projects/P-RJAAAAJ")).toBe(false); // opened: done there, not taken back to the list
+    for (const id of ["p-head", "p-bricks", "p-more"]) { expect(by(id).at.test("/projects/P-RJAAAAJ"), id).toBe(true); expect(by(id).pick, id).toContain("a.prj-card"); }
   });
-});
 
-describe("the sentence cut into blocks, the card's picture", () => {
-  it("reads what the words call for, each block once, five at most", () => {
-    const b = cutGoal("Launch a token with an audit and a website");
-    expect(b.map((x) => x.title)).toEqual(expect.arrayContaining(["Audit the contract", "A website, designed and live", "Launch plan and outreach"]));
-    expect(b.length).toBeLessThanOrEqual(5);
-    expect(new Set(b.map((x) => x.title)).size).toBe(b.length);
+  it("follows the reply: thinking, then its questions, then the card to say yes to, a sentence it could not plan, else the member's turn", () => {
+    const reply = by("reply");
+    const on = (...cs: CheckId[]) => (c: CheckId) => cs.includes(c);
+    expect(beatOf(reply, on("busy")).beat.target).toBe("thread");
+    expect(beatOf(reply, on("asking")).beat.target).toBe("asks");
+    expect(beatOf(reply, on("proposed")).beat.target).toBe("proposal");
+    expect(beatOf(reply, on("refused")).beat).toMatchObject({ target: "composer", ideas: SUGGESTIONS }); // could not plan it: try again
+    expect(beatOf(reply, on()).beat.target).toBe("composer");
+    expect(beatOf(reply, on()).phase).toBe(-1);
   });
-  it("always has some Pantara AI work and some market work, at least three blocks, even for words it does not know", () => {
-    for (const g of ["zzz", ...SUGGESTIONS]) {
-      const b = cutGoal(g);
-      expect(b.length, g).toBeGreaterThanOrEqual(3);
-      expect(b.some((x) => x.ai), g).toBe(true);
-      expect(b.some((x) => !x.ai), g).toBe(true);
-      for (const x of b) expect(`${x.field} ${x.title}`).not.toMatch(DASH);
-    }
+
+  it("keeps only the places this member has, and the stops their screen can show", () => {
+    expect(new Set(stopsFor(["/market"]).map((s) => s.part))).toEqual(new Set(["Market"]));
+    expect(stopsFor(ALL).map((s) => s.id)).not.toContain("plan-phone");
+    const phone = stopsFor(["/studio"], true).filter((s) => s.part === "Studio").map((s) => s.id);
+    expect(phone).toEqual(["templates", "goal", "type", "send", "reply", "plan-phone"]);
+  });
+
+  it("counts each part on its own, and knows where the next part starts (Skip Market)", () => {
+    const stops = stopsFor(ALL);
+    const m = stops.findIndex((s) => s.id === "m-search");
+    const w = partOf(stops, m);
+    expect(w).toMatchObject({ part: "Market", at: 2, of: 6 });
+    expect(stops[w.next]!.part).toBe("My Work");
+    const last = partOf(stops, stops.length - 1);
+    expect(last.part).toBe("Plans");
+    expect(last.next).toBe(stops.length); // after the last part: the end
+  });
+
+  it("puts ideas in the Studio's own box by the Studio's own event", () => {
+    expect(STUDIO_SAY).toBe("pantara:studio-say");
+    for (const g of SUGGESTIONS) expect(g.trim().length).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -82,6 +110,15 @@ describe("where the card goes", () => {
     expect(holeFor({ left: 90, top: -200, width: 600, height: 3000 }, vw, vh)).toEqual({ left: 90, top: 6, width: 600, height: vh - 12 });
     expect(holeFor({ left: 20, top: 100, width: 350, height: 600 }, 390, 844, 450).height).toBe(450 - 6 - 100);
   });
+  it("walls the room round a window that takes presses, leaving only the window open", () => {
+    const w = wallsFor({ left: 100, top: 200, width: 300, height: 100 }, vw, vh);
+    expect(w).toEqual([
+      { left: 0, top: 0, width: vw, height: 200 },
+      { left: 0, top: 300, width: vw, height: vh - 300 },
+      { left: 0, top: 200, width: 100, height: 100 },
+      { left: 400, top: 200, width: vw - 400, height: 100 },
+    ]);
+  });
 });
 
 describe("when the tour offers itself", () => {
@@ -98,10 +135,10 @@ describe("when the tour offers itself", () => {
 
 describe("the tour's own page code", () => {
   const src = readFileSync(path.resolve(__dirname, "../ui/tour/Tour.tsx"), "utf8") + readFileSync(path.resolve(__dirname, "../ui/tour/targets.ts"), "utf8");
-  it("asks no page to carry anything for it and writes nothing: it reads the page, moves between pages and sends the goal by link", () => {
+  it("asks no page to carry anything for it and writes nothing itself: it reads the page, moves between pages, fills the Studio's box", () => {
     expect(src).not.toMatch(/fetch\(|useActionState|"use server"/);
     expect(src).toContain("router.push(");
-    expect(src).toContain("/studio?ask=");
+    expect(src).toContain("STUDIO_SAY");
   });
   it("has no dashes in what it says and no welcome line under the welcome (the user, 2026-12-03)", () => {
     const said = [...src.matchAll(/>([^<>{}]{3,})</g)].map((m) => m[1]!).join(" ");

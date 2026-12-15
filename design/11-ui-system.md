@@ -509,11 +509,20 @@ The list as it is since 2026-12-08 is under "The rounds of 2026-12-07 and 2026-1
   (`?for=investor`; `#investor` and `#plan-investor…` still open it), switching in a view transition as the Market's Feed / Grid does
   (`premium/ui/plan-views`); Your plan draws the orbiting plan mark and a stack of 3D bricks per cap (`Bricks`, at most twelve drawn);
   the credits are a tilted ring of this month's spends by kind with "What each costs" beside it (`CreditsPanel`).
-- **The tour** (`accounts/ui/tour`, 2026-12-01): offered once, a moment after the page settles, to a member who finished joining in the
-  last 14 days (`accounts tourDue`, one read of `persons.onboarded_at`; never under `APP_ENV=test`); a welcome with the mark, one stop per
-  rail place the member has (the page dims, a window opens round the tile found by `data-tour`, a card says in a line what the page is
-  for, Back / Next / Skip, arrows and Escape), then the way to start. Finishing or skipping sets the `pantara-tour` cookie. Help's "Take
-  the tour" and `?tour=1` on any page run it again. On a phone the card sits above the bottom bar.
+- **The tour** (`accounts/ui/tour`, 2026-12-01; a journey the member does, 2026-12-15): offered once, a moment after the page settles, to
+  a member who finished joining in the last 14 days (`accounts tourDue`, one read of `persons.onboarded_at`; never under `APP_ENV=test`);
+  a welcome with the mark, then six parts, one a page, in the user's order. The Studio: its sections (the left column, Insights and
+  Analytics, templates), then a real first conversation (pick a goal, type in the Studio's own box or tap an idea, press Send), the reply
+  followed as it comes (thinking, its questions, the card to say yes to, a sentence it could not plan, the member's turn), then the plan
+  (its head, open a block, Open project). The Market (the feed, type a search, its other pages, switch to Grid, open a job, the job's
+  price), My Work (switch side, where it stands, what is due), the Wire (a post, write one, switch to Following), Projects (open one, its
+  head, switch its bricks to List, open a folded row) and Plans (the cards, six months, investor plans, credits). Nothing asked moves
+  money, posts or accepts. The page dims with a window round what a stop is about; where the member is asked to act the window takes
+  presses, the control to press has the focus, and the card's ask ticks once the page shows it done (`tour/targets` reads the page; no
+  page carries anything for the tour), going on by itself. Each part has its own bar and count ("Market, 2 of 6") and a Skip for the
+  rest of it; each ask has Skip step; Back; the cross ends it; arrows and Escape. Finishing or ending sets the `pantara-tour` cookie.
+  Help's "Take the tour" and `?tour=1` on any page run it again. On a phone the card sits above the bottom bar, the Studio's left column
+  and plan steps are left out and its plan is one stop on its button.
 - **Navigation** (`ui/nav-places.ts`): ten places, Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital; the Market
   opens to Saved, Companies, Shortlist and Post a job (a chevron on its rail tile; in its column Post a job comes first and the other three
   are buttons with their icons under the Studio's); Network and the Race show as Coming soon; no ordinals, no "New" mark. Everywhere you can
