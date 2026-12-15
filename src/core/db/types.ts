@@ -226,6 +226,7 @@ export interface AiVisRuns {
   credits_quoted: Generated<number>;
   done_at: Timestamp | null;
   figures: Json | null;
+  free: Generated<boolean>;
   id: string;
   project_id: string;
   repeats: Generated<number>;
@@ -328,6 +329,21 @@ export interface BackupDumps {
   db: string;
   manifest: Json;
   name: string;
+}
+
+export interface BusinessChecks {
+  ai_note: string | null;
+  ai_run_id: string | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  free: Generated<boolean>;
+  google: Json | null;
+  google_at: Timestamp | null;
+  google_state: Generated<string>;
+  id: string;
+  requested_by: string;
+  scan_id: string | null;
+  site: string;
 }
 
 export interface Calls {
@@ -2207,6 +2223,7 @@ export interface DB {
   availability: Availability;
   backup_chunks: BackupChunks;
   backup_dumps: BackupDumps;
+  business_checks: BusinessChecks;
   calls: Calls;
   capital_raises: CapitalRaises;
   check_documents: CheckDocuments;

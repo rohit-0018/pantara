@@ -127,8 +127,8 @@ export const retirePrompt = defineAct({
 
 /** A run of AI answers started for a company (the member's Ask, or its weekly run, seo.weekly): the same checks either way, the answers
  *  queued and the job enqueued. Refused, in words, when the plan, the business, the prompts, the model or the credits are not there. */
-export async function startRun(tx: Tx, co: string, personId: string, repeats: number, projectId?: string) {
-  await house(tx, co);
+export async function startRun(tx: Tx, co: string, personId: string, repeats: number, projectId?: string, opts: { /** the first business check's run: no plan needed, no credits (Checklist 25) */ free?: boolean; maxPrompts?: number } = {}) {
+  if (!opts.free) await house(tx, co);
   const pr = await projectFor(tx, co, projectId);
   await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${pr}`}))`.execute(tx);
   if (await tx.selectFrom("ai_vis_runs").select("id").where("project_id", "=", pr).where("state", "in", ["queued", "running"]).executeTakeFirst()) throw new Refused("A run is already going; its answers land on this page as they come.", "already-running");
@@ -136,24 +136,44 @@ export async function startRun(tx: Tx, co: string, personId: string, repeats: nu
   if (!brands.some((b) => b.isTarget)) throw new Refused("Name the business first, with its website.", "input", { field: "target" });
   const versions = await tx.selectFrom("ai_vis_prompts as p").innerJoin("ai_vis_prompt_versions as v", "v.prompt_id", "p.id").select(["v.id", "v.version", "p.id as prompt"])
     .where("p.project_id", "=", pr).where("p.active", "=", true).orderBy("p.created_at").orderBy("v.version", "desc").execute();
-  const latest = versions.filter((v, i) => versions.findIndex((w) => w.prompt === v.prompt) === i);
+  const latest = versions.filter((v, i) => versions.findIndex((w) => w.prompt === v.prompt) === i).slice(0, opts.maxPrompts ?? Infinity);
   if (!latest.length) throw new Refused("Add at least one prompt to ask.", "input", { field: "text" });
   const eng = await engine();
   const where = surfaces();
   if (!eng.observe || !where.length) throw new Refused("No AI model is connected here, so nothing can be asked and nothing was charged.", "no-model");
   // an ask and, with the classifier, its reading: both said in the quote, so pricing the reading later (OPEN-ASKS A4) never undercounts
-  const each = (await priceFor(tx, co, AI_VIS_CALL)) + (eng.assess ? await priceFor(tx, co, AI_ASSESS_CALL) : 0);
+  const each = opts.free ? 0 : (await priceFor(tx, co, AI_VIS_CALL)) + (eng.assess ? await priceFor(tx, co, AI_ASSESS_CALL) : 0);
   const asks = latest.length * where.length * repeats;
   const quote = asks * each;
   const balance = await creditBalance(tx, co);
   if (balance < quote) throw new Refused(`This run asks ${asks} times and costs ${quote} credits; you have ${balance}. Ask fewer prompts or fewer repeats.`, "no-credits", { href: "/premium#credits" });
   const id = uuidv7();
-  await tx.insertInto("ai_vis_runs").values({ id, company_id: co, project_id: pr, cohort: cohortKey(latest.map((v) => v.id)), requested_by: personId, surfaces: where.map((s) => s.name), repeats, credits_quoted: quote, classifier_version: eng.assess ? `${CLASSIFIER_VERSION}+${ASSESS_VERSION}` : CLASSIFIER_VERSION }).execute();
+  await tx.insertInto("ai_vis_runs").values({ id, company_id: co, project_id: pr, cohort: cohortKey(latest.map((v) => v.id)), requested_by: personId, surfaces: where.map((s) => s.name), repeats, credits_quoted: quote, free: !!opts.free, classifier_version: eng.assess ? `${CLASSIFIER_VERSION}+${ASSESS_VERSION}` : CLASSIFIER_VERSION }).execute();
   await tx.insertInto("ai_vis_observations").values(latest.flatMap((v) => where.flatMap((s) => Array.from({ length: repeats }, (_, r) => ({
     id: uuidv7(), run_id: id, company_id: co, prompt_version_id: v.id, provider: s.provider, model: s.model, surface_type: s.type, surface_name: s.name, collection_method: s.method, cites: s.cites, repeat_index: r + 1,
   }))))).execute();
   await enqueue("seo.aiRun", { runId: id }, { tx });
   return { id, asks, quote, engines: where.length, prompts: latest.length, projectId: pr };
+}
+
+/** The business as the target brand, where the brand project has none yet (a business check, Checklist 25): its name and its site. */
+export async function ensureTarget(tx: Tx, co: string, pr: string, name: string, site: string) {
+  const has = await tx.selectFrom("ai_vis_brands").select("id").where("project_id", "=", pr).where("is_target", "=", true).where("active", "=", true).executeTakeFirst();
+  if (has) return;
+  await tx.insertInto("ai_vis_brands").values({ id: uuidv7(), company_id: co, project_id: pr, name: name.trim().slice(0, 120), is_target: true, aliases: [], domains: domains([site]), active: true }).execute();
+  await tx.updateTable("ai_vis_projects").set({ name: name.trim().slice(0, 80) }).where("id", "=", pr).where("name", "=", "Main brand").execute();
+}
+
+/** The first questions asked about a business, where the brand project has none yet: what a customer would ask an AI assistant. */
+export async function ensurePrompts(tx: Tx, co: string, pr: string, texts: string[]) {
+  const has = await tx.selectFrom("ai_vis_prompts").select("id").where("project_id", "=", pr).where("active", "=", true).executeTakeFirst();
+  if (has) return;
+  const brands = await brandsOf(tx, pr);
+  for (const text of texts.slice(0, MAX_PROMPTS)) {
+    const id = uuidv7();
+    await tx.insertInto("ai_vis_prompts").values({ id, company_id: co, project_id: pr, provenance: "ai_suggested", topic: null, funnel: null }).execute();
+    await tx.insertInto("ai_vis_prompt_versions").values({ id: uuidv7(), prompt_id: id, version: 1, text, language: "en", market: null, brand_class: brandClassOf(text, brands) }).execute();
+  }
 }
 
 export const runAnswers = defineAct({

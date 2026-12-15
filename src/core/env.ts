@@ -44,6 +44,8 @@ const envSchema = z.object({
   E2B_API_KEY: z.string().optional(),
   // real photographs for Studio websites (owner 2026-12-03): Openverse, public domain and CC0 only, no key; off, every slot is a generated photo
   SITE_STOCK_PHOTOS: z.enum(["openverse", "off"]).default("openverse"),
+  // a business check reads the Google listing and its reviews with this key (Places API New, Text Search); unset, Google is not read (Checklist 25)
+  GOOGLE_PLACES_KEY: z.string().optional(),
   // a new website is revised once against the art director's checklist before its photos go in (live Studio QA 2026-12-03); off saves one model call;
   // vision: screenshots of the finished page are critiqued and fixed by edits instead, when SITE_SHOTS can take them (ADR-027)
   SITE_POLISH: z.enum(["on", "off", "vision"]).default("on"),

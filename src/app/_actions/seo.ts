@@ -6,6 +6,7 @@ import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { scan, postProposed } from "@/modules/seo/acts/scan";
 import { watchSite } from "@/modules/seo/acts/watch";
+import { businessCheck } from "@/modules/seo/acts/check";
 import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers, setWeekly, createBrandProject, markDone, trackCompetitor, setFacts, shareRun, unshareRun } from "@/modules/seo/acts/ai";
 import { chooseGoogleData, syncGoogleData, disconnectGoogleData } from "@/modules/seo/acts/first-party";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
@@ -53,3 +54,5 @@ export async function chooseGoogleDataAction(_: Outcome | null, d: FormData): Pr
 }
 export async function syncGoogleDataAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return syncGoogleData({}); }
 export async function disconnectGoogleDataAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectGoogleData({}); }
+/** Checklist 25: the business check, its first one free. */
+export async function businessCheckAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return businessCheck({ site: str(d, "site") }); }
