@@ -50,6 +50,8 @@ import { myAskOn } from "@/modules/jobs/ask-queries";
 import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { RaiseDocs } from "@/modules/jobs/ui/job/RaiseDocs";
 import { Delivered } from "@/modules/jobs/ui/job/Delivered";
+import { Changes } from "@/modules/jobs/ui/job/Changes";
+import { jobChangesOf } from "@/modules/jobs/change-queries";
 import { RaisePipeline } from "@/modules/jobs/ui/job/RaisePipeline";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
@@ -134,6 +136,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const posterTick = confirmations.find((c) => c.by_company_id === job.company_id) ?? null;
   const party = job.viewerIsPoster || job.viewerIsHolder;
   const seeMoney = party || !!actor?.operator; // the hold is the two sides' business, and the operator's
+  const changes = party ? await jobChangesOf(job.id, actor) : null; // a taken job's terms changed by both sides (Checklist 14-15)
   const seeBetween = seeMoney;
   // what a reader outside the two sides is shown: no hold, no release, no "Settled" step; a paid job reads as both ticked (26 C-9;
   // DEVIATIONS 2026-10-17 "whether a job is funded is shown to the two sides only")
@@ -196,6 +199,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const moves = history.flatMap((e): { key: string; tag: string; from: string | null; to: string; at: string | null }[] => {
     const data = (e.data ?? {}) as { changed?: Record<string, { from: unknown; to: unknown }>; decision?: string; price?: string; deadline?: string | null };
     if (e.name === "job.edited" && data.changed) return (["price", "deadline"] as const).filter((k) => data.changed![k]).map((k) => ({ key: `${e.id}${k}`, tag: k === "price" ? "price changed" : "date moved", from: val(k, data.changed![k]!.from), to: val(k, data.changed![k]!.to), at: day(e.at) }));
+    const agreed = data as { changed?: Record<string, { from: unknown; to: unknown }> };
+    if (e.name === "job.change_decided" && data.decision === "agreed" && agreed.changed && seeBetween) return (["price", "deadline", "criteria"] as const).filter((k) => agreed.changed![k]).map((k) => ({ key: `${e.id}${k}`, tag: k === "price" ? "price agreed" : k === "deadline" ? "date agreed" : "checklist agreed", from: k === "criteria" ? `${String(agreed.changed![k]!.from)} items` : val(k, agreed.changed![k]!.from), to: k === "criteria" ? `${String(agreed.changed![k]!.to)} items` : val(k, agreed.changed![k]!.to), at: day(e.at) }));
     if (e.name === "job.counter_decided" && data.decision === "accepted" && seeBetween) return [{ key: e.id, tag: "counter-offer", from: null, to: `${data.price ? fmt(data.price, job.currency) : "same price"}${data.deadline ? `, by ${day(new Date(data.deadline))}` : ""}`, at: day(e.at) }];
     return [];
   });
@@ -467,6 +472,12 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 ))}
             </Card>
           </Section>
+
+          {changes && (job.state === "accepted" || job.state === "delivered" || changes.length > 0) && (
+            <Changes jobId={job.id} changes={changes} canAsk={job.state === "accepted"} criteria={job.criteria.map((c) => c.text)} tz={tz}
+              priceLocked={hold && !["pending", "cancelled"].includes(hold.state) ? "The money is held at the current price, so the price stays. Change the deadline or the checklist, or agree extra work as a new job." : null}
+              gate={actor ? allowed(actor, "job.party", { companyId: job.company_id, holderCompanyId: job.holder_company_id }) : { ok: false, why: "Sign in to act." }} />
+          )}
 
           {(job.state === "disputed" || decided) && (
             <Disagreement raisedBy={facts.disputedBy} against={holder} at={day(facts.disputedAt)} outside={!seeBetween}

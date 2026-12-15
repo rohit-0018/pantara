@@ -937,6 +937,22 @@ export interface Invoices {
   void_reason: string | null;
 }
 
+export interface JobChanges {
+  before: Json;
+  by_company_id: string;
+  by_person_id: string;
+  created_at: Generated<Timestamp>;
+  criteria: Json | null;
+  deadline: Timestamp | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: string;
+  job_id: string;
+  note: string | null;
+  price: Int8 | null;
+  state: Generated<string>;
+}
+
 export interface JobDeliveries {
   by_company_id: string;
   by_person_id: string;
@@ -2219,6 +2235,7 @@ export interface DB {
   invite_links: InviteLinks;
   invite_uses: InviteUses;
   invoices: Invoices;
+  job_changes: JobChanges;
   job_deliveries: JobDeliveries;
   job_drafts: JobDrafts;
   job_invitations: JobInvitations;

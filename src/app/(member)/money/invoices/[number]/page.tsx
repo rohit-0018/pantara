@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
 import { invoiceByNumber } from "@/modules/money/queries";
+import { agreedChangesOf } from "@/modules/jobs/change-queries";
 import { PRoom, Label, Money, Chip } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { stateWord } from "@/ui/labels";
@@ -27,6 +28,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
   if (!inv) notFound();
   const when = (d: Date | null) => d ? fmtDate(d, actor.settings) : "Not yet"; // never a dash (the copy rule) // the member's own format, as on every other page (26 V-24)
   const total = inv.amount + inv.vat_minor;
+  const changes = inv.kind === "raise" ? [] : await agreedChangesOf(inv.job_id); // every change both sides agreed, on the receipt (Checklist 15)
   return (
     <div className="grid gap-6 pt-2 max-w-[820px] rise-stagger">
       <Link href="/money?tab=invoices#tabs" className="text-[13px] text-ink-2 hover:underline justify-self-start">← Money · invoices</Link>
@@ -64,6 +66,8 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
             <tr className="m-total"><td className="py-4 pl-3 font-bold text-[16px]">Total</td><td className="text-right pr-3 font-display font-[800] text-[22px] tracking-[-0.03em] whitespace-nowrap">{fmt(total, inv.currency)}</td></tr>
           </tbody>
         </table>
+        {changes.length > 0 && <div className="grid gap-1 text-[12.5px]"><span className="font-semibold">Changes both sides agreed on {inv.code}</span>
+          {changes.map((c, i) => <span key={i} className="text-ink-2">{when(c.at)}: {c.lines.map((l) => `${l.term} ${l.from} → ${l.to}`).join(" · ")}</span>)}</div>}
         <div className="flex items-center gap-3 flex-wrap"><ButtonLink href={`/money/invoices/${inv.number}/pdf`} tone="line" file>Download the PDF</ButtonLink><p className="text-[12px] text-ink-3">Settled against held funds. Pantara is not a party to the work.</p></div>
       </div>
     </div>

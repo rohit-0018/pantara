@@ -78,6 +78,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "jobs.look": "draft", "projects.lookBrick": "draft", "jobs.setPipeline": "commit", "jobs.rateRaise": "commit", "jobs.reportRaise": { never: "A report against a raise is the investor's own, made on the raise's page." },
   "jobs.post": "commit", "jobs.postFromTemplate": "commit", "jobs.repost": "commit", "jobs.edit": "commit",
   "jobs.invite": "commit", "jobs.ask": "commit", "jobs.answer": "commit",
+  "jobs.askChange": "commit", "jobs.decideChange": "commit", "jobs.withdrawChange": "commit", // a taken job's terms, both sides agreeing (Checklist 14)
   "jobs.counterOffer": "commit", "jobs.withdrawCounterOffer": "commit", "jobs.respondToInvitation": "commit",
   "jobs.deliver": "commit", "jobs.tickCriterion": "commit",
   "jobs.proposeHandOn": "commit", "jobs.respondToHandOn": "commit", "jobs.decideHandOn": "commit", "jobs.withdrawHandOn": "commit",
