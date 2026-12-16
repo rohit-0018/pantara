@@ -8,6 +8,7 @@ import { templateCards, templateWords, aiCuts } from "@/modules/studio/template-
 import { starterCards } from "@/modules/agent/starters";
 import { quote } from "@/modules/assistant/queries";
 import { TemplateGallery } from "@/modules/agent/ui/TemplateCards";
+import { businessMemoryOf } from "@/modules/agent/queries";
 
 export const metadata = { title: "Templates" };
 
@@ -15,11 +16,11 @@ export default async function Templates() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/studio/templates");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Templates" />;
-  const [templates, words, ai, starters, q] = await Promise.all([templateCards(actor.settings.currency, actor.companyId), templateWords(), aiCuts(), starterCards(), quote(actor.companyId)]);
+  const [templates, words, ai, starters, q, memory] = await Promise.all([templateCards(actor.settings.currency, actor.companyId), templateWords(), aiCuts(), starterCards(), quote(actor.companyId), businessMemoryOf(actor)]);
   const gate = allowed(actor, "company.act", null);
   return (
     <div className="grid w-full pt-2">
-      <TemplateGallery templates={templates} starters={starters} words={words} price={q.cut + q.credits} ai={ai} why={gate.ok ? null : gate.why} as={actor.companyId} />
+      <TemplateGallery templates={templates} starters={starters} words={words} price={q.cut + q.credits} ai={ai} why={gate.ok ? null : gate.why} as={actor.companyId} known={memory.facts} />
     </div>
   );
 }

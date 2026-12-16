@@ -6,20 +6,26 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import type { TemplateCard } from "./shape";
-import { stepsFor, startAnswers, answerLabel, choose, requestOf, jobsAfter, type Step, type FlowAnswers } from "./flow";
+import { stepsFor, fitFlow, answerLabel, choose, requestOf, jobsAfter, type Step, type FlowAnswers, type StepFrom } from "./flow";
+import type { FounderFacts } from "@/modules/agent/founder";
 import { TemplateScene } from "./TemplateScene";
 import { TemplatePhoto } from "./TemplatePhoto";
 import { priceWords } from "./TemplateCardView";
 
 const quiet = "btn-depth tap-44 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk";
 
-export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card: TemplateCard; price: number; /** a model cuts here, so the answers shape the jobs */ ai: boolean; /** why this member may not build, or null */ why: string | null; onClose: () => void; onBuild: (req: ReturnType<typeof requestOf>) => void }) {
+export function TemplateFlow({ card, price, ai, why, onClose, onBuild, known }: { /** the founder's own words: what they settle is not asked (Checklist 26) */ known?: FounderFacts; card: TemplateCard; price: number; /** a model cuts here, so the answers shape the jobs */ ai: boolean; /** why this member may not build, or null */ why: string | null; onClose: () => void; onBuild: (req: ReturnType<typeof requestOf>) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const id = useId();
   const steps = useMemo(() => stepsFor(card), [card]);
-  const [at, setAt] = useState(0); // steps.length is the review
-  const [answers, setAnswers] = useState<FlowAnswers>(() => startAnswers(steps));
+  // what the founder's words settle is answered, five of the rest are asked, any past five assumed (Checklist 26, 27); the review shows all
+  const [fit] = useState(() => fitFlow(steps, known));
+  const order = fit.asked;
+  const after = (i: number) => order.find((x) => x > i) ?? steps.length;
+  const before = (i: number) => [...order].reverse().find((x) => x < i);
+  const [at, setAt] = useState(order[0] ?? steps.length); // steps.length is the review
+  const [answers, setAnswers] = useState<FlowAnswers>(fit.answers);
   const review = at >= steps.length;
   const step = steps[at];
 
@@ -28,14 +34,14 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card:
   // each step lands on its picked choice, else its first control; the review on Build
   useEffect(() => { (body.current?.querySelector<HTMLElement>("[data-focus='on']") ?? body.current?.querySelector<HTMLElement>("[data-focus]") ?? ref.current?.querySelector<HTMLElement>("[data-build]"))?.focus({ preventScroll: true }); }, [at]);
 
-  const next = () => setAt((i) => Math.min(steps.length, i + 1));
-  const back = () => setAt((i) => Math.max(0, i - 1));
+  const next = () => setAt(after);
+  const back = () => setAt((i) => before(i) ?? i);
   const set = (s: Step, v: string | string[]) => setAnswers((a) => ({ ...a, [s.id]: v }));
   const pick = (s: Step, v: string) => {
     set(s, choose(s, answers[s.id], v));
     if (s.multi) return; // several may be picked: Next moves on
     const from = at, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(() => setAt((i) => (i === from ? Math.min(steps.length, i + 1) : i)), still ? 0 : 200); // the tick shows before the next question
+    window.setTimeout(() => setAt((i) => (i === from ? after(i) : i)), still ? 0 : 200); // the tick shows before the next question
   };
   const said = (s: Step) => !!answerLabel(s, answers[s.id]);
   const build = () => { if (!why) onBuild(requestOf(steps, answers)); };
@@ -55,18 +61,18 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card:
             <span className="hue-ink inline-flex items-center gap-1.5 text-[12px] font-semibold"><span aria-hidden className="size-2 rounded-[3px] bg-[var(--f)]" />{card.field.name}</span>
             <h2 id={`${id}-t`} className="font-display text-[22px] font-[800] leading-[1.1] tracking-[-0.03em] md:text-[24px]">{card.title}</h2>
             <div className="flex items-center gap-3">
-              <span aria-hidden className="flex flex-1 gap-1">{[...steps, null].map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${i < at ? "bg-[color-mix(in_srgb,var(--f)_70%,var(--color-ink))]" : i === at ? "bg-brand" : "bg-line"}`} />)}</span>
-              <span id={`${id}-p`} aria-live="polite" className="shrink-0 text-[12px] font-medium tabular-nums text-ink-3">{review ? "Review" : `Step ${at + 1} of ${steps.length + 1}`}</span>
+              <span aria-hidden className="flex flex-1 gap-1">{[...order, steps.length].map((x) => <span key={x} className={`h-1 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${x < at ? "bg-[color-mix(in_srgb,var(--f)_70%,var(--color-ink))]" : x === at ? "bg-brand" : "bg-line"}`} />)}</span>
+              <span id={`${id}-p`} aria-live="polite" className="shrink-0 text-[12px] font-medium tabular-nums text-ink-3">{review ? "Review" : order.includes(at) ? `Step ${order.indexOf(at) + 1} of ${order.length + 1}` : "Change"}</span>
             </div>
           </div>
         </header>
 
         <div ref={body} key={at} className="step-in min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
-          {review ? <Review card={card} steps={steps} answers={answers} price={price} onChange={setAt} /> : step && <Question step={step} value={answers[step.id]} onPick={(v) => pick(step, v)} onType={(v) => set(step, v)} onEnter={next} />}
+          {review ? <Review card={card} steps={steps} answers={answers} price={price} onChange={setAt} from={fit.from} known={known} /> : step && <Question step={step} value={answers[step.id]} onPick={(v) => pick(step, v)} onType={(v) => set(step, v)} onEnter={next} />}
         </div>
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3.5">
-          {at > 0 && <button type="button" onClick={back} className={quiet}><span aria-hidden>‹</span>Back</button>}
+          {before(at) !== undefined && <button type="button" onClick={back} className={quiet}><span aria-hidden>‹</span>Back</button>}
           {review ? (
             <span className="ml-auto flex flex-wrap items-center justify-end gap-3">
               {why && <span className="text-[12.5px] text-ink-2">{why}</span>}
@@ -119,7 +125,9 @@ function Question({ step, value, onPick, onType, onEnter }: { step: Step; value:
   );
 }
 
-function Review({ card, steps, answers, price, onChange }: { card: TemplateCard; steps: Step[]; answers: FlowAnswers; price: number; onChange: (i: number) => void }) {
+const FROM_WORDS: Record<Exclude<StepFrom, "asked">, string> = { said: "From your words", assumed: "Assumed: change it if it is not right" };
+
+function Review({ card, steps, answers, price, onChange, from = {}, known }: { card: TemplateCard; steps: Step[]; answers: FlowAnswers; price: number; onChange: (i: number) => void; from?: Record<string, StepFrom>; known?: FounderFacts }) {
   const jobs = jobsAfter(card, answers);
   const capped = card.cap && jobs > card.cap.max ? card.cap : null;
   const basis = card.cost.basis === "estimate" ? "Estimate: no settled work in these fields yet" : `Estimate from ${card.cost.n} settled job${card.cost.n === 1 ? "" : "s"}${card.cost.basis === "mixed" ? " and a band per brick" : ""}`;
@@ -142,7 +150,7 @@ function Review({ card, steps, answers, price, onChange }: { card: TemplateCard;
           return (
             <div key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] border border-line px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <dt className="min-w-0 text-[12.5px] leading-snug text-ink-3">{s.short}</dt>
-              <dd className="col-span-2 flex min-w-0 items-center justify-between gap-2 text-[13.5px] font-medium text-ink sm:col-span-1 sm:justify-end sm:text-right"><span className={`min-w-0 break-words ${a ? "" : "text-ink-3"}`}>{a ?? "Not said"}</span>
+              <dd className="col-span-2 flex min-w-0 items-center justify-between gap-2 text-[13.5px] font-medium text-ink sm:col-span-1 sm:justify-end sm:text-right"><span className="grid min-w-0 gap-0.5"><span className={`min-w-0 break-words ${a ? "" : "text-ink-3"}`}>{s.kind === "budget" && from[s.id] === "said" && known?.money ? known.money.value : a ?? "Not said"}</span>{from[s.id] && from[s.id] !== "asked" && <span className="text-[11.5px] font-normal text-ink-3">{FROM_WORDS[from[s.id] as Exclude<StepFrom, "asked">]}</span>}</span>
                 <button type="button" onClick={() => onChange(i)} aria-label={`Change: ${s.short}`} className="tap-44 shrink-0 rounded-full px-2 text-[12px] text-ink-3 underline underline-offset-2 hover:text-ink">Change</button></dd>
             </div>
           );

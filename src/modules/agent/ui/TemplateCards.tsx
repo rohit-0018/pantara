@@ -19,6 +19,7 @@ import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
 import { TemplatePhoto } from "@/modules/studio/ui/templates/TemplatePhoto";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
+import type { FounderFacts } from "../founder";
 import type { requestOf } from "@/modules/studio/ui/templates/flow";
 
 export type TemplateRequest = ReturnType<typeof requestOf>;
@@ -83,7 +84,7 @@ function StarterArt({ label, hue, still = false }: { label: string; hue: string;
 }
 
 type Props = {
-  cards: StarterCard[]; disabled?: boolean; onPick: (card: StarterCard) => void;
+  cards: StarterCard[]; disabled?: boolean; onPick: (card: StarterCard) => void; /** the founder's own words: what they settle is not asked (Checklist 26) */ known?: FounderFacts;
   /** the platform templates (Kirill 2026-11-22), each with its guided questions */ templates?: TemplateCard[];
   /** credits a template build takes */ price?: number; /** a model cuts here */ ai?: boolean; /** why this member cannot build, or null */ why?: string | null;
   /** a template's questions answered (design/32): the answers, where and the budget, and the template */
@@ -165,7 +166,7 @@ const passes = (on: ReadonlySet<string>, starter: boolean, field: string) => !on
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, "");
 
-export function TemplateCards({ cards, disabled, onPick, templates = [], price = 0, ai = false, why = null, onBuild }: Props) {
+export function TemplateCards({ cards, disabled, onPick, templates = [], price = 0, ai = false, why = null, onBuild, known }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [cats, setCats] = useState<Set<string>>(() => new Set()); // the ticked categories: none ticked shows all
@@ -274,7 +275,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
           </div>
         </dialog>
       )}
-      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(req) => { const c = { title: flow.title, label: flow.label }; setFlow(null); close(); onBuild?.(req, c); }} />}
+      {flow && <TemplateFlow key={flow.label} known={known} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(req) => { const c = { title: flow.title, label: flow.label }; setFlow(null); close(); onBuild?.(req, c); }} />}
     </section>
   );
 }
@@ -386,7 +387,7 @@ export function intentRank<T>(goal: string, items: T[], words: (t: T) => { title
 
 /** The templates page (client call 2026-11-24, S7): a search by goal, a filter by category, and each template with what a cut of it costs and
  *  takes. A starter opens its details, a platform template its questions; either starts its conversation and opens it in the Studio. */
-export function TemplateGallery({ templates, starters, words, price, ai, why, as }: { templates: TemplateCard[]; starters: StarterCard[]; /** each template's searchable words, by label */ words: Record<string, string>; price: number; ai: boolean; why: string | null; as: string }) {
+export function TemplateGallery({ templates, starters, words, price, ai, why, as, known }: { /** the business memory (Checklist 26) */ known?: FounderFacts; templates: TemplateCard[]; starters: StarterCard[]; /** each template's searchable words, by label */ words: Record<string, string>; price: number; ai: boolean; why: string | null; as: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cats, setCats] = useState<Set<string>>(() => new Set()); // the ticked categories: none ticked shows all
@@ -458,7 +459,7 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
           </div>
         </dialog>
       )}
-      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(req) => void start(flow.title, flow.label, req)} />}
+      {flow && <TemplateFlow key={flow.label} known={known} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(req) => void start(flow.title, flow.label, req)} />}
       {/* opening a template as a project: the wait as a card in the middle of the screen, the page left as it is under it, never whited out
           and no pulsing dot (client call 2026-11-26, 26:17; user 2026-11-27) */}
       {busy && <div className="fixed inset-0 z-50 grid place-items-center p-4 pointer-events-none"><div className="arrive pointer-events-auto rounded-[24px] border border-line bg-surface px-10 py-8 shadow-[var(--lift-2)]"><WaitStage line={busy} /></div></div>}
