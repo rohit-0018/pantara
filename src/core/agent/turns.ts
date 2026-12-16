@@ -52,11 +52,25 @@ export type ChartData =
 /** One currency's money (studio/money.ts): the work, Pantara's fee on each job, what is paid, in minor units, and how many jobs. */
 export type CostReading = { currency: string; jobs: string; fee: string; pay: string; n: number };
 /** A plan's money, the one sum every screen reads (Checklist 28): every job paid in money (posted at its job's price now), those still to post, what has no price, and Pantara AI's rows paid in credits. */
+/** A plan's start-up money (Checklist 28, studio/startup.ts): every amount in minor units as a string, so it crosses to the client. */
+export type StartFigure = { value: string; by: "founder" | "source" | "assumed"; source?: string | null };
+export type StartUpData = {
+  currency: string; item: string | null;
+  /** the figures as kept, by key; a key not here was not given */ figures: Partial<Record<"price" | "unitCost" | "firstSales" | "settledSales" | "rampMonths" | "rent" | "deposit" | "stock" | "otherMonthly", StartFigure>>;
+  /** the jobs paid in money with Pantara's fee on each: the plan's one total (studio/money) */ work: string;
+  deposit: string; stock: string; /** what the months before it breaks even lose, to be held as cash */ runway: string; runwayMonths: number;
+  /** work + deposit + stock + runway */ total: string;
+  /** what one item earns, its price less its cost, and in percent */ margin: string | null; marginPct: number | null;
+  /** profit a month once the sales have settled */ settledProfit: string | null;
+  /** the month after opening the whole cost to start is earned back; null when it is not, or not known */ paybackMonth: number | null;
+  /** why it never pays back, in words */ never: string | null;
+  /** what is needed for the figures that are missing */ missing: string[];
+};
 export type PlanMoneyData = { all: CostReading[]; toPost: CostReading[]; unpriced: { all: number; toPost: number }; aiRows: number };
 
 export type BoardData = {
   /** why some jobs are locked and what opens them, when any are (studio/locks.ts) */ locks?: string | null;
-  planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; /** what the plan's jobs are paid, Pantara's fee in it, per currency (studio/money paySays) */ cost: string; /** the same split: work + Pantara's fee */ costSplit?: string; /** the plan's money, which every total reads (Checklist 28) */ money?: PlanMoneyData; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
+  planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; /** what the plan's jobs are paid, Pantara's fee in it, per currency (studio/money paySays) */ cost: string; /** the same split: work + Pantara's fee */ costSplit?: string; /** the plan's money, which every total reads (Checklist 28) */ money?: PlanMoneyData; /** its start-up money: cost to start, profit per item, payback (Checklist 28) */ start?: StartUpData; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
   /** the weeks with every row on the market, set when Pantara AI's rows shorten the plan */ marketWeeks?: number; /** what Pantara AI's rows cost in credits; never in `cost` (client call 2026-11-21) */ credits?: number; /** how many rows Pantara AI makes, said even when their credits are not known */ aiRows?: number;
   unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
   /** what the plan rests on; a plan cut before 2026-11-14 has only why and assumed */ basis?: PlanBasis; /** the written-up trade it was cut from */ trade?: string;

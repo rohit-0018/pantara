@@ -4,6 +4,7 @@ import { PHASES, aiMode, ownerTaskIn, abroadIn, rowFacts } from "@/core/engine/c
 import type { BoardData, PlanCard, PlanBasis } from "@/core/agent/turns";
 import type { planById } from "./queries";
 import { QUIET_HUE, type FieldHue } from "./studio-queries";
+import { startUp, economicsOf } from "./startup";
 import { planMoney, paidInMoney, paidInCredits, payIn, paySays, splitSays, type Posted, type MoneyRow } from "./money";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
@@ -111,7 +112,7 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
   return {
     planId: p.id, objective: p.objective, state: p.state, at: new Date(p.updated_at).toISOString(), total: p.rows.length,
     posted: p.rows.filter((r) => r.postedJobId).length, ready: p.rows.filter((r) => !r.dependsOn.length && !r.postedJobId && !(r.fieldId === "CP" && !x?.raiser)).length,
-    cost: paySays(paid.all), ...(paid.all.length ? { costSplit: splitSays(paid.all) } : {}), money: paid, weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
+    cost: paySays(paid.all), ...(paid.all.length ? { costSplit: splitSays(paid.all) } : {}), money: paid, start: startUp(paid.all, economicsOf(p.economics), p.budget_currency ?? "GBP"), weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
     ...(time.market && (time.weeks ? time.market > time.weeks : money.aiRows > 0) ? { marketWeeks: time.market } : {}), ...(money.credits ? { credits: money.credits } : {}), ...(money.aiRows ? { aiRows: money.aiRows } : {}),
     unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && paidInMoney(r)).map((r) => r.seq), // a capital row carries a raise, not a price; Pantara AI's is paid in credits
     phases: PHASES.map((phase) => ({ phase, n: p.rows.filter((r) => r.phase === phase).length })), bricks,

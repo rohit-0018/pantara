@@ -16,6 +16,8 @@ import { fieldHues, shapeOf, cutShapes } from "@/modules/studio/studio-queries";
 import { jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
 import { PlanHead } from "@/modules/studio/ui/PlanHead";
+import { StartMoney } from "@/modules/studio/ui/StartMoney";
+import { paybackDate } from "@/modules/studio/startup";
 import { PlanBoard } from "@/modules/studio/ui/PlanBoard";
 import { PlanMap } from "@/modules/studio/ui/PlanMap";
 import { PlanRail, PlanGo } from "@/modules/studio/ui/PlanRail";
@@ -68,6 +70,8 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
     // the tabs wide and the plan's side cards (ready to post, why these jobs, Pantara AI, fields) at 360px, one column under 1280
     <div className="grid gap-8 pt-2 min-w-0">
       <PlanHead plan={plan} shape={shape} cost={cost} costBy={Object.fromEntries(paid.map((c) => [c.currency, c.pay]))} costSplit={board.costSplit} budget={budget} action={<PlanGo board={board} project={plan.project ?? null} />} />
+      {/* what it costs to start and when it pays for itself, as the project page shows it once the plan is a project (Checklist 28) */}
+      {board.start && <StartMoney s={board.start} planId={plan.id} paysBack={paybackDate(board.start, board.weeks, new Date())} canEdit={canAct} />}
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px] items-start min-w-0">
         <div id="plan-tabs" className="arrive min-w-0 scroll-mt-14" style={{ "--delay": "60ms" } as React.CSSProperties}>
           <PageTabs key={plan.id} label="The plan" tabs={[{ id: "jobs", label: "Jobs", count: plan.rows.length }, { id: "map", label: "Map" }, { id: "insights", label: "Insights" }, { id: "post", label: "Post" }]} panels={{

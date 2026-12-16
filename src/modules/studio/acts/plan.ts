@@ -28,6 +28,7 @@ import { gateWhy } from "../gates";
 import { JobBody } from "@/modules/jobs/schema";
 import { enqueue } from "@/core/jobs";
 import { heldNow, type HeldRow } from "../held";
+import { cutEconomics } from "../startup";
 import { locksOf } from "../locks";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview } from "@/core/engine/cut";
@@ -212,8 +213,9 @@ export const decompose = defineAct({
     const kept = res.basis ? keptBasis(res.basis, input.__brief ?? [], new Set(rows.map((r) => r.seq)), capped.left, budgetMinor ? { amount: input.budget!, currency, totalMinor: total.toString() } : undefined) : null;
     const basis = kept && raised.assumption ? { ...kept, assumptions: [...kept.assumptions, raised.assumption] } : kept;
     const why = basis ? basis.summary || null : res.why ?? null;
+    const econ = cutEconomics(res.startUp, currency); // the start-up money the cut found or assumed, each marked so (Checklist 28)
     const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : [res.assumed, raised.assumption?.assumed].filter(Boolean).join(" ") || null; // a cut with no basis keeps the raise (review 2026-11-23)
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null, economics: econ ? JSON.stringify(econ) : null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
     const over = budgetMinor && total > budgetMinor ? "Ask me to fit the plan to your budget." : ""; // the sum against the budget is in the key figures, on the card too (review of #65)
     // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)

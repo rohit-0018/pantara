@@ -201,7 +201,9 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
   for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head's figures
+  // the plan's total in its head's figures: the four jobs with Pantara's fee on each, £108 on £900, and the split beside it (Checklist 28)
+  await expect(page.getByText("£4,032", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("£3,600 work + £432 Pantara's fee").first()).toBeVisible();
   await page.getByRole("tab", { name: "Map" }).click();
   await expect(page.getByRole("heading", { name: /^Ways to cut it/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The map" })).toBeVisible(); // the drag-and-drop map replaced the static drawing
