@@ -16,4 +16,12 @@ describe("what's next after a plan", () => {
     expect(whatsNext(board([brick(1, ai("done")), brick(2)]))).toMatchObject({ title: "Post 1 job ready now" });
     expect(whatsNext(board([brick(1, ai("running"))]))).toBeNull();
   });
+  // @spec QA 16 Dec F-1 · the owner's own job is never a post; done, what waits on it is ready
+  it("never offers a You job as a post, and a done one lets what waits on it start", () => {
+    const you = (done: boolean) => brick(2, { yours: { done, ready: [], links: [] } });
+    const rows = (done: boolean) => [brick(1), you(done), brick(3, { after: [{ seq: 2, title: "Job 2" }] })];
+    expect(whatsNext(board(rows(false)))).toMatchObject({ title: "Post 1 job ready now", go: { say: "Post only the 1 step that can start now" } });
+    expect(whatsNext(board(rows(true)))).toMatchObject({ title: "Post 2 jobs ready now", go: { say: "Post the plan" } });
+    expect(whatsNext(board([you(true)]))).toBeNull();
+  });
 });

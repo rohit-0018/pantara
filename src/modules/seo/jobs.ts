@@ -98,8 +98,10 @@ export async function runScan(id: string) {
     if (s.weekly) return await tellChange(s, findings); // a weekly check speaks only when something moved; its report is on the page
     // one mail, the branded report, in place of the notice's plain one (audit 2026-11-10: a scan sent both); the member's mail setting holds
     const bad = checks.filter((f) => !f.ok);
-    await tx(async (t) => { await notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${bad.length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo/site",
-      mail: { template: "seo-report", data: { site: new URL(s.site!).hostname, score: Math.round(100 * (checks.length - bad.length) / checks.length), passed: checks.length - bad.length, failed: bad.length, jobs: proposed.length, fixes: bad.slice(0, 8).map((f) => ({ says: f.says, fix: f.fix })) } } });
+    const check = await db().selectFrom("business_checks").select("id").where("scan_id", "=", id).executeTakeFirst();
+    const href = check ? `/seo/check/${check.id}` : "/seo/site"; // a business check's scan opens its check, which every plan reads (QA 15 Dec L3)
+    await tx(async (t) => { await notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${bad.length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href,
+      mail: { template: "seo-report", data: { href, site: new URL(s.site!).hostname, score: Math.round(100 * (checks.length - bad.length) / checks.length), passed: checks.length - bad.length, failed: bad.length, jobs: proposed.length, fixes: bad.slice(0, 8).map((f) => ({ says: f.says, fix: f.fix })) } } });
     });
   } catch (e) {
     // the member reads a sentence and a code to quote; the raw error is in the log and the fault (26 Q-3)

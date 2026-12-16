@@ -95,7 +95,7 @@ function settled(s: Sent, fine: DealState[]): RailResult {
 export const STRIPE_VERSION = "2026-11-18.endive";
 export { stripe as stripeApi };
 /** A 400 or 402 on a POST is refused for good; the rest is retried (QA 2026-12-12 #30). */
-class StripeRefused extends Error { constructor(message: string, readonly says: string) { super(message); } }
+class StripeRefused extends Error { constructor(message: string, readonly says: string, readonly code?: string) { super(message); } }
 /** One sentence for the release and the read right after payment (QA 2026-12-12 #30). */
 export const settledElsewhere = (settled: string, currency: string) => `The payment settled in ${settled}, not ${currency}, so Stripe cannot send it on; an operator sends it by hand. A ${currency} bank account on Pantara's Stripe account lets later payments go by themselves.`;
 async function stripe(path: string, body: Record<string, string> | null, idempotencyKey?: string): Promise<Record<string, unknown>> {
@@ -105,8 +105,8 @@ async function stripe(path: string, body: Record<string, string> | null, idempot
   const res = await fetch(`https://api.stripe.com/v1${path}`, body === null ? { method: "GET", signal: AbortSignal.timeout(20_000), headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION } } : { method: "POST", signal: AbortSignal.timeout(20_000), headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
   const json = (await res.json()) as Record<string, unknown>;
   if (!res.ok) {
-    const error = (json as { error?: { message?: string } }).error, message = `stripe ${res.status}: ${JSON.stringify(error ?? json).slice(0, 300)}`;
-    if (body !== null && (res.status === 400 || res.status === 402)) throw new StripeRefused(message, String(error?.message ?? message).slice(0, 300));
+    const error = (json as { error?: { message?: string; code?: string } }).error, message = `stripe ${res.status}: ${JSON.stringify(error ?? json).slice(0, 300)}`;
+    if (body !== null && (res.status === 400 || res.status === 402)) throw new StripeRefused(message, String(error?.message ?? message).slice(0, 300), error?.code);
     throw new Error(message);
   }
   return json;
@@ -140,11 +140,14 @@ export const stripeRail: PaymentRail = {
     const s = await stripe(`/checkout/sessions/${encodeURIComponent(ref)}`, null);
     return { open: s.status === "open", href: typeof s.url === "string" ? s.url : null, amount: s.amount_total === null || s.amount_total === undefined ? null : BigInt(String(s.amount_total)) };
   },
-  async refundPayment(ref, why) {
+  async refundPayment(ref, why) { return orOperator(async () => {
     if (!ref.startsWith("pi_")) return { status: "needs_operator", says: `No payment intent to refund (${ref}); refund by hand.` };
-    const r = await stripe("/refunds", { payment_intent: ref, "metadata[why]": why.slice(0, 400) }, `refund-payment:${ref}`);
+    const r = await stripe("/refunds", { payment_intent: ref, "metadata[why]": why.slice(0, 400) }, `refund-payment:${ref}`).catch((e: unknown) => {
+      if (e instanceof StripeRefused && e.code === "charge_already_refunded") return { id: `already-refunded:${ref}` }; // QA 15 Dec Q15-1: refunded by hand, or a retry past the key's day
+      throw e;
+    });
     return { status: "done", ref: String(r.id) };
-  },
+  }); },
   async settledIn(ref) {
     return (await latestCharge(ref))?.balance_transaction?.currency?.toUpperCase() ?? null;
   },

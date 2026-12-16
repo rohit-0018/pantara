@@ -27,7 +27,7 @@ function Meter({ share, tone }: { share: number; tone: string }) {
 
 export function PlanRail({ board, studioHref, why, className = "" }: { board: BoardData; studioHref: string; /** what the plan rests on (Why these jobs?), drawn by the page */ why?: React.ReactNode; className?: string }) {
   const posted = board.state === "posted";
-  const open = board.bricks.filter((b) => !b.postedJobId && !b.capital?.locked);
+  const open = board.bricks.filter((b) => !b.postedJobId && !b.capital?.locked && !b.yours); // the owner's own job is never posted or priced (QA 15 Dec Q15-17)
   const ready = open.filter((b) => b.price !== null).length;
   const ai = open.filter((b) => b.ai?.can && b.ai.mode !== "preview");
   const weeksSaved = ai.reduce((a, b) => a + (b.ai?.marketWeeks ?? 0), 0);

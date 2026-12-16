@@ -60,6 +60,20 @@ describe("with a model", () => {
     expect(await db().selectFrom("jobs").select("id").where("company_id", "=", co.id).execute()).toHaveLength(0);
   });
 
+  // @spec QA 15 Dec L7 · the card says free only while the company has had no check, and the model is told the card's own button
+  it("the business check card is free only the first time, and the model hears the button's own words", async () => {
+    const { p, co, actor } = await company();
+    let readBack = "";
+    setEngineForTests(model(async (req) => { readBack = await req.call("seo_businessCheck", { site: "https://beanandco.com", intent: "check my business" }); return "Here it is."; }));
+    const first = await turn(actor, "check my business beanandco.com");
+    const card = (r: typeof first) => r.parts.find((x) => x.type === "proposal") as Extract<Part, { type: "proposal" }>;
+    expect(card(first).lines).toContain("The website, the Google listing and reviews, and what AI assistants say. This first check is free.");
+    expect(readBack).toContain('it runs only when they press "Run the check".');
+    await db().insertInto("business_checks").values({ id: uuidv7(), company_id: co.id, requested_by: p.id, site: "https://beanandco.com", free: true, google_state: "no-key" }).execute();
+    const later = await turn(actor, "check my business beanandco.com again");
+    expect(card(later).lines).toContain("The website, the Google listing and reviews, and what AI assistants say.");
+  });
+
   it("ask_member draws 1-4 questions of up to six options, cut at a word, with a skip choice, free and with no cut (QA 2026-11-14)", async () => {
     const { actor } = await company();
     const long = "x".repeat(200);
@@ -282,6 +296,37 @@ describe("the typeahead", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); _resetEnvForTests();
     try { expect(await nextSteps(actor, { planId: draft, asked: ["Post the plan"] })).toContain("Post the plan"); }
     finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+  // @spec QA 15 Dec Q15-17 · the owner's own job is never priced, so it is never "a step with no price"
+  it("counts no You job, nor Pantara AI's, among the steps to price", async () => {
+    const { p, co, actor } = await company();
+    const id = uuidv7();
+    const rows = [{ seq: 1, title: "Website", fieldId: "FE", price: "100000", currency: "GBP", criteria: ["x"], dependsOn: [] }, { seq: 2, title: "Open a business bank account", fieldId: "GN", price: null, currency: "GBP", criteria: ["x"], dependsOn: [], by: "you" }, { seq: 3, title: "Brand guide", fieldId: "DS", price: null, currency: "GBP", criteria: ["x"], dependsOn: [], by: "ai", ai: { kind: "brand identity", what: null, aiHours: 0.1, marketWeeks: null } }];
+    await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Open a cafe", state: "draft", rows: JSON.stringify(rows) }).execute();
+    setEngineForTests(model(async () => ""));
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); _resetEnvForTests();
+    try {
+      const steps = await nextSteps(actor, { planId: id });
+      expect(steps.some((s) => /with no price yet|What does .* pay\?/.test(s))).toBe(false);
+      expect(steps).toContain("Post the plan");
+    } finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+  // @spec QA 16 Dec B · the owner's own job is not a step to post; done, what waits on it can start
+  it("counts no You job among the steps to post, and a done one lets what waits on it start", async () => {
+    const { p, co, actor } = await company();
+    const id = uuidv7();
+    const row = (seq: number, title: string, dependsOn: number[], more = {}) => ({ seq, title, fieldId: "FE", price: "100000", currency: "GBP", criteria: ["x"], dependsOn, ...more });
+    const rows = (done: boolean) => JSON.stringify([row(1, "Website", []), row(2, "Open a business bank account", [], { fieldId: "GN", price: null, by: "you", ...(done && { doneAt: new Date().toISOString() }) }), row(3, "Card payments on the site", [2]), row(4, "Shop launch", [1])]);
+    await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Open a shop", state: "draft", rows: rows(false) }).execute();
+    setEngineForTests(model(async () => ""));
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); _resetEnvForTests();
+    try {
+      const before = await nextSteps(actor, { planId: id });
+      expect(before).toContain("Post the plan");
+      expect(before).toContain("Post only the 1 step that can start now");
+      await db().updateTable("studio_plans").set({ rows: rows(true) }).where("id", "=", id).execute();
+      expect(await nextSteps(actor, { planId: id })).toContain("Post only the 2 steps that can start now");
+    } finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
   });
   it("a turn and a Confirm read the same member's own words, and nobody else's", async () => {
     const me = await company(); const other = await company();

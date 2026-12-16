@@ -14,7 +14,7 @@ import { allFields, fieldsOf } from "@/modules/companies/queries";
 import { onboardedAt, preferencesOf } from "@/modules/accounts/queries";
 import { creditsLeft } from "@/modules/premium/queries";
 import { ownerToDos } from "@/modules/studio/queries";
-import { ruleToDos } from "@/modules/projects/rule-queries";
+import { ruleToDos, seesRuleWork } from "@/modules/projects/rule-queries";
 import { ongoingProjects } from "@/modules/projects/queries";
 import { unreadMessages } from "@/modules/messages/queries";
 import { needsNow, projectsLive } from "@/modules/assistant/home";
@@ -63,7 +63,7 @@ export default async function Home() {
     co ? fieldsOf(co) : null, preferencesOf(actor.personId), // the company's fields and the sectors picked when joining
     co ? marketFieldCounts({}, actor) : null, // the Market's open jobs per field, as its Field menu counts them
     co ? ownerToDos(co) : [], // the owner's own jobs in their projects, as each project's "Waiting on you" counts them (Checklist 46)
-    co && actor.role === "owner" ? ruleToDos(co) : [], // work a Rule put on the to-do list (Checklist 7, 43)
+    co && seesRuleWork(actor) ? ruleToDos(co) : [], // work a Rule put on the to-do list (Checklist 7, 43)
   ]);
   const showAll = jar.get(NAV_COOKIE)?.value === "all";
   const gettingAround = !!navSteps && !actor.operator && !showAll; // the card shows its steps (search/ui/GettingAround)

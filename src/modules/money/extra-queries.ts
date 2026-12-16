@@ -1,10 +1,12 @@
 // Reads of the money paid on top of a held job (acts/extras.ts; Checklist 14): the job page's two sides, the invoice, the operator's queue.
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { takeRateOnPart } from "@/core/money";
 
 export type Extra = {
   id: string; kind: "rise" | "bonus"; state: string; price: bigint; fee: bigint; amount: bigint; currency: string; rail: string;
   railRef: string | null; note: string | null; why: string | null; at: Date; heldAt: Date | null; settledAt: Date | null;
+  /** given back by lower agreed prices, its fee with it (the extra's own figures come down as it goes) */ back?: bigint;
 };
 
 /** The extras on a job, for its two sides only (the payer, or the company paid), in SQL; with what the payer may do now. */
@@ -15,10 +17,12 @@ export async function extrasOf(jobId: string, companyId: string) {
     .where((w) => w.or([w("holds.payer_company_id", "=", companyId), w("holds.payee_company_id", "=", companyId), w("jobs.holder_company_id", "=", companyId)]))
     .executeTakeFirst();
   if (!h) return null;
-  const rows = await db().selectFrom("hold_extras").selectAll().where("hold_id", "=", h.id).orderBy("created_at", "desc").execute();
+  const [rows, cuts] = await Promise.all([db().selectFrom("hold_extras").selectAll().where("hold_id", "=", h.id).orderBy("created_at", "desc").execute(),
+    db().selectFrom("ledger_entries").select([sql<string>`split_part(ref, ':', 3)`.as("piece"), sql<string>`(-sum(amount))::text`.as("back")]).where("hold_id", "=", h.id).where("ref", "like", "cut:%").where("account", "like", "custody:%").groupBy(sql`split_part(ref, ':', 3)`).execute()]);
+  const back = Object.fromEntries(cuts.map((c) => [c.piece, BigInt(c.back)]));
   const extras: Extra[] = rows.map((x) => ({
     id: x.id, kind: x.kind as Extra["kind"], state: x.state, price: BigInt(x.price_minor), fee: BigInt(x.fee_minor), amount: BigInt(x.amount), currency: x.currency, rail: x.rail,
-    railRef: x.rail_ref, note: x.note, why: x.why, at: x.created_at, heldAt: x.held_at, settledAt: x.settled_at,
+    railRef: x.rail_ref, note: x.note, why: x.why, at: x.created_at, heldAt: x.held_at, settledAt: x.settled_at, back: back[x.id],
   }));
   const payer = h.payer_company_id === companyId;
   const held = h.state === "held";

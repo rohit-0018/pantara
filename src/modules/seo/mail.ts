@@ -20,7 +20,7 @@ const hostOf = (v: unknown) => (typeof v === "string" && /^[a-z0-9.-]{1,253}$/i.
 registerTemplate("seo-report", (d) => {
   const passed = Number(d.passed) || 0, failed = Number(d.failed) || 0, jobs = Number(d.jobs) || 0, score = Number(d.score) || 0;
   const fixes = ((d.fixes as SeoMailFix[] | undefined) ?? []).slice(0, SHOWN);
-  const href = `${env().APP_URL}/seo/site`;
+  const href = `${env().APP_URL}${typeof d.href === "string" && /^\/seo\/check\/[0-9a-f-]{36}$/.test(d.href) ? d.href : "/seo/site"}`;
   const site = hostOf(d.site);
   const subject = site ? `Pantara: ${site} scored ${score}/100 for visibility` : `Pantara: your visibility scan scored ${score}/100`;
   const text = [site ? `Your visibility scan of ${site}: ${score}/100.` : `Your visibility scan: ${score}/100.`, `${passed} checks passed, ${failed} to fix, ${jobs} proposed job${jobs === 1 ? "" : "s"}.`,

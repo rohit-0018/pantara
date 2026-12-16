@@ -6,7 +6,7 @@ import { modelChoices, type ModelChoice } from "./models";
 import { effortOf, effortFor, type Effort } from "./model-pick";
 
 type Levels = Record<string, { efforts: Effort[]; def?: Effort }>;
-const TTL_MS = 6 * 3600_000, RETRY_MS = 10 * 60_000;
+const TTL_MS = 6 * 3600_000, RETRY_MS = 10 * 60_000, PICKER_WAIT_MS = 300;
 let cache: { at: number; levels: Levels } | null = null;
 
 /** supported_efforts null takes every gateway level; omitted, the model offers no choice; "none" and "minimal" are not offered. */
@@ -39,7 +39,8 @@ export async function effortLevels(): Promise<Levels> {
 
 /** The picker's models, each with the efforts it accepts. */
 export async function pickerChoices(): Promise<ModelChoice[]> {
-  const levels = await effortLevels();
+  // a page never waits on the models list: past PICKER_WAIT_MS it offers no efforts now, and the read fills the cache for the next (QA 15 Dec perf)
+  const levels = await Promise.race([effortLevels(), new Promise<Levels>((r) => setTimeout(() => r({}), PICKER_WAIT_MS))]);
   return modelChoices().map((c) => (levels[c.id] ? { ...c, efforts: levels[c.id]!.efforts, ...(levels[c.id]!.def && { effortDefault: levels[c.id]!.def }) } : c));
 }
 

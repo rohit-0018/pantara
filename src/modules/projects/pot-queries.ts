@@ -44,8 +44,11 @@ export async function potsFor(q: Q, projectId: string, co: string, now = new Dat
   const potJobs = (planId: string | null) => (planId ? byPlan.get(planId) ?? [] : [...all].filter((id) => !covered.has(id)));
   const ids = [...all];
   const rows = ids.length ? await q.selectFrom("jobs as j").leftJoin("holds as h", (j) => j.onRef("h.job_id", "=", "j.id").on("h.state", "<>", "failed"))
-    .select(["j.id", "j.price", "j.currency", "j.state", "j.posted_at", "h.state as hold_state", "h.amount as hold_amount"]).where("j.id", "in", ids).where("j.company_id", "=", co).execute() : [];
-  const jobs = new Map<string, PotJob>(rows.map((r) => [r.id, { price: BigInt(r.price), currency: r.currency, state: r.state, postedAt: r.posted_at, hold: r.hold_state ? { state: r.hold_state, amount: BigInt(r.hold_amount ?? 0) } : null }]));
+    .select(["j.id", "j.price", "j.currency", "j.state", "j.posted_at", "h.state as hold_state", "h.amount as hold_amount"])
+    // money paid in on top (a rise, a bonus) follows its hold; what was given back is off the hold and its extras already (QA 15 Dec Q15-5)
+    .select(sql<string>`(select coalesce(sum(x.amount), 0) from hold_extras x where x.hold_id = h.id and x.state in ('held', 'released'))`.as("extra"))
+    .where("j.id", "in", ids).where("j.company_id", "=", co).execute() : [];
+  const jobs = new Map<string, PotJob>(rows.map((r) => [r.id, { price: BigInt(r.price), currency: r.currency, state: r.state, postedAt: r.posted_at, hold: r.hold_state ? { state: r.hold_state, amount: BigInt(r.hold_amount ?? 0) + BigInt(r.extra ?? 0) } : null }]));
   // credits per plan, in the pot's period: what Pantara AI's pieces cost from the allowance (item 45.5)
   const planIds = plans.map((p) => p.id);
   const credits = planIds.length ? await q.selectFrom("studio_ai_works").select(["plan_id", "created_at", "credits"]).where("company_id", "=", co).where("plan_id", "in", planIds).where("state", "<>", "failed").execute() : [];
@@ -75,7 +78,7 @@ export async function potsFor(q: Q, projectId: string, co: string, now = new Dat
 const CHANGE_NAMES = ["pot.set", "pot.removed", "pot.undone"];
 /** The last changes to the project's pots and limits, each with who made it, so the owner can undo it (item 15). */
 async function potChanges(projectId: string): Promise<PotChange[]> {
-  const rows = await db().selectFrom("events as e").leftJoin("persons as p", "p.id", "e.actor_person_id").select(["e.id", "e.at", "e.name", "e.data", "p.name as who"])
+  const rows = await db().selectFrom("events as e").leftJoin("persons as p", "p.id", "e.actor_person_id").leftJoin("companies as c", "c.id", "e.actor_company_id").select(["e.id", "e.at", "e.name", "e.data", sql<string | null>`coalesce(p.name, c.name)`.as("who")]) // as Activity names them: the person, else their company (QA 15 Dec L-P3)
     .where("e.subject_type", "=", "project").where("e.subject_id", "=", projectId).where("e.name", "in", CHANGE_NAMES).orderBy("e.at", "desc").orderBy("e.id", "desc").limit(8).execute();
   const undone = new Set(rows.flatMap((r) => (r.name === "pot.undone" ? [String((r.data as { eventId?: string }).eventId)] : [])));
   return rows.map((r) => { const d = r.data as { name?: string; before?: unknown }; return { id: r.id, at: r.at, name: r.name, says: potWords(r.name, d), who: r.who, undone: undone.has(r.id) }; });

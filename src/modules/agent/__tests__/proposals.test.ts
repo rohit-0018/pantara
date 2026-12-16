@@ -312,6 +312,31 @@ describe("one Break this into jobs card at a time (2026-11-25: two waited side b
   });
 });
 
+// @spec QA 15 Dec Q15-8 · a template is cut by name only when the member picked it or it was offered in this thread
+describe("a template named on a cut", () => {
+  const USE = "yes, use that template";
+  const cut = async (offer: boolean, said = USE) => {
+    const { actor } = await company(); const t = await thread(actor);
+    if (offer) await db().insertInto("assistant_turns").values({ id: uuidv7(), thread_id: t, role: "assistant", body: "(Offered the template)", parts: JSON.stringify([{ type: "template", label: "online-shop", title: "Start an online shop" }]) }).execute();
+    const c = await callTool("studio_decompose", { objective: "Start an online shop", template: "online-shop", intent: said }, { actor, threadId: t, memberSaid: [said] });
+    if (c.kind !== "proposed") throw new Error(`not drawn: ${JSON.stringify(c)}`);
+    return (await db().selectFrom("agent_proposals").select("input").where("id", "=", c.proposal.id).executeTakeFirstOrThrow()).input as Record<string, unknown>;
+  };
+  it("offered as a card, then taken in words: the cut keeps the template", async () => {
+    expect((await cut(true)).template).toBe("online-shop");
+  });
+  it("never offered: a label the model passes is dropped, so the goal is cut, not the template", async () => {
+    expect(await cut(false)).not.toHaveProperty("template");
+  });
+  // @spec QA 16 Dec R-8 · design/45 T1: only words that take the offered template pick it; a decline or a plan asked for cuts the goal
+  it("takes the template only when the member's words do, and never when they decline it", async () => {
+    for (const said of ["I won't use that template", "I can't use that template", "Let me use my own template", "Use it for a shop in Leeds", "Yes, turn the whole thing into a project plan with jobs."])
+      expect(await cut(true, said), said).not.toHaveProperty("template");
+    for (const said of ["No changes, use that template", "Use that template, don't pick another", "yes, use that template"])
+      expect((await cut(true, said)).template, said).toBe("online-shop");
+  });
+});
+
 describe("a posting card's price and field", () => {
   // @spec QA 2026-12-14 #52 · prices in pounds once; FCA work in its licensed field
   it("reads the price as written and puts FCA work under Compliance, not Other work", async () => {

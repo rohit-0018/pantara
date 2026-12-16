@@ -23,5 +23,6 @@ export const ShareRunInput = z.object({ runId: z.string().uuid() });
 export const TrackCompetitorInput = z.object({ projectId: z.string().uuid().optional(), name: z.string().trim().min(2).max(80) });
 /** The business's own facts, that what AI says about it is checked against (GEO spec §21). */
 export const SetFactsInput = z.object({ projectId: z.string().uuid().optional(), facts: z.string().trim().max(4000) });
+const SITE_SAYS = "A website address, like yourbusiness.co.uk.";
 /** A business check of one site (Checklist 25): a bare domain is read as https. */
-export const BusinessCheckInput = z.object({ site: z.string().trim().max(300).transform((s) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)).pipe(z.string().url().refine((u) => /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(u), "A website address, like yourbusiness.co.uk")) });
+export const BusinessCheckInput = z.object({ site: z.string().trim().max(300).transform((s) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)).pipe(z.string().url(SITE_SAYS).refine((u) => /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(u), SITE_SAYS)) });

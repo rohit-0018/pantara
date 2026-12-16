@@ -4,6 +4,7 @@
 // listed with who made it, and the owner can undo it (item 15).
 import Link from "next/link";
 import { ActForm } from "@/ui/ActForm";
+import { WhyNot } from "@/ui/WhyNot";
 import { fmt, toInputString, CURRENCIES } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { setRuleAction, switchRuleAction, removeRuleAction, putOffRuleWorkAction, undoRuleChangeAction, postRuleWorkAction, setPotAction } from "@/app/_actions/projects";
@@ -78,7 +79,7 @@ export function Rules({ projectId, read, canSet, isOwner, gate, tz, checks, fiel
 }) {
   const host = checks.host ?? "";
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 max-md:[&_summary]:min-h-11 max-md:[&_summary]:py-3">{/* 44 px to touch on a phone (QA 15 Dec Q15-19) */}
       <p className="text-[13px] text-ink-2 leading-[1.4]">A Rule is a line you want kept, read on the weekly checks. When it is crossed, it tells you, puts the work on your to-do list, or starts the work, only within your limits: under the pot&rsquo;s per-item limit, inside what is left in the project&rsquo;s pot, within your plan&rsquo;s open jobs, and with the work ready. Otherwise Pantara asks first. Rules about reviews come with the Google profile connection.</p>
       {read.rules.length > 0 && <ul className="grid gap-2">{read.rules.map((r) => { const st = STATE[r.active ? r.state : "unknown"]; const cost = r.work.priceMinor ? workCost(r.work.priceMinor) : null; return (
         <li key={r.id} className={`rounded-[14px] bg-paper p-3.5 grid gap-2 ${r.active ? "" : "opacity-75"}`}>
@@ -119,6 +120,7 @@ export function Rules({ projectId, read, canSet, isOwner, gate, tz, checks, fiel
             <ActForm gate={gate()} action={setRuleAction} submit="Add Rule" tone="line" follow={false} className="grid gap-2 mt-2"><RuleFields projectId={projectId} watch={w} host={host} fields={fields} isOwner={isOwner} /></ActForm>
           </details>))}
       </div>}
+      {!canSet && (() => { const g = gate(); return <WhyNot why={g.ok ? "Only an owner or a manager of the project's company sets its Rules." : g.why} />; })()}
       {read.changes.length > 0 && <div className="grid gap-1.5"><span className="text-[12px] font-semibold text-ink-3">Changes</span>
         <ul className="grid gap-1">{read.changes.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px]">

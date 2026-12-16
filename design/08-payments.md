@@ -86,6 +86,14 @@ An agreed change applies at once, re-ticks only the checklist items whose words 
 page reads it under "The terms have moved" and the work invoice lists every change both sides agreed. A new price re-prices a hold that
 is not paid in yet (money/events.ts, `ensureHold` on that event), its fee worked out again on the new total (item 14.1). The price stays
 while a payment is on its way (a bank or USDC reference issued, or the payer said they sent it), and on USDC held in the escrow.
+A card payment in the hold's (or extra's) currency for another amount (a checkout opened before the price changed, either way) is never
+held: it is refunded by `money.refundPayment` and the payer told; if Stripe refuses or keeps failing, the payer is told an operator
+returns it; one Stripe calls refunded already counts as returned (QA 15 Dec Q15-1). A refund that fails in passing (a 429 or 5xx) is
+asked again after 1, 2, 4, 8 and 15 minutes, about half an hour in all, then is an operator's; any other refusal is at once (L-M4). The job's
+money section (or /premium, for a cancelled plan's payment) tells the payer where each such payment stands: being returned, an operator returns
+it, or returned (L-M2); one not settled two hours on reads as an operator's. /ops/money § Payments to return by hand lists those; the operator
+refunds in Stripe and records it (`money.recordStrayRefund`, which emits `payment.refunded`). Another currency or a malformed amount is left for an
+operator, never refunded, and the payer is told once that it is being checked. The old session is not expired.
 
 **Money on top of a held job (2026-12-15, Checklist 14.2-14.4; `hold_extras`, money/acts/extras.ts).** The hold and the payment that
 funded it are never re-priced: every page reads one hold per job, and a chargeback or a split acts on that one payment. What changes after
@@ -95,6 +103,7 @@ it is held sits beside it:
 - *A lower price*: the difference and the fee on it come off at once, from the newest rise paid in, then the hold (its `amount` and
   `fee_held_minor` go down). Card: refunded to the card that paid, part by part, each under the key `cut:{change}:{row}`
   (`money.returnCut`); bank transfer: onto the payer's Pantara balance. A partial refund's `charge.refunded` is not the hold's refund.
+  Money § Payments lists each cut for the payer, read from those ledger refs (`cutsBackOf`; QA 15 Dec Q15-4).
 - *A bonus* (`money.addBonus`, the payer alone, before they confirm, also after hand-in): its fee is `takeRateOnPart(total so far,
   bonus)` ($1,000 on $25,000 is $60). One waits at a time and may be dropped until paid.
 - Paying in: card, its own checkout (`extra_id` in the metadata, never `hold_id`), held by its webhook; bank transfer, a reference
@@ -277,6 +286,14 @@ choosing "paid outside" skipped the take rate. Now (`modules/money/acts/owed.ts`
 - **Handed back** before delivery, by the holder or taken back by the poster (only possible once the work is overdue, 27 S-2): the
   unpaid invoice is voided (§5.10, the worker cancels or fails: everything back, fee included). Cancelled by the buyer, alone or with
   the worker (§5.9, below), the fee invoice stays owed: the introduction was made. Half to the worker is not paid on an outside fee.
+- **A new price both sides agreed** (`job.change_decided`): an unpaid fee invoice is voided and issued again on the new price, naming
+  the one it replaces, always keeping its due date (an overdue fee stays overdue and its notice says so; QA 15 Dec R-24); voided with none
+  issued, the poster is told. A reprice and an operator's mark-paid take the same `owed:<job>` lock, and a paid invoice is never voided (R-20).
+  A transfer quoting the replaced number is recorded against the replacement (/ops shows "replaces INV-F-…"). The operator states the
+  amount received: short of the invoice, nothing is recorded paid and a fault names both numbers; over, it is recorded paid and the extra
+  raised for return; after the replacement is paid, it is raised as a possible duplicate. A fee voided with no replacement is refused in
+  plain words. `voidOwed` takes the same `owed:<job>` lock. A fee already paid is not re-issued: an
+  operator fault is raised and the poster told; the difference is settled by hand (QA 15 Dec Q15-3).
 - **Paying:** a bank transfer quoting the invoice number; an operator records it on /ops/money § Owed to Pantara (`money.recordOwedPaid`,
   with the reference, kept in `paid_ref`) or voids it with the reason (`money.voidOwed`, `void_reason`); the company is told either way.
 - **Overdue:** posting (every path through `writeJob`) is refused with the invoice named and a link to /money#owed until it is paid.

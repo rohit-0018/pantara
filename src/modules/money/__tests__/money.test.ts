@@ -6,7 +6,7 @@ import type { DB } from "@/core/db/types";
 import { env } from "@/core/env";
 import { onEvent, afterEvent } from "@/core/events";
 import { enqueue, runOnce } from "@/core/jobs";
-import { feeFor, takeRate } from "@/core/money";
+import { feeFor, fmt, takeRate } from "@/core/money";
 import { signStripePayloadForTests, verifyStripeSignature, setRailForTests, manualRail, type PaymentRail, type RailHold } from "@/core/ports/rail";
 import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
@@ -22,6 +22,8 @@ import { typicalPrice, stats, jobsBehind } from "@/modules/prices/queries";
 import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "../acts/payouts";
 import { ledgerBalanced } from "../acts/ledger";
 import { storeWebhook } from "../acts/webhooks";
+import { strayPlanPayments } from "../queries";
+import { strayLine } from "../ui/money/job-lines";
 import { processWebhook, sweepWebhooks } from "../jobs";
 import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber, holdListPage, MONEY_LIST, UNOPENED, moneyFigures, holdsOf, payoutsOf, invoiceForJob } from "../queries";
 import { availableBalance } from "../acts/payouts";
@@ -507,10 +509,11 @@ describe("stripe webhooks", () => {
     const short = await storeWebhook("stripe", "evt_short", "checkout.session.completed", JSON.stringify({ id: "evt_short", type: "checkout.session.completed", data: { object: { id: "cs_s", payment_status: "paid", payment_intent: "pi_s", amount_total: 100, currency: "gbp", metadata: { hold_id: hold.id } } } }));
     await processWebhook(short.id);
     expect((await holdForJob(jobId))!.state).toBe("pending");
-    expect((await db().selectFrom("faults").select("message").where("route", "=", "webhook:stripe").orderBy("at", "desc").executeTakeFirst())?.message).toContain("left pending");
+    expect((await db().selectFrom("events").select("data").where("name", "=", "payment.unmatched").where(sql<boolean>`data->>'ref' = 'pi_s'`).executeTakeFirstOrThrow()).data).toMatchObject({ refund: true }); // same currency, short: refunded, no operator line (QA 15 Dec R-1)
     const wrongCur = await storeWebhook("stripe", "evt_cur", "checkout.session.completed", JSON.stringify({ id: "evt_cur", type: "checkout.session.completed", data: { object: { id: "cs_c", payment_status: "paid", payment_intent: "pi_c", amount_total: Number(hold.amount), currency: "usd", metadata: { hold_id: hold.id } } } }));
     await processWebhook(wrongCur.id);
     expect((await holdForJob(jobId))!.state).toBe("pending");
+    expect((await db().selectFrom("faults").select("message").where("route", "=", "webhook:stripe").orderBy("at", "desc").executeTakeFirst())?.message).toContain("left pending");
     const exact = await storeWebhook("stripe", "evt_ok", "checkout.session.completed", JSON.stringify({ id: "evt_ok", type: "checkout.session.completed", data: { object: { id: "cs_ok", payment_status: "paid", payment_intent: "pi_ok", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
     await processWebhook(exact.id);
     expect((await holdForJob(jobId))!).toMatchObject({ state: "held", rail_ref: "pi_ok" });
@@ -534,7 +537,7 @@ describe("stripe webhooks", () => {
       await inTime(processWebhook(held.id));
     } finally { setDb(normal, env().DATABASE_URL); await one.destroy(); }
     const msgs = (await db().selectFrom("faults").select("message").where("route", "=", "webhook:stripe").where("message", "like", `%${hold.id}%`).execute()).map((f) => f.message);
-    expect(msgs).toEqual(expect.arrayContaining([expect.stringContaining("left pending"), expect.stringContaining("nothing booked")]));
+    expect(msgs).toEqual(expect.arrayContaining([expect.stringContaining("nothing booked")]));
     expect((await db().selectFrom("rail_webhooks").select("processed_at").where("id", "in", [short.id, held.id]).execute()).every((w) => w.processed_at)).toBe(true);
     expect((await holdForJob(jobId))!.state).toBe("pending");
   });
@@ -583,6 +586,7 @@ describe("reliability review 24 (money)", () => {
     const poster = await company(); const holder = await company();
     const { jobId } = await postAndAccept(poster.actor, holder.actor);
     const hold = (await holdForJob(jobId))!;
+    await db().updateTable("jobs_queue").set({ done_at: new Date() }).where("kind", "=", "money.refundPayment").where("done_at", "is", null).execute(); // refunds queued by earlier tests in this file
     const fake = fakeStripe();
     setRailForTests(fake.port);
     try {
@@ -603,7 +607,7 @@ describe("reliability review 24 (money)", () => {
       expect(await holdForJob(jobId)).toMatchObject({ state: "held", rail_ref: "pi_first" });
       expect((await db().selectFrom("rail_webhooks").select("processed_at").where("id", "=", second.id).executeTakeFirstOrThrow()).processed_at).not.toBeNull();
       expect((await db().selectFrom("events").select("data").where("name", "=", "payment.unmatched").where("subject_id", "=", hold.id).execute()).length).toBe(1);
-      expect((await db().selectFrom("faults").select("message").where("route", "=", "webhook:stripe").where("message", "like", "%pi_second%").executeTakeFirst())?.message).toContain("refunded automatically");
+      expect(await db().selectFrom("faults").select("message").where("message", "like", "%pi_second%").executeTakeFirst()).toBeUndefined(); // refunded automatically: no operator line (QA 15 Dec R-1)
       // the same payment's other event (intent succeeded) is not a second payment
       const twin = await storeWebhook("stripe", "evt_p1b", "payment_intent.succeeded", JSON.stringify({ id: "evt_p1b", type: "payment_intent.succeeded", data: { object: { id: "pi_first", amount_received: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
       await processWebhook(twin.id);
@@ -677,17 +681,28 @@ describe("reliability review 24 (money)", () => {
     try {
       const w = await paidEvent("evt_plan", subId, "pi_plan", 1000);
       await processWebhook(w.id);
+      await processWebhook((await storeWebhook("stripe", "evt_plan_pi", "payment_intent.succeeded", JSON.stringify({ id: "evt_plan_pi", type: "payment_intent.succeeded", data: { object: { id: "pi_plan", amount_received: 1000, currency: "gbp", metadata: { hold_id: subId } } } }))).id);
       expect((await db().selectFrom("rail_webhooks").select("processed_at").where("id", "=", w.id).executeTakeFirstOrThrow()).processed_at).not.toBeNull();
       expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subId).executeTakeFirstOrThrow()).state).toBe("cancelled");
-      expect((await db().selectFrom("faults").select("message").where("message", "like", "%pi_plan%").executeTakeFirst())?.message).toContain("cancelled");
+      expect((await db().selectFrom("events").select("data").where("name", "=", "payment.unmatched").where(sql<boolean>`data->>'ref' = 'pi_plan'`).executeTakeFirstOrThrow()).data).toMatchObject({ why: expect.stringContaining("cancelled") });
       await runOnce(10_000, "test");
       expect(fake.refunded).toEqual(["pi_plan"]);
-      const ghost = await paidEvent("evt_ghost", crypto.randomUUID(), "pi_ghost", 1000);
+      expect((await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", owner.p.id).where("kind", "=", "payment.unmatched").execute())).toEqual([{ title: `${fmt(1000n, "GBP")} paid for your plan was not taken`, body: "The plan was cancelled before the payment came in, so it is being returned to the card that paid." }]);
+      expect((await strayPlanPayments(owner.co.id, false)).map(strayLine)).toEqual([`${fmt(1000n, "GBP")} paid that was not taken was returned to your card`]);
+      const invId = crypto.randomUUID();
+      await db().insertInto("investor_subscriptions").values({ id: invId, company_id: owner.co.id, plan_code: "investor", state: "cancelled", rail: "stripe", cancelled_at: new Date() }).execute();
+      await processWebhook((await paidEvent("evt_inv", invId, "pi_inv", 19900)).id);
+      expect(await db().selectFrom("notifications").select(["title", "href"]).where("person_id", "=", owner.p.id).where("title", "like", "%investor plan%").execute()).toEqual([{ title: `${fmt(19900n, "GBP")} paid for your investor plan was not taken`, href: "/premium?for=investor" }]);
+      expect((await strayPlanPayments(owner.co.id, true)).map((x) => x.state)).toEqual(["returning"]);
+      const ghostId = crypto.randomUUID();
+      const ghost = await paidEvent("evt_ghost", ghostId, "pi_ghost", 1000);
       await processWebhook(ghost.id); // resolves: nothing to retry
+      await processWebhook((await storeWebhook("stripe", "evt_ghost_pi", "payment_intent.succeeded", JSON.stringify({ id: "evt_ghost_pi", type: "payment_intent.succeeded", data: { object: { id: "pi_ghost", amount_received: 1000, currency: "gbp", metadata: { hold_id: ghostId } } } }))).id);
+      expect(await db().selectFrom("faults").select("id").where("message", "like", "%pi_ghost%").execute()).toHaveLength(1);
       expect((await db().selectFrom("rail_webhooks").select("processed_at").where("id", "=", ghost.id).executeTakeFirstOrThrow()).processed_at).not.toBeNull();
       expect((await db().selectFrom("faults").select("message").where("message", "like", "%pi_ghost%").executeTakeFirst())?.message).toContain("does not exist");
       await runOnce(10_000, "test");
-      expect(fake.refunded).toEqual(["pi_plan"]); // never refunded blind: it may be another environment's payment
+      expect(fake.refunded).toEqual(["pi_plan", "pi_inv"]); // never refunded blind: it may be another environment's payment
     } finally { setRailForTests(null); }
   });
 

@@ -395,11 +395,26 @@ describe("work of any kind (Rohit, 2026-11-07: \"open for any kind\")", () => {
       const out = await decompose({ objective: "Open a vegan bakery in Lisbon" }, { actor: me.actor });
       expect(out).toMatchObject({ ok: true });
       const planId = shows(out).planId as string;
-      expect((await planById(planId, me.co.id))!.rows.map((r) => r.fieldId)).toEqual(["GN", "GN", "GR"]);
+      expect((await planById(planId, me.co.id))!.rows.map((r) => r.fieldId)).toEqual(["GN", "GN", "GR", "CM", "GN"]); // a bakery's fire risk assessment and insurance (QA 15 Dec Q15-9)
       expect(await saveAsTemplate({ planId, title: "A vegan bakery opened" }, { actor: me.actor })).toMatchObject({ ok: true });
       const kept = await db().selectFrom("cut_templates").select(["rows", "field_id"]).where("company_id", "=", me.co.id).executeTakeFirstOrThrow();
       expect(kept.field_id).toBe("GN");
-      expect(normaliseCut(kept.rows, registry)).toHaveLength(3); // cut again from the trade, every row comes back
+      expect(normaliseCut(kept.rows, registry)).toHaveLength(5); // cut again from the trade, every row comes back
+    } finally { setEngineForTests(null); }
+  });
+});
+
+// @spec QA 15 Dec round 5 · a full plan cut with no basis still shows what it could not take
+describe("Left out without a basis", () => {
+  it("records the premises' fire risk assessment and insurance when a basis-less cut is full", async () => {
+    const me = await seeded();
+    const rows = Array.from({ length: 25 }, (_, i) => ({ seq: i + 1, typeCode: "GAP", field: "GN", gap: true, title: i === 0 ? "Café fit-out" : `Piece of work number ${i + 1}`, dependsOn: [] }));
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.5, rows, usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      const out = await decompose({ objective: "Open a café in Leeds" }, { actor: me.actor });
+      expect(out).toMatchObject({ ok: true });
+      const plan = await db().selectFrom("studio_plans").select("basis").where("id", "=", shows(out).planId as string).executeTakeFirstOrThrow();
+      expect((plan.basis as { leftOut: { what: string }[] }).leftOut.map((l) => l.what)).toEqual(["Fire risk assessment", "Insurance for the premises"]);
     } finally { setEngineForTests(null); }
   });
 });

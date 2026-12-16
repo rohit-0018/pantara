@@ -19,7 +19,7 @@ export const AskChangeInput = z.object({
   jobId: z.string().uuid(),
   price: price.optional().nullable(),
   deadline: futureDate.optional().nullable(),
-  criteria: z.array(Criterion).min(1, "Keep at least one thing that “done” means.").max(20).optional().nullable(),
+  criteria: z.array(Criterion).min(1, "Keep at least one thing that “done” means.").max(20, "A checklist holds at most 20 lines.").optional().nullable(),
   note: z.string().trim().max(1000).optional().nullable(),
 });
 const DecideInput = z.object({ changeId: z.string().uuid(), agree: z.boolean() });

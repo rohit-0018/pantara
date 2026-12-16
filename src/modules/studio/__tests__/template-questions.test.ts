@@ -3,6 +3,7 @@
 // its conversation opened on what they changed.
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
 import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
 import type { CutRow, Registry } from "@/core/ports/engine";
 import { STARTER_TEMPLATES } from "../../../../db/seed/system/cuts-starters";
@@ -127,6 +128,18 @@ describe("using a template", () => {
     expect(turn[0]!.body).toMatch(new RegExp(`\\*\\*The plan: ${titles.length} jobs\\*\\*`));
   });
 
+  // @spec QA 16 Dec S-3 · a card opened in a conversation keeps the owner's acts the member typed there; the template rows carry none (A)
+  it("a template built from a conversation's card adds the owner's acts the member typed there", async () => {
+    const { startTemplateAction } = await import("@/app/_actions/agent");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const actor = await actorFor(p.id, co.id, "owner"); who.actor = actor;
+    const t = STARTER_TEMPLATES.find((x) => x.label === "starter-bakery")!;
+    const threadId = uuidv7();
+    await db().insertInto("assistant_threads").values({ id: threadId, company_id: co.id, person_id: p.id, title: "t", screen: "/studio", surface: "studio" }).execute();
+    await db().insertInto("assistant_turns").values({ id: uuidv7(), thread_id: threadId, role: "member", body: "Start a bakery in Leeds. I need to open a business bank account and register the company for tax.", parts: "[]", sources: "[]", credits: 0 }).execute();
+    const titlesOf = async () => ((await db().selectFrom("studio_plans").select("rows").where("company_id", "=", co.id).orderBy("created_at", "desc").executeTakeFirstOrThrow()).rows as { title: string }[]).map((r) => r.title);
+    expect(await startTemplateAction({ title: t.title, label: t.label, as: co.id, answers: {}, threadId })).toMatchObject({ ok: true });
+    expect(await titlesOf()).toEqual(expect.arrayContaining(["Open a business bank account", "Register for Corporation Tax"]));
+  });
   it("on a plan that holds fewer jobs, every job is kept and the summary names the locked ones and what opens them (client checklist 2026-12-14)", async () => {
     const { startTemplateAction } = await import("@/app/_actions/agent");
     const p = await makePerson(); const co = await makeCompany(p.id); who.actor = await actorFor(p.id, co.id, "owner");

@@ -34,7 +34,7 @@ type Params = Record<string, string>;
 const money = (minor: string, cur: string | undefined) => fmt(minor, cur ?? "GBP"); // £1,250, as every other screen says it (26 Q-32)
 
 // Delete on a search's row: a quiet round x at its end, as the Market card's bookmark is drawn (JobPost SAVE)
-const DELETE = "shrink-0 pt-1.5 pr-1 [&>div]:mt-0 [&>div]:flex-nowrap [&_button]:!bg-transparent [&_button]:!w-8 [&_button]:!h-8 [&_button]:!min-h-0 [&_button]:!p-0 [&_button]:!justify-center [&_button]:!text-ink-3 hover:[&_button]:!text-ink hover:[&_button]:!bg-sunk";
+const DELETE = "shrink-0 pt-1.5 pr-1 [&>div]:mt-0 [&>div]:flex-nowrap [&_button]:!bg-transparent [&_button]:!w-8 [&_button]:!h-8 [&_button]:!min-h-0 max-md:[&_button]:!w-11 max-md:[&_button]:!h-11 [&_button]:!p-0 [&_button]:!justify-center [&_button]:!text-ink-3 hover:[&_button]:!text-ink hover:[&_button]:!bg-sunk";
 
 type Find = { state?: "open" | "closed"; field?: string; order?: "due" | "posted" };
 const STATES = [[undefined, "Everything"], ["open", "Still open"], ["closed", "No longer open"]] as const;

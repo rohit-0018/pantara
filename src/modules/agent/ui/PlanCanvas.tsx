@@ -73,7 +73,7 @@ export async function PiecesCanvas({ project, plans, hues, types, threadId }: { 
   );
 }
 
-function brickExtra({ r, b, hue, planId, at, gate, priced, next }: { r: Row; b: PlanCard; hue?: FieldHue; planId: string; at: string; gate: Gate; priced?: Estimate["priced"][number]; next: number | null }) {
+export function brickExtra({ r, b, hue, planId, at, gate, priced, next }: { r: Row; b: PlanCard; hue?: FieldHue; planId: string; at: string; gate: Gate; priced?: Estimate["priced"][number]; next: number | null }) {
   const h = hueOf(hue);
   return {
     who: (
@@ -86,7 +86,7 @@ function brickExtra({ r, b, hue, planId, at, gate, priced, next }: { r: Row; b: 
     ),
     children: (
       <>
-        {!r.postedJobId && priced && !b.capital && (
+        {!r.postedJobId && priced && !b.capital && r.by !== "you" && (
           <PriceForm gate={gate} next={next}>
             <input type="hidden" name="planId" value={planId} />
             <input type="hidden" name="at" value={at} />
@@ -104,7 +104,7 @@ function brickExtra({ r, b, hue, planId, at, gate, priced, next }: { r: Row; b: 
         )}
         {!r.postedJobId && (
           <div className="flex flex-wrap gap-1.5">
-            <AskAbout say={`What should job ${r.seq}, "${r.title}", pay?`}>What should it pay?</AskAbout>
+            {r.by !== "you" && <AskAbout say={`What should job ${r.seq}, "${r.title}", pay?`}>What should it pay?</AskAbout>}
             <AskAbout say={`Change job ${r.seq} ("${r.title}"): `}>Change this job</AskAbout>
             {r.criteria.length < 3 && <AskAbout say={`Add done checks to job ${r.seq} ("${r.title}")`}>Add done checks</AskAbout>}
           </div>

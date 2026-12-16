@@ -562,7 +562,7 @@ not two. A card sends the template label as before, so the cut behaves as descri
 cards (`agent/ui/TemplateCards.tsx`, `starterCards`) are not drawn. Since 2026-12-15 (Checklist 24, "the example cards match what the member
 does ... a mix, not mostly crypto") the starters are in the rotating suggestions, each sent with its template label as a card is:
 `examplesFor` (`agent/next.ts`) drops crypto trades unless the company works in crypto (a TK, PR or IN field, or crypto words in its trade
-or description, `memberWork`), and leads with the starters whose titles name what the company says it does, then a café, an online shop,
+or description, `memberWork`; the templates' reel above the box goes through the same gate and draws no starters, `reelTemplates`), and leads with the starters whose titles name what the company says it does, then a café, an online shop,
 a local services business and a mobile app (`DEFAULT_MIX`); the rest follow shuffled, with the plain asks between them.
 
 The rotating pills roll their words up and the next in (a ring on the pill that changed); the "Carry on" pill is a light brand tint, not black. (The ellipse that turned the ideas, 2026-11-13, gave way to the fixed slots above, Kirill 2026-11-22.) The box takes dropped files under the attach button's own rules and limits (`pickFiles`), with a dashed veil while dragging; the paperclip tilts on hover.

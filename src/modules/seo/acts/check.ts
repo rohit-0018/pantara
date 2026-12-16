@@ -23,8 +23,8 @@ export function firstPrompts(co: { name: string; trade: string | null; location:
   const where = co.location?.trim() ? ` in ${co.location.trim()}` : "";
   const trade = co.trade?.trim().toLowerCase();
   return [
-    trade ? `Who is the best ${trade}${where}?` : `Can you recommend a business like ${co.name}${where}?`,
-    trade ? `I need a ${trade}${where}. Who would you recommend, and why?` : `Which local businesses${where} do people recommend, and why?`,
+    trade ? `Who is the best ${trade} business${where}?` : `Can you recommend a business like ${co.name}${where}?`, // the trade is the work, not a person (QA 15 Dec L5)
+    trade ? `Which ${trade} business${where} would you recommend, and why?` : `Which local businesses${where} do people recommend, and why?`,
     `What do people say about ${co.name}${where}?`,
   ];
 }

@@ -14,13 +14,14 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
+import { toPrice } from "@/modules/studio/board";
 import { planById, startingTrades, memberWork } from "@/modules/studio/queries";
 import { hadBusinessCheck } from "@/modules/seo/check-queries";
 import { templateCards, aiCuts } from "@/modules/studio/template-queries";
 import { starterCards } from "@/modules/agent/starters";
 import { quote } from "@/modules/assistant/queries";
 import { studioThreads, conversation, projectScope, projectMissingLine, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads, pieceGroups, businessMemoryOf } from "@/modules/agent/queries";
-import { openings, examplesFor } from "@/modules/agent/next";
+import { openings, examplesFor, reelTemplates } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
 import { fmt } from "@/core/money";
@@ -69,14 +70,15 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const draftThread = draft ? (await studioThreads(actor, draft.id))[0]?.id ?? null : null;
   // the examples fit what the member does, a café, a shop, a service and an app first, crypto only for a member in it (Checklist 24)
   const examples = examplesFor(trades.filter((t) => !t.own), member);
-  const starters = openings({ check: !checked, draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: [...trades.filter((t) => t.own), ...examples.trades].map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), first: examples.first, asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
+  const starters = openings({ check: !checked, draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: [...trades.filter((t) => t.own), ...examples.trades].map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), first: examples.first, crypto: examples.crypto, asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
   // the start screen's templates, only where it is drawn: a new conversation, not a project's home; the starter ones (client call 2026-11-13)
   // are platform templates too, so the shelf carries them, and they stay out of the suggestions above it
   const [all, ai, starters2] = !convo && !home ? await Promise.all([templateCards(actor.settings.currency, actor.companyId), aiCuts(), starterCards()]) : [[], false, []];
-  const templates = all.filter((t) => !t.label.startsWith("starter-")); // the starters are behind the Templates button; the shelf holds the rest
+  const templates = reelTemplates(all, member); // crypto only for a member in it, on the shelf and the starter cards alike (QA 15 Dec W-5, 16 Dec M-1)
+  const starters3 = examplesFor(starters2, member).trades;
   const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));
   const inConvo = new Set(planIds);
-  const unpriced = plan && plan.state !== "posted" ? plan.rows.filter((r) => !r.price && !r.postedJobId).length : 0;
+  const unpriced = plan && plan.state !== "posted" ? toPrice(plan.rows).length : 0;
   const projects = ongoing.map((r) => ({ id: r.id, title: r.title, open: r.open, working: r.working, due: r.due ? fmtDate(r.due, actor.settings) : null, dueAt: r.due ? +r.due : null, worth: r.worth.map(([c, v]) => fmt(v, c)).join(" + "), value: Number(r.worth.reduce((n, [, v]) => n + v, 0n)), done: r.done, jobs: r.jobs, bricks: r.bricks }));
   const scoped = await projectScope(convo?.project_id ?? null, actor);
   const scope = scoped ? projects.find((x) => x.id === scoped.id) ?? { id: scoped.id, title: scoped.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] } : null;
@@ -99,7 +101,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       planSays={together ? `${pieces.length} pieces` : plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
-      goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2} memory={(await businessMemoryOf(actor)).facts}
+      goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters3} memory={(await businessMemoryOf(actor)).facts}
       models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: await pickerChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */, best: bestSwitch(actor.settings.bestQuality) }}
       planProject={plan?.project_id ?? null}
       meter={convo ? await contextFor(convo.id, actor, pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null}

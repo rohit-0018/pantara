@@ -8,12 +8,15 @@ import { setEngineForTests, type DecisionEngine } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
 import { setPlacesForTests, listingOf, type Listing } from "@/core/ports/places";
 import { businessCheck, firstPrompts, FREE_PROMPTS } from "../acts/check";
-import { googleCheck, runAnswersBatch } from "../jobs";
+import { googleCheck, runAnswersBatch, runScan } from "../jobs";
 import { googleFindings, ownListing, placesQuery } from "../google-check";
 import { setFetchForTests } from "../analyse";
 import { beforeEach } from "vitest";
-import { businessCheckOf, websiteFindings, aiFindings, hadBusinessCheck } from "../check-queries";
-import { BusinessCheck, fixHref } from "../ui/BusinessCheck";
+import { businessCheckOf, websiteFindings, aiFindings, hadBusinessCheck, byQuestion } from "../check-queries";
+import { BusinessCheck, fixHref, byLine } from "../ui/BusinessCheck";
+import { unmarked } from "../ui/ai-ui";
+import { render } from "@/core/ports/mailer";
+import "../mail";
 import { openings } from "@/modules/agent/next";
 import { surfaces } from "../ai-surfaces";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -61,8 +64,26 @@ describe("the website and AI parts", () => {
     const f = aiFindings([{ prompt: "Best coffee in Leeds?", named: false }, { prompt: "b", named: true }], "Bean & Co", "beanandco.com")[0]!;
     expect(f).toMatchObject({ ok: false, says: "AI assistants named Bean & Co in 1 of 2 answers." });
     expect(f.ask).toContain('"Best coffee in Leeds?"');
-    expect(firstPrompts({ name: "Bean & Co", trade: "Coffee shop", location: "Leeds" })).toEqual(["Who is the best coffee shop in Leeds?", "I need a coffee shop in Leeds. Who would you recommend, and why?", "What do people say about Bean & Co in Leeds?"]);
+    // @spec QA 15 Dec L5 · the trade is the work, not a person
+    expect(firstPrompts({ name: "Bean & Co", trade: "Brand design", location: "London" })).toEqual(["Who is the best brand design business in London?", "Which brand design business in London would you recommend, and why?", "What do people say about Bean & Co in London?"]);
     expect(firstPrompts({ name: "Bean & Co", trade: null, location: null })[0]).toBe("Can you recommend a business like Bean & Co?");
+  });
+  // @spec QA 15 Dec L4 · each question once, one result per engine, an engine that answered nothing named
+  it("groups the answers by question, one per engine, and names an engine that did not answer", () => {
+    const rows = [
+      { text: "Q1", engine: "gpt-4o", status: "completed", named: false }, { text: "Q1", engine: "gpt-4o", status: "completed", named: true },
+      { text: "Q1", engine: "sonar", status: "completed", named: false }, { text: "Q1", engine: "gemini", status: "failed", named: false },
+      { text: "Q2", engine: "gpt-4o", status: "completed", named: false }, { text: "Q2", engine: "sonar", status: "completed", named: false }, { text: "Q2", engine: "gemini", status: "failed", named: false },
+    ];
+    const g = byQuestion(rows);
+    expect(g.questions).toEqual([{ prompt: "Q1", by: [{ engine: "gpt-4o", named: true }, { engine: "sonar", named: false }] }, { prompt: "Q2", by: [{ engine: "gpt-4o", named: false }, { engine: "sonar", named: false }] }]);
+    expect(g.failed).toEqual(["gemini"]);
+    expect(byLine(g.questions[0]!.by)).toBe("named by gpt-4o; not by sonar");
+    expect(byLine(g.questions[1]!.by)).toBe("not named by gpt-4o, sonar");
+  });
+  // @spec QA 15 Dec L6 · an answer's markdown is not printed as marks
+  it("shows an answer's quote without its markdown", () => {
+    expect(unmarked("**4.2 out of 5 star rating** on [Google](https://maps.google.com), *fast* and `open` late, snake_case_name kept")).toBe("4.2 out of 5 star rating on Google, fast and open late, snake_case_name kept");
   });
 });
 
@@ -93,7 +114,9 @@ describe("a business check", () => {
     const v = (await businessCheckOf(out.checkId, c.id))!;
     expect(v.google).toMatchObject({ state: "done", listing: { name: "Bean & Co" } });
     expect(v.google.findings.find((f) => f.key === "r.count")).toMatchObject({ ok: false });
-    expect(v.ai).toMatchObject({ state: "done", named: FREE_PROMPTS * surfaces().length });
+    expect(v.ai).toMatchObject({ state: "done", named: FREE_PROMPTS * surfaces().length, note: null });
+    expect(v.ai.questions.map((x) => x.prompt)).toEqual(firstPrompts({ name: "Bean & Co", trade: "Coffee shop", location: "Leeds" })); // each once, in order (QA 15 Dec L4)
+    for (const x of v.ai.questions) expect(x.by).toHaveLength(surfaces().length);
     expect(v.ai.findings[0]).toMatchObject({ ok: true });
     // another company never reads it
     const q = await makePerson(); const d = await makeCompany(q.id);
@@ -103,6 +126,15 @@ describe("a business check", () => {
     for (const t of ["Website", "Google profile", "Reviews", "AI answers"]) expect(html).toContain(`>${t}</h2>`);
     expect(html).toContain(fixHref(v.google.findings.find((f) => f.key === "r.count")!.ask!).replace(/&/g, "&amp;"));
     expect(renderToStaticMarkup(<BusinessCheck c={v} canAct={false} />)).not.toContain("Fix it");
+    expect(html).toMatch(/inline-flex items-center gap-1\.5 h-9 tap-44 [^"]*"[^>]*>.*?Fix it/); // 44 px on touch (QA 15 Dec W-8)
+    // @spec QA 15 Dec L3 · the check's scan mail opens the check, which Free can read, not /seo/site
+    const done = async () => (await db().selectFrom("notifications").select("href").where("person_id", "=", p.id).where("kind", "=", "seo.done").execute());
+    await runScan(row.scan_id!);
+    for (let i = 0; i < 50 && !(await done()).length; i++) await new Promise((r) => setTimeout(r, 100));
+    expect(await done()).toEqual([{ href: `/seo/check/${out.checkId}` }]);
+    const mail = { passed: 1, failed: 1, jobs: 0, score: 50, site: "beanandco.com" };
+    expect(render({ to: "a@b.c", template: "seo-report", data: { ...mail, href: `/seo/check/${out.checkId}` } }).text).toContain(`/seo/check/${out.checkId}`);
+    expect(render({ to: "a@b.c", template: "seo-report", data: { ...mail, href: "https://evil.example" } }).text).toMatch(/full report: \S+\/seo\/site\n/);
     // the second check on Free is refused, by name; the scan running is the first's
     await db().updateTable("visibility_scans").set({ state: "done" }).where("company_id", "=", c.id).execute();
     expect(await businessCheck({ site: "beanandco.com" }, { actor })).toMatchObject({ ok: false, code: "plan" });
@@ -112,6 +144,7 @@ describe("a business check", () => {
     const p = await makePerson(); const c = await makeCompany(p.id, { plan: "house" });
     const actor = await actorFor(p.id, c.id, "owner");
     setPlacesForTests(null);
+    setEngineForTests(rulesEngine); // the local .env.local may name a real model (QA 15 Dec)
     const a = shows(await businessCheck({ site: "https://example.com" }, { actor })) as { checkId: string };
     const v = (await businessCheckOf(a.checkId, c.id))!;
     expect(v.google).toMatchObject({ state: "off" });
@@ -120,7 +153,19 @@ describe("a business check", () => {
     expect(v.ai.note).toMatch(/not asked/);
     await db().updateTable("visibility_scans").set({ state: "done" }).where("company_id", "=", c.id).execute();
     expect(shows(await businessCheck({ site: "https://example.com" }, { actor }))).toMatchObject({ free: false });
-    expect(await businessCheck({ site: "not a site" }, { actor })).toMatchObject({ ok: false });
+    expect(await businessCheck({ site: "not a site" }, { actor })).toMatchObject({ ok: false, says: "A website address, like yourbusiness.co.uk." }); // QA 15 Dec L1
+    expect(await businessCheck({ site: "https://localhost" }, { actor })).toMatchObject({ ok: false, says: "A website address, like yourbusiness.co.uk." });
+    // @spec QA 15 Dec L11 · Google that could not be read, and a business with no Google listing
+    await db().updateTable("business_checks").set({ google_state: "failed" }).where("id", "=", a.checkId).execute();
+    const failed = renderToStaticMarkup(<BusinessCheck c={(await businessCheckOf(a.checkId, c.id))!} canAct />);
+    expect(failed).toContain("Google could not be read just now.");
+    for (const part of ["Google profile", "Reviews"]) expect(failed).toMatch(new RegExp(`aria-label="${part}".*?>Not read<`));
+    await db().updateTable("business_checks").set({ google_state: "not-found", google: JSON.stringify({ listing: null, findings: googleFindings(null, { name: "x", site: "https://example.com" }) }) }).where("id", "=", a.checkId).execute();
+    const none = renderToStaticMarkup(<BusinessCheck c={(await businessCheckOf(a.checkId, c.id))!} canAct />);
+    expect(none).toContain("With no Google listing there are no Google reviews to read.");
+    expect(none).toMatch(/aria-label="Google profile".*?>1 to fix</);
+    expect(none).toContain(">Fix it<");
+    expect(none).not.toContain("Open the listing on Google Maps");
   });
 
   it("the Studio's first screen offers it first to a company that has not had one", () => {

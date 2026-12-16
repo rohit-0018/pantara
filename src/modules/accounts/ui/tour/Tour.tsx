@@ -93,7 +93,7 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
   // every poll, so it is set only when something moved
   const place = useCallback(() => {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const cw = card.current?.offsetWidth ?? 400, ch = card.current?.offsetHeight ?? 300;
+    const cw = card.current?.offsetWidth ?? 400, ch = (vw < PHONE ? card.current?.scrollHeight : card.current?.offsetHeight) ?? 300; // a phone card held short is read at its whole height
     const els = lit.current?.filter((e) => e.isConnected) ?? [];
     const raw = els.length ? boxOf(els) : null;
     const t = raw ? { left: raw.left - PAD, top: raw.top - PAD, width: raw.width + PAD * 2, height: raw.height + PAD * 2 } : null;
@@ -104,7 +104,7 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
     const w = h ?? { left: p.x + cw / 2, top: p.y + ch / 2, width: 0, height: 0 };
     setHole((o) => (same(o, h) ? o : h));
     setWin((o) => (same(o, w) ? o : w));
-    setPos((o) => (o && o.side === p.side && Math.round(o.x) === Math.round(p.x) && Math.round(o.y) === Math.round(p.y) ? o : p));
+    setPos((o) => (o && o.side === p.side && Math.round(o.x) === Math.round(p.x) && Math.round(o.y) === Math.round(p.y) && o.maxH === p.maxH ? o : p));
   }, []);
 
   // each stop: to its page, then it reads the page every moment: whether the member's part is done, which phase the page is in, what to
@@ -250,7 +250,7 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
       {/* a press anywhere but the window does nothing; the window itself takes presses only where the member is asked to act */}
       {walls.map((w, i) => <div key={i} aria-hidden className="tour-wall" style={w === FULL ? { inset: 0 } : { transform: `translate(${w.left}px, ${w.top}px)`, width: w.width, height: w.height }} />)}
       <div ref={card} role="dialog" aria-modal={!through} aria-labelledby="tour-h" aria-describedby={step.kind === "welcome" ? undefined : "tour-p"} className="tour-card"
-        style={{ transform: `translate(${pos?.x ?? 0}px, ${pos?.y ?? 0}px)`, visibility: pos ? "visible" : "hidden" } as React.CSSProperties}>
+        style={{ transform: `translate(${pos?.x ?? 0}px, ${pos?.y ?? 0}px)`, visibility: pos ? "visible" : "hidden", ...(pos?.maxH && { maxHeight: pos.maxH }) } as React.CSSProperties}>
         <div key={`${at}:${phase}`} className="tour-face grid gap-4">
           {step.kind === "welcome" && <>
             <div aria-hidden className="tour-mark"><MarkFollow /></div>
@@ -287,7 +287,7 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
                 {beat.ideas.map((g) => <button key={g} type="button" className="tour-chip" onClick={() => fillIdea(beat.target, g)}>{g}</button>)}
               </div>
             )}
-            <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="tour-nav flex items-center justify-between gap-3 pt-1">
               {/* past the rest of this page to the next one, or to the end after the last */}
               <button type="button" onClick={() => go(where!.next + 1)} className="tour-skip">Skip {where!.part}</button>
               <span className="flex items-center gap-2">
@@ -307,7 +307,7 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
             <div className="grid gap-2">
               {ctas.map((c) => <Link key={c.href} href={c.href} onClick={close} className={c.main ? "tour-next justify-center" : "tour-back justify-center"}>{c.label}{c.main && ARROW}</Link>)}
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="tour-nav flex items-center justify-between gap-3">
               <button type="button" onClick={() => go(at! - 1)} className="tour-skip">Back</button>
               <button ref={primary} type="button" onClick={close} className="tour-skip text-ink">Done</button>
             </div>

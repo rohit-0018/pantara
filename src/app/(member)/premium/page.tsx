@@ -2,6 +2,8 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { plans, premiumOf, creditUse, creditPrices, investorPlans, investorOf } from "@/modules/premium/queries";
+import { strayPlanPayments } from "@/modules/money/queries";
+import { strayLine } from "@/modules/money/ui/money/job-lines";
 import { capHolders } from "@/modules/premium/premium-queries";
 import { platformText } from "@/modules/admin/queries";
 import { Stage } from "@/modules/premium/ui/Stage";
@@ -26,7 +28,8 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
   const actor = await viewer();
   if (!actor) return <SignedOut asked={sp.for} />;
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Plans" />;
-  const [all, me, holders, use, inv, invMe] = await Promise.all([plans(), premiumOf(actor.companyId), capHolders(actor.companyId), creditUse(actor.companyId), investorPlans(), investorOf(actor.companyId)]);
+  const [all, me, holders, use, inv, invMe, strays] = await Promise.all([plans(), premiumOf(actor.companyId), capHolders(actor.companyId), creditUse(actor.companyId), investorPlans(), investorOf(actor.companyId),
+    Promise.all([strayPlanPayments(actor.companyId, false), strayPlanPayments(actor.companyId, true)]).then((x) => x.flat())]); // QA 15 Dec round 5: a plan payment not taken
   const canManage = allowed(actor, "company.plan", null);
   const live = me.subscriptions.find((s) => s.state === "active" || s.state === "pending");
   const pendingCode = live?.state === "pending" ? live.plan_code : null;
@@ -34,6 +37,7 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
   return (
     // one column the page's width, never its content's: the free belt and the comparison would otherwise widen it past the screen
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 md:gap-16 pt-2 pb-8 min-w-0">
+      {strays.length > 0 && <div className="grid gap-1">{strays.map((x) => <p key={x.ref} className="text-[13px] text-ink-2">{strayLine(x)}</p>)}</div>}
       <Stage all={all} me={me} canManage={canManage.ok} pendingCode={pendingCode} initialFor={plansFor(sp.for)}
         investors={{ plans: investorRows(inv), mine: invMe.plan, pending: invMe.subscriptions.find((s) => s.state === "pending")?.plan_code ?? null }} />
       <Compare plans={all.map((p) => ({ code: p.code, name: p.name }))} groups={compareRows(all, extra)} mine={me.plan.code} />

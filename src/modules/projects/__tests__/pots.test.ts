@@ -121,6 +121,21 @@ describe("projects.setPot and the pots read", () => {
     expect(words.length).toBe(5);
   });
 
+  it("counts money paid on top of a hold as held, then spent, and leaves out what went back (QA 15 Dec Q15-5)", async () => {
+    // @spec Checklist 11, 14.2 · a pot counts the full price the buyer pays, extras paid in on top too
+    const me = await company();
+    const a = await job(me, "Audit");
+    const p = await project(me, [a.jobId]);
+    await setPot(pot(p.id, { name: "Rest", sizeMinor: 50000n, period: "once" }), { actor: me.actor });
+    const holdId = uuidv7(), extra = (state: string) => ({ id: uuidv7(), hold_id: holdId, job_id: a.jobId, kind: "bonus", price_minor: 5000n, fee_minor: 600n, amount: 5600n, currency: "GBP", rail: "stripe", state, created_by: me.p.id });
+    await db().insertInto("holds").values({ id: holdId, job_id: a.jobId, payer_company_id: me.co.id, amount: 11200n, fee_held_minor: 1200n, currency: "GBP", rail: "stripe", state: "held" } as never).execute();
+    await db().insertInto("hold_extras").values([extra("held"), extra("refunded"), extra("cancelled")] as never).execute();
+    expect((await potsOf(p.id, me.actor))!.pots[0]!.figures).toMatchObject({ held: 16800n, spent: 0n });
+    await db().updateTable("holds").set({ state: "released" }).where("id", "=", holdId).execute();
+    await db().updateTable("hold_extras").set({ state: "released" }).where("hold_id", "=", holdId).where("state", "=", "held").execute();
+    expect((await potsOf(p.id, me.actor))!.pots[0]!.figures).toMatchObject({ held: 0n, spent: 16800n, left: 50000n - 16800n });
+  });
+
   it("warns the owner once when a pot reaches 80%, and again only in a new period", async () => {
     // @spec Checklist 45.4 · a warning shows at 80%
     const me = await company();
@@ -133,5 +148,36 @@ describe("projects.setPot and the pots read", () => {
     const told = await db().selectFrom("notifications").select(["title"]).where("company_id", "=", me.co.id).where("kind", "=", "pot.warning").execute();
     expect(told.map((n) => n.title)).toEqual(["Marketing is at 90%"]);
     expect((await potsOf(p.id, me.actor))!.pots[0]!.figures.warn).toBe(true);
+  });
+
+  it("warns when the owner lowers a pot past 80%, with nothing posted (QA 15 Dec Q15-12)", async () => {
+    // @spec Checklist 45.4 · a warning shows at 80%
+    const me = await company();
+    const a = await job(me, "Logo");
+    const p = await project(me, [a.jobId]);
+    const price = BigInt((await db().selectFrom("jobs").select("price").where("id", "=", a.jobId).executeTakeFirstOrThrow()).price), used = price + takeRate(price);
+    const made = shows(await setPot(pot(p.id, { sizeMinor: used * 10n }), { actor: me.actor })) as { potId: string };
+    const told = () => db().selectFrom("notifications").select("title").where("company_id", "=", me.co.id).where("kind", "=", "pot.warning").execute();
+    expect(await told()).toEqual([]);
+    expect((await setPot(pot(p.id, { potId: made.potId, sizeMinor: (used * 10n) / 9n }), { actor: me.actor })).ok).toBe(true);
+    expect((await told()).map((n) => n.title)).toEqual(["Marketing is at 90%"]);
+  });
+
+  it("a save that changes nothing is no change, and a re-save never warns twice (QA 15 Dec R-12)", async () => {
+    // @spec Checklist 15, 45.4 · every change is on the record; a warning once a period
+    const me = await company();
+    const a = await job(me, "Logo");
+    const p = await project(me, [a.jobId]);
+    const price = BigInt((await db().selectFrom("jobs").select("price").where("id", "=", a.jobId).executeTakeFirstOrThrow()).price), used = price + takeRate(price);
+    const at90 = pot(p.id, { sizeMinor: (used * 10n) / 9n });
+    const made = shows(await setPot(at90, { actor: me.actor })) as { potId: string };
+    expect((await setPot({ ...at90, potId: made.potId }, { actor: me.actor })).ok).toBe(true);
+    expect((await setPot({ ...at90, potId: made.potId }, { actor: me.actor })).ok).toBe(true);
+    expect((await setPot({ ...at90, potId: made.potId, name: "Brand" }, { actor: me.actor })).ok).toBe(true); // a new name moves nothing used
+    const told = await db().selectFrom("notifications").select("title").where("company_id", "=", me.co.id).where("kind", "=", "pot.warning").execute();
+    expect(told.map((n) => n.title)).toEqual(["Marketing is at 90%"]);
+    const set = await db().selectFrom("events").select("id").where("subject_id", "=", p.id).where("name", "=", "pot.set").execute();
+    expect(set).toHaveLength(2); // set up, then renamed; the two same saves wrote nothing
+    expect((await potsOf(p.id, me.actor))!.changes.map((c) => [c.says, c.who])).toEqual([["Changed the pot “Brand”", `Company ${me.co.handle}`], ["Set up the pot “Marketing”", `Company ${me.co.handle}`]]);
   });
 });

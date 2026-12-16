@@ -65,10 +65,15 @@ export const setPot = defineAct({
     if (clash && clash.id !== input.potId) throw new Refused(input.planId ? "That plan has a pot already. Change it instead." : "The project has a pot for the rest of its jobs already.", "exists");
     const values = { plan_id: input.planId ?? null, name: input.name, size_minor: input.sizeMinor.toString(), currency: input.currency, period: input.period, carry_over: input.carryOver, ask_above_minor: input.askAboveMinor.toString(), updated_at: new Date() };
     const id = before?.id ?? uuidv7();
-    if (before) await tx.updateTable("project_pots").set({ ...values, warned_for: null }).where("id", "=", id).execute();
+    const said = `${input.name}: ${fmt(input.sizeMinor, input.currency)}${input.period === "month" ? " a month" : ""}. Pantara holds no money in it; it is the most the project spends there.`;
+    // a save that changes nothing is no change: no event, no Undo, no second warning (QA 15 Dec R-12)
+    const same = (k: keyof typeof values) => String(before?.[k as keyof typeof before] ?? "") === String(values[k] ?? "");
+    if (before && (["plan_id", "name", "size_minor", "currency", "period", "carry_over", "ask_above_minor"] as const).every(same)) return did(said, { href: `/projects/${p.code}#pots`, shows: { potId: id } });
+    const moved = !before || !(["plan_id", "size_minor", "currency", "period", "carry_over"] as const).every(same); // what moves the share used
+    if (before) await tx.updateTable("project_pots").set({ ...values, ...(moved && { warned_for: null }) }).where("id", "=", id).execute();
     else await tx.insertInto("project_pots").values({ id, project_id: p.id, company_id: p.company_id, ...values }).execute();
     await emit({ name: "pot.set", subjectType: "project", subjectId: p.id, data: { potId: id, name: input.name, before: before ? snap(before) : null, after: snap({ id, ...values }) } });
-    return did(`${input.name}: ${fmt(input.sizeMinor, input.currency)}${input.period === "month" ? " a month" : ""}. Pantara holds no money in it; it is the most the project spends there.`, { href: `/projects/${p.code}#pots`, shows: { potId: id } });
+    return did(said, { href: `/projects/${p.code}#pots`, shows: { potId: id } });
   },
 });
 
