@@ -10,7 +10,11 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { projectByCode, takenBy } from "@/modules/projects/queries";
-import { conversation, projectThreads } from "@/modules/agent/queries";
+import { conversation, projectThreads, businessMemoryOf } from "@/modules/agent/queries";
+import { FACT_KINDS, FACT_LABEL } from "@/modules/agent/founder";
+import { switchIdeasOf } from "@/modules/projects/switch-ideas";
+import { SwitchIdeas, ideasLine } from "@/modules/projects/ui/SwitchIdeas";
+import { BusinessMemory } from "@/modules/projects/ui/BusinessMemory";
 import { contextFor } from "@/modules/agent/loop";
 import { env } from "@/core/env";
 import { projectView, ownerScore } from "@/modules/projects/project-queries";
@@ -131,6 +135,10 @@ export default async function Project({ params, searchParams }: { params: Promis
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const watch = mine ? await projectWatchOf(mine, site) : null; // the weekly checks of this project's website and brand, the company's own only
   const nextOf = (d: Date | null | undefined) => (d ? fmtDate(d, tz) : null), watchWhen = { site: nextOf(watch?.site?.next), brand: nextOf(watch?.brand?.next) };
+  // what "Make it a project" carried over (Checklist 31): the switches the plan suggested, and the business memory
+  const [ideas, mem] = p.isOwner ? await Promise.all([switchIdeasOf(p.id, actor), businessMemoryOf(actor)]) : [[], null];
+  const ideaOn = { site_watch: !!watch?.site?.next, ai_answers: !!watch?.brand?.next, site_rule: !!rules?.rules.some((r) => r.watch === "site_problems" && r.active) };
+  const memory = mem ? FACT_KINDS.flatMap((k) => (mem.facts[k] ? [{ label: FACT_LABEL[k], value: mem.facts[k]!.value, said: mem.facts[k]!.said, threadId: mem.threads[k] ?? null }] : [])) : null;
   const rooms = canEdit && actor.companyId ? (await mySocieties(actor.companyId)).map((r) => ({ id: r.id, name: r.name })) : []; // a job may be sent to one of them from the confirm sheet
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
@@ -173,6 +181,8 @@ export default async function Project({ params, searchParams }: { params: Promis
             {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
             {watch && <div id="monitoring" className="scroll-mt-4"><Fold title="Monitoring" line={watchLine(watch, watchWhen)} short={watchWhen.site || watchWhen.brand ? "On" : "Off"}><ProjectWatch w={watch} when={watchWhen} gate={canAct.ok ? allowed(actor, "company.edit", null) : canAct} /></Fold></div>}
             {venture && <Fold title="Venture brief" hash="venture-brief" line={venture.proposals.length ? `${venture.proposals.length} ${venture.proposals.length === 1 ? "suggestion waits" : "suggestions wait"} for your yes` : venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} fill={{ price: readPrice, unread }} /></Fold>}
+            {ideas.length > 0 && <div id="switches" className="scroll-mt-4"><Fold title="Suggested switches" hash="switches" line={ideasLine(ideas, ideaOn)} short={String(ideas.filter((i) => !ideaOn[i.kind]).length)}><SwitchIdeas projectId={p.id} ideas={ideas} on={ideaOn} canSet={canEdit} gate={gate} /></Fold></div>}
+            {memory && <div id="memory" className="scroll-mt-4"><Fold title="Business memory" hash="memory" line={memory.length ? memory.map((m) => `${m.label}: ${m.value}`).join(" · ") : "Nothing yet"} short={String(memory.length)}><BusinessMemory lines={memory} /></Fold></div>}
             {pots && <div id="pots" className="scroll-mt-4"><Fold title="Budget pots" hash="pots" line={potsLine(pots)} short={String(pots.pots.length)}><Pots projectId={p.id} read={pots} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} /></Fold></div>}
             {rules && <div id="rules" className="scroll-mt-4"><Fold title="Rules" hash="rules" line={rulesLine(rules)} short={String(rules.rules.filter((r) => r.active).length)}><Rules projectId={p.id} read={rules} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} fields={fields} restPot={pots?.pots.find((x) => x.planId === null) ?? null}
               checks={{ host: watch?.site?.host ?? null, ai: watch?.brand ? { on: !!watch.brand.next, credits: watch.brand.credits } : null, site: watch?.site ? { on: !!watch.site.next } : null }} /></Fold></div>}

@@ -43,7 +43,7 @@ export async function PlanCanvas({ plan, hues, types, threadId, gate = { ok: tru
         actions={<>
           {plan.project
             ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
-            : <ActForm gate={gate} action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
+            : <ActForm gate={gate} action={openPlanFormAction} submit="Make it a project" tone="brand" busy="Making the project"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
           {plan.state !== "posted" && <Link href={boardHref} className="text-[12px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
         </>} />
       {/* each job closed until opened, then edited in place (client call 2026-11-07: "we do have edit buttons, which is good") */}

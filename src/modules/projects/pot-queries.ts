@@ -8,6 +8,7 @@ import { potFigures, periodOf, type PotFigures, type PotJob } from "./pots";
 export type PotView = {
   id: string; name: string; planId: string | null; planTitle: string | null; period: "month" | "once"; carryOver: boolean;
   currency: string; askAbove: bigint; figures: PotFigures; /** credits Pantara AI used for the pot's plans in its period */ credits: number;
+  /** made by "Make it a project" from the plan's total (Checklist 31): counts for nothing until the owner keeps it; absent: kept */ suggested?: boolean;
 };
 export type PotChange = { id: string; at: Date; name: string; says: string; who: string | null; undone: boolean };
 
@@ -60,13 +61,14 @@ export async function potsFor(q: Q, projectId: string, co: string, now = new Dat
     const period = periodOf(pot, now), mine = new Set(potPlans(p.plan_id));
     return {
       warnedFor: p.warned_for, periodNow: period, id: p.id, name: p.name, planId: p.plan_id, planTitle: p.plan_id ? titles.get(p.plan_id) ?? null : null, period: pot.period, carryOver: p.carry_over, currency: p.currency, askAbove: BigInt(p.ask_above_minor),
+      suggested: p.suggested,
       figures: potFigures(pot, potJobs(p.plan_id).flatMap((id) => (jobs.has(id) ? [jobs.get(id)!] : [])), now),
       credits: credits.filter((c) => c.plan_id && mine.has(c.plan_id) && (period === "once" || c.created_at.toISOString().slice(0, 7) === period)).reduce((t, c) => t + c.credits, 0),
     };
   });
   // the project page shows the total, per currency (item 14)
   const total: Record<string, { size: bigint; used: bigint; left: bigint }> = {};
-  for (const v of views) { const t = (total[v.currency] ??= { size: 0n, used: 0n, left: 0n }); t.size += v.figures.size + v.figures.carried; t.used += v.figures.used; t.left += v.figures.left; }
+  for (const v of views) { if (v.suggested) continue; const t = (total[v.currency] ??= { size: 0n, used: 0n, left: 0n }); t.size += v.figures.size + v.figures.carried; t.used += v.figures.used; t.left += v.figures.left; }
   return {
     pots: views, total,
     /** plans with no pot yet, for the form; a rest pot is offered while there is none */
@@ -75,7 +77,7 @@ export async function potsFor(q: Q, projectId: string, co: string, now = new Dat
   };
 }
 
-const CHANGE_NAMES = ["pot.set", "pot.removed", "pot.undone"];
+const CHANGE_NAMES = ["pot.set", "pot.removed", "pot.undone", "pot.kept"];
 /** The last changes to the project's pots and limits, each with who made it, so the owner can undo it (item 15). */
 async function potChanges(projectId: string): Promise<PotChange[]> {
   const rows = await db().selectFrom("events as e").leftJoin("persons as p", "p.id", "e.actor_person_id").leftJoin("companies as c", "c.id", "e.actor_company_id").select(["e.id", "e.at", "e.name", "e.data", sql<string | null>`coalesce(p.name, c.name)`.as("who")]) // as Activity names them: the person, else their company (QA 15 Dec L-P3)
@@ -85,5 +87,5 @@ async function potChanges(projectId: string): Promise<PotChange[]> {
 }
 export function potWords(name: string, d: { name?: string; before?: unknown; after?: unknown }) {
   const pot = d.name ? `“${d.name}”` : "a pot";
-  return name === "pot.removed" ? `Removed the pot ${pot}` : name === "pot.undone" ? `Undid a change to ${pot}` : d.before ? `Changed the pot ${pot}` : `Set up the pot ${pot}`;
+  return name === "pot.kept" ? `Kept the suggested pot ${pot}` : name === "pot.removed" ? `Removed the pot ${pot}` : name === "pot.undone" ? `Undid a change to ${pot}` : d.before ? `Changed the pot ${pot}` : `Set up the pot ${pot}`;
 }

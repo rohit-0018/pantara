@@ -20,7 +20,7 @@ export const PostRuleWorkInput = z.object({
 
 /** Why a Rule may not start its work by itself now, or null when every limit is met (item 10). */
 export function limitsWhy(read: Awaited<ReturnType<typeof potsFor>>, price: bigint, currency: string): string | null {
-  const pot = read.pots.find((p) => p.planId === null);
+  const pot = read.pots.find((p) => p.planId === null && !p.suggested); // a suggested pot is no limit until kept (Checklist 31)
   if (!pot) return "No pot covers this project's own work. Add a pot for the rest of the project, and Pantara can start work within it.";
   if (pot.currency !== currency) return `The pot ${pot.name} is in ${pot.currency}; the work is priced in ${currency}.`;
   const fit = fitsPot({ sizeMinor: pot.figures.size, currency: pot.currency, period: pot.period, carryOver: pot.carryOver, createdAt: new Date(), askAboveMinor: pot.askAbove }, pot.figures, price);

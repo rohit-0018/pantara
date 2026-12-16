@@ -24,6 +24,7 @@ import "@/modules/seo/jobs";
 import "@/modules/premium/jobs";
 import "@/modules/fx/jobs";
 import "@/modules/studio/jobs";
+import "@/modules/studio/events";
 import "@/modules/feed/jobs";
 import "@/modules/verification/jobs";
 import "@/modules/verification/events";

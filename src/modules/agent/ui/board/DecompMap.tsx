@@ -93,7 +93,7 @@ export function OpenProject({ project, planId, small }: { project?: { code: stri
   return (
     <span className="inline-grid gap-1 justify-items-start justify-self-start">
       <button type="button" disabled={busy} onClick={() => go(async () => { const o = await openPlanProjectAction(planId); if (o.ok && o.href) router.push(o.href); else setSaid(o.says); })} className={cls}>
-        {busy ? "Opening…" : "Open project"} <Icon name="arrow" size={small ? 12 : 13} />
+        {busy ? "Making the project…" : "Make it a project"} <Icon name="arrow" size={small ? 12 : 13} />
       </button>
       {said && <span role="alert" className="text-[12px] text-disputed-deep">{said}</span>}
     </span>

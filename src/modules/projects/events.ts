@@ -45,7 +45,7 @@ export async function warnPots(tx: Tx, projectId: string) {
   if (!p) return;
   const { pots } = await potsFor(tx, p.id, p.company_id);
   for (const pot of pots) {
-    if (!pot.figures.warn || pot.warnedFor === pot.periodNow) continue;
+    if (pot.suggested || !pot.figures.warn || pot.warnedFor === pot.periodNow) continue; // a suggested pot counts once kept (Checklist 31)
     await tx.updateTable("project_pots").set({ warned_for: pot.periodNow }).where("id", "=", pot.id).execute();
     const pct = Math.round(pot.figures.share * 100);
     await notifyCompany(tx, p.company_id, { category: "projects", kind: "pot.warning", title: `${pot.name} is at ${pct}%`, body: `${p.title} · ${pot.name} has ${fmt(pot.figures.left < 0n ? 0n : pot.figures.left, pot.currency)} left${pot.period === "month" ? " this month" : ""}.`, href: `/projects/${p.code}#pots` }, { roles: ["owner"] });
@@ -56,7 +56,7 @@ onEvent("job.posted", "projects.potWarning", async (e, tx) => {
   if (j?.project_id) await warnPots(tx, j.project_id);
 });
 // a pot made smaller can cross 80% with nothing posted (QA 15 Dec Q15-12)
-for (const name of ["pot.set", "pot.undone"]) onEvent(name, "projects.potWarningSet", async (e, tx) => { await warnPots(tx, e.subjectId); });
+for (const name of ["pot.set", "pot.undone", "pot.kept"]) onEvent(name, "projects.potWarningSet", async (e, tx) => { await warnPots(tx, e.subjectId); });
 onEvent("studio.posted", "projects.potWarningPlan", async (e, tx) => {
   const code = (e.data as { project?: string | null } | null)?.project;
   if (!code) return;
