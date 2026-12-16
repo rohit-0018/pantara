@@ -23,6 +23,8 @@ export const Economics = z.object({
   currency: z.string().min(3).max(4),
   /** what is sold, in a few words: "cup of coffee", "grooming session" */ item: z.string().trim().max(80).nullable().optional(),
   figures: z.record(z.enum(START_KEYS), Figure).default({}),
+  /** how many months after opening a business like this usually takes to pay for itself, and where that is from (Checklist 30) */
+  usual: z.object({ low: z.number().int().min(1).max(240), high: z.number().int().min(1).max(240), source: z.string().url().max(400).nullable().optional() }).refine((u) => u.low <= u.high).nullable().optional(),
 });
 export type Economics = z.infer<typeof Economics>;
 /** The stored column read safely: anything unreadable is no figures at all. */
@@ -37,8 +39,36 @@ export function salesIn(m: number, first: number, settled: number, ramp: number)
   return first + ((settled - first) * (m - 1)) / (ramp - 1);
 }
 
-/** Pure: the start-up money from the plan's total and its figures. */
+/** The figures that decide when it pays for itself: how sure the payback is turns on whose they are (Checklist 30: "Say how sure it is"). */
+export const DRIVERS: StartKey[] = ["price", "unitCost", "settledSales", "rent", "otherMonthly"];
+
+/** Pure: how sure the start-up figures are. Firm: every figure that decides the payback is the founder's or a source's; fair: at least
+ *  half are; rough: fewer, the rest assumed or missing. Null when there are no figures at all. */
+export function sureOf(f: StartUpData["figures"]): StartUpData["sure"] {
+  const given = DRIVERS.filter((k) => f[k]);
+  if (!given.length) return null;
+  const firm = given.filter((k) => f[k]!.by !== "assumed").length, all = DRIVERS.length, rest = given.length < all ? "missing or assumed" : "assumed";
+  if (firm === all) return { level: "firm", said: "Firm: every figure that decides when it pays for itself is yours or from a source." };
+  if (firm * 2 >= all) return { level: "fair", said: `Fair: ${firm} of the ${all} figures that decide when it pays for itself are yours or from a source; the rest are ${rest}.` };
+  return { level: "rough", said: `Rough: ${firm === 0 ? "none" : `only ${firm}`} of the ${all} figures that decide when it pays for itself ${firm === 1 ? "is" : "are"} yours or from a source; the rest are ${rest}, what is usual for a business like this. Change them to firm it up.` };
+}
+
+/** Pure: the plan's own payback against what is usual. "sooner" or "later" is said beside the usual range, never left to look as if
+ *  they agreed (Checklist 30: not "most cafés take 12–18 months" beside a plan in profit in month 5). */
+export function againstUsual(s: Pick<StartUpData, "paybackMonth" | "never">, usual: Economics["usual"]): StartUpData["against"] {
+  if (!usual) return null;
+  if (s.paybackMonth !== null) return s.paybackMonth < usual.low ? "sooner" : s.paybackMonth > usual.high ? "later" : "within";
+  return s.never ? "later" : null;
+}
+
+/** Pure: the start-up money from the plan's total and its figures, with how sure it is and the usual payback beside its own. */
 export function startUp(paid: CostReading[], econ: Economics | null, fallbackCurrency: string): StartUpData {
+  const s = sums(paid, econ, fallbackCurrency);
+  const usual = econ?.usual ?? null;
+  return { ...s, usual, against: againstUsual(s, usual), sure: sureOf(s.figures) };
+}
+
+function sums(paid: CostReading[], econ: Economics | null, fallbackCurrency: string): StartUpData {
   const currency = econ?.currency ?? paid[0]?.currency ?? fallbackCurrency;
   const f = econ?.figures ?? {};
   const money = (k: StartKey) => (f[k] ? BigInt(f[k]!.value.split(".")[0]!) : null);
@@ -90,7 +120,7 @@ export function figureOf(key: StartKey, typed: string): string | null {
 }
 
 /** A cut's start-up money as the plan keeps it: a figure with a url is a source's, any other the cut assumed (Checklist 28, 30). */
-export function cutEconomics(cut: { item: string | null; figures: { key: string; value: string; source: string | null }[] } | undefined, currency: string): Economics | null {
+export function cutEconomics(cut: { item: string | null; figures: { key: string; value: string; source: string | null }[]; usual?: { low: number; high: number; source: string | null } | null } | undefined, currency: string): Economics | null {
   if (!cut) return null;
   const figures: Economics["figures"] = {};
   for (const f of cut.figures) {
@@ -98,5 +128,6 @@ export function cutEconomics(cut: { item: string | null; figures: { key: string;
     const key = f.key as StartKey, value = figureOf(key, f.value);
     if (value !== null) figures[key] = { value, by: f.source ? "source" : "assumed", source: f.source };
   }
-  return Object.keys(figures).length ? { currency, item: cut.item, figures } : null;
+  const usual = cut.usual && cut.usual.low >= 1 && cut.usual.low <= cut.usual.high && cut.usual.high <= 240 ? cut.usual : null;
+  return Object.keys(figures).length || usual ? { currency, item: cut.item, figures, ...(usual && { usual }) } : null;
 }
