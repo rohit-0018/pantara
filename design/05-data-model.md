@@ -39,6 +39,7 @@ rate_attempts(id bigserial pk, gate text, subject_hash text, at timestamptz)
   idx (gate, subject_hash, at);  partitioned by day or swept nightly
 settings_kv(scope text, key text, value jsonb, pk(scope,key))                -- operator-set platform settings
 agent_memories(id uuid pk, person_id uuid fk, company_id uuid fk, body text 3..300, thread_id uuid null fk, created_at, forgotten_at null)  -- 0098, design/31 G5
+studio_plans.economics jsonb null  -- 0152, Checklist 28: the plan's start-up figures { currency, item, figures: { price|unitCost|firstSales|settledSales|rampMonths|rent|otherMonthly|deposit|stock: { value, by founder|source|assumed, source url } } }, money in minor units (studio/startup.ts)
 business_memory(company_id uuid fk, kind place|money|time|handsOff, value text 1..120, said text 1..220, person_id uuid fk, thread_id uuid null fk, updated_at; pk (company_id, kind))  -- 0151, Checklist 26: the founder's own words, a later saying replaces the earlier
   -- persons.studio_memory boolean default true: off, nothing is read or saved
   -- persons.studio_style text default 'plain' check in (plain, operator): how the Studio writes to the person (0120, design/34)

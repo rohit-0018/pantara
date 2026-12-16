@@ -6,7 +6,7 @@ import { draftOutreachWithClaude } from "./draft-outreach";
 import { z } from "zod";
 import { env } from "../env";
 import { forModel } from "../ports/engine";
-import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult, CutBasis, CutReason, BriefItem } from "../ports/engine";
+import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult, CutBasis, CutReason, BriefItem, CutStartUp } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits, clears } from "./rules";
 import { normaliseCut, fixedFees, FORMAT_RULES, PHASES, LIMITS, SIMPLE, AI_KINDS, aiCriteria, PREVIEW_KIND } from "./cut";
@@ -22,7 +22,23 @@ import { observeWithClaude } from "./observe";
 // a word over a limit is cut, never the whole answer thrown away: a long `why` failed a cafe cut as "did not finish" (2026-11-07)
 const cap = (n: number) => z.string().transform((v) => v.slice(0, n)).optional();
 const list = z.array(z.unknown()).optional().catch(undefined);
-const Out = z.object({ trade: cap(60), title: cap(160), rows: z.array(z.unknown()).transform((r) => r.slice(0, LIMITS.rows)), refusal: cap(500), why: cap(400), assumed: cap(400), summary: cap(800), answers: list, assumptions: list, leftOut: list });
+const Out = z.object({ trade: cap(60), title: cap(160), rows: z.array(z.unknown()).transform((r) => r.slice(0, LIMITS.rows)), refusal: cap(500), why: cap(400), assumed: cap(400), summary: cap(800), answers: list, assumptions: list, leftOut: list, startUp: z.unknown().optional() });
+const START_KEYS = ["price", "unitCost", "firstSales", "settledSales", "rampMonths", "rent", "deposit", "stock", "otherMonthly"];
+/** Pure: the cut's start-up money, kept only where each figure is a plain amount and each source an http url (Checklist 28). */
+export function startUpOf(raw: unknown): CutStartUp | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const o = raw as { item?: unknown; figures?: unknown };
+  const seen = new Set<string>();
+  const figures = (Array.isArray(o.figures) ? o.figures : []).flatMap((f) => {
+    const x = (f ?? {}) as { key?: unknown; value?: unknown; source?: unknown };
+    const key = String(x.key ?? ""), value = String(x.value ?? "").replace(/[£$€,\s]/g, ""), source = String(x.source ?? "").trim();
+    if (!START_KEYS.includes(key) || seen.has(key) || !/^\d{1,11}(\.\d{1,3})?$/.test(value)) return [];
+    seen.add(key);
+    return [{ key, value, source: /^https?:\/\/\S{3,400}$/.test(source) ? source : null }];
+  });
+  const item = typeof o.item === "string" && o.item.trim() ? o.item.trim().slice(0, 80) : null;
+  return figures.length ? { item, figures } : undefined;
+}
 
 // The cut comes back as structured output (output_config.format) in the one cut shape (design/19): the current models reject a
 // forced tool call (tool_choice "tool"/"any" is a 400 on Fable 5.1, Opus 5.5 and Sonnet 5.5), and the call only ever existed to get JSON back.
@@ -68,8 +84,9 @@ const SCHEMA = {
     answers: { type: "array", description: "One entry for every numbered answer the member gave, in order: what it changed in the plan", items: { type: "object", properties: { answer: { type: "integer" }, effect: { type: "string", description: "one plain sentence to the member: what this answer changed in the plan, or that it changed nothing and why" }, rows: { type: "array", items: { type: "integer" } } }, required: ["answer", "effect", "rows"], additionalProperties: false } },
     assumptions: { type: "array", description: "Everything you chose that the member did not say and that changes the jobs: each question they did not know or skipped, and anything else (where, how big, what exists already)", items: { type: "object", properties: { about: { type: "string", description: "what it is about, a few words" }, assumed: { type: "string", description: "what you assumed, one plain sentence" }, change: { type: "string", description: "what the member should tell the Studio to change it" }, rows: { type: "array", items: { type: "integer" } } }, required: ["about", "assumed", "change", "rows"], additionalProperties: false } },
     leftOut: { type: "array", description: "Work a reader might expect that is not in the plan, and why", items: { type: "object", properties: { what: { type: "string" }, because: { type: "string" } }, required: ["what", "because"], additionalProperties: false } },
+    startUp: { type: "object", description: "Only for a business that sells something (a cafe, a shop, a salon, a service, a product); otherwise item empty and no figures. The money to start and run it, in the estimate currency as plain amounts ('2500', '3.50'): price (one item's price), unitCost (what one item costs to make or deliver), firstSales and settledSales (items sold a month in the first month and once settled), rampMonths (months until sales settle), rent (a month), otherMonthly (staff, bills, insurance a month), deposit (the rent deposit), stock (the first stock). A rent, deposit or other market figure from the facts given keeps that fact's url as its source; any figure of your own is what is usual for a case like theirs, with source empty, and is shown to the member as assumed. Never contradict these figures elsewhere.", properties: { item: { type: "string", description: "what one sale is, a few words: 'cup of coffee', 'grooming session'; empty when not a business that sells" }, figures: { type: "array", items: { type: "object", properties: { key: { type: "string", enum: START_KEYS }, value: { type: "string" }, source: { type: "string", description: "the fact's url, or empty when assumed" } }, required: ["key", "value", "source"], additionalProperties: false } } }, required: ["item", "figures"], additionalProperties: false },
   },
-  required: ["trade", "title", "rows", "refusal", "summary", "answers", "assumptions", "leftOut"],
+  required: ["trade", "title", "rows", "refusal", "summary", "answers", "assumptions", "leftOut", "startUp"],
   additionalProperties: false,
 };
 
@@ -122,7 +139,7 @@ function reasonsOf(from: unknown, brief: BriefItem[]): CutReason[] {
 }
 
 /** Pure: the model's answer → rows in the one cut shape, or null when the answer is not even that shape. Tested without the network. */
-export function parseDecomposition(input: unknown, registry: DecomposeRequest["registry"], brief: BriefItem[] = []): { rows: CutRow[]; refusal?: string; title?: string; trade?: string; why?: string; assumed?: string; basis?: CutBasis } | null {
+export function parseDecomposition(input: unknown, registry: DecomposeRequest["registry"], brief: BriefItem[] = []): { rows: CutRow[]; refusal?: string; title?: string; trade?: string; why?: string; assumed?: string; basis?: CutBasis; startUp?: CutStartUp } | null {
   const parsed = Out.safeParse(input);
   if (!parsed.success) return null;
   const map = new Map<number, number>();
@@ -135,7 +152,7 @@ export function parseDecomposition(input: unknown, registry: DecomposeRequest["r
   const d = parsed.data; const told = d.summary !== undefined || d.answers !== undefined || d.assumptions !== undefined;
   const basis = rows.length && told ? basisOf(d, brief, map, rows) : undefined;
   const assumed = basis ? said(basis.assumptions.map((a) => a.assumed).join(" "), 4000) : said(d.assumed);
-  return { rows, refusal: d.refusal || undefined, title: d.title?.trim() || undefined, trade: d.trade?.trim() || undefined, why: basis ? basis.summary || undefined : said(d.why), assumed, ...(basis && { basis }) };
+  return { rows, refusal: d.refusal || undefined, title: d.title?.trim() || undefined, trade: d.trade?.trim() || undefined, why: basis ? basis.summary || undefined : said(d.why), assumed, ...(basis && { basis }), ...(rows.length && startUpOf(d.startUp) && { startUp: startUpOf(d.startUp) }) };
 }
 
 /** Pure: the whole jobs of a cut the model was stopped in the middle of (max_tokens), so a long plan is not lost for its tail. Reads the
@@ -354,7 +371,7 @@ export const claudeEngine: DecisionEngine = {
       const parsed = json ? parseDecomposition(json, req.registry, req.brief ?? []) : null;
       if (parsed && parsed.rows.length === 0 && parsed.refusal) return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), parsed.refusal, req.fields), usage }; // the model's own sentence says why, in the plain frame (26 C-5)
       if (parsed && parsed.rows.length) log.info({ attempt, ms: Date.now() - began, out: got.usage.output, rows: parsed.rows.length, model }, "cut made"); // Kirill, Telegram 2026-12-07: a cut ran past three minutes
-      if (parsed && parsed.rows.length) return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this goal", confidence: 0.5, rows: req.currency ? fixedFees(parsed.rows, req.currency) : parsed.rows, why: parsed.why, assumed: parsed.assumed, ...(parsed.basis && { basis: parsed.basis }), usage } satisfies DecomposeResult; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
+      if (parsed && parsed.rows.length) return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this goal", confidence: 0.5, rows: req.currency ? fixedFees(parsed.rows, req.currency) : parsed.rows, why: parsed.why, assumed: parsed.assumed, ...(parsed.basis && { basis: parsed.basis }), ...(parsed.startUp && { startUp: parsed.startUp }), usage } satisfies DecomposeResult; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
       failed = got.stop === "max_tokens" ? "cut-off" : "unreadable";
       log.warn({ stop: got.stop, out: got.usage.output, chars: got.text.length, attempt, head: got.text.slice(0, 200) }, "cut unreadable");
       // stopped mid-answer: the jobs that came back whole are the plan, said as cut short, rather than "incomplete, try again" (client call 2026-11-24)

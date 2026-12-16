@@ -2027,6 +2027,7 @@ export interface StudioPlans {
   company_id: string;
   created_at: Generated<Timestamp>;
   dependencies: Generated<Json>;
+  economics: Json | null;
   engine_call_id: string | null;
   estimate: Generated<Json>;
   from_label: string | null;

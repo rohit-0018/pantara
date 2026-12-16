@@ -39,6 +39,6 @@ describe("a project's whole work", () => {
     expect(f.planned).toEqual({ GBP: 82000n });
   });
   it("a project with no plan has nothing to add", () => {
-    expect(planFigures([])).toEqual({ toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {}, money: [] });
+    expect(planFigures([])).toEqual({ toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {}, money: [], start: null, weeks: null, startPlan: null });
   });
 });

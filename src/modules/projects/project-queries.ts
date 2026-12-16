@@ -78,7 +78,7 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
   type Row = { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; doneAt?: string | null; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] };
   for (const { pid, ids: mine } of byProject) {
     for (const p of plans.filter((x) => mine.includes(x.id))) {
-      const f = out.get(pid) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {} as Record<string, bigint>, money: [] };
+      const f = out.get(pid) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {} as Record<string, bigint>, money: [], start: null, weeks: null, startPlan: null };
       const all = (Array.isArray(p.rows) ? p.rows : []) as Row[];
       const modeOf = (r: Row) => (r.ai ? aiMode(r.fieldId ?? "", r.title ?? "", rowFacts({ typeCode: r.typeCode, ai: r.ai as { kind?: string }, scope: r.scope, workTitle: r.workTitle })) : null);
       const stateOf = (r: Row) => works.get(p.id)?.get(r.seq)?.state ?? null;

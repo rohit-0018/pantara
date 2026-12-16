@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import { soldOverview } from "@/modules/projects/sold-queries";
 import { planFigures, nowOf } from "@/modules/projects/plan-figures";
+import { StartMoney } from "@/modules/studio/ui/StartMoney";
+import { paybackDate } from "@/modules/studio/startup";
 import { isRunning } from "@/core/agent/running";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -157,6 +159,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <Invitation p={p} gate={gate} />
         {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
         {p.isOwner && <MadeHere ws={ws} canEdit={canEdit} />}
+        {p.isOwner && planNowAll.start && planNowAll.startPlan && <StartMoney s={planNowAll.start} planId={planNowAll.startPlan} paysBack={paybackDate(planNowAll.start, planNowAll.weeks, new Date(now))} canEdit={canEdit} />}
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} />)}
         <div className="grid gap-5 min-w-0">
           <div id="bricks" className="scroll-mt-4 grid gap-3 min-w-0">

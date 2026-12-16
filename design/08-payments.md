@@ -400,6 +400,28 @@ time), the board (no fee), the chat's sum (fee in it) and the project's "Planned
   (the Projects list) matches the page.
 - Tests: `studio/__tests__/one-total.test.ts`, with the board, chart, budget and Summary tests updated to the fee-inclusive figure.
 
+## Cost to start and payback (Checklist 28, built 2026-12-16, 0152)
+
+The checklist: "Show the full cost to start: rent, deposit, stock, the cash needed to survive until the business breaks even, and fees.
+Show the profit on each item and the date it pays for itself. These numbers must match the project page exactly."
+
+- **The figures** are the plan's `economics`: what one item is, its price and cost to make, the items sold a month at first and once
+  settled, the months between, rent a month, other running costs a month (staff, bills, insurance), the rent deposit and the first stock.
+  The cut gives them for a business that sells (design/19 `startUp`): a rent or deposit from the market facts the Studio searched
+  keeps its url and reads as a source's; anything else is assumed and says "change it if it is not right". The founder changes any of
+  them on the plan page ("Change the figures") or in the chat ("my rent is £2,000": `studio.setEconomics`, tier draft); a figure they
+  set reads as theirs. A figure nobody gave is never a number: it is listed as not given.
+- **Worked out in code** (`studio/startup.ts` `startUp`, pure): sales grow evenly from the first month's to the settled figure; each
+  month's profit is the sales times the profit per item, less rent and running costs. The cash to get through is what the first months
+  lose until one does not; the cost to start is the jobs with Pantara's fee (the plan's one total, above) + the deposit + the first
+  stock + that cash. It pays for itself in the first month the money made since opening covers the whole cost to start (within ten years,
+  else "not earned back"); the date is the plan's weeks of work to open, then those months. The chat's `studio_plan` returns the same
+  figures as `startMoney`, so it never says one of its own.
+- **Shown** as "Cost to start" on the plan page, and on the project page once the plan is a project (the plan page then opens the
+  project). The project reads its plan's figures (the first plan that has any) on the project's whole money, so a job posted to the
+  project outside the plan is in its cost to start too.
+- Tests: `studio/__tests__/start-money.test.tsx`.
+
 ## Payment links: a member's own sales (Checklist 25, built 2026-12-15, 0150)
 
 A new business takes money from its own customers through a payment link (`/money/links`, the Studio's `money_makePaymentLink`). The link is

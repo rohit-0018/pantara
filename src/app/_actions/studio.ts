@@ -12,6 +12,8 @@ import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-
 import { viewer } from "@/core/session";
 import { planById } from "@/modules/studio/queries";
 import { PlanIdInput } from "@/modules/studio/schema";
+import { setEconomics } from "@/modules/studio/acts/startup";
+import { START_KEYS } from "@/modules/studio/startup";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -67,3 +69,15 @@ export async function deleteTemplateAction(_: Outcome | null, d: FormData): Prom
 export async function setByAction(a: { planId: string; seq: number; by: "market" | "ai" }): Promise<Outcome> { return setBy({ planId: String(a.planId), seq: Number(a.seq), by: a.by }); }
 /** A test row's result from the brick (client feedback 2026-11-29, "kill gates"). */
 export async function decideGateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideGate({ planId: String(d.get("planId") ?? ""), seq: Number(d.get("seq")), passed: d.get("passed") === "yes" }); }
+
+/** The start-up figures (Checklist 28): only what was changed is sent, so a figure from a source or assumed stays marked as it was. */
+export async function setEconomicsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const set: Record<string, string> = {}; const clear: string[] = [];
+  for (const k of START_KEYS) {
+    const now = (str(d, `fig.${k}`) ?? "").trim(), was = (str(d, `was.${k}`) ?? "").trim();
+    if (now === was) continue;
+    if (now) set[k] = now; else clear.push(k);
+  }
+  const item = str(d, "item"), itemWas = str(d, "was.item");
+  return setEconomics({ planId: str(d, "planId"), set, clear, ...(item !== undefined && item.trim() !== (itemWas ?? "").trim() ? { item: item.trim() || null } : {}) });
+}
