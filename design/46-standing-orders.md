@@ -8,11 +8,11 @@
 >
 > **Built 2026-12-14: budget pots** (items 9, 11-15, 45). `project_pots` (one per plan, or one for the rest of the project) and
 > `company_limits` (how far managers may go). `projects/pots.ts` does the sums: a job counts from posting at its price plus Pantara's
-> fee (committed), then the rail's own amount once held (held) and paid out (spent); left is the size, plus any carry-over, less all
+> fee (committed), then the rail's own amount once held (held) and paid out (spent), with money paid in on top of the hold (`hold_extras`, held or released; QA 15 Dec Q15-5); left is the size, plus any carry-over, less all
 > three. Each pot shows the credits its plans used in its period. The acts are `projects.setPot`, `removePot`, `undoPotChange`
 > (owner only) and `setManagerLimit` (owner only); each change is a `pot.*` event on the project, read on Activity and beside the
-> pots with Undo. A pot at 80% notifies the owners once a period (`projects/events.ts` `warnPots`, on `job.posted` and
-> `studio.posted`). The project page's **Budget pots** row shows them and the project's total. `fitsPot` is the check Rules will use
+> pots with Undo. A pot at 80% notifies the owners once a period (`projects/events.ts` `warnPots`, on `job.posted`,
+> `studio.posted`, `pot.set` and `pot.undone`: a pot made smaller warns too, QA 15 Dec Q15-12). The project page's **Budget pots** row shows them and the project's total. `fitsPot` is the check Rules will use
 > before starting work (item 10). Defaults taken: DEVIATIONS 2026-12-14.
 >
 > **Built 2026-12-14: Rules** (items 7, 8, 10, 12). `project_rules`: one line on one project's website, watched on the weekly checks that
@@ -20,7 +20,7 @@
 > site that cannot be read crosses it). The seo jobs say what each finished check found (`seo.ai_checked`, `seo.site_checked`, with the
 > host); `projects/events.ts` `checkRules` reads them against every Rule switched on, and acts once a crossing, re-armed when the line is
 > kept again: **Tell me** notifies the owners and writes `rule.crossed` to Activity; **Suggest the work** also puts the Rule's work on the
-> to-do list (`waiting`); **Start the work** queues `studio.ruleStart`, which posts the work through `studio.postRuleWork` in the name of
+> to-do list (`waiting`); **Start the work** queues `studio.ruleStart` and tells the owners once, after the limits decide, with the figure the crossing check found: "Pantara started … within your limits, as J-…", "Pantara asks first", or "Nothing was started: …" when the line was kept again first (QA 15 Dec Q15-11), which posts the work through `studio.postRuleWork` in the name of
 > the member who set the Rule only if it passes the readiness check (title, brief, field, done criteria, fixed price, deadline), fits the
 > project's own pot ("the rest of the project") under its per-item limit and in what is left (`fitsPot`), and stays within the plan's open
 > jobs; otherwise the work waits on the owner with the reason, and they are told. The Studio posts it because it composes the Market. The

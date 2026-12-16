@@ -45,3 +45,26 @@ describe("the job's money, with what was paid on top (live check 2026-12-15)", (
     vi.unstubAllGlobals();
   });
 });
+
+describe("live QA 15 Dec", () => {
+  it("a rise given back in full reads what went back; a dropped bonus says why; phone targets reach 44 px (Q15-14, Q15-15, Q15-19)", () => {
+    // @spec QA 15 Dec Q15-14, Q15-15, Q15-19 · HP-05, HP-08, MB-01
+    const gone: Extra = { ...base, id: "x3", kind: "rise", state: "refunded", price: 0n, fee: 0n, amount: 0n, back: 5600n, why: "the agreed price came down" };
+    const dropped: Extra = { ...base, id: "x4", kind: "bonus", state: "cancelled", price: 1500n, fee: 180n, amount: 1680n, why: "not paid in before the job was released" };
+    const html = renderToStaticMarkup(<Extras jobId="j" extras={[rise, gone, dropped]} payer canBonus currency="GBP" bonusFee="" gate={gate} />);
+    expect(html).toContain("£56 back, the extra and Pantara’s fee on it");
+    expect(html).not.toContain("£0 more");
+    expect(html).toContain("Dropped");
+    expect(html).toContain("not paid in before the job was released");
+    expect(html).toMatch(/<summary class="[^"]*max-md:leading-\[44px\][^"]*">Add a bonus/);
+    expect(html).not.toMatch(/<summary class="[^"]*flex/);
+    expect(html).toMatch(/<button[^>]*class="[^"]*max-md:min-h-11[^"]*"[^>]*>Pay £224/);
+  });
+
+  it("a rise dropped when the job was cancelled is listed as Dropped with its reason (HP-12c)", () => {
+    // @spec QA 15 Dec HP-12c · a cancelled rise shows as a dropped bonus does
+    const gone: Extra = { ...base, id: "x5", kind: "rise", state: "cancelled", price: 5000n, fee: 600n, amount: 5600n, why: "not paid in before the job was cancelled" };
+    const html = renderToStaticMarkup(<Extras jobId="j" extras={[gone]} payer canBonus={false} currency="GBP" bonusFee="" gate={gate} />);
+    for (const w of ["Dropped", "£50 more for the agreed price", "fee £6", "not paid in before the job was cancelled"]) expect(html, w).toContain(w);
+  });
+});

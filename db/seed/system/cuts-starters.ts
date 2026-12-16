@@ -38,20 +38,22 @@ function starter(label: string, title: string, field: string, specs: Spec[]): St
 }
 
 const raise = (id: string, why: string, after: string[] = []): Spec => [id, "CAP.SAFE", "Money raised for set-up costs", "ground", after, `Raising the money for ${why}, from investors or a loan, if it is not all your own. Skip it if you are paying yourself.`, ["A named source for the money and the amount asked", "Terms agreed in writing with each backer"]];
-const company = (id = "company"): Spec => [id, "LEG.EW.ENTITY", "Company set-up and ownership paperwork", "ground", [], "Forming the company, how it is owned and the bank account it trades through. Day-to-day accounting is out.", ["Certificate of incorporation", "A written split of who owns what", "A business bank account open"]];
+const company = (id = "company"): Spec => [id, "LEG.EW.ENTITY", "Company set-up and ownership paperwork", "ground", [], "Forming the company and how it is owned. Day-to-day accounting is out.", ["Certificate of incorporation", "A written split of who owns what", "The company's registers and first minutes set up"]];
 const brand = (id: string, after: string[], what: string): Spec => [id, "DES.IDENT", `${what} name, logo and brand look`, "ground", after, `The name, logo, colours and type for ${what.toLowerCase()}. Packaging, signs and the site are other jobs.`, ["Logo as SVG with a black-and-white version", "Palette with hex codes and a type pairing", "A one-page guide to using them"], ["brand identity", "Brand guide with logo, palette and type"]];
 const research = (id: string, what: string, after: string[] = []): Spec => [id, "RES.MEASURE", `${what} and competitor research`, "ground", after, `Who else does this, what they charge, what customers say and where the gap is. Visiting sites in person is out.`, ["At least five competitors compared on price and offer", "Every figure names its source", "A one-page summary of the gap to aim at"], ["research report", `${what} and competitor report`]];
 const market = (id: string, after: string[]): Spec => [id, "GRO.DIST", "Marketing plan for the first months", "build", after, "Who to reach, through which channels, with what message and what to spend, for the first three months. Running the campaigns is out.", ["A channel-by-channel plan with a budget range", "A weekly calendar for the first month", "The one number that says it is working"], ["marketing plan", "Three-month marketing plan"]];
 const copy = (id: string, after: string[], what: string): Spec => [id, "GRO.CONTENT", "Marketing copy and page wording", "build", after, `The words people read about ${what}: headlines, descriptions and a few posts, in one voice.`, ["Every page or post the plan names, written", "One consistent voice, shown with a short guide", "Claims a regulator could challenge flagged"], ["copy", `Marketing words for ${what}`]];
+/** A spec with its own checks: a padding test row's check belongs in the job it tests (QA 15 Dec Q15-8; FORMAT_RULES "no extra testing"). */
+const checked = (s: Spec, checks: string[]): Spec => [s[0], s[1], s[2], s[3], s[4], s[5], checks, ...(s[7] ? [s[7]] : [])] as Spec;
 const web = (id: string, title: string, after: string[], scope: string): Spec => [id, "FE.APP.SURFACE", title, "build", after, `${scope} Hosting and the domain are part of the job.`, ["Every page in the plan works on a phone and a laptop", "Loads in under three seconds on a normal connection", "Live at the real address, with a way to roll back"]];
 const privacy = (id: string, after: string[]): Spec => [id, "GAP.LE", "Privacy policy and terms of use", "build", after, "The privacy policy and terms for the site or app, because it takes personal data or payments.", ["Both documents written for the real service", "Linked from every page that collects data", "Reviewed by a lawyer"]];
 const insure = (id: string, after: string[], what: string): Spec => [id, "GEN.JOB", `Insurance for ${what}`, "verify", after, `The cover the law or the lease needs, and what the business would be hurt by without. Claims handling is out.`, ["A policy certificate for each cover", "What each cover excludes, in plain words"]];
 // the standard pieces every new business needs, so a template is never thinner than a free cut (client call 2026-11-21: 19 jobs against 23)
-const accounts = (id: string, after: string[]): Spec => [id, "GEN.JOB", "Accountant, bookkeeping and tax set up", "ground", after, "An accountant engaged, the books set up and the business registered for the taxes it owes. Filing yearly accounts is later work.", ["Bookkeeping set up with the bank account connected", "Tax registrations confirmed in writing", "A dated list of every filing deadline"]];
+const accounts = (id: string, after: string[]): Spec => [id, "GEN.JOB", "Accountant, bookkeeping and tax set up", "ground", after, "An accountant engaged and the books set up. Filing yearly accounts is later work.", ["Bookkeeping set up and ready for the bank feed", "Which taxes apply, and when, in writing", "A dated list of every filing deadline"]];
 const till = (id: string, after: string[]): Spec => [id, "GEN.JOB", "Till and card payments set up", "build", after, "A till system that takes cards, tracks sales and prints receipts.", ["A test sale paid by card", "Daily sales report works"]];
 const fire = (id: string, after: string[]): Spec => [id, "GAP.CM", "Fire risk assessment", "verify", after, "The fire risk assessment a premises open to the public must have, with the actions it lists.", ["A signed written assessment", "Every action on it done or dated"]];
 const food = (id: string, after: string[]): Spec => [id, "GAP.CM", "Food business registration and licences", "ground", after, "Registering as a food business and every licence needed to serve or sell here, including alcohol if you sell it.", ["Registration confirmation from the council", "Each licence in hand before opening", "A list of rules the owner must follow"]];
-const premises = (id: string, after: string[], what: string): Spec => [id, "GEN.JOB", "Site found and lease agreed", "ground", after, `Finding the site for ${what}, negotiating the terms and signing. Building work on it is separate.`, ["A signed lease with the terms summarised", "Permitted use confirmed in writing"]];
+const premises = (id: string, after: string[], what: string): Spec => [id, "GEN.JOB", "Site found and lease agreed", "ground", after, `Finding the site for ${what} and negotiating the terms, ready for you to sign. Building work on it is separate.`, ["Heads of terms agreed, with the rent, the term and the break dates summarised", "Permitted use confirmed in writing"]];
 const audit = (id: string, after: string[], what: string): Spec => [id, "SEC.AUDIT.FULL", "Security audit of the contracts", "verify", after, `An outside firm reads every line of ${what}, because the contract holds other people's money. Fixing findings is the next job.`, ["A signed report listing findings by severity", "The report is publishable"]];
 const fixes = (id: string, after: string[]): Spec => [id, "SEC.AUDIT.DIFF", "Re-check after the audit fixes", "verify", after, "The fixes to the audit's findings are made and the firm checks each one again.", ["Every critical and high finding closed", "A note from the firm confirming the re-check"]];
 const keys = (id: string, after: string[]): Spec => [id, "INFRA.RELEASE", "Safe admin keys and live release", "ship", after, "Admin control held by several people so no one can run off with it, then the release to the live network with a way back.", ["Admin keys in a wallet needing several signers", "A rehearsed release and a written way back"]];
@@ -63,11 +65,11 @@ const PRICES: Record<string, Record<string, number>> = {
   "launchpad": { res: 2000, company: 600, fee: 2500, law: 6000, brd: 2500, spec: 4500, ctr: 12000, kyc: 5000, idx: 6000, app: 15000, pol: 600, aud: 15000, fix: 4000, load: 3500, key: 2500, first: 3000, mkt: 2000, acc: 900, ins: 1400 },
   "restaurant": { res: 1500, company: 600, site: 3000, brd: 2500, sup: 800, per: 4500, lic: 1200, fit: 45000, plu: 9000, ele: 12000, kit: 18000, menu: 500, sign: 700, web: 2500, pol: 400, fra: 500, ins: 1500, hand: 900, staff: 3000, mkt: 1800, acc: 900, pos: 900 },
   "cafe": { res: 1200, company: 600, site: 2500, brd: 2000, sup: 600, per: 3000, lic: 900, fit: 25000, plu: 4000, ele: 6500, mach: 9000, menu: 350, sign: 600, pos: 900, fra: 450, ins: 1200, staff: 2000, mkt: 1500, acc: 800, web: 1800, pol: 400 },
-  "clothing-brand": { res: 1500, company: 600, brd: 2500, sup: 1000, des: 3500, samp: 2500, prod: 12000, photo: 1800, shop: 4000, pol: 400, pay: 600, copy: 900, mkt: 1500, test: 300, camp: 2500, acc: 800, ins: 700 },
-  "shoe-brand": { res: 1500, company: 600, brd: 2500, sup: 1200, des: 5000, samp: 4000, prod: 20000, safe: 1500, photo: 2000, shop: 4500, pol: 400, pay: 700, copy: 900, mkt: 1500, test: 300, camp: 3000, acc: 800, ins: 800 },
-  "online-shop": { res: 1200, company: 600, brd: 2000, sup: 800, shop: 3500, pay: 500, stock: 6000, photo: 1500, pol: 400, ship: 600, copy: 800, mkt: 1500, test: 250, camp: 2000, acc: 700, ins: 650 },
+  "clothing-brand": { res: 1500, company: 600, brd: 2500, sup: 1000, des: 3500, samp: 2500, prod: 12000, photo: 1800, shop: 4000, pol: 400, pay: 600, copy: 900, mkt: 1500, camp: 2500, acc: 800, ins: 700 },
+  "shoe-brand": { res: 1500, company: 600, brd: 2500, sup: 1200, des: 5000, samp: 4000, prod: 20000, safe: 1500, photo: 2000, shop: 4500, pol: 400, pay: 700, copy: 900, mkt: 1500, camp: 3000, acc: 800, ins: 800 },
+  "online-shop": { res: 1200, company: 600, brd: 2000, sup: 800, shop: 3500, pay: 500, stock: 6000, photo: 1500, pol: 400, ship: 600, copy: 800, mkt: 1500, camp: 2000, acc: 700, ins: 650 },
   "saas-product": { res: 2000, company: 600, scope: 4500, brd: 2500, app: 15000, back: 10000, pay: 2000, host: 2500, site: 3500, pol: 600, sec: 4000, copy: 1200, mkt: 2000, beta: 1500, acc: 900, ins: 1200 },
-  "mobile-app": { res: 1800, company: 600, ux: 5000, brd: 2500, ios: 12000, back: 7000, host: 1500, site: 1200, pol: 500, sec: 3000, test: 1500, store: 600, copy: 700, mkt: 1800, acc: 900, ins: 1100 },
+  "mobile-app": { res: 1800, company: 600, ux: 5000, brd: 2500, ios: 12000, back: 7000, host: 1500, site: 1200, pol: 500, sec: 3000, store: 600, copy: 700, mkt: 1800, acc: 900, ins: 1100 },
   "telegram-mini-app": { res: 1500, company: 600, mech: 2000, brd: 2000, ux: 3000, app: 8000, back: 6000, ctr: 5000, host: 1500, pol: 500, aud: 6000, fix: 2000, key: 1500, bot: 800, copy: 700, mkt: 1500, acc: 800, ins: 1000 },
   "nft-collection": { res: 1200, company: 600, art: 3000, brd: 1800, sup: 1000, law: 4000, gen: 6000, ctr: 3000, mint: 3000, pol: 400, aud: 4000, fix: 1200, store: 500, key: 1200, copy: 700, mkt: 1800, comm: 1500, acc: 700 },
   "dao": { res: 1500, gov: 2500, wrap: 6000, law: 5000, sup: 1500, brd: 2000, ctr: 8000, ms: 1200, site: 5000, doc: 1200, pol: 500, aud: 9000, fix: 2500, key: 1800, pay: 1500, copy: 800, acc: 1000 },
@@ -181,13 +183,12 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ["samp", "GEN.JOB", "Samples made and fitted", "build", ["des"], "Making the samples, fitting them on real people and fixing what is wrong.", ["A fitted sample of each piece approved", "Changes recorded for production"]],
     ["prod", "GEN.JOB", "First production run made", "build", ["samp", "cap"], "The factory run of the approved pieces, quality checked.", ["Quantities match the order", "A quality check report"]],
     ["photo", "GEN.JOB", "Product photos and video shoot", "build", ["samp"], "Photographs and a short video of each piece on models.", ["Every piece shot from four angles", "Edited files delivered"]],
-    web("shop", "Online shop with checkout", ["brd", "des", "photo"], "The shop: product pages, basket, card checkout and order emails."),
+    checked(web("shop", "Online shop with checkout", ["brd", "des", "photo"], "The shop: product pages, basket, card checkout and order emails."), ["Every page works on a phone and a laptop and loads in under three seconds", "Five test orders paid, emailed and refunded end to end", "Live at the real address, with a way to roll back"]),
     privacy("pol", ["shop"]),
     ["pay", "GEN.JOB", "Shipping and returns set up", "build", ["prod"], "Courier accounts, packaging, labels and a returns process.", ["A test order delivered and returned", "Delivery and returns rules written on the site"]],
     copy("copy", ["brd", "des"], "the shop and its products"),
     market("mkt", ["brd", "res"]),
-    ["test", "GEN.JOB", "Test orders and payment check", "verify", ["shop", "pay"], "Placing real test orders to check payment, tax, emails and stock counts.", ["Five test orders arrive correctly", "Refund works end to end"]],
-    ["camp", "GRO.DIST", "Opening promotion campaign", "ship", ["test", "mkt"], "The first campaign to bring buyers to the shop.", ["Campaign live with tracking", "Sales traced to the campaign"]],
+    ["camp", "GRO.DIST", "Opening promotion campaign", "ship", ["shop", "pay", "mkt"], "The first campaign to bring buyers to the shop.", ["Campaign live with tracking", "Sales traced to the campaign"]],
     insure("ins", ["company"], "products, stock and customers"),
   ]),
   starter("shoe-brand", "Start a shoe brand", "GN", [
@@ -202,13 +203,12 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ["prod", "GEN.JOB", "First production run made", "build", ["samp", "cap"], "The factory run of the approved styles, with quality checks.", ["Quantities match the order", "A quality check report"]],
     ["safe", "GAP.CM", "Product safety and labelling checks", "build", ["samp"], "The labelling, materials and safety rules for footwear sold in the UK.", ["A written check of labels and materials", "Labels approved before production"]],
     ["photo", "GEN.JOB", "Product photos and video shoot", "build", ["samp"], "Photographs and a short video of each style.", ["Every style shot from four angles", "Edited files delivered"]],
-    web("shop", "Online shop with checkout", ["brd", "des", "photo"], "The shop: product pages, size guide, basket, card checkout and order emails."),
+    checked(web("shop", "Online shop with checkout", ["brd", "des", "photo"], "The shop: product pages, size guide, basket, card checkout and order emails."), ["Every page works on a phone and a laptop and loads in under three seconds", "Five test orders paid, emailed and refunded end to end", "Live at the real address, with a way to roll back"]),
     privacy("pol", ["shop"]),
     ["pay", "GEN.JOB", "Shipping and returns set up", "build", ["prod"], "Courier accounts, boxes, labels and a returns process for wrong sizes.", ["A test order delivered and returned", "Returns rules written on the site"]],
     copy("copy", ["brd", "des"], "the shop and its shoes"),
     market("mkt", ["brd", "res"]),
-    ["test", "GEN.JOB", "Test orders and payment check", "verify", ["shop", "pay"], "Test orders to check payment, tax, emails and stock counts.", ["Five test orders arrive correctly", "Refund works end to end"]],
-    ["camp", "GRO.DIST", "First promotion campaign", "ship", ["test", "mkt"], "The first campaign to bring buyers to the shop.", ["Campaign live with tracking", "Sales traced to the campaign"]],
+    ["camp", "GRO.DIST", "First promotion campaign", "ship", ["shop", "pay", "mkt"], "The first campaign to bring buyers to the shop.", ["Campaign live with tracking", "Sales traced to the campaign"]],
     insure("ins", ["company"], "products, stock and customers"),
   ]),
   starter("online-shop", "Start an online shop", "GN", [
@@ -218,7 +218,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     brand("brd", ["res"], "Shop"),
     ["sup", "RES.DATASET", "Product supplier research", "ground", ["res"], "Who supplies the products, at what cost, minimum order and delivery time.", ["Three suppliers compared for each product", "Delivery times and costs listed"], ["supplier research", "Supplier shortlist"]],
     raise("cap", "the first stock", ["sup"]),
-    web("shop", "Online shop with checkout", ["brd"], "Product pages, search, basket, card checkout, order emails and a simple admin."),
+    checked(web("shop", "Online shop with checkout", ["brd"], "Product pages, search, basket, card checkout, order emails and a simple admin."), ["Every page works on a phone and a laptop and loads in under three seconds", "Five test orders paid, emailed and refunded end to end", "Live at the real address, with a way to roll back"]),
     ["pay", "GEN.JOB", "Card payments and tax set up", "build", ["company"], "A payment account, tax rules and receipts.", ["A test payment received in the bank", "Tax rate set for each sale country"]],
     ["stock", "GEN.JOB", "Stock bought and stored", "build", ["sup", "cap"], "Ordering the first stock and a place to keep and pack it.", ["Stock counted against the order", "A packing area ready"]],
     ["photo", "GEN.JOB", "Product photos and descriptions entered", "build", ["stock", "shop"], "Photographing every product and adding it to the shop.", ["Every product has three photos", "Sizes and prices entered"]],
@@ -226,8 +226,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ["ship", "GEN.JOB", "Shipping and returns set up", "build", ["stock"], "Courier accounts, labels, packaging and a returns process.", ["A test order delivered and returned", "Delivery and returns rules written on the site"]],
     copy("copy", ["brd"], "the shop and its products"),
     market("mkt", ["brd", "res"]),
-    ["test", "GEN.JOB", "Test orders and payment check", "verify", ["shop", "pay", "ship"], "Test orders to check payment, tax, emails and stock counts.", ["Five test orders arrive correctly", "Refund works end to end"]],
-    ["camp", "GRO.DIST", "First promotion campaign", "ship", ["test", "mkt"], "The first campaign to bring buyers to the shop.", ["Campaign live with tracking", "Sales traced to the campaign"]],
+    ["camp", "GRO.DIST", "First promotion campaign", "ship", ["shop", "pay", "ship", "mkt"], "The first campaign to bring buyers to the shop.", ["Campaign live with tracking", "Sales traced to the campaign"]],
     insure("ins", ["company"], "products, stock and customers"),
   ]),
   starter("saas-product", "Build a software product", "FE", [
@@ -256,14 +255,13 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ["ux", "DES.UI", "App screens and clickable prototype", "ground", ["res"], "The screens and flows for phones, tested with users before building.", ["A clickable prototype of the main flow", "Five users tried it and notes are written up"]],
     brand("brd", ["res"], "Product"),
     raise("cap", "the build and launch", ["ux"]),
-    ["ios", "FE.APP.SURFACE", "iPhone and Android app", "build", ["ux", "brd"], "The app for both phone types, built from the prototype.", ["Every flow in the prototype works", "Runs on the last three phone versions", "Accessible by screen reader"]],
+    ["ios", "FE.APP.SURFACE", "iPhone and Android app", "build", ["ux", "brd"], "The app for both phone types, built from the prototype.", ["Every flow in the prototype works", "Runs on a range of real phones and the last three versions, crashes fixed", "Accessible by screen reader"]],
     ["back", "PROTO.KEEPER", "Back end and database", "build", ["ux"], "The server side: accounts, data storage and the connections the app calls.", ["Every feature has a test", "Data backed up and restore tested"]],
     ["host", "INFRA.RELEASE", "Hosting and release pipeline", "build", ["back"], "Hosting, safe updates and monitoring.", ["A change goes live in one step", "An alert reaches a person within minutes"]],
     ["site", "FE.APP.SURFACE", "Landing page with a waitlist", "build", ["brd"], "A public page that says what the app does and collects sign-ups. Hosting and the domain are part of the job.", ["Waitlist sign-ups reach a list you own", "Loads in under three seconds"]],
     privacy("pol", ["ios"]),
     ["sec", "SEC.AUDIT.DIFF", "Security check of the app and data", "verify", ["ios", "back"], "An outside review of sign-in, data and payments before real users.", ["A written report by severity", "Every high finding fixed"]],
-    ["test", "FE.A11Y", "Testing on real phones", "verify", ["ios"], "Trying the app on a range of real phones, networks and settings.", ["A list of tested devices", "Crashes and big problems fixed"]],
-    ["store", "GEN.JOB", "App store listings and approval", "ship", ["sec", "test", "pol"], "Developer accounts, listing text, screenshots and getting both stores to approve.", ["Approved in both stores", "Listing screenshots and text live"]],
+    ["store", "GEN.JOB", "App store listings and approval", "ship", ["sec", "pol"], "Developer accounts, listing text, screenshots and getting both stores to approve.", ["Approved in both stores", "Listing screenshots and text live"]],
     copy("copy", ["brd"], "the store listing and landing page"),
     market("mkt", ["brd", "res"]),
     insure("ins", ["company"], "the service and its data"),
@@ -311,7 +309,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   starter("dao", "Start a DAO", "GN", [
     research("res", "Community and governance", []),
     ["gov", "TOKEN.MECH", "Voting and decision rules", "ground", ["res"], "Who may vote, how a proposal passes and how money is released. Token sales are out.", ["A written rulebook with worked examples", "What happens when no one votes"]],
-    ["wrap", "LEG.EW.ENTITY", "Legal wrapper for the DAO", "ground", ["gov"], "A legal home for the DAO so members are protected and it can sign contracts and open a bank account.", ["Documents filed and in force", "A written note on what members are liable for"]],
+    ["wrap", "LEG.EW.ENTITY", "Legal wrapper for the DAO", "ground", ["gov"], "A legal home for the DAO so members are protected and it can sign contracts and hold money.", ["Documents filed and in force", "A written note on what members are liable for"]],
     accounts("acc", ["wrap"]),
     tokenLaw("law", ["gov"]),
     ["sup", "TOKEN.SCHED", "Voting token supply and sharing plan", "ground", ["gov"], "How many voting tokens exist and who holds them.", ["A table of shares and lock dates", "Signed off by the founders"], ["tokenomics", "Supply and allocation model"]],

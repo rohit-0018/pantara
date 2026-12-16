@@ -11,15 +11,16 @@ import type { Viewer } from "@/modules/jobs/queries";
 /** The owner's own jobs still to do, across the company's projects (Checklist 46, the to-do list): a "You" row with no doneAt, never
  *  posted. A plan belongs to a project as the project page reads it (agent projectPlanIds): its project_id, or a project conversation
  *  that cut it. Home lists these beside the job moves, and the project's "Waiting on you" counts the same rows (projects/plan-figures). */
-export async function ownerToDos(companyId: string, limit = 20): Promise<{ planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[]> {
-  const plans = await db().selectFrom("studio_plans as p")
+export async function ownerToDos(companyId: string): Promise<{ planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[]> {
+  // the open "You" rows picked out in SQL, on plans of projects that still exist, so Home reads no plan's whole rows (QA 15 Dec Q15-7)
+  const rows = await db().selectFrom("studio_plans as p")
     .innerJoin("projects as pr", (j) => j.on(sql<boolean>`pr.id = coalesce(p.project_id, (select t.project_id from assistant_threads t where t.company_id = p.company_id and p.id = any(t.plan_ids) and t.project_id is not null limit 1))`))
-    .select(["p.id", "p.rows", "pr.code", "pr.title"]).where("p.company_id", "=", companyId).where("pr.company_id", "=", companyId)
-    .orderBy("p.updated_at", "desc").limit(50).execute();
-  const out: { planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[] = [];
-  for (const p of plans) for (const r of p.rows as { seq: number; title: string; by?: string; doneAt?: string | null; postedJobId?: string | null }[])
-    if (r.by === "you" && !r.doneAt && !r.postedJobId) out.push({ planId: p.id, seq: r.seq, title: r.title, projectCode: p.code, projectTitle: p.title });
-  return out.slice(0, limit);
+    .innerJoin(sql<{ value: unknown }>`lateral jsonb_array_elements(case when jsonb_typeof(p.rows) = 'array' then p.rows else '[]'::jsonb end)`.as("x"), (j) => j.onTrue())
+    .select(["p.id as planId", sql<number>`(x.value->>'seq')::int`.as("seq"), sql<string>`x.value->>'title'`.as("title"), "pr.code as projectCode", "pr.title as projectTitle"])
+    .where("p.company_id", "=", companyId).where("pr.company_id", "=", companyId)
+    .where(sql<boolean>`x.value->>'by' = 'you' and coalesce(x.value->>'doneAt', '') = '' and coalesce(x.value->>'postedJobId', '') = ''`)
+    .orderBy("p.updated_at", "desc").orderBy(sql`(x.value->>'seq')::int`).execute();
+  return rows;
 }
 
 /** One plan. A plan not yet posted is priced again on every read, from the settled work there is now: the estimate stored when it was cut

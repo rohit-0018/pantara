@@ -27,6 +27,11 @@ export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface _0153PlanBudgetBackfill {
+  old_currency: string;
+  plan_id: string;
+}
+
 export interface Activity {
   at: Generated<Timestamp>;
   company_id: string | null;
@@ -2232,6 +2237,7 @@ export interface XConnections {
 }
 
 export interface DB {
+  _0153_plan_budget_backfill: _0153PlanBudgetBackfill;
   activity: Activity;
   admin_actions: AdminActions;
   agent_memories: AgentMemories;

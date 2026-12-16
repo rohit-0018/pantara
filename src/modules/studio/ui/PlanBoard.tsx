@@ -66,7 +66,7 @@ function JobRow({ r, at, est, hues, fields, types, editable, ai, doer }: { /** w
       {!posted && r.couldDoItself && <span className={`${chip} ${GOLD}`}>You could do it</span>}
     </>
   );
-  const price = editable
+  const price = r.by === "you" ? null : editable // the owner's own job is never priced (QA 15 Dec Q15-17)
     ? <span className="relative block w-[100px] md:w-[132px]"><Input key={at} name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? toInputString(r.price) : ""} inputMode="decimal" placeholder="Price" className="font-mono tabular-nums text-[13px] md:text-[14px] py-1 md:py-1.5 pr-11 pl-2.5 w-full text-right" /><span aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10.5px] text-ink-3">{r.currency}</span></span>
     : r.price !== null && r.price !== undefined ? <Money minor={r.price} currency={r.currency} size={15} /> : <span className="text-[12.5px] text-ink-3">no price</span>;
   const who = doer && <p className="md:col-span-2 text-[12.5px] leading-snug text-ink-2"><b className="font-semibold text-ink">Who does it: {doer.label}.</b> {doer.why}</p>;

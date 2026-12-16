@@ -10,7 +10,8 @@ import { activateSubscriptionAction } from "@/app/_actions/premium";
 import { Mono, Field, Input } from "@/ui/prim";
 import { PRoom, Label, H, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { recordReleaseAction, recordRefundAction, dismissLateAction, recordOwedPaidAction, voidOwedAction } from "@/app/_actions/money";
+import { recordReleaseAction, recordRefundAction, dismissLateAction, recordOwedPaidAction, voidOwedAction, recordStrayRefundAction } from "@/app/_actions/money";
+import { straysForOps } from "@/modules/money/queries";
 import { owedForOps } from "@/modules/money/owed";
 import { extrasToConfirm } from "@/modules/money/extra-queries";
 import { confirmExtraReceiptAction } from "@/app/_actions/money";
@@ -41,7 +42,7 @@ const holdLine = (h: Hold, when?: Fmt | string) => <>{h.payer_name} → {h.payee
 export default async function OpsMoney() {
   await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
-  const [q, plans, owed, extras] = await Promise.all([opsMoney(), pendingPlans(), owedForOps(), extrasToConfirm()]);
+  const [q, plans, owed, extras, { rows: strays, more: straysMore }] = await Promise.all([opsMoney(), pendingPlans(), owedForOps(), extrasToConfirm(), straysForOps()]);
   const queues = [
     { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "Payers who said the money is sent come first; the rest only opened the payment instructions. Either way, look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
     { id: "extras", title: "Paid on top: transfers to look for", hue: "#d97706", n: extras.length, says: "A higher price both sides agreed on a job whose money is held, or a bonus. Look for the reference; confirm only what arrived, and it is held with the job's money." },
@@ -51,6 +52,7 @@ export default async function OpsMoney() {
     { id: "refunds", title: "Refunds to send", hue: "#5f7392", n: q.refunds.length, says: "Owed back to the payer. Send it, then record the reference." },
     { id: "payouts", title: "Payouts asked for", hue: "#0a6e40", n: q.payouts.length, says: "A company asked to take its available balance out. Send it to the named account, then record it." },
     { id: "owed", title: "Owed to Pantara", hue: "#c79a18", n: owed.length, says: "Pantara's own invoices: the fee on work paid outside Pantara, and raise fees. Record each transfer as it arrives; an overdue one pauses the company's posting." },
+    { id: "strays", title: "Payments to return by hand", hue: "#9a3412", n: strays.length + straysMore, says: "Card payments that came for nothing (a page made before the price changed, a second payment, a cancelled plan) that Stripe did not return by itself. Refund each from the Stripe dashboard, then record the refund's reference; the payer then reads it as returned." },
     { id: "plans", title: "Plan payments to confirm", hue: "#2f6fed", n: plans.length, says: "A company paid for a plan by transfer. Confirm it and the plan starts." },
   ];
   const watch = [
@@ -132,11 +134,17 @@ export default async function OpsMoney() {
           <PayoutForm payoutId={p.id} state={p.state} />
         </Item>))}</section>}
 
+      {strays.length > 0 && <section id="strays" className="grid gap-3 scroll-mt-6">{head("strays")}{strays.map((x) => (
+        <Item key={x.ref} hue={sec("strays").hue} amount={x.amount ?? 0n} currency={x.currency ?? "GBP"} top={<><Mono>{x.ref}</Mono> · {x.subjectType === "hold" ? "a job's hold" : x.subjectType === "investor_subscription" ? "an investor plan" : x.subjectType === "subscription" ? "a plan" : "no known payer"}</>}
+          line={<>came {fmtDateTime(x.at!, when)} · {x.why}</>} todo="refund it in Stripe, then record the refund's reference.">
+          <ActForm action={recordStrayRefundAction} submit="Returned" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="ref" value={x.ref} /><Field label="Refund reference"><Input name="reference" required /></Field></ActForm>
+        </Item>))}{straysMore > 0 && <p className="text-[13px] text-ink-2">{straysMore} more, oldest first: record these and the next ones show.</p>}</section>}
+
       {owed.length > 0 && <section id="owed" className="grid gap-3 scroll-mt-6">{head("owed")}{owed.map((o) => (
-        <Item key={o.id} hue={sec("owed").hue} amount={o.amount} currency={o.currency} top={<><Mono>{o.number}</Mono> · {o.kind === "raise" ? "raise fee" : "fee, paid outside"} · <Link className="underline" href={`/jobs/${o.code}`}>{o.code}</Link></>}
+        <Item key={o.id} hue={sec("owed").hue} amount={o.amount} currency={o.currency} top={<><Mono>{o.number}</Mono> · {o.kind === "raise" ? "raise fee" : "fee, paid outside"} · <Link className="underline" href={`/jobs/${o.code}`}>{o.code}</Link>{o.replaces && <> · replaces <Mono>{o.replaces}</Mono></>}</>}
           line={<>{o.name} (@{o.handle}) · issued {fmtDateTime(o.issued_at, when)}{o.due_at && <> · {o.overdue ? <b>overdue since {fmtDateTime(o.due_at, when)}</b> : <>due {fmtDateTime(o.due_at, when)}</>}</>}</>}
-          todo={`check a transfer quoting ${o.number} arrived, then record it; or void it with the reason.`}>
-          <ActForm action={recordOwedPaidAction} submit="Payment received" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="invoiceId" value={o.id} /><Field label="Transfer reference"><Input name="reference" required /></Field></ActForm>
+          todo={`check a transfer quoting ${o.number}${o.replaces ? ` (or ${o.replaces}, which it replaces)` : ""} arrived, then record it; or void it with the reason.`}>
+          <ActForm action={recordOwedPaidAction} submit="Payment received" tone="dark" className="grid sm:grid-cols-[minmax(0,300px)_minmax(0,140px)_auto] gap-2 items-end"><input type="hidden" name="invoiceId" value={o.id} /><Field label="Transfer reference"><Input name="reference" required /></Field><Field label={`Amount received (${o.currency})`}><Input name="amount" inputMode="decimal" required /></Field></ActForm>
           <details className="text-[13px]"><summary className="cursor-pointer font-semibold">Void it</summary>
             <ActForm action={voidOwedAction} submit="Void the invoice" tone="line" confirm={`Void ${o.number}? The company owes nothing for ${o.code} and is told why.`} className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end mt-2"><input type="hidden" name="invoiceId" value={o.id} /><Field label="Why (the company reads it)"><Input name="reason" required /></Field></ActForm>
           </details>

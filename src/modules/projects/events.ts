@@ -55,6 +55,8 @@ onEvent("job.posted", "projects.potWarning", async (e, tx) => {
   const j = await tx.selectFrom("jobs").select("project_id").where("id", "=", e.subjectId).executeTakeFirst();
   if (j?.project_id) await warnPots(tx, j.project_id);
 });
+// a pot made smaller can cross 80% with nothing posted (QA 15 Dec Q15-12)
+for (const name of ["pot.set", "pot.undone"]) onEvent(name, "projects.potWarningSet", async (e, tx) => { await warnPots(tx, e.subjectId); });
 onEvent("studio.posted", "projects.potWarningPlan", async (e, tx) => {
   const code = (e.data as { project?: string | null } | null)?.project;
   if (!code) return;
@@ -79,9 +81,10 @@ export async function checkRules(tx: Tx, companyId: string, watch: RuleWatch, ho
     if (!fresh) continue;
     const rule = ruleWords(r), found = valueWords(r.watch, value), action = r.action as RuleAction;
     await emitEvent(tx, null, { name: "rule.crossed", subjectType: "project", subjectId: r.project_id, data: { ruleId: r.id, rule, found, action } });
-    const body = action === "tell" ? `${r.project_title} · this week: ${found}.` : action === "suggest" ? `${r.project_title} · this week: ${found}. "${r.work_title ?? "The work"}" is on your to-do list.` : `${r.project_title} · this week: ${found}. Pantara is starting "${r.work_title ?? "the work"}" within your limits.`;
+    // Start tells the owner once the limits decide (studio.ruleStart), with what this check found (QA 15 Dec Q15-11)
+    if (action === "start") { await enqueue("studio.ruleStart", { ruleId: r.id, rule, found, crossedAt: now.getTime() }, { tx }); continue; }
+    const body = action === "tell" ? `${r.project_title} · this week: ${found}.` : `${r.project_title} · this week: ${found}. "${r.work_title ?? "The work"}" is on your to-do list.`;
     await notifyCompany(tx, companyId, { category: "projects", kind: "rule.crossed", title: `Rule crossed: ${rule}`.slice(0, 140), body: body.slice(0, 240), href: `/projects/${r.code}#rules` }, { roles: ["owner"] });
-    if (action === "start") await enqueue("studio.ruleStart", { ruleId: r.id }, { tx });
   }
 }
 onEvent("seo.ai_checked", "projects.rulesAi", async (e, tx) => {

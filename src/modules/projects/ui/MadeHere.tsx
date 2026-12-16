@@ -40,10 +40,13 @@ export function MadeHere({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean })
     const o = await runWithEditsAction({ planId: a.planId, at: w.at, edits: [], quoteIds: [a.quoteId], post: [] });
     setAsk(null); setSays(o.ok ? null : o.says); router.refresh();
   });
+  // said as each piece reads, never "on the way" beside "Not started" (QA 15 Dec L-P4)
+  const st = ({ b }: Piece) => b.ai?.work?.state, making = way.filter((x) => st(x) === "running").length, stopped = way.filter((x) => st(x) === "failed").length;
+  const wayWords = [making ? `${making} being made` : "", stopped ? `${stopped} stopped` : "", way.length - making - stopped ? `${way.length - making - stopped} not started` : ""].filter(Boolean);
   const next = (b: Brick) => (b.after[0] ? `After ${short(b.after[0].title)}` : "Not started");
   return (
     <section id="made-here" aria-labelledby="mh-h" className="grid gap-3.5 scroll-mt-4">
-      <div className="flex items-baseline gap-x-3 flex-wrap"><h2 id="mh-h" className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">Made for this project</h2><span className="text-[12.5px] text-ink-3 tabular-nums">{n(made.length, "piece")} made{way.length ? ` · ${way.length} on the way` : ""}</span></div>
+      <div className="flex items-baseline gap-x-3 flex-wrap"><h2 id="mh-h" className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">Made for this project</h2><span className="text-[12.5px] text-ink-3 tabular-nums">{[`${n(made.length, "piece")} made`, ...wayWords].join(" · ")}</span></div>
       <div className={`grid gap-5 ${made.length && way.length ? "md:grid-cols-[auto_minmax(0,1fr)]" : ""} items-start`}>
         {made.length > 0 ? (
           <ul className={`flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap ${way.length ? "md:max-w-[560px]" : ""}`}>{/* capped only beside On the way (QA 2026-12-10 #13) */}

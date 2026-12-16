@@ -85,7 +85,7 @@ export async function POST(req: Request) {
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
           } }).then(async (r) => (r.by === "guide" ? { ...r, owed: 0 } /* the page's own guide: free, as the help was (design/34 cycle 3) */ : r.by === "floor" ? { ...r, owed: (await quote(actor.companyId!)).credits } : r)), TURN_LIMIT_MS, pick?.times); // the rules answered: a plain turn, unweighed, files unread (user 2026-11-17)
         credits = m.credits; callId = m.callId; balance = m.balance;
-        if (m.result.outcome === "error" && shown.some((x) => x.type !== "text")) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07)
+        if (m.result.outcome === "error" && shown.some((x) => !["text", "tool", "chips"].includes(x.type))) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07); a read line is not (QA 16 Dec G)
         else if (m.result.outcome === "error") {
           refusal = (m.result as { reason?: string }).reason === "timeout" ? `No answer came within ${TURN_LIMIT_MS / 1000} seconds, so I stopped.${m.price ? " No credit was taken." : ""}` : `No answer was reached, and nothing was made up.${m.price ? " No credit was taken." : ""}`;
         } else result = m.result;

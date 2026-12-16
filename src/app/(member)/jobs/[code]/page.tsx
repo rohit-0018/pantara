@@ -27,7 +27,9 @@ import { ClampText } from "@/modules/jobs/ui/job/ClampText";
 import { PostFace } from "@/modules/jobs/ui/market/PostFace";
 import { paysWords, paidInOf, vsTypical, LOCKED } from "@/modules/jobs/ui/market/words";
 import { reportCompanyAction } from "@/app/_actions/moderation";
-import { holdForJob, invoiceForJob } from "@/modules/money/queries";
+import { holdForJob, invoiceForJob, strayPayments, outsideFeeOf } from "@/modules/money/queries";
+import { strayLine, outsideFeeLine } from "@/modules/money/ui/money/job-lines";
+import { nothingFirstLine } from "@/modules/jobs/ui/job/sits-line";
 import { canOpen, otherInThread } from "@/modules/messages/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
@@ -140,6 +142,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const seeMoney = party || !!actor?.operator; // the hold is the two sides' business, and the operator's
   const changes = party ? await jobChangesOf(job.id, actor) : null; // a taken job's terms changed by both sides (Checklist 14-15)
   const onTop = party && actor?.companyId ? await extrasOf(job.id, actor.companyId) : null; // money paid on top of what is held (Checklist 14.2-14.4)
+  const strays = job.viewerIsPoster && actor?.companyId ? await strayPayments(job.id, actor.companyId) : []; // QA 15 Dec L-M2
+  const outsideFee = !holdsFunds && job.viewerIsPoster && actor?.companyId ? await outsideFeeOf(job.id, actor.companyId) : null;
   const seeBetween = seeMoney;
   // what a reader outside the two sides is shown: no hold, no release, no "Settled" step; a paid job reads as both ticked (26 C-9;
   // DEVIATIONS 2026-10-17 "whether a job is funded is shown to the two sides only")
@@ -193,7 +197,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // escrow job carry other terms
   // paid outside, the fee is still the poster's: Pantara invoices it when the job is taken (Take-Rate §5.8, money/owed.ts)
   const feeLine = job.field_id === "CP" || job.price <= 0n ? null
-    : !holdsFunds ? (job.viewerIsPoster ? `Pantara's fee, ${fmt(takeRate(job.price), job.currency)}, is invoiced to you when it is taken` : `Worker receives ${fmt(job.price, job.currency)} from the poster; Pantara's fee is the poster's`)
+    : !holdsFunds ? (job.viewerIsPoster ? outsideFeeLine({ price: job.price, currency: job.currency, fee: takeRate(job.price), jobState: job.state, invoice: outsideFee, tz }) : `Worker receives ${fmt(job.price, job.currency)} from the poster; Pantara's fee is the poster's`)
     : job.paymentTerms.kinds.some((k) => k !== "usdc") ? (job.viewerIsPoster ? takeRateSays(job.price, job.currency) : `Worker receives ${fmt(job.price, job.currency)}; Pantara's fee is paid by the poster on top`) : null;
   const kinds = job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(" or ");
 
@@ -464,6 +468,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Card className="grid gap-4">
               {seeMoney ? <MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} tz={tz} />
                 : <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em]">{holdsFunds ? "Shown to the two sides" : "Paid outside Pantara"}</span>}
+              {strays.map((s) => <p key={s.ref} className="text-[13px] text-ink-2">{strayLine(s)}</p>)}
             </Card>
             <Card tone="sunk" className="grid gap-2">
               <Label tone={moves.length ? "var(--color-disputed-deep)" : undefined}>{moves.length ? "The terms have moved since it was posted" : "The terms have not moved"}</Label>
@@ -507,7 +512,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <div className="grid gap-5">
                   <div className="grid gap-2.5">
                     <Label tone={sits.beforeOpen > 0 ? "var(--color-delivered-deep)" : undefined}>{sits.before.length ? (sits.beforeOpen > 0 ? "Must close before this can start" : "Closed before this could start") : "Nothing comes first"}</Label>
-                    {sits.before.length === 0 ? <p className="text-[13px] text-ink-3">It can be taken the moment somebody wants it.</p> : sits.before.map((d) => <JobRow key={d.code} j={d} />)}
+                    {sits.before.length === 0 ? <p className="text-[13px] text-ink-3">{nothingFirstLine(job.state)}</p> : sits.before.map((d) => <JobRow key={d.code} j={d} />)}
                   </div>
                   <div className="grid gap-2.5">
                     <Label>{sits.after.length ? "Waiting on this one" : "Nothing waits on it"}</Label>

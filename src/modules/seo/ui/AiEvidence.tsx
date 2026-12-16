@@ -4,7 +4,7 @@
 // the pages it cites and how the classifier read it.
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import { Button, ButtonLink } from "@/ui/prim";
-import { CHIP, COUNT, EMPTY, H2, TONE_CHIP, initials } from "./ai-ui";
+import { CHIP, COUNT, EMPTY, H2, TONE_CHIP, initials, unmarked } from "./ai-ui";
 import { CLASS } from "./AiSetup";
 import { NONE, STATE, STRENGTH, TONE, type Answer, type Filter, type RunView } from "./ai-types";
 
@@ -78,7 +78,7 @@ function AnswerCard({ a, target, brands, classifier }: { a: Answer; target: stri
                   <span className={`${CHIP} bg-surface text-ink-2`}>{TONE[x.brand_tone] ?? x.brand_tone}</span>
                   {!x.valid && x.flags.map((fl) => <span key={fl} className={`${CHIP} ${TONE_CHIP.bad}`}>{fl}</span>)}
                 </span>
-                {x.evidence && <q className="text-[12.5px] leading-[1.5] text-ink-2">{x.evidence}</q>}
+                {x.evidence && <q className="text-[12.5px] leading-[1.5] text-ink-2">{unmarked(x.evidence)}</q>}
               </li>
             ))}</ul>
           </div>

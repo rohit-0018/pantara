@@ -7,6 +7,7 @@ import type { Part } from "@/core/agent/turns";
 import { modelOnFor } from "@/core/ports/engine";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
+import { toPrice } from "@/modules/studio/board";
 import { capitalLock } from "@/modules/studio/acts/plan";
 import { db } from "@/core/db/client";
 
@@ -24,9 +25,10 @@ export async function nextSteps(actor: Actor, ctx: { planId?: string | null; par
   if (plan) {
     const names = await fieldHues();
     const field = (id: string) => names[id]?.name ?? id;
-    const open = plan.rows.filter((r) => !r.postedJobId);
-    const unpriced = open.filter((r) => !r.price && r.fieldId !== "CP"); // a capital row has no price by design, as BoardData.unpriced
-    const posted = new Set(plan.rows.filter((r) => r.postedJobId).map((r) => r.seq));
+    const market = plan.rows.filter((r) => r.by !== "you"); // the owner's own job is never posted; done, it lets what waits on it start (QA 16 Dec B)
+    const open = market.filter((r) => !r.postedJobId);
+    const unpriced = toPrice(open); // a capital row, Pantara AI's or the owner's own job has no price by design, as BoardData.unpriced
+    const posted = new Set(plan.rows.filter((r) => r.postedJobId || (r.by === "you" && r.doneAt)).map((r) => r.seq));
     const locked = open.some((r) => r.fieldId === "CP") && !!(await capitalLock(db(), actor.companyId!)); // locked capital is never ready (P13)
     const ready = open.filter((r) => r.dependsOn.every((d) => posted.has(d)) && !(locked && r.fieldId === "CP"));
     // who delivers in the plan's fields, priciest first: a field already asked about gives way to the next (tester 2026-10-29)
@@ -37,7 +39,7 @@ export async function nextSteps(actor: Actor, ctx: { planId?: string | null; par
     } else {
       if (unpriced.length && model) out.push(`Price the ${plural(unpriced.length, "step")} with no price yet`);
       if (unpriced[0]) out.push(`What does ${field(unpriced[0].fieldId)} pay?`);
-      if (model && unpriced.length === 0) out.push(open.length === plan.rows.length ? "Post the plan" : `Post the other ${plural(open.length, "step")}`);
+      if (model && unpriced.length === 0) out.push(open.length === market.length ? "Post the plan" : `Post the other ${plural(open.length, "step")}`);
       if (model && ready.length && ready.length < open.length) out.push(`Post only the ${plural(ready.length, "step")} that can start now`);
       const who = byPrice(open)[0];
       if (who) out.push(who);
@@ -80,7 +82,7 @@ export function ownTradeSays(t: { title: string; jobs?: string[] }): string {
   return `${t.title} again: ${first.join(more ? ", " : " and ")}${more ? ` and ${more} more job${more === 1 ? "" : "s"}` : ""}`;
 }
 
-export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean; jobs?: string[] }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number; /** platform trades that lead the shuffled rest, in order (Checklist 24, `examplesFor`) */ first?: readonly string[]; /** offer the free business check (Checklist 25) */ check?: boolean }): Opening[] {
+export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean; jobs?: string[] }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number; /** platform trades that lead the shuffled rest, in order (Checklist 24, `examplesFor`) */ first?: readonly string[]; /** offer the free business check (Checklist 25) */ check?: boolean; /** the member works in crypto: crypto asks may show (QA 16 Dec C) */ crypto?: boolean }): Opening[] {
   const max = a.max ?? 5;
   const out: Opening[] = [];
   // a company that has not had its business check is offered it first, free (Checklist 25: "the first session makes something real")
@@ -94,7 +96,7 @@ export function openings(a: { draft: { id: string; objective: string; threadId: 
   const rnd = seeded(a.seed);
   const mix = (xs: Opening[]) => xs.map((x) => [rnd(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
   const lead = (a.first ?? []).map((l) => trades.find((t, i) => t.template === l && !a.trades[i]!.own)).filter((x): x is Opening => !!x);
-  const own = mix(trades.filter((_, i) => a.trades[i]!.own)), rest = [...lead, ...mix(trades.filter((t, i) => !a.trades[i]!.own && !lead.includes(t)))], asks = mix((a.asks ?? []).map((q) => ({ label: q, say: q })));
+  const own = mix(trades.filter((_, i) => a.trades[i]!.own)), rest = [...lead, ...mix(trades.filter((t, i) => !a.trades[i]!.own && !lead.includes(t)))], asks = mix((a.asks ?? []).filter((q) => a.crypto || !CRYPTO.test(q)).map((q) => ({ label: q, say: q })));
   // the company's own trades first, then platform trades and plain asks taken in turn so every set has both
   const pool = [...own]; for (let i = 0; i < Math.max(rest.length, asks.length); i++) pool.push(...[rest[i], asks[i]].filter((x): x is Opening => !!x));
   for (const x of pool) { if (out.length >= max) break; out.push(x); }
@@ -107,17 +109,29 @@ const CRYPTO = /\b(crypto\w*|tokens?|tokenis\w*|stablecoins?|dao|dex|nfts?|walle
 const CRYPTO_FIELDS = new Set(["TK", "PR", "IN"]);
 /** What a café, a shop, a service and an app look like: the mix every member sees first when nothing they do points elsewhere. */
 export const DEFAULT_MIX = ["starter-cafe", "starter-online-shop", "starter-local-agency", "starter-mobile-app"] as const;
-const SKIP = new Set(["start", "open", "build", "launch", "business", "online", "local", "with", "from", "that", "your", "brand", "services", "service"]);
-const words = (s: string) => new Set((s.toLowerCase().match(/[a-z]{4,}/g) ?? []).map((w) => w.replace(/s$/, "")).filter((w) => !SKIP.has(w)));
+const SKIP = new Set(["start", "open", "build", "launch", "business", "online", "local", "with", "from", "that", "your", "brand", "services", "service",
+  // words that say nothing about the trade (QA 15 Dec W-6)
+  "about", "above", "after", "again", "against", "also", "among", "around", "because", "been", "before", "being", "below", "between", "both", "could",
+  "does", "doing", "down", "during", "each", "every", "first", "have", "having", "help", "here", "into", "just", "like", "make", "making", "more", "most",
+  "much", "only", "other", "ours", "over", "same", "should", "since", "some", "such", "than", "their", "theirs", "them", "then", "there", "these", "they",
+  "this", "those", "through", "under", "until", "very", "were", "what", "when", "where", "which", "while", "will", "within", "without", "would", "yours",
+  "work", "working", "worked", "people", "company", "client", "customer", "team", "based", "offer", "provide", "providing", "across", "small", "best",
+  "year", "years", "well", "high", "quality", "great", "full", "range", "including", "name", "today", "together"]);
+const words = (s: string) => new Set((s.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !SKIP.has(w)).map((w) => w.replace(/s$/, "")).filter((w) => !SKIP.has(w)));
 /** Pure: the platform trades to offer as examples, for what this member does (Checklist 24). A crypto trade only for a member in crypto;
  *  `first`: the trades that lead, in order: those naming what the member does, then the default mix. A company's own trades are not here. */
-export function examplesFor<T extends { label: string; title: string }>(trades: T[], member: { said: string; fields: string[] }): { trades: T[]; first: string[] } {
+export function examplesFor<T extends { label: string; title: string }>(trades: T[], member: { said: string; fields: string[] }): { trades: T[]; first: string[]; crypto: boolean } {
   const inCrypto = member.fields.some((f) => CRYPTO_FIELDS.has(f)) || CRYPTO.test(member.said);
   const shown = trades.filter((t) => inCrypto || !CRYPTO.test(`${t.label.replace(/-/g, " ")} ${t.title}`));
   const mine = words(member.said);
   const named = mine.size ? shown.filter((t) => [...words(t.title)].some((w) => mine.has(w))).map((t) => t.label) : [];
   const first = [...new Set([...named, ...DEFAULT_MIX.filter((l) => shown.some((t) => t.label === l))])];
-  return { trades: shown, first };
+  return { trades: shown, first, crypto: inCrypto };
+}
+
+/** The templates the Studio's reel shows: the platform's, crypto only for a member in it; the starters are not drawn there (design/29). */
+export function reelTemplates<T extends { label: string; title: string }>(all: T[], member: { said: string; fields: string[] }): T[] {
+  return examplesFor(all.filter((t) => !t.label.startsWith("starter-")), member).trades;
 }
 
 /** What a new business asks for in its first session (Checklist 25: "a brand, a live website, a draft Google profile and a payment link"). */

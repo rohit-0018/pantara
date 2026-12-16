@@ -1,8 +1,9 @@
 // Money on top of a held job (Checklist 14.2-14.4): an agreed higher price is paid in before hand-in, a lower one goes back at once, a
 // bonus is added after hand-in with the fee on the new total; each follows the hold, and the ledger stays balanced throughout.
 import { describe, it, expect } from "vitest";
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { runOnce } from "@/core/jobs";
+import { runOnce, enqueue } from "@/core/jobs";
 import { fmt, takeRate, takeRateOnPart } from "@/core/money";
 import { setRailForTests, manualRail, type PaymentRail } from "@/core/ports/rail";
 import "../jobs";
@@ -15,9 +16,11 @@ import { decideDispute } from "../acts/settle";
 import { fundExtra, addBonus, dropExtra, confirmExtraReceipt } from "../acts/extras";
 import { extrasOf, paidOnTop, extrasToConfirm } from "../extra-queries";
 import { storeWebhook } from "../acts/webhooks";
-import { processWebhook } from "../jobs";
+import { processWebhook, REFUND_RETRY_MIN } from "../jobs";
 import { ledgerBalanced } from "../acts/ledger";
-import { holdForJob } from "../queries";
+import { holdForJob, cutsBackOf, strayPayments, straysForOps, STRAY_OPERATOR_AFTER_MS } from "../queries";
+import { recordStrayRefund } from "../acts/fund";
+import { strayLine } from "../ui/money/job-lines";
 import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const inDays = (n: number) => new Date(Date.now() + n * 86400_000);
@@ -200,5 +203,152 @@ describe("on the card rail", () => {
       expect((await extrasRows(t.jobId))[0]).toMatchObject({ state: "refunded", settle_ref: `re_extra-refund:${x!.id}` });
       await balanced();
     } finally { setRailForTests(null); }
+  });
+});
+
+describe("live QA 15 Dec", () => {
+  it.each([["higher", 150000n], ["lower", 80000n]])("a checkout paid for the price before an agreed %s price is refunded and the payer told, never held (Q15-1)", async (_, to) => {
+    // @spec QA 15 Dec Q15-1 · JC-03a/b: a stale £112 checkout after an agreed £150 or £80
+    const refunded: string[] = [];
+    setRailForTests({ ...manualRail, name: "stripe", async refundPayment(ref) { refunded.push(ref); return { status: "done", ref: `re_${ref}` }; } });
+    try {
+      const t = await heldJob(100000n, { fund: async (holdId) => { await db().updateTable("holds").set({ rail: "stripe", rail_ref: "cs_old" }).where("id", "=", holdId).execute(); } });
+      await agreePrice(t, to);
+      expect(await holdForJob(t.jobId)).toMatchObject({ amount: to + takeRate(to), rail_ref: null });
+      const pi = `pi_stale_${t.holdId}`;
+      await processWebhook((await paid(`evt_stale_${t.holdId}`, { hold_id: t.holdId }, pi, 112000n)).id);
+      await processWebhook((await storeWebhook("stripe", `evt_stale2_${t.holdId}`, "payment_intent.succeeded", JSON.stringify({ id: `evt_stale2_${t.holdId}`, type: "payment_intent.succeeded", data: { object: { id: pi, amount_received: 112000, currency: "gbp", metadata: { hold_id: t.holdId } } } }))).id);
+      expect((await holdForJob(t.jobId))!.state).toBe("pending");
+      await runOnce(10_000, "test");
+      expect(refunded.filter((r) => r === pi)).toEqual([pi]);
+      expect((await strayPayments(t.jobId, t.poster.co.id)).map(strayLine)).toEqual([`${fmt(112000n, "GBP")} paid on an old payment page was returned to your card`]);
+      await enqueue("money.refundPayment", { ref: pi, holdId: t.holdId, subjectType: "hold", subjectId: t.holdId });
+      await runOnce(10_000, "test");
+      expect(refunded.filter((r) => r === pi)).toEqual([pi]);
+      const told = await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", t.poster.p.id).where("kind", "=", "payment.unmatched").execute();
+      expect(told.map((n) => n.title)).toEqual([`${fmt(112000n, "GBP")} paid for ${t.code} was not taken`]);
+      expect(told[0]!.body).toBe("It was paid on a payment page made before the job's price changed, so it is being returned to the card that paid. Pay in again from the job if it still asks for money.");
+      await balanced();
+    } finally { setRailForTests(null); }
+  });
+
+  it("a lower agreed price is listed in the payer's payments, and a rise given back in full keeps what went back (Q15-4, Q15-14)", async () => {
+    // @spec QA 15 Dec Q15-4, Q15-14 · HP-04, HP-05
+    const t = await heldJob(100000n);
+    await agreePrice(t, 150000n);
+    const [x] = await extrasRows(t.jobId);
+    const ref = (shows(await fundExtra({ extraId: x!.id }, { actor: t.poster.actor })) as { reference: string }).reference;
+    expect((await confirmExtraReceipt({ extraId: x!.id, reference: ref }, { actor: t.op })).ok).toBe(true);
+    const { changeId } = await agreePrice(t, 80000n);
+    const back = 150000n + takeRate(150000n) - 80000n - takeRate(80000n);
+    expect((await cutsBackOf(t.poster.co.id)).map((c) => [c.change_id, c.amount, c.code])).toEqual([[changeId, back, t.code]]);
+    expect(await cutsBackOf(t.holder.co.id)).toEqual([]);
+    const rise = (await extrasOf(t.jobId, t.poster.co.id))!.extras[0]!;
+    expect([rise.state, rise.amount, rise.back]).toEqual(["refunded", 0n, BigInt(x!.amount)]);
+  });
+
+  it("a bonus not paid in before release is dropped with its reason, and the payer is told (Q15-15)", async () => {
+    // @spec QA 15 Dec Q15-15 · HP-08
+    const t = await heldJob(100000n);
+    expect((await deliver({ jobId: t.jobId, note: "Done" } as never, { actor: t.holder.actor })).ok).toBe(true);
+    shows(await addBonus({ jobId: t.jobId, amount: "1500" }, { actor: t.poster.actor }));
+    expect((await confirm({ jobId: t.jobId }, { actor: t.poster.actor })).ok).toBe(true);
+    expect((await confirm({ jobId: t.jobId }, { actor: t.holder.actor })).ok).toBe(true);
+    expect((await extrasRows(t.jobId)).map((e) => [e.state, e.why])).toEqual([["cancelled", "not paid in before the job was released"]]);
+    const told = await db().selectFrom("notifications").select("title").where("person_id", "=", t.poster.p.id).where("kind", "=", "extra.dropped").execute();
+    expect(told.map((n) => n.title)).toEqual([`The ${fmt(1500n, "GBP")} bonus on ${t.code} was dropped`]);
+  });
+
+  it("a checklist over 20 lines is refused in a plain sentence (Q15-16)", async () => {
+    // @spec QA 15 Dec Q15-16 · JC-08c
+    const t = await heldJob(100000n);
+    const r = await askChange({ jobId: t.jobId, criteria: Array.from({ length: 21 }, (_, i) => ({ text: `Line ${i + 1}` })) } as never, { actor: t.poster.actor });
+    expect(r).toMatchObject({ ok: false, says: "A checklist holds at most 20 lines." });
+  });
+  it("a stale payment Stripe will not refund tells the payer an operator returns it; another currency or a malformed amount is an operator's, never refunded; the price agreed back is held (Q15-1)", async () => {
+    // @spec QA 15 Dec Q15-1 · round 2 review: no false promise, auto-refund only on the same currency
+    const asked: string[] = [];
+    setRailForTests({ ...manualRail, name: "stripe", async refundPayment(ref) { asked.push(ref); return { status: "needs_operator", says: "Stripe refused it: charge already refunded" }; } });
+    try {
+      const card = { fund: async (holdId: string) => { await db().updateTable("holds").set({ rail: "stripe", rail_ref: "cs_old" }).where("id", "=", holdId).execute(); } };
+      const t = await heldJob(100000n, card);
+      await agreePrice(t, 150000n);
+      await processWebhook((await paid(`evt_r_${t.holdId}`, { hold_id: t.holdId }, `pi_r_${t.holdId}`, 112000n)).id);
+      await runOnce(10_000, "test");
+      expect(asked).toContain(`pi_r_${t.holdId}`);
+      const told = await db().selectFrom("notifications").select("title").where("person_id", "=", t.poster.p.id).where("kind", "=", "payment.unmatched").orderBy("created_at").execute();
+      expect(told.map((n) => n.title)).toEqual([`${fmt(112000n, "GBP")} paid for ${t.code} was not taken`, `${fmt(112000n, "GBP")} paid for ${t.code} could not be returned automatically`]);
+
+      const u = await heldJob(100000n, card);
+      await agreePrice(u, 150000n);
+      const other = (id: string, object: Record<string, unknown>) => storeWebhook("stripe", id, "checkout.session.completed", JSON.stringify({ id, type: "checkout.session.completed", data: { object: { id: `cs_${id}`, payment_status: "paid", metadata: { hold_id: u.holdId }, ...object } } }));
+      await processWebhook((await other(`evt_usd_${u.holdId}`, { payment_intent: `pi_usd_${u.holdId}`, amount_total: 112000, currency: "usd" })).id);
+      await processWebhook((await other(`evt_odd_${u.holdId}`, { payment_intent: `pi_odd_${u.holdId}`, amount_total: "11.2e4", currency: "gbp" })).id);
+      expect((await holdForJob(u.jobId))!.state).toBe("pending");
+      expect(await db().selectFrom("events").select("id").where("name", "=", "payment.unmatched").where("subject_id", "=", u.holdId).execute()).toHaveLength(0);
+      expect((await db().selectFrom("faults").select("message").where("message", "like", `%${u.holdId}%left pending for an operator%`).execute()).length).toBe(2);
+      expect(await db().selectFrom("notifications").select("id").where("person_id", "=", u.poster.p.id).where("kind", "=", "payment.unmatched").execute()).toHaveLength(0);
+      await processWebhook((await storeWebhook("stripe", `evt_usd2_${u.holdId}`, "payment_intent.succeeded", JSON.stringify({ id: `evt_usd2_${u.holdId}`, type: "payment_intent.succeeded", data: { object: { id: `pi_usd_${u.holdId}`, amount_received: 112000, currency: "usd", metadata: { hold_id: u.holdId } } } }))).id);
+      expect(await db().selectFrom("faults").select("id").where("message", "like", `%payment pi_usd_${u.holdId} %`).execute()).toHaveLength(1);
+      const checking = await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", u.poster.p.id).where("kind", "=", "payment.checking").orderBy("created_at").execute();
+      expect(checking).toEqual([
+        { title: `${fmt(112000n, "USD")} paid for ${u.code} is being checked`, body: "It came in a different currency from the job's, so an operator at Pantara checks it and returns it or puts it to the job. Do not pay in again until then." },
+        { title: `A payment paid for ${u.code} is being checked`, body: "It came in an amount Pantara could not read, so an operator at Pantara checks it and returns it or puts it to the job. Do not pay in again until then." },
+      ]);
+
+      const v = await heldJob(100000n, card);
+      await agreePrice(v, 150000n);
+      await agreePrice(v, 100000n);
+      await processWebhook((await paid(`evt_back_${v.holdId}`, { hold_id: v.holdId }, `pi_back_${v.holdId}`, 112000n)).id);
+      expect(await holdForJob(v.jobId)).toMatchObject({ state: "held", rail_ref: `pi_back_${v.holdId}` });
+      await balanced();
+    } finally { setRailForTests(null); }
+  });
+
+  it("a refund that keeps failing is asked again later, then handed to an operator with the payer told (Q15-1, R-24)", async () => {
+    // @spec QA 15 Dec Q15-1, R-24 · money.refundPayment's retry path
+    setRailForTests({ ...manualRail, name: "stripe", async refundPayment() { throw new Error("stripe 500: try again"); } });
+    try {
+      const t = await heldJob(100000n, { fund: async (holdId) => { await db().updateTable("holds").set({ rail: "stripe", rail_ref: "cs_old" }).where("id", "=", holdId).execute(); } });
+      await agreePrice(t, 150000n);
+      const pi = `pi_fail_${t.holdId}`;
+      await processWebhook((await paid(`evt_fail_${t.holdId}`, { hold_id: t.holdId }, pi, 112000n)).id);
+      const queued = () => db().selectFrom("jobs_queue").select(["id", "payload", "run_at", "done_at"]).where("kind", "=", "money.refundPayment").where(sql<boolean>`payload->>'ref' = ${pi}`).orderBy("created_at").execute();
+      await runOnce(10_000, "test");
+      const [first, again] = await queued();
+      expect(first!.done_at).not.toBeNull();
+      expect((again!.payload as { tries: number }).tries).toBe(1);
+      expect(again!.run_at.getTime()).toBeGreaterThan(Date.now() + 30_000);
+      await db().updateTable("jobs_queue").set({ payload: JSON.stringify({ ...(again!.payload as object), tries: 5 }), run_at: sql<Date>`now() - interval '1 minute'` }).where("id", "=", again!.id).execute();
+      await runOnce(10_000, "test");
+      expect((await queued()).filter((q) => !q.done_at)).toHaveLength(0);
+      const told = await db().selectFrom("notifications").select("title").where("person_id", "=", t.poster.p.id).where("kind", "=", "payment.unmatched").orderBy("created_at").execute();
+      expect(told.map((n) => n.title)).toEqual([`${fmt(112000n, "GBP")} paid for ${t.code} was not taken`, `${fmt(112000n, "GBP")} paid for ${t.code} could not be returned automatically`]);
+      expect(await db().selectFrom("faults").select("id").where("route", "=", "job:money.refundPayment").where("message", "like", `%payment ${pi} for ${t.code} (hold ${t.holdId}, /jobs/${t.code})%`).execute()).toHaveLength(1);
+      expect((await strayPayments(t.jobId, t.poster.co.id)).map(strayLine)).toEqual([`${fmt(112000n, "GBP")} paid on an old payment page could not be returned automatically; an operator returns it to you`]);
+      expect(await strayPayments(t.jobId, t.holder.co.id)).toEqual([]);
+      expect(REFUND_RETRY_MIN.reduce((a, b) => a + b, 0)).toBe(30);
+      expect((await straysForOps()).rows.map((x) => x.ref)).toContain(pi);
+      expect(await recordStrayRefund({ ref: pi, reference: "re_by_hand_1" }, { actor: t.op })).toMatchObject({ ok: true, says: `${fmt(112000n, "GBP")} recorded as returned for ${pi}.` });
+      expect(await recordStrayRefund({ ref: pi, reference: "re_by_hand_2" }, { actor: t.op })).toMatchObject({ ok: true, says: `${pi} is already recorded as returned (re_by_hand_1); nothing changed.` });
+      expect(await recordStrayRefund({ ref: pi, reference: "re_x" }, { actor: t.poster.actor })).toMatchObject({ ok: false });
+      expect((await strayPayments(t.jobId, t.poster.co.id)).map(strayLine)).toEqual([`${fmt(112000n, "GBP")} paid on an old payment page was returned to your card`]);
+      expect((await straysForOps()).rows.map((x) => x.ref)).not.toContain(pi);
+      const back = await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", t.poster.p.id).where("kind", "=", "payment.refunded").execute();
+      expect(back).toEqual([{ title: `${fmt(112000n, "GBP")} paid for ${t.code} was returned to you`, body: "An operator at Pantara returned it, reference re_by_hand_1." }]);
+    } finally { setRailForTests(null); }
+  });
+
+  it("a payment whose return never settled reads as an operator's after the retry window, never 'being returned' for ever (round 5)", async () => {
+    // @spec QA 15 Dec round 5 item 5
+    const t = await heldJob(100000n, { fund: async (holdId) => { await db().updateTable("holds").set({ rail: "stripe", rail_ref: "cs_old" }).where("id", "=", holdId).execute(); } });
+    await agreePrice(t, 150000n);
+    const pi = `pi_aged_${t.holdId}`;
+    await processWebhook((await paid(`evt_aged_${t.holdId}`, { hold_id: t.holdId }, pi, 112000n)).id);
+    await db().updateTable("jobs_queue").set({ done_at: new Date() }).where("kind", "=", "money.refundPayment").where(sql<boolean>`payload->>'ref' = ${pi}`).execute();
+    expect((await strayPayments(t.jobId, t.poster.co.id)).map((x) => x.state)).toEqual(["returning"]);
+    await db().updateTable("events").set({ at: new Date(Date.now() - STRAY_OPERATOR_AFTER_MS - 60_000) }).where("name", "=", "payment.unmatched").where(sql<boolean>`data->>'ref' = ${pi}`).execute();
+    expect((await strayPayments(t.jobId, t.poster.co.id)).map((x) => x.state)).toEqual(["operator"]);
+    expect((await straysForOps()).rows.map((x) => x.ref)).toContain(pi);
   });
 });

@@ -6,6 +6,12 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { cutFromTemplates } from "@/core/engine/rules";
+import type { CutTemplate } from "@/core/ports/engine";
+import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
+import { BASE_TEMPLATES } from "../../../../db/seed/system/cuts-base";
+import { STARTER_TEMPLATES } from "../../../../db/seed/system/cuts-starters";
+import { JOB_TYPES } from "../../../../db/seed/system/fields";
 import { JOURNEY, stopsFor, partOf, beatOf, placeCard, holeFor, wallsFor, SUGGESTIONS, STUDIO_SAY, tourIsDue, TOUR_DAYS, type CheckId } from "../ui/tour/steps";
 
 const DASH = /[–—]|--/;
@@ -80,6 +86,19 @@ describe("the journey", () => {
     expect(last.next).toBe(stops.length); // after the last part: the end
   });
 
+  // @spec QA 15 Dec L8, L9 · the goal row's own words, ideas for everyone, and the reply stop only after a send
+  it("says the goal row's choices, offers ideas that are not crypto and that plan with no model, and waits on a send to follow the reply", () => {
+    expect(by("goal").line).toBe("Founding or growing. The plan starts from it.");
+    expect(by("reply").only).toBe("sent");
+    const registry = JOB_TYPES.map((j) => ({ code: j.code, field: j.field, name: j.name, active: !j.gap }));
+    for (const g of SUGGESTIONS) {
+      expect(g).not.toMatch(/crypto|nft|dao\b|token|wallet|chain|coin/i);
+      const cut = cutFromTemplates({ objective: g, registry, templates: [...CUT_TEMPLATES, ...BASE_TEMPLATES, ...STARTER_TEMPLATES] as unknown as CutTemplate[] });
+      expect(cut?.outcome, g).toBe("answered");
+      expect(cut?.outcome === "answered" ? cut.rows.length : 0, g).toBeGreaterThanOrEqual(5);
+    }
+  });
+
   it("puts ideas in the Studio's own box by the Studio's own event", () => {
     expect(STUDIO_SAY).toBe("pantara:studio-say");
     for (const g of SUGGESTIONS) expect(g.trim().length).toBeGreaterThanOrEqual(3);
@@ -101,6 +120,37 @@ describe("where the card goes", () => {
   it("docks above the bar on a phone, whatever it points at", () => {
     const p = placeCard({ left: 20, top: 100, width: 350, height: 90 }, 390, 844, 366, 320);
     expect(p).toEqual({ x: 12, y: 844 - 56 - 12 - 320, side: "dock" });
+  });
+  // @spec QA 15 Dec Q15-10 · at 390 px the card never covers the Studio's box it asks the member to type in
+  it("on a phone, moves off a target the docked card would cover, held short enough to leave it free", () => {
+    const box = { left: 12, top: 343, width: 366, height: 113 };
+    const p = placeCard(box, 390, 844, 366, 420);
+    expect(p.side).toBe("above");
+    expect(p.y + p.maxH!).toBeLessThanOrEqual(box.top);
+    const low = placeCard({ left: 12, top: 120, width: 366, height: 100 }, 390, 844, 366, 600);
+    expect(low.side).toBe("dock");
+    expect(low.y).toBeGreaterThanOrEqual(220);
+    const big = placeCard({ left: 12, top: 60, width: 366, height: 700 }, 390, 844, 366, 420); // no room over or under: docked, held short
+    expect(big).toEqual({ x: 12, y: 844 - 56 - 12 - 260, side: "dock", maxH: 260 }); // QA 16 Dec RM-3: tall enough for the title, a line and the pinned row
+  });
+  it("every tour control is at least 44 px tall on a phone", () => {
+    const css = readFileSync(path.join(__dirname, "../ui/tour/tour.css"), "utf8");
+    const phone = css.slice(css.lastIndexOf("@media (max-width: 767px)"));
+    expect(phone).toMatch(/\.tour-skip, \.tour-back, \.tour-next, \.tour-chip \{ height: 44px; \}/);
+    expect(phone).toMatch(/\.tour-x \{[^}]*width: 44px; height: 44px;/);
+  });
+  // @spec QA 16 Dec RM-3 · a card held short scrolls its words; Back, Skip and Next stay pinned at its foot
+  it("keeps the step and end controls in a row pinned to the card's foot, outside what scrolls", () => {
+    const css = readFileSync(path.join(__dirname, "../ui/tour/tour.css"), "utf8");
+    expect(css).toMatch(/\.tour-nav \{ position: sticky; bottom: calc\(-1 \* var\(--tour-pad\)\);[^}]*background: var\(--color-surface\);/);
+    expect(css).toMatch(/\.tour-card \{ --tour-pad: 22px; \}/);
+    expect(css).toMatch(/\.tour-nav::before \{[^}]*linear-gradient\(transparent, var\(--color-surface\)\)/); // words that scroll fade under the row
+    expect(css).toMatch(/\.tour-card[^{]*\{ width: calc\(100vw - 24px\); padding: 18px; --tour-pad: 18px;/); // the pin's offset is the card's own padding
+    const tsx = readFileSync(path.join(__dirname, "../ui/tour/Tour.tsx"), "utf8");
+    const rows = [...tsx.matchAll(/<div className="tour-nav [^"]*">([\s\S]*?)\n {12}<\/div>\n {10}<\/>\}/g)].map((m) => m[1]!); // each the last child of its face
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/>Back</); expect(rows[0]).toMatch(/Skip step/); expect(rows[0]).toMatch(/Next/);
+    expect(rows[1]).toMatch(/>Back</); expect(rows[1]).toMatch(/>Done</);
   });
   it("goes to the middle when there is nothing on screen to point at", () => {
     expect(placeCard(null, vw, vh, cw, ch)).toEqual({ x: (vw - cw) / 2, y: (vh - ch) / 2, side: "middle" });

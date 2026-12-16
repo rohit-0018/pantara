@@ -104,7 +104,7 @@ export function ContextRing({ meter, modelLabel, words }: { meter: ContextMeter;
     <>
       <button ref={btn} type="button" aria-label={said} aria-describedby={s.open ? tip : undefined}
         onMouseEnter={() => on("enter")} onMouseLeave={leave} onFocus={() => on("focus")} onBlur={() => on("blur")} onClick={() => on("tap")}
-        className={`sc-ring tap-44 pointer-coarse:min-w-[44px] justify-center inline-flex items-center gap-1 rounded-full px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tone}`}>
+        className={`sc-ring tap-44 pointer-coarse:px-3 justify-center inline-flex items-center gap-1 rounded-full px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tone}`}>
         <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" className="-rotate-90">
           <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.25" />
           <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - p)} style={{ transition: "stroke-dashoffset 400ms ease" }} />

@@ -6,7 +6,7 @@ import { ActForm } from "@/ui/ActForm";
 import { Button, ButtonLink } from "@/ui/prim";
 import { Icon } from "@/ui/icons";
 import { markDoneAction } from "@/app/_actions/seo";
-import { CARD, CHIP, COUNT, H2, Info, ROWS, ROW_LI, TONE_CHIP } from "./ai-ui";
+import { CARD, CHIP, COUNT, H2, Info, ROWS, ROW_LI, TONE_CHIP, unmarked } from "./ai-ui";
 import type { Filter, Opportunity, RunView } from "./ai-types";
 
 const ACC: Record<string, string> = { incorrect: "Incorrect", outdated: "Out of date", incomplete: "Incomplete", unsupported: "Not in your facts", accurate: "Accurate", subjective: "Opinion", cannot_verify: "Can't verify" };
@@ -27,7 +27,7 @@ export function Claims({ claims }: { claims: NonNullable<RunView["claims"]> }) {
           <li key={i} className={`${ROW_LI} grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-4 md:px-5 py-3.5`}>
             <span className="grid gap-1 min-w-0">
               <b className="text-[14px] font-semibold text-ink">{c.claim}</b>
-              <q className="text-[12.5px] leading-[1.5] text-ink-2">{c.evidence}</q>
+              <q className="text-[12.5px] leading-[1.5] text-ink-2">{unmarked(c.evidence)}</q>
             </span>
             <span className="grid justify-items-end gap-1">
               <span className={`${CHIP} ${accChip(c.accuracy)}`}>{ACC[c.accuracy] ?? c.accuracy}</span>

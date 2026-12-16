@@ -5,7 +5,7 @@ import { takeRate } from "@/core/money";
 
 export type PotJob = {
   price: bigint; currency: string; state: string; postedAt: Date | null;
-  /** the job's money once someone is hired: its amount is price + fee as the rail holds it */
+  /** the job's money once someone is hired: its amount is price + fee as the rail holds it, with what was paid in on top */
   hold: { state: string; amount: bigint } | null;
 };
 export type PotLike = { sizeMinor: bigint; currency: string; period: "month" | "once"; carryOver: boolean; createdAt: Date };

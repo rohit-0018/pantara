@@ -34,4 +34,11 @@ describe("the Rules fold", () => {
     expect(creditWords("site_problems", checks)).toContain("which is off");
     expect(creditWords("ai_mentions", { host: null, ai: null, site: null })).toContain("Set them up for this website under Monitoring first");
   });
+  it("tells a viewer why there are no controls, and gives a phone 44 px to touch (QA 15 Dec Q15-13, Q15-19)", () => {
+    const why = "A viewer reads; ask an owner or a manager to act for the company.";
+    const html = renderToStaticMarkup(<Rules projectId="x" read={read} canSet={false} isOwner={false} gate={() => ({ ok: false as const, why })} checks={checks} fields={[]} restPot={restPot} />);
+    expect(html).toContain(why);
+    expect(html).not.toContain("<button");
+    expect(renderToStaticMarkup(<Rules projectId="x" read={read} canSet isOwner gate={gate} checks={checks} fields={[]} restPot={restPot} />)).toContain("max-md:[&amp;_summary]:min-h-11");
+  });
 });

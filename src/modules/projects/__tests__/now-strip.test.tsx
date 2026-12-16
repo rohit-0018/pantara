@@ -91,4 +91,11 @@ describe("the project's one count source", () => {
     expect(f.capital).toBe(1);
     expect(nowOf({ ...p, jobs: [], figures: { ...p.figures, closed: 0, total: 0, stopped: 0 } } as unknown as ProjectView, f).all).toBe(2);
   });
+  it("waits on the owner for a delivered job added to the project and for Rule work, as Home lists them (QA 15 Dec Q15-7)", () => {
+    const q = { ...p, jobs: [{ state: "delivered" }, { state: "open" }], figures: { ready: 0, waiting: 0, held: 0, closed: 0, total: 2, stopped: 0 } } as unknown as ProjectView;
+    const n = nowOf(q, planFigures([], [], [{ id: "j", title: "Menu" }]), 0, 1);
+    expect(n).toMatchObject({ confirm: 1, rules: 1, waiting: 2 });
+    const cells = renderToStaticMarkup(<NowStrip now={n} names={{ making: [], made: [], waiting: [] }} notPosted={false} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(cells).toContain("1 to confirm · 1 from a Rule");
+  });
 });

@@ -2,6 +2,7 @@
 // job's price plus Pantara's fee, from posting), the credits its plan used, a warning at 80%, and the project's total. The owner sets
 // anything; a manager up to what the owner allows; every change is listed with who made it, and the owner can undo it (item 15).
 import { ActForm } from "@/ui/ActForm";
+import { WhyNot } from "@/ui/WhyNot";
 import { fmt, toInputString, CURRENCIES } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { setPotAction, removePotAction, undoPotChangeAction, setManagerLimitAction } from "@/app/_actions/projects";
@@ -50,7 +51,7 @@ const cell = (label: string, v: bigint, c: string) => <span className="grid"><sp
 export function Pots({ projectId, read, canSet, isOwner, gate, tz }: { projectId: string; read: Read; canSet: boolean; isOwner: boolean; gate: () => Gate; tz?: Fmt }) {
   const canAdd = read.free.length > 0 || !read.hasRest;
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 max-md:[&_summary]:min-h-11 max-md:[&_summary]:py-3">{/* 44 px to touch on a phone (QA 15 Dec Q15-19) */}
       <p className="text-[13px] text-ink-2 leading-[1.4]">A pot is the most this project spends on people&rsquo;s work and ads, one per plan. Pantara holds no money in it: money is held for each job once someone is hired. A job counts from when it is posted, at its price plus Pantara&rsquo;s fee. Credits come from your monthly allowance; each pot shows what its plan used.</p>
       {read.pots.length > 0 && <ul className="grid gap-2">{read.pots.map((p) => { const f = p.figures; const room = f.size + f.carried; return (
         <li key={p.id} className="rounded-[14px] bg-paper p-3.5 grid gap-2.5">
@@ -78,6 +79,7 @@ export function Pots({ projectId, read, canSet, isOwner, gate, tz }: { projectId
         <span className="flex gap-1.5 items-center"><input name="minor" inputMode="decimal" defaultValue={read.managersUpTo.minor > 0n ? toInputString(read.managersUpTo.minor) : ""} placeholder="0: managers cannot set pots" className={`${field} flex-1`} />
           <select name="currency" defaultValue={read.managersUpTo.currency} className={field}>{CURRENCIES.filter((c) => c !== "USDC").map((c) => <option key={c}>{c}</option>)}</select></span>
       </ActForm>}
+      {!canSet && (() => { const g = gate(); return <WhyNot why={g.ok ? "Only an owner or a manager of the project's company sets its pots." : g.why} />; })()}
       {read.changes.length > 0 && <div className="grid gap-1.5"><span className="text-[12px] font-semibold text-ink-3">Changes</span>
         <ul className="grid gap-1">{read.changes.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px]">

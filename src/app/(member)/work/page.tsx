@@ -12,10 +12,14 @@ import { Projects } from "@/modules/jobs/ui/work/Projects";
 import { WorkCard } from "@/modules/jobs/ui/work/Card";
 import { WorkMap } from "@/modules/jobs/ui/work/Map";
 import { workHref, type WorkParams } from "@/modules/jobs/ui/work/href";
-import { Band, Empty } from "@/ui/proto";
+import { Band, Empty, H } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
 import { readParams, fieldCode, dayEdge, num } from "@/core/params";
+import { ownerToDos } from "@/modules/studio/queries";
+import { ruleToDos, seesRuleWork } from "@/modules/projects/rule-queries";
+import { toDoOf } from "@/modules/assistant/home";
+import { NeedsNow } from "@/modules/assistant/ui/home/NeedsNow";
 
 export const metadata = { title: "My Work" };
 
@@ -27,12 +31,14 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
   if (!actor) redirect("/enter?to=/work");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="My Work" />;
   const narrow = { field: sp.field, counterparty: sp.with, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end") };
-  const [b, fields, all] = await Promise.all([
+  const [b, fields, all, yours, ruleWork] = await Promise.all([
     workBoard(actor.companyId, { state: sp.state, ...narrow }, { side: sp.side, band: sp.band, page: pageNo }),
     fieldCatalogue(),
     // the map at the top reads every state under the other filters: its lanes are the state filter, so it never narrows itself to one
     workList(actor.companyId, narrow),
+    ownerToDos(actor.companyId), seesRuleWork(actor) ? ruleToDos(actor.companyId) : [],
   ]);
+  const toDo = toDoOf({ yours, rules: ruleWork }); // Home's own rows for the owner's jobs and Rule work (QA 15 Dec Q15-7)
   const moves = await cardMoves(b.groups.flatMap((g) => g.rows)); // a card's fund, answer or decision is made on the card (W2)
   const filtered = !!(sp.state || sp.field || sp.with || sp.from || sp.to);
   const nothing = b.heldCount + b.issuedCount === 0;
@@ -72,6 +78,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
       {/* where every job stands, by state, each lane a door to that state below (client call 2026-11-26, 31:19 to 31:59) */}
       <div className="arrive grid min-w-0" style={{ "--delay": "40ms" } as React.CSSProperties}><WorkMap rows={all.rows} companyId={actor.companyId} side={b.side} sp={sp} now={b.now} more={all.more} tz={actor.settings} /></div>
       <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}><Chips b={b} sp={sp} fields={fields} /></div>
+      {toDo.length > 0 && !b.band && <section className="grid gap-4" aria-labelledby="todo-h"><H><span id="todo-h">Yours to do</span></H><NeedsNow rows={toDo} /></section>}
       {nothing ? (
         <EmptyState title={filtered ? "Nothing matches" : "Nothing here yet"} what={filtered ? "Loosen a filter." : "Accept a job from the market or post one, and it appears here at once."} next={filtered ? { label: "Clear filters", href: workHref({ side: sp.side }), scroll: false } : { label: "Open the market", href: "/market" }} />
       ) : b.band ? (

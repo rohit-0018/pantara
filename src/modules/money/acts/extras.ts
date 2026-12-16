@@ -129,7 +129,9 @@ export async function extraHeld(tx: Tx, extraId: string, ref: string, emit: Emit
 export async function extrasFollow(tx: Tx, holdId: string, outcome: "release" | "return", why: string) {
   const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.id", "holds.rail", "holds.payer_company_id", "holds.payee_company_id", "jobs.holder_company_id", "jobs.code"]).where("holds.id", "=", holdId).executeTakeFirst();
   if (!h) return;
-  await tx.updateTable("hold_extras").set({ state: "cancelled", why: `not paid in before ${why}` }).where("hold_id", "=", holdId).where("state", "=", "pending").execute();
+  const dropped = await tx.updateTable("hold_extras").set({ state: "cancelled", why: `not paid in before ${why}` }).where("hold_id", "=", holdId).where("state", "=", "pending").returning(["kind", "price_minor", "currency"]).execute();
+  for (const x of dropped.filter((d) => d.kind === "bonus")) // QA 15 Dec Q15-15
+    await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "extra.dropped", title: `The ${fmt(x.price_minor, x.currency)} bonus on ${h.code} was dropped`, body: `It was not paid in before ${why}, so nothing was charged for it.`, href: `/jobs/${h.code}#extras` });
   const held = await tx.selectFrom("hold_extras").selectAll().where("hold_id", "=", holdId).where("state", "=", "held").forUpdate().execute();
   const payee = h.payee_company_id ?? h.holder_company_id;
   for (const x of held) {

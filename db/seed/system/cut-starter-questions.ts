@@ -2274,8 +2274,7 @@ export const STARTER_QUESTIONS: Record<string, StarterQuestion[]> = {
           "label": "Only on a marketplace like Etsy, Amazon or Depop",
           "drop": [
             "shop",
-            "pol",
-            "test"
+            "pol"
           ],
           "add": [
             {
@@ -2512,8 +2511,7 @@ export const STARTER_QUESTIONS: Record<string, StarterQuestion[]> = {
           "label": "Only on a marketplace like Etsy, Amazon or Depop",
           "drop": [
             "shop",
-            "pol",
-            "test"
+            "pol"
           ],
           "add": [
             {
@@ -2750,8 +2748,7 @@ export const STARTER_QUESTIONS: Record<string, StarterQuestion[]> = {
           "label": "Only on a marketplace like Amazon, Etsy or eBay",
           "drop": [
             "shop",
-            "pol",
-            "test"
+            "pol"
           ],
           "add": [
             {
@@ -3270,9 +3267,9 @@ export const STARTER_QUESTIONS: Record<string, StarterQuestion[]> = {
                 "offer",
                 "company"
               ],
-              "scope": "Finding a small unit or room to rent, agreeing the lease and setting it up to take customers.",
+              "scope": "Finding a small unit or room to rent, agreeing the terms for you to sign and setting it up to take customers.",
               "criteria": [
-                "Lease or licence signed with costs known",
+                "Terms agreed with every cost known",
                 "Space fitted with what the work needs",
                 "Business rates and utilities in the business name"
               ],

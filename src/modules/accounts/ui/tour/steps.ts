@@ -62,8 +62,8 @@ export type Stop = Beat & {
 
 /** Ideas to start from, one tap puts them in the Studio's box: kinds of work the Studio breaks down even without a model (the rules
  *  engine matches words against its kinds of work, the starter ones left out: "Open a coffee shop", "Launch a Telegram mini app" and
- *  "Renovate a property for short lets" came back "not done" there; each of these made a plan of 6 to 8 jobs, tried 2026-12-15) */
-export const SUGGESTIONS = ["Launch an NFT collection", "Set up a DAO with clear voting rules", "Let shops accept crypto payments"] as const;
+ *  "Renovate a property for short lets" came back "not done" there; each of these made a plan of 5 or 6 jobs, tried 2026-12-16) */
+export const SUGGESTIONS = ["Build a swimming pool in the backyard", "Publish a research report on our market", "Review our codebase and ship it to production"] as const; // not crypto: shown to everyone (QA 15 Dec L8)
 
 const STUDIO = /^\/studio\/?$/;
 const NEW = "/studio?new=1";
@@ -87,13 +87,13 @@ export const JOURNEY: readonly Stop[] = [
   studio({ id: "templates", icon: "all", needs: "fresh", target: "templates",
     title: "Start from a template", line: "Ready plans for common goals. Pick one, answer a few questions and it is yours." }),
   studio({ id: "goal", icon: "sprout", needs: "fresh", target: "goal", act: "Pick one", done: "goal-picked", auto: true,
-    title: "What are you doing?", line: "Founding, scaling or both. The plan starts from it." }),
+    title: "What are you doing?", line: "Founding or growing. The plan starts from it." }),
   // one conversation, the member's own
   studio({ id: "type", icon: "pencil", target: "composer", act: "Type what you want to build", done: "typed", leave: "sent", ideas: SUGGESTIONS,
     title: "Say what you want to build", line: "In your own words, one sentence is enough. Attach a file or use the mic if you like." }),
   studio({ id: "send", icon: "arrow", target: "send", act: "Press send", done: "sent", auto: true,
     title: "Send it", line: "Enter sends too. A message costs a few credits." }),
-  studio({ id: "reply", icon: "bolt", target: "composer", done: "planned", auto: true, ideas: ["Make the plan"], act: "Reply, or ask for the plan",
+  studio({ id: "reply", icon: "bolt", only: "sent", target: "composer", done: "planned", auto: true, ideas: ["Make the plan"], act: "Reply, or ask for the plan",
     title: "Keep it going", line: "Answer in your own words. Ask for the plan when you are ready.",
     phases: [
       { when: "busy", beat: { target: "thread", title: "The Studio is on it", line: "It reads your goal and works out the jobs. Words appear as it writes them." } },
@@ -184,9 +184,9 @@ export function beatOf(stop: Stop, holds: (c: CheckId) => boolean): { beat: Beat
 
 export type Box = { left: number; top: number; width: number; height: number };
 export type Side = "right" | "left" | "below" | "above" | "corner" | "middle" | "dock";
-export type Placed = { x: number; y: number; side: Side };
+export type Placed = { x: number; y: number; side: Side; /** a phone card kept off what it lights, scrolling inside */ maxH?: number };
 
-const EDGE = 12, GAP = 18;
+const EDGE = 12, GAP = 18, MIN_CARD = 260; // the head, the title, a first line and the pinned row; past that it may cover a tall target's foot (QA 16 Dec RM-3)
 /** The phone's bar along the foot of the screen, which the docked card sits above. */
 export const PHONE = 768, BAR = 56;
 /** v kept between lo and hi; lo wins when the room is too small for both */
@@ -195,7 +195,15 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), M
 /** Where the card goes for a target: on a phone docked above the bar; else beside it (right, then left), under it, over it, or, when the
  *  target fills the screen, in the lower right corner over it; in the middle when there is nothing to point at. */
 export function placeCard(t: Box | null, vw: number, vh: number, cw: number, ch: number): Placed {
-  if (vw < PHONE) return { x: EDGE, y: Math.max(EDGE, vh - BAR - EDGE - ch), side: "dock" };
+  if (vw < PHONE) {
+    const dock = vh - BAR - EDGE;
+    if (!t || t.width <= 0 || t.top + t.height <= dock - ch || t.top >= vh - BAR - 4) return { x: EDGE, y: Math.max(EDGE, dock - ch), side: "dock" };
+    // docked it would cover what is lit: over or under it, where there is more room; with room for neither, docked and held short (QA 15 Dec Q15-10)
+    const over = t.top - GAP - EDGE, under = dock - (t.top + t.height + GAP);
+    if (Math.max(over, under) < MIN_CARD) { const h = Math.min(ch, MIN_CARD); return { x: EDGE, y: dock - h, side: "dock", maxH: h }; }
+    const h = Math.min(ch, Math.max(over, under));
+    return over >= under ? { x: EDGE, y: t.top - GAP - h, side: "above", maxH: h } : { x: EDGE, y: dock - h, side: "dock", maxH: h };
+  }
   if (!t || t.width <= 0 || t.height <= 0) return { x: Math.max(EDGE, (vw - cw) / 2), y: Math.max(EDGE, (vh - ch) / 2), side: "middle" };
   const midY = clamp(t.top + t.height / 2 - ch / 2, EDGE, vh - ch - EDGE);
   const midX = clamp(t.left + t.width / 2 - cw / 2, EDGE, vw - cw - EDGE);

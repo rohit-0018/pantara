@@ -31,7 +31,7 @@ import { heldNow, type HeldRow } from "../held";
 import { cutEconomics } from "../startup";
 import { locksOf } from "../locks";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview, withOwnerActs, renumberText } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { planWeeks, madeByAi, budgetOf } from "../board";
@@ -181,7 +181,16 @@ export const decompose = defineAct({
       const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template, input.__answers) : null)
         ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency: input.budgetCurrency ?? currency } : undefined, currency, registry, templates, fields, model: pick?.id, signal }));
       // the whole cut is kept: rows past the plan's limit are shown locked, never left out (client checklist 2026-12-14)
-      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withFormCheck(withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry))) } : r;
+      const moved = new Map<number, number>(), left: { what: string; because: string }[] = [];
+      const fit: DecomposeResult = r.outcome === "answered" ? { ...r, rows: withOwnerActs(withFormCheck(withPolicyReview(withCompanySetUp(r.rows, { objective: input.objective, brief: input.__brief }, registry))), [input.objective, input.__opened ?? "", ...(input.__brief ?? []).map((b) => b.a)], moved, left) } : r;
+      if (fit.outcome === "answered" && left.length) fit.basis = fit.basis ? { ...fit.basis, leftOut: [...fit.basis.leftOut, ...left] } // a cut with no basis gets one, so Left out shows them (QA 15 Dec round 5)
+        : { summary: fit.why ?? "", answers: [], assumptions: fit.assumed ? [{ about: "What was assumed", assumed: fit.assumed, change: "Tell me what is different.", rows: [] }] : [], leftOut: left };
+      if (fit.outcome === "answered" && moved.size) { // owner rows moved the seqs the basis and its words name
+        const to = (rows: number[]) => rows.flatMap((n) => (moved.has(n) ? [moved.get(n)!] : [])), w = (t: string) => renumberText(t, moved);
+        if (fit.basis) fit.basis = { summary: w(fit.basis.summary), answers: fit.basis.answers.map((x) => ({ ...x, effect: w(x.effect), rows: to(x.rows) })), assumptions: fit.basis.assumptions.map((x) => ({ ...x, assumed: w(x.assumed), change: w(x.change), rows: to(x.rows) })), leftOut: fit.basis.leftOut.map((x) => ({ what: w(x.what), because: w(x.because) })) };
+        if (fit.why) fit.why = w(fit.why);
+        if (fit.assumed) fit.assumed = w(fit.assumed);
+      }
       return fit.outcome === "answered" && fit.path !== "model" ? ({ ...fit, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : fit; // only a model's cut is weighed (user 2026-11-17)
     }, CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });

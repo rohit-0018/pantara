@@ -9,7 +9,7 @@ import { planFor } from "@/core/plans";
 import type { Tx } from "@/core/db/client";
 import { releaseIntent, refundIntent, cancelKeepFee } from "./acts/settle";
 import { enqueue } from "@/core/jobs";
-import { chargeOutsideFee, voidOutsideFee } from "./acts/owed";
+import { chargeOutsideFee, voidOutsideFee, repriceOutsideFee } from "./acts/owed";
 import { priceAgreed, extrasFollow } from "./acts/extras";
 
 const emitWith = (tx: Tx, e: Emitted) => (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) =>
@@ -79,6 +79,7 @@ onEvent("hold.charged_back", "money.extrasFollow", async (e, tx) => {
 });
 // a job paid outside Pantara still pays its fee (Take-Rate §5.8): invoiced to the poster when it is taken (money/owed.ts)
 onEvent("job.accepted", "money.outsideFee", async (e, tx) => chargeOutsideFee(tx, e.subjectId));
+onEvent("job.change_decided", "money.outsideFeeReprice", async (e, tx) => { const d = e.data as { decision?: string; changeId?: string; changed?: { price?: unknown } } | null; if (d?.decision === "agreed" && d.changed?.price) await repriceOutsideFee(tx, e.subjectId, d.changeId ?? e.id); });
 // handed back undelivered, whether the holder gave it back or the poster took back overdue work (27 S-2: only after the grace): the work
 // never happened, so the fee goes too (Take-Rate §5.10, "worker cancels or fails: everything goes back, fee included")
 onEvent("job.handed_back", "money.outsideFeeBack", async (e, tx) => {

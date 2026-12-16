@@ -151,11 +151,11 @@ export async function moneyFigures(companyId: string) {
 
 /** Four positions, each opening the jobs behind it (SCOPE Figure 7; design/08 §Money dashboard). Figures over every hold; lists capped at MONEY_LIST each. */
 export async function dashboard(companyId: string) {
-  const [holds, fig, balances, pendingPayouts, invoices, payouts, destinations] = await Promise.all([
+  const [holds, fig, balances, pendingPayouts, invoices, payouts, destinations, cutsBack] = await Promise.all([
     listHeads(companyId), moneyFigures(companyId),
     db().selectFrom("ledger_entries").select(["currency", sql<string>`sum(amount)::text`.as("bal")]).where("company_id", "=", companyId).groupBy("currency").execute(),
     db().selectFrom("payouts").select(["currency", sql<string>`sum(amount)::text`.as("bal")]).where("company_id", "=", companyId).where("state", "in", ["requested", "sent"]).groupBy("currency").execute(),
-    invoicesOf(companyId), payoutsOf(companyId), destinationsOf(companyId)]);
+    invoicesOf(companyId), payoutsOf(companyId), destinationsOf(companyId), cutsBackOf(companyId)]);
   const { sum: s } = fig;
   const owed = holds.filter((r) => !r.iAmPayer && ((r.state === "held" || r.state === "frozen") && ["delivered", "confirmed", "disputed"].includes(r.job_state) || r.releasePending));
   const owing = holds.filter((r) => r.iAmPayer && (r.state === "pending" || (r.state === "held" && r.job_state === "delivered")));
@@ -186,8 +186,17 @@ export async function dashboard(companyId: string) {
     direction: { toFund: s.toFund, paidIn: s.paidIn, heldForYou: s.heldForYou, received: s.received, paidOut: s.paidOut, paidInHeld: s.paidInHeld, heldForYouNow: s.heldForYouNow,
       sendingToYou: s.sendingToYou, sendingFromYou: s.sendingFromYou }, // a split sends only the share; the rest is the payer's again
     totals: { owed: s.owed, owing: s.owing, held: s.held, settled: s.settled },
-    available, invoices, payouts, destinations,
+    available, invoices, payouts, destinations, cutsBack,
   };
+}
+
+/** What a lower agreed price gave back to the payer, one row per agreed change (acts/extras.ts priceAgreed books it as `cut:<change>:<piece>`). */
+export async function cutsBackOf(companyId: string) {
+  const rows = await db().selectFrom("ledger_entries as le").innerJoin("holds as h", "h.id", "le.hold_id").innerJoin("jobs as j", "j.id", "h.job_id")
+    .select([sql<string>`split_part(le.ref, ':', 2)`.as("change_id"), sql<Date>`min(le.at)`.as("at"), sql<string>`(-sum(le.amount))::text`.as("amount"), "le.currency", "h.rail", "j.code", "j.title"])
+    .where("h.payer_company_id", "=", companyId).where("le.ref", "like", "cut:%").where("le.account", "like", "custody:%")
+    .groupBy([sql`split_part(le.ref, ':', 2)`, "le.currency", "h.rail", "j.code", "j.title"]).orderBy(sql`min(le.at)`, "desc").limit(100).execute();
+  return rows.map((r) => ({ ...r, amount: BigInt(r.amount) }));
 }
 
 export async function invoicesOf(companyId: string) {
@@ -256,3 +265,47 @@ export async function opsMoney() {
 export async function invoiceForJob(jobId: string) {
   return db().selectFrom("invoices").select(["number", "amount", "currency"]).where("job_id", "=", jobId).where("kind", "=", "work").executeTakeFirst();
 }
+
+export type Stray = { ref: string; amount: bigint | null; currency: string | null; stale: boolean; state: "returning" | "operator" | "returned"; subjectType?: string; subjectId?: string; at?: Date; why?: string };
+/** A return not settled after this is a person's, whatever the queue did: no line reads "being returned" for ever (QA 15 Dec R-5). */
+export const STRAY_OPERATOR_AFTER_MS = 2 * 3600_000;
+async function straysOf(subjectIds: string[]): Promise<Stray[]> {
+  if (!subjectIds.length) return [];
+  const evs = await db().selectFrom("events").select(["name", "data", "at", "subject_type", "subject_id"]).where("subject_id", "in", subjectIds)
+    .where("name", "in", ["payment.unmatched", "payment.refunded", "payment.refund_refused"]).orderBy("at").execute();
+  const said = (name: string, ref: string) => evs.some((e) => e.name === name && (e.data as { ref?: string }).ref === ref);
+  return evs.filter((e) => e.name === "payment.unmatched").map((e) => {
+    const d = e.data as { ref: string; paidMinor?: string | null; currency?: string | null; stale?: boolean; refund?: boolean; why?: string };
+    const late = !d.refund || Date.now() - new Date(e.at).getTime() > STRAY_OPERATOR_AFTER_MS;
+    return { ref: d.ref, amount: d.paidMinor ? BigInt(d.paidMinor) : null, currency: d.currency ?? null, stale: !!d.stale,
+      state: said("payment.refunded", d.ref) ? "returned" : said("payment.refund_refused", d.ref) || late ? "operator" : "returning",
+      subjectType: e.subject_type, subjectId: e.subject_id, at: new Date(e.at), why: d.why ?? "" };
+  });
+}
+/** Payments for a job that were not taken (money/jobs.ts unmatched), on every hold of it the company paid, with how far their return got (QA 15 Dec L-M2). */
+export async function strayPayments(jobId: string, companyId: string): Promise<Stray[]> {
+  const hs = await db().selectFrom("holds").select("id").where("job_id", "=", jobId).where("payer_company_id", "=", companyId).execute();
+  return straysOf(hs.map((h) => h.id));
+}
+/** Plan payments that were not taken (a plan cancelled before its payment came in), for the plan page (QA 15 Dec R-5). */
+export async function strayPlanPayments(companyId: string, investor: boolean): Promise<Stray[]> {
+  const ids = investor ? await db().selectFrom("investor_subscriptions").select("id").where("company_id", "=", companyId).where("state", "=", "cancelled").execute()
+    : await db().selectFrom("subscriptions").select("id").where("company_id", "=", companyId).where("state", "=", "cancelled").execute();
+  return straysOf(ids.map((r) => r.id));
+}
+/** For the operator: payments not taken that a person returns (Stripe refused, no payment intent, or the queue gave up), oldest first. */
+export const STRAYS_SHOWN = 200;
+export async function straysForOps(): Promise<{ rows: Stray[]; more: number }> {
+  const evs = await db().selectFrom("events").select("subject_id").distinct().where("name", "=", "payment.unmatched").execute(); // no age limit: an old one never drops off (QA 15 Dec round 6)
+  const all = (await straysOf(evs.map((e) => e.subject_id))).filter((x) => x.state === "operator").sort((a, b) => a.at!.getTime() - b.at!.getTime());
+  return { rows: all.slice(0, STRAYS_SHOWN), more: Math.max(0, all.length - STRAYS_SHOWN) };
+}
+
+export type OutsideFee = { number: string; state: string; amount: bigint; currency: string; due_at: Date | null; void_reason: string | null };
+/** A job paid outside Pantara: its fee invoice as it stands (the live one, else the last voided), for its poster (QA 15 Dec R-3). */
+export async function outsideFeeOf(jobId: string, companyId: string): Promise<OutsideFee | null> {
+  const r = await db().selectFrom("invoices").select(["number", "state", "amount", "currency", "due_at", "void_reason"]).where("job_id", "=", jobId).where("to_company_id", "=", companyId)
+    .where("kind", "=", "fee").where("hold_id", "is", null).orderBy(sql`state = 'void'`).orderBy("created_at", "desc").executeTakeFirst();
+  return r ? { ...r, amount: BigInt(r.amount) } : null;
+}
+

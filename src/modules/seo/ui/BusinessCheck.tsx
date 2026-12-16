@@ -22,7 +22,7 @@ function Row({ f, canAct }: { f: CheckFinding; canAct: boolean }) {
         {f.fix && <span className="text-[12.5px] text-ink-3 break-words">{f.fix}</span>}
       </span>
       {!f.ok && f.ask && canAct && (
-        <Link href={fixHref(f.ask)} className="col-start-2 justify-self-start inline-flex items-center gap-1.5 h-9 rounded-full bg-ink text-paper px-3.5 text-[13px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+        <Link href={fixHref(f.ask)} className="col-start-2 justify-self-start inline-flex items-center gap-1.5 h-9 tap-44 rounded-full bg-ink text-paper px-3.5 text-[13px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <Mark size={13} />Fix it
         </Link>
       )}
@@ -48,6 +48,12 @@ function Part({ title, state, note, findings, canAct, head }: { title: string; s
   );
 }
 
+/** "named by gpt-4o and gemini, not by sonar": one line per question, each engine once (QA 15 Dec L4). */
+export function byLine(by: { engine: string; named: boolean }[]): string {
+  const yes = by.filter((e) => e.named).map((e) => e.engine), no = by.filter((e) => !e.named).map((e) => e.engine);
+  return [yes.length ? `named by ${yes.join(", ")}` : "", no.length ? `${yes.length ? "not" : "not named"} by ${no.join(", ")}` : ""].filter(Boolean).join("; ");
+}
+
 export function BusinessCheck({ c, canAct }: { c: CheckView; canAct: boolean }) {
   const router = useRouter();
   useEffect(() => {
@@ -65,8 +71,8 @@ export function BusinessCheck({ c, canAct }: { c: CheckView; canAct: boolean }) 
         head={l?.mapsUrl ? <p className="text-[13px] text-ink-2"><a href={l.mapsUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">Open the listing on Google Maps</a>{l.address ? ` · ${l.address}` : ""}</p> : null} />
       <Part title="Reviews" state={c.google.state === "done" && !reviews.length ? "done" : c.google.state} note={c.google.state === "done" && !l ? "With no Google listing there are no Google reviews to read." : c.google.state === "done" ? null : c.google.note} findings={reviews} canAct={canAct} />
       <Part title="AI answers" state={c.ai.state} note={c.ai.note} findings={c.ai.findings} canAct={canAct}
-        head={c.ai.answers.length ? (
-          <ul className="grid gap-1 text-[13px] text-ink-2">{c.ai.answers.map((a, i) => <li key={i} className="break-words">{a.named ? "Named" : "Not named"} when asked “{a.prompt}”</li>)}</ul>
+        head={c.ai.questions.length ? (
+          <ul className="grid gap-1 text-[13px] text-ink-2">{c.ai.questions.map((q) => <li key={q.prompt} className="break-words">“{q.prompt}”: {byLine(q.by)}</li>)}</ul>
         ) : null} />
       {c.ai.runId && <p className="text-[12.5px] text-ink-3"><Link href={`/seo/ai?run=${c.ai.runId}`} className="underline underline-offset-2">Read the full AI answers</Link></p>}
     </div>

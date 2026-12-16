@@ -110,4 +110,16 @@ describe("the owner's to-do list (Checklist 46)", () => {
     const other = await setUp([row(1, "Sign the lease for the shop", { by: "you", price: null })]);
     expect(await ownerToDos(other.actor.companyId!)).toEqual([]); // another company's projects are not this one's
   });
+
+  it("leaves out a project that is gone: its own jobs no longer wait on the owner (QA 15 Dec Q15-7)", async () => {
+    // @spec Checklist 46 · Home and the project count the same, live, rows
+    const { actor, id } = await setUp([row(1, "Open a business bank account", { by: "you", price: null })]);
+    const pid = uuidv7(), code = `P-Z${pid.slice(-5).toUpperCase()}`;
+    await db().insertInto("projects").values({ id: pid, code, company_id: actor.companyId!, title: "Bookkeeping in Leeds", objective: "" }).execute();
+    await db().updateTable("studio_plans").set({ project_id: pid }).where("id", "=", id).execute();
+    expect((await ownerToDos(actor.companyId!)).map((r) => r.title)).toEqual(["Open a business bank account"]);
+    const { deleteProject } = await import("@/modules/projects/acts/delete");
+    expect((await deleteProject({ projectId: pid } as never, { actor })).ok).toBe(true);
+    expect(await ownerToDos(actor.companyId!)).toEqual([]);
+  });
 });

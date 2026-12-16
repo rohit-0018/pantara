@@ -26,4 +26,27 @@ describe("the Budget pots fold", () => {
     expect(manager).not.toContain("Undo"); expect(manager).not.toContain("Managers may set a pot"); expect(manager).toContain("Change");
     expect(potsLine({ ...read, pots: [], total: {} })).toBe("No pots yet · Pantara asks before every spend");
   });
+  it("tells a viewer why there are no controls, and gives a phone 44 px to touch (QA 15 Dec Q15-13, Q15-19)", () => {
+    const why = "A viewer reads; ask an owner or a manager to act for the company.";
+    const html = renderToStaticMarkup(<Pots projectId="x" read={read} canSet={false} isOwner={false} gate={() => ({ ok: false as const, why })} />);
+    expect(html).toContain(why);
+    expect(html).not.toContain("<button");
+    expect(renderToStaticMarkup(<Pots projectId="x" read={read} canSet isOwner gate={gate} />)).toContain("max-md:[&amp;_summary]:min-h-11");
+  });
+  it("says the page's reason once across sections, and why when the member may act but not here (QA 15 Dec Q15-13)", async () => {
+    const { sayOnce } = await import("@/core/authz");
+    const why = "A viewer reads; ask an owner or a manager to act for the company.", gateOnce = sayOnce({ ok: false, why });
+    const twice = renderToStaticMarkup(<><Pots projectId="x" read={read} canSet={false} isOwner={false} gate={gateOnce} /><Pots projectId="y" read={read} canSet={false} isOwner={false} gate={gateOnce} /></>);
+    expect(twice.split(why).length - 1).toBe(1);
+    expect(renderToStaticMarkup(<Pots projectId="x" read={read} canSet={false} isOwner={false} gate={gate} />)).toContain("Only an owner or a manager of the project&#x27;s company sets its pots.");
+  });
+  it("a viewer reads the reason once, in what the page shows first, not in a form they never see (QA 15 Dec R-13)", async () => {
+    const { sayOnce } = await import("@/core/authz");
+    const { WhyNot } = await import("@/ui/WhyNot");
+    const why = "A viewer reads; ask an owner or a manager to act for the company.", gate = sayOnce({ ok: false, why });
+    const lead = gate(); // as the project page takes it, under the head
+    const html = renderToStaticMarkup(<>{!lead.ok && <WhyNot why={lead.why} />}<Pots projectId="x" read={read} canSet={false} isOwner={false} gate={gate} /></>);
+    const visible = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&#x27;/g, "'");
+    expect(visible.split(why).length - 1).toBe(1);
+  });
 });
