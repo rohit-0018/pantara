@@ -19,7 +19,10 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   - Now (`plan-figures.ts`, `Summary` `plan`):
     - "X of Y done" counts posted jobs plus the plan's bricks to post plus Pantara AI's pieces; done is closed jobs plus the pieces made.
     - A line under the counts: "Not posted yet: 3 jobs · Pantara AI made 2 of 2" (and how many are being made).
-    - With nothing posted, the figure is the plan's, labelled "Planned": "what the jobs to post come to; nothing is posted yet".
+    - The figure is labelled "Total" (Checklist 28, in place of "Planned" or "Worth" with "and £X more planned, not posted"): the
+      plan's one total (design/08 "One total"), posted jobs at their price now and the rest to post, Pantara's fee on each, with a line
+      under it "£X work + £Y Pantara's fee". Before it, the project said the posted jobs' worth and the plan's rest apart, so it never
+      matched the plan page.
     - The owner's own jobs ("Yours", design/19) count in no planned worth; rows locked past the plan's limit do, as the plan card's
       total (`planCost`) counts them (QA 2026-12-14 A). On the map they read "Yours" then "Done" with no price, and "Locked" with
       See plans (`map.ts` `hold`).
@@ -29,7 +32,6 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
       rows, show them no Pantara AI switch, and the Summary says the undone ones as "Yours to do", not "Not posted yet".
       In Run, a priced row that waits on an undone Yours job is in no lane to post: it shows under "Waits on your own job"
       (`runPlan` `afterYours`), and keeps the run card on the page.
-    - With jobs posted, the worth stays theirs, with "and £X more planned, not posted".
   - Tested in `projects/__tests__/plan-figures.test.ts`, `summary-ui.test.tsx` (the screenshot's case) and
     `tests/journeys/project-column.spec.ts` (a template project's Summary).
 - **Cycle 2, 2026-11-28: the Projects list and the head's ring count the whole work too.**

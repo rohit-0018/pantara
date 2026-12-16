@@ -1,6 +1,6 @@
 // Insights from stored rows only; Premium means a paid plan, as no plan carries an Insights flag (client call 2026-11-07).
-import { madeByAi } from "./board";
-import type { Posted } from "./queries";
+import * as M from "./money";
+import { postedJobs, type Posted } from "./queries";
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
 import { fmt, takeRate, toDecimalString, noFeeOnTop } from "@/core/money";
@@ -44,7 +44,8 @@ export async function boardExtras(p: Plan): Promise<BoardExtras> {
   const fieldIds = [...new Set(p.rows.map((r) => r.fieldId))];
   const [plan, lock, made, aiCredits, quotes] = await Promise.all([planFor(db(), p.company_id), capitalLock(db(), p.company_id), aiWorksOf(p.id, p.company_id), aiWorkPrice(p.company_id), aiQuotesOf(p.id, p.company_id)]);
   const premium = isHouse(plan.code); const works = Object.fromEntries(made);
-  if (!premium || !fieldIds.length) return { raiser: !lock, premium, works, aiCredits, quotes };
+  const posted = await postedJobs(p); // posted rows at their job's price now, in every total (Checklist 28)
+  if (!premium || !fieldIds.length) return { raiser: !lock, premium, works, aiCredits, quotes, posted };
   const [names, jobs, posts] = await Promise.all([
     db().selectFrom("fields").select(["id", "name"]).where("id", "in", fieldIds).execute(),
     market({ fields: fieldIds, limit: 30 }, viewer), // a wider read, so demo and own jobs left out below never crowd real ones out (design/38 #27)
@@ -54,16 +55,17 @@ export async function boardExtras(p: Plan): Promise<BoardExtras> {
       .where("c.state", "=", "active").where("p.company_id", "<>", p.company_id).orderBy("p.created_at", "desc").limit(3).execute(),
   ]);
   const seen = jobs.rows.filter((j) => !j.demo && j.company_id !== p.company_id).slice(0, 8);
-  return { raiser: !lock, premium, works, aiCredits, quotes, insights: insightsOf(p, Object.fromEntries(names.map((f) => [f.id, f.name])), seen, posts) };
+  return { raiser: !lock, premium, works, aiCredits, quotes, posted, insights: insightsOf(p, Object.fromEntries(names.map((f) => [f.id, f.name])), seen, posts) };
 }
 
 export type PriceReading = { seq: number; title: string; fieldId: string; currency: string; plan: string | null; suggested: string | null; n: number; /** the plan's price against settled work, in whole percent (negative: cheaper); null without both */ pct: number | null };
 export type NetworkReading = { seq: number; title: string; fieldName: string; companyId: string; name: string; handle: string; n: number; worked: boolean; invite: string };
-export type CostReading = { currency: string; jobs: string; fee: string; pay: string; n: number };
+export type { CostReading } from "./money";
+type CostReading = M.CostReading;
 export type Readings = { prices: PriceReading[]; network: NetworkReading[]; cost: CostReading[]; unpriced: number };
 
 // still to post on the market: not posted, not a raise, not made by Pantara AI (paid in credits, not in money; design/38 #4, as the board's planCost)
-const open = (p: Pick<Plan, "rows">) => (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP" && !paidInCredits(p, r) && r.by !== "you"; // the owner's own job is never posted (QA 2026-12-14 A)
+const open = (_p: Pick<Plan, "rows">) => (r: Plan["rows"][number]) => !r.postedJobId && M.paidInMoney(r); // the owner's own job is never posted (QA 2026-12-14 A)
 
 /** Pure: every priced job's price beside what settled work in its field came to, the sample size, or none when too few (client call 2026-11-13). */
 export function priceReadings(p: Plan): PriceReading[] {
@@ -78,40 +80,17 @@ export function priceReadings(p: Plan): PriceReading[] {
   });
 }
 
-type MoneyRow = Plan["rows"][number] & { /** a posted job paid outside Pantara */ hold?: string | null };
-/** Pure: priced rows summed per currency: the prices, Pantara's fee on each job (charged per job, so summed, never taken on the total), the sum. */
-function costOf(rows: MoneyRow[]): CostReading[] {
-  const by = new Map<string, { jobs: bigint; fee: bigint; n: number }>();
-  for (const r of rows.filter((x) => x.price)) {
-    const jobs = BigInt(r.price!), at = by.get(r.currency) ?? { jobs: 0n, fee: 0n, n: 0 };
-    by.set(r.currency, { jobs: at.jobs + jobs, fee: at.fee + (noFeeOnTop(r.currency, r.hold ?? undefined) ? 0n : takeRate(jobs)), n: at.n + 1 });
-  }
-  return [...by].map(([currency, v]) => ({ currency, jobs: String(v.jobs), fee: String(v.fee), pay: String(v.jobs + v.fee), n: v.n }));
-}
-
-/** Pure: what posting the plan's unposted jobs now would cost, per currency: the prices, Pantara's fee on each job, and the sum. */
+/** Pure: what posting the plan's unposted jobs now would cost, per currency: the prices, Pantara's fee on each job, and the sum (studio/money). */
 export function costReadings(p: Plan): { cost: CostReading[]; unpriced: number } {
-  return { cost: costOf(p.rows.filter(open(p))), unpriced: p.rows.filter((r) => open(p)(r) && !r.price).length };
+  const m = M.planMoney(p);
+  return { cost: m.toPost, unpriced: m.unpriced.toPost };
 }
-
-/** Whether a row is paid in credits, not money: Pantara AI makes it (`madeByAi`), exactly as the board's planCost and the budget count it, so
- *  the Studio never quotes a total the board does not show (review of PR #56). postPlan still posts a preview beside its market build, which
- *  the board does not count either: that difference is the board's, tracked on its own (work list, 2026-12-08). */
-export const paidInCredits = (_p: Pick<Plan, "rows">, r: Plan["rows"][number]) => madeByAi(r);
-/** Pure: the rows with each posted one at its job's current price, currency and payment, and one whose job ended or is not found left out. */
-export function asPosted(rows: Plan["rows"], posted?: Posted): MoneyRow[] {
-  if (!posted) return rows;
-  return rows.flatMap((r) => { if (!r.postedJobId) return [r]; const j = posted.get(r.postedJobId); return j ? [{ ...r, price: j.price, currency: j.currency, hold: j.hold }] : []; });
-}
-export type PlanMoney = { /** every market job, posted ones at their job's current price */ all: CostReading[]; /** the unposted ones: what posting now costs */ toPost: CostReading[]; /** unpriced market jobs: all of them, and the unposted ones (the board's count) */ unpriced: { all: number; toPost: number }; /** rows Pantara AI makes, paid in credits */ aiRows: number };
-/** Pure: the plan's money as the Studio reads it (client chat 2026-12-07): it added the row prices itself, Pantara AI's included, so it said
- *  £1,782 where the plan's market work came to less, and it had no fee to quote. Same rows and fee as the board and Insights. */
-export function planMoney(p: Plan, posted?: Posted): PlanMoney {
-  // a job paid in money: not a raise (its fee is the raise's own) and not paid in credits, posted or not
-  const rows = asPosted(p.rows, posted).filter((r) => r.fieldId !== "CP" && !paidInCredits(p, r) && r.by !== "you");
-  const post = costReadings(p);
-  return { all: costOf(rows), toPost: post.cost, unpriced: { all: rows.filter((r) => !r.price).length, toPost: post.unpriced }, aiRows: p.rows.filter((r) => paidInCredits(p, r)).length };
-}
+/** Whether a row is paid in credits, not money (studio/money: the one rule every total uses, Checklist 28). */
+export const paidInCredits = (_p: Pick<Plan, "rows">, r: Plan["rows"][number]) => M.paidInCredits(r);
+export const asPosted = M.asPosted;
+export type PlanMoney = M.PlanMoneyData;
+/** The plan's money as every screen reads it (studio/money.ts, Checklist 28). */
+export const planMoney = (p: Plan, posted?: Posted): PlanMoney => M.planMoney(p, posted);
 
 /** Up to two companies per open job's field that delivered settled work there and are in the company's network or worked with it. */
 export async function networkReadings(p: Plan, fieldName: Record<string, string>): Promise<NetworkReading[]> {

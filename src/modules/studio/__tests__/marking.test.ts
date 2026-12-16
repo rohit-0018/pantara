@@ -17,6 +17,10 @@ import { boardExtras, insightsOf } from "../insights";
 import { aiRowOf } from "../ai-work";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
+import { takeRate } from "@/core/money";
+
+/** What a fitted plan's jobs are paid: each price with Pantara's fee on it, capital aside (studio/money, Checklist 28). */
+const paid = (rows: { fieldId: string; price: bigint | null }[]) => rows.filter((r) => r.fieldId !== "CP" && r.price).reduce((a, r) => a + r.price! + takeRate(r.price!), 0n);
 
 const AI = { kind: "brand identity", what: "Brand guide", aiHours: 2, marketWeeks: 3 };
 const row = (seq: number, o: Record<string, unknown> = {}) => ({ seq, title: `Job number ${seq}`, fieldId: "DS", typeCode: null, price: "50000", currency: "GBP", criteria: [`Check ${seq}`], scope: `Scope ${seq}`, phase: "build", dependsOn: seq > 1 ? [seq - 1] : [], postedJobId: null, ...o });
@@ -202,7 +206,8 @@ describe("budget and capital (2026-11-08)", () => {
   it("fitRows scales only estimates to the budget exactly, and gives up when fixed prices reach it", () => {
     const rows = [{ seq: 1, fieldId: "DS", currency: "GBP", price: 3000000n, priceFrom: "estimate" }, { seq: 2, fieldId: "GN", currency: "GBP", price: 6300000n, priceFrom: "estimate" }, { seq: 3, fieldId: "GN", currency: "GBP", price: 500000n, priceFrom: "member" }, { seq: 4, fieldId: "CP", currency: "GBP", price: null }];
     const out = fitRows(rows, 5000000n, "GBP")!;
-    expect(out.filter((r) => r.fieldId !== "CP").reduce((a, r) => a + r.price!, 0n)).toBe(5000000n);
+    // the jobs with Pantara's fee on each come within the budget, short of it by less than a unit and its fee per estimate (Checklist 28)
+    expect(paid(out)).toBeLessThanOrEqual(5000000n); expect(paid(out)).toBeGreaterThan(5000000n - 2n * 600n);
     expect(out[2]!.price).toBe(500000n);
     expect(out.every((r) => r.price === null || r.price % 100n === 0n)).toBe(true); // whole pounds
     expect(out[3]!.price).toBeNull();
@@ -211,17 +216,18 @@ describe("budget and capital (2026-11-08)", () => {
     const tiny = [{ seq: 1, fieldId: "GN", currency: "GBP", price: 3210000n, priceFrom: "estimate" }, { seq: 2, fieldId: "GN", currency: "GBP", price: 400n, priceFrom: "estimate" }, { seq: 3, fieldId: "GN", currency: "GBP", price: 2400n, priceFrom: "estimate" }];
     const fit = fitRows(tiny, 500000n, "GBP")!;
     expect(fit.every((r) => r.price! >= 100n && r.price! % 100n === 0n)).toBe(true);
-    expect(fit.reduce((a, r) => a + r.price!, 0n)).toBe(500000n);
+    expect(paid(fit)).toBeLessThanOrEqual(500000n); expect(paid(fit)).toBeGreaterThan(500000n - 3n * 600n);
     // a room under one whole unit per estimate is not fitted: the largest row took the shortfall and went to -£4 (PR 28 review)
     const many = Array.from({ length: 10 }, (_, i) => ({ seq: i + 1, fieldId: "GN", currency: "GBP", price: i === 0 ? 100000n : 10000n, priceFrom: "estimate" }));
-    expect(fitRows([...many, { seq: 11, fieldId: "GN", currency: "GBP", price: 99500n, priceFrom: "member" }], 100000n, "GBP")).toBeNull();
-    expect(fitRows([...many, { seq: 11, fieldId: "GN", currency: "GBP", price: 99000n, priceFrom: "member" }], 100000n, "GBP")!.every((r) => r.price! > 0n)).toBe(true);
+    expect(fitRows([...many, { seq: 11, fieldId: "GN", currency: "GBP", price: 85000n, priceFrom: "member" }], 100000n, "GBP")).toBeNull(); // £952 with its fee leaves £48: under £1 and its £5 fee for each of 10
+    expect(fitRows([...many, { seq: 11, fieldId: "GN", currency: "GBP", price: 80000n, priceFrom: "member" }], 100000n, "GBP")!.every((r) => r.price! > 0n)).toBe(true);
   });
 
   it("fitRows leaves a Pantara AI row out of the budget: it is paid in credits (review 2026-11-23)", () => {
     const rows = [{ seq: 1, fieldId: "GN", currency: "GBP", price: 150000n, priceFrom: "estimate" }, { seq: 2, fieldId: "DS", currency: "GBP", price: 50000n, priceFrom: "estimate", by: "ai" as const, ai: { kind: "logo concept" } }];
     const out = fitRows(rows, 200000n, "GBP")!;
-    expect(out[0]!.price).toBe(200000n);
+    expect(out[0]!.price! + takeRate(out[0]!.price!)).toBeLessThanOrEqual(200000n); // the job and its fee fill the budget (Checklist 28)
+    expect(out[0]!.price).toBe(178500n);
     expect(out[1]!.price).toBe(50000n);
   });
 
@@ -230,15 +236,16 @@ describe("budget and capital (2026-11-08)", () => {
     await db().updateTable("studio_plans").set({ budget_minor: "5000000", budget_currency: "GBP" }).where("id", "=", s.id).execute();
     const p = (await planById(s.id, s.co.id))!;
     const board = boardOf(p, {}, {});
-    expect(board.budget).toEqual({ minor: "5000000", currency: "GBP", over: true, totalMinor: "9300000", unpriced: 0 });
+    expect(board.budget).toEqual({ minor: "5000000", currency: "GBP", over: true, totalMinor: String(9300000n + takeRate(3000000n) + takeRate(6300000n)), unpriced: 0 }); // Pantara's fee on each job in it (Checklist 28)
     expect(board.unpriced).toEqual([]);
     expect(board.bricks[2]).toMatchObject({ price: null, raise: { minor: "15000000", currency: "GBP" } });
     const thread = (await db().insertInto("assistant_threads").values({ id: uuidv7(), company_id: s.co.id, person_id: s.actor.personId }).returning("id").executeTakeFirstOrThrow()).id;
     const card = await overBudget(s.id, s.actor, thread);
-    expect(card).toMatchObject({ type: "proposal", act: "studio.fitBudget", title: "The estimates come to £93,000, over your £50,000 budget", yes: "Fit to my budget (£50,000)", no: "Keep the real estimates (£93,000)" });
+    expect(card).toMatchObject({ type: "proposal", act: "studio.fitBudget", title: "The jobs come to £99,780 with Pantara's fee, over your £50,000 budget", yes: "Fit to my budget (£50,000)", no: "Keep the real estimates (£99,780)" });
     expect(await fitBudget({ planId: s.id }, { actor: s.actor })).toMatchObject({ ok: true, says: expect.stringMatching(/^Fitted to your £50,000 budget/) });
     const q = (await planById(s.id, s.co.id))!;
-    expect(boardOf(q, {}, {}).budget).toMatchObject({ over: false, totalMinor: "5000000" });
+    expect(boardOf(q, {}, {}).budget).toMatchObject({ over: false });
+    expect(BigInt(boardOf(q, {}, {}).budget!.totalMinor)).toBeGreaterThan(4990000n); // what is paid, fee in it, fills the budget
     expect(boardOf(q, {}, {}).bricks[0]).toMatchObject({ priceFrom: "estimate" });
     expect(await partsAfter("studio.fitBudget", { planId: s.id }, { planId: s.id }, s.actor)).toEqual(expect.arrayContaining([expect.objectContaining({ type: "board", compact: true, board: expect.objectContaining({ budget: expect.objectContaining({ over: false }) }) })]));
     expect(await overBudget(s.id, s.actor, thread)).toBeNull();
@@ -395,7 +402,7 @@ describe("the raise is the member's, and duplicates are refused (QA 2026-11-08)"
       expect((await stored(b))[0]!.raise ?? null).toBeNull();
       // no budget and no amount: the raise is what the other jobs add up to, said as an assumption (client call 2026-11-21, 01:19:41)
       const c = await decompose({ objective: "Open a café funded by investors." }, { actor: s.actor });
-      expect((await stored(c))[0]!.raise).toBe("40000");
+      expect((await stored(c))[0]!.raise).toBe("44800"); // what the jobs are paid, Pantara's fee in it (Checklist 28)
     } finally { setEngineForTests(null); }
   });
 
@@ -424,7 +431,7 @@ describe("the raise is the member's, and duplicates are refused (QA 2026-11-08)"
     const rows = [row(1, { by: "ai", ai: AI, price: "300000", dependsOn: [] }), row(2, { price: "50000", dependsOn: [] })].map((r) => PlanRow.parse(r));
     expect((await estimate(rows, null, false, false)).estimate.cost).toEqual({ GBP: "50000" });
     const chart = planCostChart({ id: "p", rows } as never, {});
-    expect(chart).toMatchObject({ total: "50000" });
+    expect(chart).toMatchObject({ total: String(50000n + takeRate(50000n)) }); // the plan's one total, fee in it (Checklist 28)
     expect(chart.bars.map((x) => x.seq)).toEqual([2]);
   });
 
@@ -433,7 +440,8 @@ describe("the raise is the member's, and duplicates are refused (QA 2026-11-08)"
     expect(settledPrice(fee, 500_000n, 6, true)).toMatchObject({ price: 10000n, priceFrom: "estimate" });
     expect(settledPrice({ ...fee, priceSource: "https://example.com/guess" }, 500_000n, 6, true)).toMatchObject({ price: 500_000n, priceFrom: "settled" });
     const fit = fitRows([{ seq: 1, fieldId: "LE", currency: "GBP", price: 10000n, priceFrom: "estimate", priceSource: FIXED_FEES[0]!.source }, { seq: 2, fieldId: "GN", currency: "GBP", price: 900000n, priceFrom: "estimate", priceSource: null }], 500000n, "GBP")!;
-    expect(fit.map((r) => r.price)).toEqual([10000n, 490000n]);
+    expect(fit[0]!.price).toBe(10000n);
+    expect(paid(fit)).toBeLessThanOrEqual(500000n); expect(paid(fit)).toBeGreaterThan(500000n - 600n);
   });
 
   it("fitBudget refuses a plan stored with two rows of one number rather than doubling one", async () => {

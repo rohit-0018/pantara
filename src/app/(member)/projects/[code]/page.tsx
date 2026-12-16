@@ -130,7 +130,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   const rooms = canEdit && actor.companyId ? (await mySocieties(actor.companyId)).map((r) => ({ id: r.id, name: r.name })) : []; // a job may be sent to one of them from the confirm sheet
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
-  const planNowAll = planFigures(ws); // the whole work for the head's ring and the Summary (design/35)
+  const planNowAll = planFigures(ws, p.jobs); // the whole work for the head's ring and the Summary (design/35)
   const counts = nowOf(p, planNowAll, overview.askers); // one source for the ring, the Now strip, Run, the Bricks line and the Summary (design/35)
   // your own project overviews the bricks your company sells: their money and your customers (client call 2026-11-26, 40:14)
   const sold = p.isOwner && actor.companyId ? { ...(await soldOverview(p.id, actor.companyId)), projectId: p.id } : undefined;

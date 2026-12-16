@@ -32,7 +32,7 @@ function Fig({ label, value, sub, i, small }: { label: string; value: React.Reac
   );
 }
 
-export function PlanHead({ plan, shape, cost, costBy, budget, action }: { plan: Plan; shape: ReturnType<typeof shapeOf>; cost: string; /** the total by currency, for the member's own beside it */ costBy?: Record<string, string>; /** the budget said against the total: "of £8,000 budget" */ budget?: { text: string; over: boolean } | null; /** the plan's one next step, at the head's end */ action?: React.ReactNode }) {
+export function PlanHead({ plan, shape, cost, costBy, costSplit, budget, action }: { /** the work and Pantara's fee in the total (Checklist 28) */ costSplit?: string; plan: Plan; shape: ReturnType<typeof shapeOf>; cost: string; /** the total by currency, for the member's own beside it */ costBy?: Record<string, string>; /** the budget said against the total: "of £8,000 budget" */ budget?: { text: string; over: boolean } | null; /** the plan's one next step, at the head's end */ action?: React.ReactNode }) {
   const { weeks, rough } = planWeeks(plan);
   const yourselves = plan.rows.filter((r) => r.couldDoItself).length;
   const editable = plan.state !== "posted";
@@ -56,7 +56,7 @@ export function PlanHead({ plan, shape, cost, costBy, budget, action }: { plan: 
       <ul aria-label="The plan in figures" className={`${STRIP} grid-cols-2 lg:grid-cols-4`}>
         <Fig i={0} label="Total" small={cost.length > 14}
           value={<>{cost}{costBy && Object.keys(costBy).length === 1 && <Approx minor={Object.values(costBy)[0]!} currency={Object.keys(costBy)[0]!} />}</>}
-          sub={budget ? <span className={budget.over ? "font-semibold text-disputed-deep" : undefined}>{budget.text}</span> : shape.unpriced.length ? `${shape.unpriced.length} without a price` : undefined} />
+          sub={<span className="grid gap-0.5">{costSplit && <span>{costSplit}</span>}{budget ? <span className={budget.over ? "font-semibold text-disputed-deep" : undefined}>{budget.text}</span> : shape.unpriced.length ? <span>{`${shape.unpriced.length} without a price`}</span> : null}</span>} />
         <Fig i={1} label="Jobs" value={<CountUp to={plan.rows.length} />} sub={yourselves ? `you could do ${yourselves}` : undefined} />
         <Fig i={2} label="Steps" value={<CountUp to={shape.depth} />} sub={`${shape.atOnce} at once`} />
         <Fig i={3} label="Weeks" value={weeks === null ? <span className="text-ink-3">?</span> : <><CountUp to={weeks} /><span className="text-[0.55em] text-ink-3"> wk</span></>} sub={weeks === null ? "not known yet" : rough ? "rough" : undefined} />

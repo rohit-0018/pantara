@@ -8,6 +8,7 @@ import type { takenBy } from "../queries";
 import { Summary } from "./panel/Summary";
 import type { PlanFigures, Now } from "../plan-figures";
 import { Sums } from "@/ui/Approx";
+import { payBy } from "@/modules/studio/money";
 import { Fold } from "./Fold";
 import { Sequence } from "./panel/Sequence";
 import { Takers } from "./panel/Takers";
@@ -33,12 +34,12 @@ export function ProjectStudio({ p, asks, thread, chat, running }: { p: ProjectVi
 export function ProjectFacts({ p, tz, gate, insights, taken, plan, sold, now, offers = 0 }: { /** your own project: what your company sells (client call 2026-11-26, 40:14) */ sold?: SoldOverview & { projectId: string }; p: ProjectView; tz: Fmt; gate: () => Gate; insights: Insights | null; taken: Awaited<ReturnType<typeof takenBy>>; /** the plan's unposted bricks and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures; now: Now; offers?: number }) {
   const joined = p.members.filter((m) => m.state === "joined").length;
   const invited = p.members.filter((m) => m.state === "invited").length; // a company that declined or left is not still invited (tester 2026-12-12)
-  const worth = Object.values(p.totals.cost).some((v) => v > 0n) ? p.totals.cost : plan?.planned ?? {};
-  const posted = Object.values(p.totals.cost).some((v) => v > 0n);
+  // the project's one total, as the Studio's board and plan page show it: every job paid in money with Pantara's fee (Checklist 28)
+  const worth = plan ? payBy(plan.money) : p.totals.cost;
   const mine = sold ? sold.bricks.length : p.jobs.filter((j) => j.mine).length;
   return (
     <>
-      <Fold title="Summary" short={<Sums by={worth} none="Nothing yet" />} line={<><Sums by={worth} none="Nothing yet" /> {posted ? "posted" : "planned"} · {offers} {offers === 1 ? "offer" : "offers"} · {plan?.ai.made ?? 0} of {plan?.ai.total ?? 0} made by Pantara AI</>}>
+      <Fold title="Summary" short={<Sums by={worth} none="Nothing yet" />} line={<><Sums by={worth} none="Nothing yet" /> in all · {offers} {offers === 1 ? "offer" : "offers"} · {plan?.ai.made ?? 0} of {plan?.ai.total ?? 0} made by Pantara AI</>}>
         <div className="grid gap-5 md:grid-cols-2 items-start"><div className="min-w-0"><Summary p={p} insights={insights} plan={plan} now={now} /></div>{sequence(p.jobs).length > 0 && <div className="min-w-0"><Sequence p={p} tz={tz} /></div>}</div>
       </Fold>
       <Fold title="Companies" line={`${p.company_name}, the owner${joined ? ` and ${joined} more` : ""}${invited ? ` · ${invited} invited` : ""}`} action={p.isOwner ? { label: "Invite a company" } : undefined}>

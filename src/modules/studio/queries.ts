@@ -29,7 +29,8 @@ export async function planById(id: string, companyId: string, viewer?: Viewer) {
   if (!p) return null;
   const rows = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
   const worked = new Set((await db().selectFrom("company_fields").select("field_id").where("company_id", "=", companyId).where("kind", "=", "worked").execute()).map((f) => f.field_id));
-  const fresh = viewer && p.state !== "posted" ? await estimate(rows, viewer, true, false) : null; // an estimated row keeps its stored price; settled work shows as its `suggested` (2026-11-08)
+  // every read fills the same way, with or without a viewer: the plan owner's own view, so a chat answer, the projects list and the page read one total (Checklist 28)
+  const fresh = p.state !== "posted" ? await estimate(rows, viewer ?? { personId: p.person_id, companyId: p.company_id, operator: false }, true, false) : null; // an estimated row keeps its stored price; settled work shows as its `suggested` (2026-11-08)
   return { ...p, rows: (fresh?.rows ?? rows).map((r) => ({ ...r, price: r.price ?? null, couldDoItself: worked.has(r.fieldId) })), estimate: fresh?.estimate ?? (p.estimate as Estimate), project: p.project_id ? await db().selectFrom("projects").select("code").where("id", "=", p.project_id).executeTakeFirst() : null };
 }
 

@@ -21,7 +21,7 @@ import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import { CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
 import { z } from "zod";
-import { fmt, toMinor, toDecimalString, CURRENCIES } from "@/core/money";
+import { fmt, toMinor, toDecimalString, CURRENCIES, takeRate, noFeeOnTop } from "@/core/money";
 import { underCap, openJobsOf, openJobsNeeded, planFor, intoProject } from "@/core/plans";
 import { acyclic, dropRow } from "../reshape";
 import { gateWhy } from "../gates";
@@ -33,7 +33,8 @@ import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanIn
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
-import { planCost, planWeeks, madeByAi, budgetOf } from "../board";
+import { planWeeks, madeByAi, budgetOf } from "../board";
+import { planMoney, payIn, paidInMoney, paidInCredits } from "../money";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
@@ -49,11 +50,12 @@ export function settledPrice(r: PlanRow, p50: bigint | null, n: number, settle: 
 /** The cut card's key figures in one sentence after "Key figures:" (client call 2026-11-26, 06:45: "we don't have key data here"): how many jobs
  *  Pantara AI makes, what the Market work comes to (in whole units, against the budget when it is over) and how long the plan runs, by the
  *  board's own sums (planCost, planWeeks). Empty when none is known. */
-export function keyFigures(est: { rows: PlanRow[]; estimate: Estimate }, total: bigint, currency: string, unpriced: boolean, overBudget?: bigint | null): string {
-  const ai = est.rows.filter(madeByAi).length;
+export function keyFigures(est: { rows: PlanRow[]; estimate: Estimate }, overBudget?: { minor: bigint; currency: string } | null): string {
+  const ai = est.rows.filter(paidInCredits).length;
   const { weeks, rough } = planWeeks(est);
-  const whole = fmt((total + 50n) / 100n * 100n, currency);
-  const bits = [ai ? `Pantara AI makes ${ai} of them` : "", total > 0n ? `the Market work comes to about ${whole}${unpriced ? " so far" : ""}${overBudget ? `, more than your budget of ${fmt(overBudget, currency)}` : ""}` : "", weeks ? `about ${weeks} week${weeks === 1 ? "" : "s"}${rough ? " (rough)" : ""} end to end` : ""].filter(Boolean);
+  // no money figure in the sentence: it is kept as said, and the plan's total moves with every edit; the card's live line under it and every
+  // other screen read the one sum (studio/money, Checklist 28: the same café showed four totals)
+  const bits = [ai ? `Pantara AI makes ${ai} of them` : "", overBudget ? `the jobs come to more than your budget of ${fmt(overBudget.minor, overBudget.currency)}` : "", weeks ? `about ${weeks} week${weeks === 1 ? "" : "s"}${rough ? " (rough)" : ""} end to end` : ""].filter(Boolean);
   return bits.length ? ` Key figures: ${bits.join(", ")}.` : "";
 }
 
@@ -205,7 +207,7 @@ export const decompose = defineAct({
     const gapped = estimateGaps(first.rows, budgetMinor);
     const est = gapped.some((r, i) => r !== first.rows[i]) ? await estimate(gapped, actor, false, false) : first;
     const label = res.label && templates.some((t) => t.label === res.label) ? res.label : null;
-    const total = planCost(est.rows).cost[currency] ?? 0n;
+    const total = payIn(planMoney(est).all, currency); // what the jobs are paid, Pantara's fee in it: the board's own total (Checklist 28)
     const raised = suggestRaise(est.rows, total, budgetMinor, currency);
     const kept = res.basis ? keptBasis(res.basis, input.__brief ?? [], new Set(rows.map((r) => r.seq)), capped.left, budgetMinor ? { amount: input.budget!, currency, totalMinor: total.toString() } : undefined) : null;
     const basis = kept && raised.assumption ? { ...kept, assumptions: [...kept.assumptions, raised.assumption] } : kept;
@@ -213,10 +215,9 @@ export const decompose = defineAct({
     const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : [res.assumed, raised.assumption?.assumed].filter(Boolean).join(" ") || null; // a cut with no basis keeps the raise (review 2026-11-23)
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
-    const unpriced = est.rows.some((r) => r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && !r.price);
     const over = budgetMinor && total > budgetMinor ? "Ask me to fit the plan to your budget." : ""; // the sum against the budget is in the key figures, on the card too (review of #65)
     // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)
-    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${keyFigures(est, total, currency, unpriced, over ? budgetMinor : null)}${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
+    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${keyFigures(est, over && budgetMinor ? { minor: budgetMinor, currency } : null)}${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
   },
 });
 
@@ -248,7 +249,7 @@ export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | nu
   const capital = rows.find((r) => r.fieldId === CAPITAL_FIELD); // one raise funds the plan: only the first capital row carries it (review 2026-11-23)
   const raise = budget === null ? total : total - budget;
   if (!capital || rows.some((r) => r.fieldId === CAPITAL_FIELD && r.raise) || raise <= 0n) return { rows, assumption: null };
-  const sofar = rows.some((r) => r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && !r.price) ? " so far" : "";
+  const sofar = rows.some((r) => paidInMoney(r) && !r.price) ? " so far" : "";
   return { rows: rows.map((r) => (r.seq === capital.seq ? { ...r, raise: raise.toString() } : r)),
     assumption: { about: "How much to raise", assumed: budget === null ? `Raise ${fmt(raise, currency)}, what the other jobs add up to${sofar}, as you did not say you have money for them.` : `Raise ${fmt(raise, currency)}, what the jobs cost${sofar} beyond your budget of ${fmt(budget, currency)}.`, change: "Tell me how much you have and I will raise only the rest.", rows: [capital.seq] } };
 }
@@ -667,21 +668,31 @@ export const setBy = defineAct({
   },
 });
 
-/** Pure: estimated rows scaled so the plan's work (capital rows aside) adds up to the budget; settled and member prices stay. Null when those alone
- *  reach it, or leave less than one whole unit for each estimate. */
+/** Pure: estimated rows scaled so what the plan's jobs are paid, Pantara's fee on each in it, comes within the budget (capital rows, the
+ *  owner's own and Pantara AI's aside, as every total counts them: studio/money, Checklist 28); settled and member prices stay. Null when
+ *  those alone reach it, or leave less than one whole unit for each estimate. */
 export function fitRows<R extends { seq: number; fieldId: string; currency: string; price: bigint | null; priceFrom?: string; priceSource?: string | null; by?: "market" | "ai" | "you"; ai?: unknown }>(rows: R[], budget: bigint, currency: string): R[] | null {
-  const work = rows.filter((r) => r.fieldId !== CAPITAL_FIELD && r.currency === currency && r.price && !madeByAi(r)); // Pantara AI rows are paid in credits, not from the budget
+  const work = rows.filter((r) => r.currency === currency && r.price && paidInMoney(r)); // Pantara AI rows are paid in credits, not from the budget
   const scales = (r: R) => r.priceFrom === "estimate" && !isFixedFee(r.priceSource);
-  const fixed = work.filter((r) => !scales(r)).reduce((a, r) => a + r.price!, 0n);
+  const withFee = (n: bigint) => n + (noFeeOnTop(currency) ? 0n : takeRate(n));
+  const fixed = work.filter((r) => !scales(r)).reduce((a, r) => a + withFee(r.price!), 0n);
   const est = work.filter(scales);
   const estTotal = est.reduce((a, r) => a + r.price!, 0n);
   if (fixed >= budget || !estTotal) return null;
-  const room = budget - fixed;
   // each estimate keeps at least one whole unit, so a room smaller than that cannot be fitted: the largest row took the shortfall and went negative (PR 28 review)
-  if (room < 100n * BigInt(est.length)) return null;
-  // whole units each (QA 2026-11-08: £392.92); what rounding leaves lands on the largest row, so the total is the budget exactly
-  const scaled = new Map(est.map((r) => [r.seq, ((r.price! * room) / estTotal / 100n) * 100n || 100n])); // never below one whole unit: a job fitted to £0 read as unpriced
-  const big = est.reduce((a, r) => (r.price! > a.price! ? r : a)); scaled.set(big.seq, scaled.get(big.seq)! + room - [...scaled.values()].reduce((a, v) => a + v, 0n));
+  if (budget - fixed < withFee(100n) * BigInt(est.length)) return null;
+  // whole units each (QA 2026-11-08: £392.92); what rounding leaves lands on the largest row, so the work is the room exactly
+  const scale = (room: bigint) => {
+    const scaled = new Map(est.map((r) => [r.seq, ((r.price! * room) / estTotal / 100n) * 100n || 100n])); // never below one whole unit: a job fitted to £0 read as unpriced
+    const big = est.reduce((a, r) => (r.price! > a.price! ? r : a)); scaled.set(big.seq, scaled.get(big.seq)! + room - [...scaled.values()].reduce((a, v) => a + v, 0n));
+    return scaled;
+  };
+  const paid = (m: Map<number, bigint>) => [...m.values()].reduce((a, v) => a + withFee(v), 0n);
+  // the most work, in whole units, whose jobs with Pantara's fee on each still come within what the budget leaves (the fee is banded per job)
+  let lo = 100n * BigInt(est.length), hi = budget - fixed;
+  if (paid(scale(lo)) > budget - fixed) return null;
+  while (hi - lo > 100n) { const mid = (lo + hi) / 2n / 100n * 100n; if (paid(scale(mid)) <= budget - fixed) lo = mid; else hi = mid; }
+  const scaled = scale(paid(scale(hi)) <= budget - fixed ? hi : lo);
   return rows.map((r) => (scaled.has(r.seq) ? { ...r, price: scaled.get(r.seq)! } : r));
 }
 
@@ -699,7 +710,9 @@ export const fitBudget = defineAct({
     if (new Set(rows.map((r) => r.seq)).size !== rows.length) throw new Refused("Two rows of this plan share a number, so nothing was fitted; renumber them on the board first.", "dup-seq");
     const apart = budgetOf({ ...p, budget_minor: String(p.budget_minor), rows })?.apart;
     if (apart) throw new Refused(`Your budget is in ${currency} and the work is priced in ${apart}, so nothing was fitted to it.`, "other-currency"); // never compared across currencies (QA 2026-12-12 #49)
-    const fitted = fitRows(rows.filter((r) => !r.postedJobId), budget, currency);
+    // what is posted already comes off the budget first, at its price with Pantara's fee, as the board counts it (Checklist 28)
+    const spent = payIn(planMoney({ rows: rows.filter((r) => r.postedJobId) }).all, currency);
+    const fitted = spent < budget ? fitRows(rows.filter((r) => !r.postedJobId), budget - spent, currency) : null;
     if (!fitted) throw new Refused(`The prices from settled work and your own leave too little of your ${fmt(budget, currency)} budget to give each estimated job at least a whole unit, so nothing was fitted. Raise the budget, or set those prices yourself.`, "over-fixed");
     const bySeq = new Map(fitted.map((r) => [r.seq, r]));
     const out = rows.map((r) => bySeq.get(r.seq) ?? r);

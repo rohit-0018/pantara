@@ -1,7 +1,7 @@
 // The cards a change leaves in the thread, worked out by the server from what is stored now, never from the model's words (design/29 §Job cards).
 import type { Actor } from "@/core/session";
 import type { BoardData, Part, PlanCard } from "@/core/agent/turns";
-import { planById } from "@/modules/studio/queries";
+import { planById, postedJobs } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
 import { boardOf, budgetOf } from "@/modules/studio/board";
 import { fmt } from "@/core/money";
@@ -106,14 +106,14 @@ const sourceWords = (b: PlanCard) => b.priceFrom === "settled" ? b.priceSource ?
  *  and one card to fit the estimates to the budget; Not now keeps the real estimates. */
 export async function overBudget(planId: string, actor: Actor, threadId: string): Promise<Part | null> {
   const p = /^[0-9a-f-]{36}$/.test(planId) ? await planById(planId, actor.companyId!) : null;
-  const b = p ? budgetOf(p) : null;
+  const b = p ? budgetOf(p, await postedJobs(p)) : null; // the board's own total, fee in it (Checklist 28)
   if (!p || !b?.over) return null;
   const board = await boardFor(p);
   const big = board.bricks.filter((x) => x.fieldId !== "CP" && x.price && x.currency === b.currency).sort((a, z) => (BigInt(z.price!) > BigInt(a.price!) ? 1 : -1)).slice(0, 2);
   const proof = big.map((x) => `${x.title} ${fmt(BigInt(x.price!), x.currency)} (${sourceWords(x)})`).join("; ");
   const total = fmt(BigInt(b.totalMinor), b.currency); const budget = fmt(BigInt(b.minor), b.currency);
   const pr = await propose(actor, threadId, { act: "studio.fitBudget", tier: "commit", intent: "Fit the estimates to my budget", input: { planId: p.id } });
-  return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, title: `The estimates come to ${total}, over your ${budget} budget`, lines: [`The biggest: ${proof}.`, "Fitting scales the estimated jobs down together; prices from settled work and your own stay."], yes: `Fit to my budget (${budget})`, no: `Keep the real estimates (${total})` };
+  return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, title: `The jobs come to ${total} with Pantara's fee, over your ${budget} budget`, lines: [`The biggest: ${proof}.`, "Fitting scales the estimated jobs down together, Pantara's fee on each inside the budget; prices from settled work and your own stay."], yes: `Fit to my budget (${budget})`, no: `Keep the real estimates (${total})` };
 }
 
 /** The Undo of a plan edit: a proposal that sets the changed rows back, refused if the plan moved since. */

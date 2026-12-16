@@ -55,13 +55,14 @@ describe("price and cost readings", () => {
   });
 
   // review of PR #56: a USDC job's escrow takes the plan's share from the worker, so no fee is added on top (money/events.ts ensureHold)
-  // review of PR #56: the Studio's money never differs from the board's: every row Pantara AI makes is credits, a preview included
-  it("counts every row Pantara AI makes as credits and matches the board's total", () => {
+  // review of PR #56: the Studio's money never differs from the board's. Checklist 28: a preview's build is posted to the market beside
+  // its piece (postPlan), so it is paid in money everywhere, the board included; only a piece Pantara AI makes outright is credits
+  it("counts a row Pantara AI makes as credits, a preview's build as money, and matches the board's total", () => {
     const shop = { kind: "website preview", what: null }, brand = { kind: "brand identity", what: "Brand guide" };
     const p = plan([{ seq: 1, title: "Online shop with checkout", fieldId: "FE", price: 200000n, by: "ai", ai: shop }, { seq: 2, title: "Brand identity", fieldId: "DS", price: 50000n, by: "ai", ai: brand },
       { seq: 3, price: 70000n }, { seq: 4, price: 30000n, by: "market", ai: brand }, { seq: 5, fieldId: "CP", price: 900000n }]);
     const m = planMoney(p);
-    expect(m).toMatchObject({ all: [{ jobs: "100000", n: 2 }], aiRows: 2 });
+    expect(m).toMatchObject({ all: [{ jobs: "300000", n: 3 }], aiRows: 1 });
     expect(BigInt(m.all[0]!.jobs)).toBe(planCost(p.rows).cost.GBP);
     expect(m.toPost).toEqual(m.all);
   });

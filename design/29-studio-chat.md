@@ -345,8 +345,8 @@ and fee). `FEE_LINE` (`core/engine/converse.ts`) is in every turn: the rule in w
 `TAKE_RATE_RULE`) so it cannot drift from the fee charged; never say the fee is unknown; never add row prices; for a sum the member asks
 for (what to charge, profit, break-even) read `studio_plan`, use its money and the member's own figures, show the sum in a line, ask only
 for a figure only they know. The "never write totals in text" rule keeps that one exception. After review (PR #56): **credits** are exactly the board's `madeByAi` rows
-(`paidInCredits`), previews included, so the Studio never quotes a total the board and budget do not show (postPlan still posts a preview
-beside its market build, which the board does not count: tracked separately). **USDC**: no fee on top only for a job held in Pantara's
+(`paidInCredits`), so the Studio never quotes a total the board and budget do not show. Since Checklist 28 a preview's build is money
+everywhere, the board included, as postPlan posts it to the market beside its piece; the sum is `studio/money.ts` (design/08 "One total"). **USDC**: no fee on top only for a job held in Pantara's
 escrow, the default (`noFeeOnTop`; the escrow keeps the plan's `fee_bps` from the worker, `money/events.ts`); a posted job paid outside
 (`hold: "none"`) is invoiced the fee (`money/acts/owed.ts`), and an unposted USDC row carries `feeIfPaidOutside`. **Posted rows** are read
 at their job's current price, currency and hold (`studio/queries.ts` `postedJobs`; `jobs_edit` and `projects_repriceJobs` never write back

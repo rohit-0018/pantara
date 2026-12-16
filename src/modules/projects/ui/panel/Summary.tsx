@@ -2,6 +2,7 @@
 // interest its jobs drew, and the one door that matters to this reader.
 import Link from "next/link";
 import { Sums } from "@/ui/Approx";
+import { payBy, splitSays } from "@/modules/studio/money";
 import { CountUp } from "@/ui/CountUp";
 import { Reveal } from "@/ui/motion";
 import type { ProjectView } from "../../project-queries";
@@ -50,9 +51,10 @@ export function Summary({ p, insights, plan, now }: { p: ProjectView; insights: 
         </p>
       )}
       <div className="grid gap-0.5">
-        <span className="text-[12px] font-semibold text-ink-3">{!has(p.totals.cost) && plan && has(plan.planned) ? "Planned" : "Worth"}</span>
-        <span className="font-display font-[800] text-[20px] leading-[1.15] tracking-[-0.03em] text-ink break-words min-w-0"><Sums by={!has(p.totals.cost) && plan && has(plan.planned) ? plan.planned : p.totals.cost} none="Nothing yet" /></span>
-        {has(p.totals.cost) && plan && has(plan.planned) && <span className="text-[11.5px] text-ink-3">and <Sums by={plan.planned} /> more planned, not posted</span>}
+        {/* the one total the Studio's board and the plan page show too: every job paid in money, posted at its price now, with Pantara's fee (Checklist 28) */}
+        <span className="text-[12px] font-semibold text-ink-3">Total</span>
+        <span className="font-display font-[800] text-[20px] leading-[1.15] tracking-[-0.03em] text-ink break-words min-w-0"><Sums by={plan ? payBy(plan.money) : p.totals.cost} none="Nothing yet" /></span>
+        {plan && plan.money.length > 0 && <span className="text-[11.5px] text-ink-3 break-words">{splitSays(plan.money)}</span>}
         {/* one line under the worth only when there is money to speak of (client call 2026-11-26, 13:22: "Nothing yet. Nothing up front") */}
         {(has(p.upfront) || has(p.totals.remaining)) && <span className="text-[11.5px] text-ink-3 break-words">{has(p.upfront) && <><Sums by={p.upfront} /> up front</>}{has(p.upfront) && has(p.totals.remaining) && " · "}{has(p.totals.remaining) && <><Sums by={p.totals.remaining} /> to confirm</>}</span>}
       </div>

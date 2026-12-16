@@ -2,7 +2,7 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import type { PlanCard, BoardData } from "@/core/agent/turns";
+import type { PlanCard, BoardData, PlanMoneyData } from "@/core/agent/turns";
 import { planById } from "@/modules/studio/queries";
 import { boardFor } from "@/modules/agent/cards";
 import { projectPlanIds } from "@/modules/agent/queries";
@@ -19,7 +19,7 @@ export async function briefOf(p: { id: string; existing_business: boolean; busin
 }
 
 export type Brick = PlanCard & { jobState: string | null; jobCode: string | null; /** companies waiting on the poster's yes for the posted job (asks and offers) */ asks?: number; /** why a failed Pantara AI piece did not finish, as its row says (shown inline under Pantara AI results) */ workSays?: string | null };
-export type Workspace = { planId: string; at: string; /** the day each unposted row is due, by seq, as set in the confirm-before-post sheet */ dues?: Record<number, string>; done: Brick[]; market: Brick[]; /** every brick in the plan's own order, for the project map (client call 2026-11-13) */ bricks?: Brick[]; /** why some bricks are locked and what opens them (studio/locks.ts) */ locks?: string | null; planState?: string; fields?: { id: string; name: string }[]; insights?: NonNullable<BoardData["insights"]> };
+export type Workspace = { /** the plan's money as its board reads it (studio/money, Checklist 28) */ money?: PlanMoneyData; planId: string; at: string; /** the day each unposted row is due, by seq, as set in the confirm-before-post sheet */ dues?: Record<number, string>; done: Brick[]; market: Brick[]; /** every brick in the plan's own order, for the project map (client call 2026-11-13) */ bricks?: Brick[]; /** why some bricks are locked and what opens them (studio/locks.ts) */ locks?: string | null; planState?: string; fields?: { id: string; name: string }[]; insights?: NonNullable<BoardData["insights"]> };
 
 /** The owner's plan(s) behind this project: bricks Pantara does (ai.by "ai") apart from those that go to the market, each with the state of the job it became. */
 export async function workspaceOf(projectId: string, actor: Actor): Promise<Workspace[]> {
@@ -39,7 +39,7 @@ export async function workspaceOf(projectId: string, actor: Actor): Promise<Work
     ]);
     const bricks = board.bricks.map((b): Brick => { const j = jobs.find((x) => x.id === b.postedJobId); return { ...b, workSays: whys.find((x) => x.id === b.ai?.work?.id)?.error ?? null, jobState: j?.state ?? null, jobCode: j?.code ?? null, asks: new Set(asking.filter((a) => a.job_id === b.postedJobId).map((a) => a.by_company_id)).size }; });
     const dues = Object.fromEntries(((Array.isArray(p.rows) ? p.rows : []) as { seq: number; due?: string | null }[]).flatMap((r) => (r.due ? [[r.seq, r.due]] : [])));
-    return { planId: id, at: board.at, dues, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai"), bricks, locks: board.locks ?? null, planState: board.state, fields: board.fields, insights: board.insights };
+    return { money: board.money, planId: id, at: board.at, dues, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai"), bricks, locks: board.locks ?? null, planState: board.state, fields: board.fields, insights: board.insights };
   };
   return (await Promise.all(plans.map(({ id }) => one(id)))).filter((w): w is Workspace => !!w);
 }
