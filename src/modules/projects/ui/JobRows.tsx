@@ -35,7 +35,9 @@ export function Badge({ cls, children }: { cls: string; children: React.ReactNod
   return <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap ${cls}`}>{children}</span>;
 }
 
-function Who({ kind, name }: { kind: "market" | "ai" | "capital" | "holder"; name?: React.ReactNode }) {
+function Who({ kind, name }: { kind: "market" | "ai" | "capital" | "holder" | "owner" | "professional"; name?: React.ReactNode }) {
+  if (kind === "owner") return <span className="font-semibold text-ink">You</span>;
+  if (kind === "professional") return <span>Licensed professional</span>;
   if (kind === "ai") return <span className="inline-flex items-center gap-1 text-brand-ink font-semibold"><Mark size={13} />Pantara AI</span>;
   if (kind === "capital") return <span className="font-semibold text-held-deep">Capital</span>;
   if (kind === "holder") return <span className="inline-flex items-center gap-1.5 min-w-0"><span className="truncate">{name}</span></span>;
@@ -130,7 +132,7 @@ export function BrickRow({ b, planId, at, of, canEdit, ready, doneSeqs, poster, 
   const waits = b.after.filter((a) => !doneSeqs.has(a.seq));
   const facts: Facts = { ...NO_FACTS, steps: new Map([[id, { projectId: poster.id, code: poster.code, step: b.seq, of }]]), waits: b.after.length ? new Map([[id, { codes: b.after.map((a) => `#${a.seq}`), unseen: 0, depth: 1 }]]) : new Map() };
   const status = b.yours ? (b.yours.done ? "Done" : "Yours") : b.capital?.locked || b.locked ? "Locked" : b.price === null ? "Needs a price" : waits.length ? `Waits on ${waits.map((a) => a.seq).join(", ")}` : "Ready to post";
-  const kind = b.capital ? "capital" : b.ai?.by === "ai" ? "ai" : "market";
+  const kind = b.capital ? "capital" : b.ai?.by === "ai" ? "ai" : b.yours || b.doer?.who === "owner" ? "owner" : b.doer?.who === "professional" ? "professional" : "market";
   return (
     <Shell accent={b.hue.solid} title={b.title} code={`#${b.seq}`} who={<Who kind={kind} />} wait={b.after.length ? `after ${b.after.map((a) => `#${a.seq}`).join(", ")}` : null}
       field={<FieldMark id={b.fieldId} name={b.fieldName} hue={b.hue} size={30} />}
@@ -142,6 +144,7 @@ export function BrickRow({ b, planId, at, of, canEdit, ready, doneSeqs, poster, 
         {b.price !== null && !b.yours && <span>{fmt(BigInt(b.price), b.currency)}<span className="ml-1"><PriceFrom r={{ price: BigInt(b.price), priceFrom: b.priceFrom, priceSource: b.priceSource, suggested: b.suggested }} /></span></span>}
         {b.capital?.locked && b.capital.why && <span className="text-ink-3">{b.capital.why}</span>}
       </div>
+      {b.doer && <p className="text-[12.5px] text-ink-2"><b className="font-semibold text-ink">Who does it: {b.doer.label}.</b> {b.doer.why}</p>}
       {b.ai && !b.locked && !b.yours && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} quote={canEdit ? <RunAiWorkButton planId={planId} seq={b.seq} mode={b.ai.mode} oneTap /> : undefined} />}
       <Checks items={b.criteria} />
       {canEdit && (

@@ -21,7 +21,7 @@ const QUIET_HUE = { solid: "var(--color-mute)", room: "var(--color-mute-room)", 
 
 export const eyebrow = "text-[12px] font-semibold text-ink-3";
 
-export type BrickData = { seq: number; title: string; optional?: boolean; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from" | "gate" | "yours">;
+export type BrickData = { /** who does it and why (Checklist 29) */ doer?: PlanCard["doer"]; seq: number; title: string; optional?: boolean; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from" | "gate" | "yours">;
 export type Ref = { seq: number; title: string };
 
 export const hueOf = (hue?: FieldHue) => hue?.hue ?? QUIET_HUE;
@@ -162,8 +162,15 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, beside, chi
               <div className={`${tile} col-span-2`}>
                 <dt className={eyebrow}>Who does it</dt>
                 <dd><AiSwitch bare beside={beside} ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} /></dd>
+                {r.doer && <dd className="mt-1.5 text-[11.5px] leading-snug text-ink-3">{r.doer.why}</dd>}
               </div>
-            ) : who}
+            ) : who ?? (r.doer && (
+              <div className={`${tile} col-span-2`}>
+                <dt className={eyebrow}>Who does it</dt>
+                <dd className="text-[13px] text-ink font-semibold">{r.doer.label}</dd>
+                <dd className="text-[11.5px] leading-snug text-ink-3">{r.doer.why}</dd>
+              </div>
+            ))}
           </dl>
 
           <DoneChecks seq={r.seq} checks={r.criteria} room={h.room} deep={h.deep} edit={mine} />

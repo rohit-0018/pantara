@@ -202,26 +202,36 @@ export const withoutClient = (title: string) => title.replace(FOR_WHOM, "$1").re
 /** How Pantara AI can help with a row: "full" makes the row itself, "preview" makes a clickable preview beside a market build, null never.
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
 export function aiMode(field: string, shown: string, also?: RowFacts): "full" | "preview" | null {
+  return aiReason(field, shown, also).mode;
+}
+/** Why the doer is who it is, in one plain sentence (Checklist 29: "Every brick says who does it, and why"), from the same checks in the
+ *  same order as the mode, so the reason can never say one thing while the switch does another. */
+export type AiReason = { mode: "full" | "preview" | null; why: string; /** the reason is the owner's own act */ owner?: boolean; /** a legal draft a professional checks and signs */ draft?: boolean };
+const HUMAN_TYPE_WHY: Record<string, string> = { "TOKEN.LAUNCH": "A launch is run live by people, watching the pool and the market as it opens.", "GRO.UGC": "Creators film the product and post it from their own accounts.", "LEG.EW.ENTITY": "Forming the legal entity is a solicitor's work, filed in the business's name." };
+const FIELD_WHY: Record<string, string> = { LE: "Legal work is a solicitor's: they answer for it and sign it.", CM: "Compliance work is signed by someone authorised to answer for it.", SC: "A security audit is signed by an audit firm that answers for its findings.", CP: "Investors fund it in the Capital tab; their money never passes through Pantara.", IT: "Setting up systems and devices needs someone with hands on them.", CT: "Trades work is done on site by a tradesperson." };
+export function aiReason(field: string, shown: string, also?: RowFacts): AiReason {
   const title = working(shown, also);
-  if (HUMAN_TYPES.has(also?.typeCode ?? "")) return null;
-  if (ownerTask(shown, also)) return null; // the owner's own act (Checklist 23)
-  if (FORMS_TRIED.test(title)) return null;
-  if (draftDoc(shown, also)) return "full"; // legal documents are drafts Pantara AI writes (call 2026-11-26, 25:53; Checklist 29)
-  if (isCodeRow(field, title, also)) return "full";
-  if (MARKET_FIELDS.has(field)) return null;
-  if (DESK_SEARCH.test(title) && !ON_SITE.test(title)) return "full"; // finding and shortlisting premises is research (call 2026-11-26, 07:41)
-  if (DESK.test(title) && !LICENSED.test(title)) return "full";
-  if (FILING.test(title)) return null; // a person files it, in whichever field the row sits
+  const no = (why: string, more: Partial<AiReason> = {}): AiReason => ({ mode: null, why, ...more });
+  const ai = (why: string, more: Partial<AiReason> = {}): AiReason => ({ mode: "full", why, ...more });
+  if (HUMAN_TYPES.has(also?.typeCode ?? "")) return no(HUMAN_TYPE_WHY[also!.typeCode!] ?? "This needs people to do it.");
+  if (ownerTask(shown, also)) return no("Only the owner can do this: it is done in the business's own name, so nobody else can legally or practically do it.", { owner: true }); // the owner's own act (Checklist 23)
+  if (FORMS_TRIED.test(title)) return no("A real person tries every form as a visitor would, so a person checks them.");
+  if (draftDoc(shown, also)) return ai("A legal document: Pantara AI drafts it, then a solicitor checks and signs it.", { draft: true }); // legal documents are drafts Pantara AI writes (call 2026-11-26, 25:53; Checklist 29)
+  if (isCodeRow(field, title, also)) return ai("Pantara AI writes the code, with its tests, for credits.");
+  if (MARKET_FIELDS.has(field)) return no(FIELD_WHY[field] ?? "This field's work is done by people.");
+  if (DESK_SEARCH.test(title) && !ON_SITE.test(title)) return ai("Finding and shortlisting is desk research Pantara AI does for credits."); // finding and shortlisting premises is research (call 2026-11-26, 07:41)
+  if (DESK.test(title) && !LICENSED.test(title)) return ai("Desk work Pantara AI does for credits: research, writing and working things out.");
+  if (FILING.test(title)) return no("A person files it with the authority."); // a person files it, in whichever field the row sits
   const piece = withoutClient(title); // the thing itself, without whose it is
-  if (AI_FIELDS.has(field) && ART.test(piece) && /\b(distribut\w*|hand(ing|ed)? ?outs?|hire|hiring|rental|delivery|deliveries|costumes?|shipping|printed)\b/i.test(piece)) return null; // handing flyers out, a costume, a delivery need hands (review of #38)
-  if (AI_FIELDS.has(field) && ART.test(piece) && !/\b(print(ed|ing|s)?|install\w*|fitted|painted|mural)\b/i.test(piece)) return "full"; // a poster for an event is a design, its printing the market's
-  if (AI_FIELDS.has(field) && isPhotoTitle(title)) return "full";
-  if (AI_FIELDS.has(field) && CONTENT.test(piece) && !/\b(print(ed|ing|s)?|distribut\w*|film\w*|shoots?)\b/i.test(piece)) return "full"; // "Launch-week social posts" are posts, not a launch event (live 2026-12-12)
-  if (HUMAN.test(piece) || HARD_BUILDS.test(piece) || (field === "GN" && GN_HANDS.test(piece))) return null;
-  if (AI_FIELDS.has(field) && /\b(logos?|brand(ing)?|visual identity|artwork)\b/i.test(title) && !SCREENS.test(title.replace(/\bshop name\b/i, ""))) return "full"; // "Shop name, logo and brand look" is a brand job, not a web page
-  if (SCREENS.test(title)) return !SCREEN_FIELDS.has(field) || /\b(signs?|signage|shopfront|native|ios|android|mobile app|games?)\b/i.test(piece) ? null // a sign, a native app or a game is not a web page (QA 2026-11-14)
-    : sellsOnline(title) ? "preview" : "full"; // a site that only shows Pantara AI makes whole; checkout, bookings or accounts need a developer (client call 2026-11-24, 01:51:27)
-  return AI_FIELDS.has(field) && !/\b(build(?:ing)?|software|code|platforms?)\b/i.test(title) ? "full" : null;
+  if (AI_FIELDS.has(field) && ART.test(piece) && /\b(distribut\w*|hand(ing|ed)? ?outs?|hire|hiring|rental|delivery|deliveries|costumes?|shipping|printed)\b/i.test(piece)) return no("It needs hands: printing, handing out or delivering."); // handing flyers out, a costume, a delivery need hands (review of #38)
+  if (AI_FIELDS.has(field) && ART.test(piece) && !/\b(print(ed|ing|s)?|install\w*|fitted|painted|mural)\b/i.test(piece)) return ai("A design Pantara AI makes for credits; any printing is a separate job."); // a poster for an event is a design, its printing the market's
+  if (AI_FIELDS.has(field) && isPhotoTitle(title)) return ai("Pantara AI makes the pictures for credits.");
+  if (AI_FIELDS.has(field) && CONTENT.test(piece) && !/\b(print(ed|ing|s)?|distribut\w*|film\w*|shoots?)\b/i.test(piece)) return ai("Writing Pantara AI does for credits."); // "Launch-week social posts" are posts, not a launch event (live 2026-12-12)
+  if (HUMAN.test(piece) || HARD_BUILDS.test(piece) || (field === "GN" && GN_HANDS.test(piece))) return no("It needs a person's hands, presence or a full build team.");
+  if (AI_FIELDS.has(field) && /\b(logos?|brand(ing)?|visual identity|artwork)\b/i.test(title) && !SCREENS.test(title.replace(/\bshop name\b/i, ""))) return ai("Brand and logo work Pantara AI makes for credits."); // "Shop name, logo and brand look" is a brand job, not a web page
+  if (SCREENS.test(title)) return !SCREEN_FIELDS.has(field) || /\b(signs?|signage|shopfront|native|ios|android|mobile app|games?)\b/i.test(piece) ? no("A sign, a native app or a game is built by people.") // a sign, a native app or a game is not a web page (QA 2026-11-14)
+    : sellsOnline(title) ? { mode: "preview", why: "It takes payments, bookings or accounts, so a developer builds it; Pantara AI makes a clickable preview for them first." } : ai("A site that shows the business: Pantara AI builds and publishes it for credits."); // a site that only shows Pantara AI makes whole; checkout, bookings or accounts need a developer (client call 2026-11-24, 01:51:27)
+  return AI_FIELDS.has(field) && !/\b(build(?:ing)?|software|code|platforms?)\b/i.test(title) ? ai("Work Pantara AI makes for credits.") : no("Pantara AI does not make this kind of work: a person on the Market does.");
 }
 /** Whether Pantara AI can make the row itself (the Market / Pantara AI switch). */
 export const aiAllowed = (field: string, title: string, also?: RowFacts) => aiMode(field, title, also) === "full";
