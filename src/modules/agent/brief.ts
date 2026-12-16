@@ -62,6 +62,23 @@ export function briefOf(turns: BriefTurn[], current?: string): BriefItem[] {
   return items.slice(-ITEMS_MAX);
 }
 
+/** The most questions one goal is asked, every round together and the server's own included (Checklist 27: "no more than about five"). */
+export const QUESTION_CAP = 5;
+
+/** How many questions the rounds just before now asked: counted back from the newest turn, stopping at a reply of the Studio's that asked
+ *  nothing or made a cut, so a piece's earlier question or another goal's round is not this goal's. */
+export function askedSince(turns: BriefTurn[]): number {
+  let n = 0;
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const t = turns[i]!;
+    if (t.role === "member") continue;
+    const asked = cutMade(t) ? null : askedIn(t);
+    if (!asked) break;
+    n += asked.length;
+  }
+  return n;
+}
+
 /** What the member first asked for since the last cut: the floor's objective, when no model wrote one. */
 export function firstAsk(turns: BriefTurn[]): string | null {
   let first: string | null = null;

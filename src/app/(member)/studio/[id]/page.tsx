@@ -89,7 +89,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
             </>,
           }} />
         </div>
-        <PlanRail board={board} studioHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : "/studio?new=1"} why={<BoardReasons board={board} links={false} />} />
+        <PlanRail board={board} studioHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : "/studio?new=1"} why={<BoardReasons board={board} links={false} changeHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : undefined} />} />
       </div>
       <OpenHashTab />
     </div>
