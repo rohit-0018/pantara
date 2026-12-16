@@ -32,7 +32,10 @@ const nextConfig: NextConfig = {
   // Next has one action body cap for the whole app, with no per-action setting, so sign-in and join share the uploads' 25 MB (25 I-9). What
   // bounds them is that every text field's schema has a .max() and the act refuses before any work; the step beyond is uploads through a
   // route handler of their own with a streaming size check, and this cap back to 1 MB.
-  experimental: { serverActions: { bodySizeLimit: "25mb" }, proxyClientMaxBodySize: "25mb" },
+  // Render's build ran out of memory again (2026-12-16, #137: "Ran out of memory (used over 8GB) while building your code", the type check
+  // already skipped there): Next starts a worker per CPU to collect page data and render pages, each loading the whole app. On Render it
+  // takes two, sized to the memory that is free; CI and local builds keep the default.
+  experimental: { serverActions: { bodySizeLimit: "25mb" }, proxyClientMaxBodySize: "25mb", ...(process.env.RENDER === "true" && { cpus: 2, memoryBasedWorkersCount: true }) },
   async redirects() {
     return [{ source: "/plans", destination: "/premium", permanent: false }]; // the sidebar calls /premium "Plans" (QA 2026-12-11)
   },
