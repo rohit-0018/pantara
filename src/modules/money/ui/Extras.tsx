@@ -18,8 +18,10 @@ export function Extras({ jobId, extras, payer, canBonus, currency, bonusFee, gat
 }) {
   if (extras.length === 0 && !canBonus) return null;
   const waiting = extras.filter((x) => x.state === "pending");
-  const rest = extras.filter((x) => x.state !== "pending" && !(x.state === "cancelled" && x.kind === "rise"));
+  const rest = extras.filter((x) => x.state !== "pending"); // QA 15 Dec HP-12c: a dropped rise is listed with its reason, as a dropped bonus is
   const what = (x: Extra) => (x.kind === "bonus" ? `Bonus of ${fmt(x.price, x.currency)}` : `${fmt(x.price, x.currency)} more for the agreed price`);
+  // QA 15 Dec Q15-14: a rise a lower price gave back in full has its figures at zero; what went back is in the ledger
+  const line = (x: Extra) => (x.state === "refunded" && x.back && x.amount === 0n ? `${fmt(x.back, x.currency)} back, the extra and Pantara’s fee on it` : `${what(x)}${x.fee > 0n ? ` · fee ${fmt(x.fee, x.currency)}` : ""}`);
   return (
     <section className="grid gap-3.5 min-w-0 scroll-mt-24 jp-rise">
       <div id="extras" className="scroll-mt-24" />
@@ -37,7 +39,7 @@ export function Extras({ jobId, extras, payer, canBonus, currency, bonusFee, gat
           {x.railRef && x.rail === "manual" && payer && <p className="text-[12.5px] text-ink-3">By bank transfer, quote {x.railRef}. An operator confirms when it arrives.</p>}
         </div>))}
       {canBonus && <details className="rounded-[14px] bg-sunk px-3 py-2 text-[13px]">
-        <summary className="cursor-pointer font-semibold">Add a bonus</summary>
+        <summary className="cursor-pointer font-semibold max-md:leading-[44px]">Add a bonus</summary>
         <ActForm gate={gate} action={addBonusAction} submit="Add the bonus" tone="line" className="grid gap-2 mt-2">
           <div className="grid md:grid-cols-2 gap-2">
             <Field label={`Bonus (${currency})`}><Input name="amount" inputMode="decimal" required /></Field>
@@ -50,8 +52,8 @@ export function Extras({ jobId, extras, payer, canBonus, currency, bonusFee, gat
       {rest.length > 0 && <ul className="grid gap-1.5">{rest.map((x) => (
         <li key={x.id} className="text-[12.5px] flex flex-wrap gap-x-2.5 gap-y-1 items-baseline">
           <span className="font-semibold">{STATE[x.state] ?? x.state}</span>
-          <span>{what(x)}{x.fee > 0n ? ` · fee ${fmt(x.fee, x.currency)}` : ""}</span>
-          <span className="text-ink-3">{fmtDate(x.settledAt ?? x.heldAt ?? x.at, tz ?? null)}{x.state === "refunded" && x.why ? ` · ${x.why}` : ""}</span>
+          <span>{line(x)}</span>
+          <span className="text-ink-3">{fmtDate(x.settledAt ?? x.heldAt ?? x.at, tz ?? null)}{(x.state === "refunded" || x.state === "cancelled") && x.why ? ` · ${x.why}` : ""}</span>
         </li>))}</ul>}
     </section>
   );

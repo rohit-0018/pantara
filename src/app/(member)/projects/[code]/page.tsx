@@ -3,6 +3,7 @@ import { soldOverview } from "@/modules/projects/sold-queries";
 import { planFigures, nowOf } from "@/modules/projects/plan-figures";
 import { StartMoney } from "@/modules/studio/ui/StartMoney";
 import { paybackDate } from "@/modules/studio/startup";
+import { WhyNot } from "@/ui/WhyNot";
 import { isRunning } from "@/core/agent/running";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -40,7 +41,7 @@ import { MadeHere } from "@/modules/projects/ui/MadeHere";
 import { Fold } from "@/modules/projects/ui/Fold";
 import { potsOf } from "@/modules/projects/pot-queries";
 import { Pots, potsLine } from "@/modules/projects/ui/Pots";
-import { rulesOf } from "@/modules/projects/rule-queries";
+import { rulesOf, seesRuleWork } from "@/modules/projects/rule-queries";
 import { Rules, rulesLine } from "@/modules/projects/ui/Rules";
 import { AiResults } from "@/modules/projects/ui/AiResults";
 import { BusinessChecks } from "@/modules/projects/ui/BusinessChecks";
@@ -116,6 +117,7 @@ export default async function Project({ params, searchParams }: { params: Promis
     takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null, jobCards(p, actor), p.isOwner ? ventureBriefOf(p.id, actor) : null,
   ]);
   const gate = sayOnce(canAct);
+  const lead = p.isOwner ? gate() : ({ ok: true } as const); // the owning company's viewer reads why once, under the head, not in a form they never see (QA 15 Dec R-13)
   const logAfter = cursorFrom(sp.log);
   const [bizChecks, activity, sharedBrief, unread, pots, rules] = await Promise.all([businessChecksOf(p.id, actor), projectActivityOf(p.id, actor, logAfter), p.isOwner ? null : briefForMember(p.id, actor), mine ? unreadPieces(p.id, mine) : 0, p.isOwner ? potsOf(p.id, actor) : null, p.isOwner ? rulesOf(p.id, actor) : null]); // the project's own company only (design/35 business checks, Activity)
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
@@ -132,8 +134,8 @@ export default async function Project({ params, searchParams }: { params: Promis
   const rooms = canEdit && actor.companyId ? (await mySocieties(actor.companyId)).map((r) => ({ id: r.id, name: r.name })) : []; // a job may be sent to one of them from the confirm sheet
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
-  const planNowAll = planFigures(ws, p.jobs); // the whole work for the head's ring and the Summary (design/35)
-  const counts = nowOf(p, planNowAll, overview.askers); // one source for the ring, the Now strip, Run, the Bricks line and the Summary (design/35)
+  const planNowAll = planFigures(ws, p.jobs, p.isOwner ? p.jobs.filter((j) => j.state === "delivered") : []); // the whole work for the head's ring and the Summary (design/35)
+  const counts = nowOf(p, planNowAll, overview.askers, seesRuleWork(actor) ? rules?.rules.filter((r) => r.waiting && r.active).length ?? 0 : 0); // one source for the ring, the Now strip, Run, the Bricks line and the Summary (design/35)
   // your own project overviews the bricks your company sells: their money and your customers (client call 2026-11-26, 40:14)
   const sold = p.isOwner && actor.companyId ? { ...(await soldOverview(p.id, actor.companyId)), projectId: p.id } : undefined;
   // a plan with nothing left to make, post or price has no run to show
@@ -156,6 +158,7 @@ export default async function Project({ params, searchParams }: { params: Promis
     <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "max-lg:pb-44" : ""} ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:grid-rows-[auto_4.75rem] lg:-mb-24 lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head; on a phone it is last and the Ask bar leads to it (design/35, 2026-12-09) */}
       <div className="contents lg:grid gap-5 min-w-0 lg:col-start-1 lg:row-start-1">
         <ProjectHead p={p} plan={planNowAll} now={counts} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
+        {!lead.ok && <WhyNot why={lead.why} />}
         <Invitation p={p} gate={gate} />
         {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
         {p.isOwner && <MadeHere ws={ws} canEdit={canEdit} />}

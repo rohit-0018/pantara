@@ -37,7 +37,7 @@ export function Changes({ jobId, changes, canAsk, priceLocked, criteria, gate, t
         </div>
       </Card>}
       {canAsk && !(open && !open.mine) && <details className="rounded-[14px] bg-sunk px-3 py-2 text-[13px]">
-        <summary className="cursor-pointer font-semibold">{open ? "Ask for something else instead" : "Ask for a change"}</summary>
+        <summary className="cursor-pointer font-semibold max-md:leading-[44px]">{open ? "Ask for something else instead" : "Ask for a change"}</summary>
         <ActForm gate={gate} action={askChangeAction} submit="Ask the other side" tone="line" className="grid gap-2 mt-2">
           <input type="hidden" name="jobId" value={jobId} />
           <div className="grid md:grid-cols-2 gap-2">

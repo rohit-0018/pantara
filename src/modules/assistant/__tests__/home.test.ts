@@ -49,6 +49,24 @@ describe("Home: the owner's own jobs", () => {
     expect(rows.map((r) => r.kind)).toEqual(["move", "yours", "soon"]);
     expect(rows[1]).toMatchObject({ key: "yours-p1-2", href: "/projects/P-AB#run", title: "Open a business bank account", what: "Yours to do · Bookkeeping in Leeds", when: null });
   });
+
+  it("still shows a Yours row and a Rule row when late and Your-move jobs fill the six (QA 15 Dec Q15-7)", () => {
+    const late = Array.from({ length: 6 }, (_, i) => row(`l${i}`, { deadline: h(-i - 1), overdue: true, move: "confirm" }));
+    const { rows, more } = needsNow({ overdue: late, toMove: [row("m", { move: "fund" })], next: [] }, { ...none,
+      rules: [{ ruleId: "r1", title: "Fix the site", heldWhy: null, projectCode: "P-R", projectTitle: "Rules" }],
+      yours: [{ planId: "p1", seq: 2, title: "Open a business bank account", projectCode: "P-AB", projectTitle: "Bookkeeping" }] }, now, 6);
+    expect(rows.map((r) => r.kind)).toEqual(["late", "late", "late", "move", "rule", "yours"]);
+    expect(more).toBe(3);
+  });
+
+  it("gives each kind a slot in turn: two Rule rows and two Yours rows all show beside the late jobs (QA 15 Dec Q15-7)", () => {
+    const late = Array.from({ length: 6 }, (_, i) => row(`l${i}`, { deadline: h(-i - 1), overdue: true, move: "confirm" }));
+    const rules = [1, 2].map((i) => ({ ruleId: `r${i}`, title: `Rule work ${i}`, heldWhy: null, projectCode: "P-R", projectTitle: "Rules" }));
+    const yours = [1, 2].map((i) => ({ planId: "p1", seq: i, title: `Own job ${i}`, projectCode: "P-AB", projectTitle: "Bookkeeping" }));
+    const { rows, more } = needsNow({ overdue: late, toMove: [], next: [] }, { ...none, rules, yours }, now, 6);
+    expect(rows.map((r) => r.key)).toEqual(["l5", "l4", "rule-r1", "rule-r2", "yours-p1-1", "yours-p1-2"]);
+    expect(more).toBe(4);
+  });
 });
 
 describe("Home: projects, live", () => {

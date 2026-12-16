@@ -87,7 +87,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
   const later = live.filter((r) => r.waits), now = live.filter((r) => !r.waits);
   const posting = now.length, making = ai.titles.length, saving = !posting && !making && later.length > 0;
   const nowTotal = now.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
-  const label = [posting ? `Post ${n(posting, "job")} · ${fmt(nowTotal, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${making} with Pantara AI (${n(ai.credits, "credit")})` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" ") || "Nothing to run";
+  const label = [posting ? `Post ${n(posting, "job")} · ${fmt(nowTotal, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${n(making, "piece")} with Pantara AI (${n(ai.credits, "credit")})` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" ") || "Nothing to run";
   const after = [posting ? now.every((r) => routes[r.seq]) ? "Each job goes only to who you chose." : now.some((r) => routes[r.seq]) ? "Jobs for the Market show there as soon as they post. The others go only to who you chose." : "Each job shows on the Market as soon as it posts." : "Nothing goes to the Market now.", later.some((r) => !r.stalled) ? "A job after Pantara AI posts when its piece is done, even if you leave this page." : "", later.some((r) => r.stalled) ? "A job whose Pantara AI piece is not started cannot post until that piece is started." : ""].filter(Boolean).join(" ");
   return (
     <dialog ref={ref} aria-labelledby="ps-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
@@ -97,7 +97,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
         transition-[translate,opacity,overlay,display] duration-300 ease-[cubic-bezier(.16,1,.3,1)] transition-discrete starting:open:translate-x-8 max-md:starting:open:translate-x-0 max-md:starting:open:translate-y-8 starting:open:opacity-0 motion-reduce:transition-none">
       <div className="flex items-start gap-4 px-4 md:px-7 pt-4 md:pt-6 pb-4 border-b border-line">
         <div className="grid gap-1.5 min-w-0">
-          <h2 id="ps-title" className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.02em] leading-tight">{[posting ? `Post ${n(posting, "job")}` : "", making ? `${posting ? "start" : "Start"} ${making}` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" and ")}</h2>
+          <h2 id="ps-title" className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.02em] leading-tight">{[posting ? `Post ${n(posting, "job")}` : "", making ? `${posting ? "start" : "Start"} ${n(making, "piece")}` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" and ")}</h2>
           <p className="text-[14px] text-ink-2 max-w-[46ch]">Check what each company hands over and when. Change any line before it goes out.</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="tap-44 ml-auto grid place-items-center size-11 shrink-0 rounded-full text-ink-2 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>

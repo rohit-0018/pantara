@@ -97,6 +97,8 @@ export function budgetOf(p: { budget_minor?: string | null; budget_currency?: st
   return { minor: String(p.budget_minor), currency: p.budget_currency, over: total > BigInt(p.budget_minor), totalMinor: total.toString(), unpriced, ...(apart && { apart }) };
 }
 
+/** The rows still to price: not posted, not capital, not Pantara AI's (paid in credits), not the owner's own job. */
+export const toPrice = <R extends MoneyRow & { price?: unknown; postedJobId?: string | null }>(rows: R[]) => rows.filter((r) => !r.price && !r.postedJobId && paidInMoney(r)); // as boardOf's unpriced: a preview's build is paid in money (QA 16 Dec merge)
 export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<string, string>, x?: BoardExtras): BoardData {
   const titleOf = new Map(p.rows.map((r) => [r.seq, r.title]));
   const abroad = abroadIn([p.objective, p.why, p.assumed].filter(Boolean).join(" ")); // where the owner's own tasks are done

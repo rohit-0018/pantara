@@ -118,6 +118,8 @@ export type { ChatTurn };
 type Gate = { ok: true } | { ok: false; why: string };
 type Queued = { m: string; key: string };
 
+/** The trade a message is sent with: only a pick from the list still in its own words; edited, it is the member's own goal (QA 15 Dec Q15-8). */
+export const tradeToSend = (picked: { fill: string; template: string } | null, text: string) => (picked && picked.fill === text ? picked.template : undefined);
 const KIND: Record<Suggestion["kind"], { word: string; icon: IconName }> = { do: { word: "Ask the Studio", icon: "bolt" }, start: { word: "Template", icon: "all" }, company: { word: "Company", icon: "building" }, job: { word: "Job", icon: "work" }, field: { word: "Field", icon: "sprout" }, recent: { word: "You asked before", icon: "ask" } };
 /** The words of a suggestion the member's words start, in bold: what matched is what reads first. */
 function Matched({ text, query }: { text: string; query: string }) {
@@ -460,7 +462,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       if (liveTid.current ?? threadId) keepDraft((liveTid.current ?? threadId)!, "");
       return;
     }
-    const t = picked && picked.fill === text ? picked.template : undefined; setPicked(null); void send(text, t); };
+    const t = tradeToSend(picked, text); setPicked(null); void send(text, t); };
   const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (items.length && e.key === "ArrowDown") { e.preventDefault(); setPick((i) => (i + 1) % items.length); return; }
     if (items.length && e.key === "ArrowUp") { e.preventDefault(); setPick((i) => (i <= 0 ? items.length - 1 : i - 1)); return; }
@@ -688,7 +690,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
         {/* a template's own questions, from the ideas or from the Studio's offer in a conversation (design/32): one panel wherever it opens */}
         {flowCard && <TemplateFlow key={flowCard.label} known={known} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
                 const c = flowCard; setFlowCard(null); setOpening(c.title);
-                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through" : o.says); } }, () => { setOpening(null); setTemplateErr("Connection lost"); });
+                void startTemplateAction({ title: c.title, label: c.label, as, threadId, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through" : o.says); } }, () => { setOpening(null); setTemplateErr("Connection lost"); });
               }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.column ? (
@@ -707,11 +709,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
               {!scoped && <div className="mb-11 min-w-0"><TemplateCards known={known} cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => {
                 const ask = () => { setOpening(null); void send(c.title, c.label); }; // no project made: the template's questions in the chat, as before
                 setOpening(c.title);
-                void startTemplateAction({ title: c.title, label: c.label, as }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
+                void startTemplateAction({ title: c.title, label: c.label, as, threadId }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
               }}
                 templates={p.templates ?? []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(req, c) => { // answered: the template fitted to the answers, opened as a project (design/32)
                   setOpening(c.title);
-                  void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through" : o.says); } }, () => { setOpening(null); setTemplateErr("Connection lost"); });
+                  void startTemplateAction({ title: c.title, label: c.label, as, threadId, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through" : o.says); } }, () => { setOpening(null); setTemplateErr("Connection lost"); });
                 }} /></div>}
             <div className="grid gap-5 w-full max-w-[780px] px-4 mx-auto">
               {templateErr && <p role="alert" className="text-[13.5px] text-disputed-deep text-center">{templateErr}</p>}
@@ -807,7 +809,7 @@ const ORBIT = 9, TURN_MS = 2800;
  *  is large and readable, the rest ride behind it smaller and fainter; it turns on its own, and stops under the pointer, on focus or while
  *  typing. A side tile turns to the front; the front one starts the conversation. Arrows and dots step it; reduced motion shows the front
  *  tile still. Carry on is pinned above it. No outline round the ellipse, and the front tile's arrow moves on hover (Kirill 2026-11-22). */
-function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
+export function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
   const pinned = pool.filter((o) => o.href), ring = pool.filter((o) => !o.href).slice(0, ORBIT);
   const [front, setFront] = useState(0);
   const [hover, setHover] = useState(false);
@@ -846,11 +848,11 @@ function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: bool
           </div>
           {n > 1 && (
             <div className="flex items-center justify-center gap-3">
-              <button type="button" onClick={() => step(-1)} aria-label="Previous idea" className="size-8 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} className="rotate-180" /></button>
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="Ideas">
-                {ring.map((o, i) => <button key={o.label} type="button" role="tab" aria-selected={i === front} aria-label={o.label} onClick={() => setFront(i)} className={`h-1.5 rounded-[2px] transition-all duration-300 motion-reduce:transition-none ${i === front ? "w-5 bg-brand" : "w-2.5 bg-line hover:bg-ink-4"}`} />)}{/* short bars, never dots (user 2026-11-27) */}
+              <button type="button" onClick={() => step(-1)} aria-label="Previous idea" className="size-8 tap-44 pointer-coarse:w-11 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} className="rotate-180" /></button>
+              <div className="flex items-center gap-1.5" aria-hidden>{/* Previous and Next carry it: the bars are under any touch target (QA 15 Dec W-8) */}
+                {ring.map((o, i) => <button key={o.label} type="button" tabIndex={-1} onClick={() => setFront(i)} className={`h-1.5 rounded-[2px] transition-all duration-300 motion-reduce:transition-none ${i === front ? "w-5 bg-brand" : "w-2.5 bg-line hover:bg-ink-4"}`} />)}{/* short bars, never dots (user 2026-11-27) */}
               </div>
-              <button type="button" onClick={() => step(1)} aria-label="Next idea" className="size-8 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} /></button>
+              <button type="button" onClick={() => step(1)} aria-label="Next idea" className="size-8 tap-44 pointer-coarse:w-11 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} /></button>
             </div>
           )}
           <p className="sr-only" aria-live="polite">{ring[front]?.label}</p>

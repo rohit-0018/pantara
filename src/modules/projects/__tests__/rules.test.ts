@@ -8,7 +8,8 @@ import { post } from "@/modules/jobs/acts/post";
 import { create } from "../acts/project";
 import { setPot } from "../acts/pots";
 import { setRule, switchRule, putOffRuleWork, undoRuleChange } from "../acts/rules";
-import { rulesOf, ruleToDos } from "../rule-queries";
+import { rulesOf, ruleToDos, seesRuleWork } from "../rule-queries";
+import { needsNow } from "@/modules/assistant/home";
 import { crossedOf, ruleWords, missingForWork, bareHost } from "../rules";
 import { postRuleWork } from "@/modules/studio/acts/rules";
 import { ruleStart } from "@/modules/studio/jobs";
@@ -108,6 +109,7 @@ describe("projects.setRule, and a weekly check read against it", () => {
     const me = await company(), p = await project(me);
     const id = (shows(await setRule(rule(p.id, { action: "start", work }), { actor: me.actor })) as { ruleId: string }).ruleId;
     await siteCheck(me.co.id, 1);
+    expect(await notices(me.p.id)).toEqual([]); // told once the limits decide, never "starting" before (QA 15 Dec Q15-11)
     expect(await db().selectFrom("jobs_queue").select("kind").where("kind", "=", "studio.ruleStart").where(({ eb: x, ref }) => x(ref("payload"), "@>", JSON.stringify({ ruleId: id }) as never)).execute()).toHaveLength(1);
     await ruleStart({ ruleId: id }); // no pot for the project's own work
     expect(await ruleRow(id)).toMatchObject({ waiting: true, held_why: expect.stringContaining("No pot covers") });
@@ -122,10 +124,67 @@ describe("projects.setRule, and a weekly check read against it", () => {
     expect((await db().selectFrom("jobs").select("project_id").where("id", "=", row.job_id!).executeTakeFirstOrThrow()).project_id).toBe(p.id);
     const worked = await db().selectFrom("events").select("data").where("subject_id", "=", p.id).where("name", "=", "rule.worked").executeTakeFirstOrThrow();
     expect(worked.data).toMatchObject({ ruleId: id, auto: true });
-    expect((await notices(me.p.id)).sort()).toEqual(["rule.crossed", "rule.held", "rule.held"]);
+    expect((await notices(me.p.id)).sort()).toEqual(["rule.crossed", "rule.held"]); // held twice for one crossing: told once (QA 15 Dec Q15-11)
+    expect((await db().selectFrom("notifications").select("body").where("person_id", "=", me.p.id).where("kind", "=", "rule.crossed").executeTakeFirstOrThrow()).body).toContain("Pantara started");
     // a member may not have the server post by itself: __auto only adds checks, and a kept line starts nothing
     await siteCheck(me.co.id, 0);
-    expect(await postRuleWork({ ruleId: id, __auto: true }, { actor: me.actor })).toMatchObject({ ok: false, code: "kept" });
+    expect(await postRuleWork({ ruleId: id, __auto: true }, { actor: me.actor })).toMatchObject({ ok: false, code: "worked" }); // this crossing is worked already (QA 15 Dec Q15-11)
+  });
+
+  it("Start the work: a line kept again before the start still tells the owner once that it was crossed, with that week's figure (QA 15 Dec Q15-11)", async () => {
+    // @spec Checklist 7.3 · an alert when a Rule is crossed
+    const me = await company(), p = await project(me);
+    const id = (shows(await setRule(rule(p.id, { action: "start", work }), { actor: me.actor })) as { ruleId: string }).ruleId;
+    await siteCheck(me.co.id, 2);
+    const queued = await db().selectFrom("jobs_queue").select("payload").where("kind", "=", "studio.ruleStart").where(({ eb: x, ref }) => x(ref("payload"), "@>", JSON.stringify({ ruleId: id }) as never)).executeTakeFirstOrThrow();
+    await siteCheck(me.co.id, 0); // kept again before the job ran
+    await ruleStart(queued.payload as Record<string, unknown>);
+    const told = await db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", me.p.id).where("kind", "in", ["rule.crossed", "rule.held"]).execute();
+    expect(told).toEqual([{ kind: "rule.crossed", body: expect.stringMatching(/this week: 2 problems\. Nothing was started: The line is kept again/) }]);
+  });
+
+  it("Start the work: a retried start posts once and tells once, even after the line is kept again (QA 15 Dec Q15-11)", async () => {
+    // @spec Checklist 7.3, 10 · the work is started once per crossing
+    const me = await company(), p = await project(me);
+    const id = (shows(await setRule(rule(p.id, { action: "start", work }), { actor: me.actor })) as { ruleId: string }).ruleId;
+    await setPot({ projectId: p.id, name: "Website", sizeMinor: 30000n, currency: "GBP", period: "month", carryOver: false, askAboveMinor: 600n }, { actor: me.actor });
+    await siteCheck(me.co.id, 2);
+    const payload = { ruleId: id, rule: "cafe.co.uk passes every website check", found: "2 problems" };
+    await ruleStart(payload);
+    await ruleStart(payload); // the job ran again: its outcome was never written
+    await siteCheck(me.co.id, 0);
+    await ruleStart(payload); // and again, after the line was kept
+    const posted = await db().selectFrom("jobs").select("code").where("project_id", "=", p.id).where("title", "=", work.title).execute();
+    expect(posted).toHaveLength(1);
+    const told = await db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", me.p.id).where("kind", "in", ["rule.crossed", "rule.held"]).execute();
+    expect(told).toEqual([{ kind: "rule.crossed", body: `Cafe in Leeds · this week: 2 problems. Pantara started "${work.title}" within your limits, as ${posted[0]!.code}.` }]);
+  });
+
+  it("Start the work: a start that fails on Pantara's side still tells the owner, and leaves the work on their list (QA 15 Dec Q15-11)", async () => {
+    // @spec Checklist 7.3 · otherwise Pantara asks first
+    const me = await company(), p = await project(me);
+    const id = (shows(await setRule(rule(p.id, { action: "start", work }), { actor: me.actor })) as { ruleId: string }).ruleId;
+    await setPot({ projectId: p.id, name: "Website", sizeMinor: 30000n, currency: "GBP", period: "month", carryOver: false, askAboveMinor: 600n }, { actor: me.actor });
+    await db().updateTable("project_rules").set({ work_field_id: "ZZ" }).where("id", "=", id).execute(); // no such field: the post fails
+    await siteCheck(me.co.id, 2);
+    await ruleStart({ ruleId: id, rule: "cafe.co.uk passes every website check", found: "2 problems" });
+    expect(await notices(me.p.id)).toEqual(["rule.held"]);
+    expect(await ruleRow(id)).toMatchObject({ waiting: true, job_id: null });
+  });
+
+  it("Rule work is on the list of whoever may post it: an owner and a manager alike on Home and the project, never a viewer (QA 15 Dec Q15-7)", async () => {
+    // @spec Checklist 15, 43 · managers act on Rule work; the to-do list is one list
+    const me = await company(), p = await project(me);
+    const m = await makePerson(), v = await makePerson();
+    await db().insertInto("memberships").values([{ id: uuidv7(), person_id: m.id, company_id: me.co.id, role: "manager" }, { id: uuidv7(), person_id: v.id, company_id: me.co.id, role: "viewer" }] as never).execute();
+    const manager = await actorFor(m.id, me.co.id, "manager"), viewer = await actorFor(v.id, me.co.id, "viewer");
+    await setRule(rule(p.id, { action: "suggest", work }), { actor: me.actor });
+    await siteCheck(me.co.id, 3);
+    for (const [who, sees] of [[me.actor, true], [manager, true], [viewer, false]] as const) {
+      const listed = needsNow({ overdue: [], toMove: [], next: [] }, { messages: 0, notices: 0, owed: [], rules: seesRuleWork(who) ? await ruleToDos(me.co.id) : [] }).rows.length;
+      const counted = seesRuleWork(who) ? (await rulesOf(p.id, who))!.rules.filter((r) => r.waiting && r.active).length : 0;
+      expect([listed, counted]).toEqual(sees ? [1, 1] : [0, 0]);
+    }
   });
 
   it("an owner sets anything; a manager within the owner's limit and never Start the work; a viewer cannot; the owner undoes a change", async () => {

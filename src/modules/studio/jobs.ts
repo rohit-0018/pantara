@@ -3,7 +3,7 @@ import { correctionsFor } from "./corrections-queries";
 import { workFiles } from "@/core/agent/work-files";
 import { sql } from "kysely";
 import { registerJob, type StepResult } from "@/core/jobs";
-import { afterEvent } from "@/core/events";
+import { afterEvent, emitEvent } from "@/core/events";
 import { db, tx, type Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
@@ -438,17 +438,52 @@ registerJob("studio.postHeld", (payload, { cursor }) => postHeld(payload, cursor
 /** studio.ruleStart — a Rule set to start the work saw its line crossed (projects/events.ts checkRules): the work is posted in the name of
  *  the member who set the Rule, only within every limit (studio.postRuleWork with __auto). Held back by any limit, it waits for the owner on
  *  the to-do list with the reason, and they are told once. Someone who has left the company posts nothing. */
-export async function ruleStart(payload: Record<string, unknown>): Promise<StepResult> {
+export async function ruleStart(payload: Record<string, unknown>, jobId?: string): Promise<StepResult> {
   const ruleId = String(payload.ruleId ?? "");
-  const r = await db().selectFrom("project_rules as r").innerJoin("projects as p", "p.id", "r.project_id").select(["r.id", "r.company_id", "r.created_by", "r.work_title", "r.waiting", "p.code", "p.title"]).where("r.id", "=", ruleId).executeTakeFirst();
-  if (!r) return { done: true };
-  const actor = await actorForSeat(r.created_by, r.company_id);
-  const o = actor ? await postRuleWork({ ruleId, __auto: true }, { actor }) : { ok: false as const, says: "The member who set this Rule has left the company, so nothing is posted in their name.", code: "left" };
-  if (o.ok || o.code === "kept" || o.code === "not-start") return { done: true };
-  await tx(async (t) => {
-    await t.updateTable("project_rules").set({ waiting: true, held_why: o.says.slice(0, 300), updated_at: new Date() }).where("id", "=", ruleId).execute();
-    await notifyCompany(t, r.company_id, { category: "projects", kind: "rule.held", title: `Pantara asks first: ${r.work_title ?? "the work"}`.slice(0, 140), body: `${r.title} · ${o.says} It is on your to-do list.`.slice(0, 240), href: `/projects/${r.code}#rules` }, { roles: ["owner"] });
+  // the crossing is told once, after the limits decide, with what the check found then; keyed on the crossing (QA 15 Dec Q15-11)
+  const found = typeof payload.found === "string" ? payload.found : null, week = found ? ` · this week: ${found}` : "";
+  const ruleOf = (q: Pick<Tx, "selectFrom">) => q.selectFrom("project_rules as r").innerJoin("projects as p", "p.id", "r.project_id").select(["r.id", "r.company_id", "r.project_id", "r.created_by", "r.work_title", "r.state", "r.active", "r.action", "r.crossed_at", "p.code", "p.title"]).where("r.id", "=", ruleId).executeTakeFirst();
+  type R = NonNullable<Awaited<ReturnType<typeof ruleOf>>>;
+  const crossingOf = (r: R) => (typeof payload.crossedAt === "number" ? payload.crossedAt : r.crossed_at ? new Date(r.crossed_at).getTime() : 0);
+  const crossed = (r: R) => `Rule crossed: ${typeof payload.rule === "string" ? payload.rule : r.work_title ?? "your Rule"}`.slice(0, 140);
+  const ofCrossing = (name: string, ms: number) => db().selectFrom("events").select([sql<string>`data->>'code'`.as("code"), sql<string>`data->>'auto'`.as("auto")]).where("name", "=", name).where(sql<string>`data->>'ruleId'`, "=", ruleId).where(sql<string>`data->>'crossedAt'`, "=", String(ms)).executeTakeFirst();
+  // one notice per crossing and outcome: a rule.told event beside it, written in the same transaction, is what a retry checks
+  const tell = (r: R, n: { kind: string; title: string; body: string; href: string }, waiting?: string) => tx(async (t) => {
+    const ms = crossingOf(r);
+    if (waiting) await t.updateTable("project_rules").set({ waiting: true, held_why: waiting.slice(0, 300), updated_at: new Date() }).where("id", "=", ruleId).execute();
+    if (await t.selectFrom("events").select("id").where("name", "=", "rule.told").where(sql<string>`data->>'ruleId'`, "=", ruleId).where(sql<string>`data->>'crossedAt'`, "=", String(ms)).where(sql<string>`data->>'kind'`, "=", n.kind).executeTakeFirst()) return;
+    await emitEvent(t, null, { name: "rule.told", subjectType: "project", subjectId: r.project_id, data: { ruleId, crossedAt: ms, kind: n.kind } });
+    await notifyCompany(t, r.company_id, { category: "projects", kind: n.kind, title: n.title, body: n.body.slice(0, 240), href: n.href }, { roles: ["owner"] });
   });
-  return { done: true };
+  const started = (r: R, code: string) => tell(r, { kind: "rule.crossed", title: crossed(r), body: `${r.title}${week}. Pantara started "${r.work_title ?? "the work"}" within your limits, as ${code}.`, href: `/jobs/${code}` });
+  const nothing = (r: R, why: string) => tell(r, { kind: "rule.crossed", title: crossed(r), body: `${r.title}${week}. Nothing was started: ${why}`, href: `/projects/${r.code}#rules` });
+  const held = (r: R, why: string, body: string) => tell(r, { kind: "rule.held", title: `Pantara asks first: ${r.work_title ?? "the work"}`.slice(0, 140), body, href: `/projects/${r.code}#rules` }, why);
+  /** after a post that committed: tell it, unless it was posted by hand for this crossing (the member knows) */
+  const worked = async (r: R) => { const w = await ofCrossing("rule.worked", crossingOf(r)); if (w?.auto === "true") await started(r, w.code); return !!w; };
+  try {
+    const r = await ruleOf(db());
+    if (!r) return { done: true };
+    const actor = await actorForSeat(r.created_by, r.company_id);
+    const o = actor ? await postRuleWork({ ruleId, __auto: true }, { actor }) : { ok: false as const, says: "The member who set this Rule has left the company, so nothing is posted in their name.", code: "left" };
+    if (o.ok) await started(r, (o.shows as { code: string }).code); // told apart from the post, so a notice that fails never undoes it
+    else if (o.code === "worked") await worked(r);
+    else if (o.code === "kept" || o.code === "not-start") await nothing(r, o.says);
+    else await held(r, o.says, `${r.title}${week} · ${o.says} It is on your to-do list.`);
+    return { done: true };
+  } catch (e) {
+    // the last try failing still tells the owner once, in the words that fit what really happened
+    const q = jobId ? await db().selectFrom("jobs_queue").select(["attempts", "max_attempts"]).where("id", "=", jobId).executeTakeFirst()
+      .catch((err: unknown) => { log.error({ job: jobId, ruleId, err: String(err) }, "studio.ruleStart could not read its attempts"); return null; }) : null;
+    if (q && q.attempts + 1 >= q.max_attempts) {
+      try {
+        const r = await ruleOf(db());
+        if (r && !(await worked(r))) {
+          if (r.state !== "crossed" || !r.active || r.action !== "start") await nothing(r, "The Rule changed or its line is kept again.");
+          else await held(r, "Pantara could not start it. Post it yourself, or put it off.", `${r.title}${week}. Pantara could not start "${r.work_title ?? "the work"}"; it is on your to-do list.`);
+        }
+      } catch (h) { log.error({ job: jobId, ruleId, err: String(e) }, "studio.ruleStart failed, and the owner could not be told"); throw h; }
+    }
+    throw e;
+  }
 }
-registerJob("studio.ruleStart", (payload) => ruleStart(payload));
+registerJob("studio.ruleStart", (payload, { jobId }) => ruleStart(payload, jobId));

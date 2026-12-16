@@ -27,6 +27,8 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 export const initials = (name: string) => name.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w)).slice(0, 2).map((w) => w.match(/[a-z0-9]/i)![0]!.toUpperCase()).join("") || "?";
 export const day = (d: Date | string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
+/** An answer's quote as text: its markdown (bold, italics, links, code) is not shown as marks (QA 15 Dec L6). */
+export const unmarked = (s: string) => s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\*\*|__)(.+?)\1/g, "$2").replace(/(?<![\w*])[*_]([^*_\s](?:[^*_]*[^*_\s])?)[*_](?![\w*])/g, "$1").replace(/`+/g, "");
 /** A chip's colours by what it says: good news, bad news, a caution, or plain. */
 export const TONE_CHIP = { good: "bg-verified-room text-verified-deep", bad: "bg-disputed-room text-disputed-deep", warn: "bg-[color-mix(in_srgb,var(--color-gold)_18%,transparent)] text-gold-ink", plain: "bg-sunk text-ink-2", brand: "bg-brand-soft text-brand-ink" } as const;
 

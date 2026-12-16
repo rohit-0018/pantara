@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
-import { fundHold, markSent, unmarkSent, confirmReceipt, receiveLate, dismissLate } from "@/modules/money/acts/fund";
+import { fundHold, markSent, unmarkSent, confirmReceipt, receiveLate, dismissLate, recordStrayRefund } from "@/modules/money/acts/fund";
 import { escrowTerms, escrowFunded } from "@/modules/money/acts/escrow";
 import type { EscrowShows } from "@/modules/money/ui/money/escrow-shows";
 import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts/settle";
@@ -44,7 +44,8 @@ export async function removeDestinationAction(_: Outcome | null, d: FormData): P
 export async function requestPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return requestPayout({ destinationId: str(d, "destinationId"), amount: money(d, "amount") }); }
 export async function recordPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordPayout({ payoutId: str(d, "payoutId"), reference: str(d, "reference"), state: str(d, "state") }); }
 
-export async function recordOwedPaidAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordOwedPaid({ invoiceId: str(d, "invoiceId"), reference: str(d, "reference") }); }
+export async function recordStrayRefundAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordStrayRefund({ ref: str(d, "ref"), reference: str(d, "reference") }); }
+export async function recordOwedPaidAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordOwedPaid({ invoiceId: str(d, "invoiceId"), reference: str(d, "reference"), amount: money(d, "amount") }); }
 export async function voidOwedAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return voidOwed({ invoiceId: str(d, "invoiceId"), reason: str(d, "reason") }); }
 /** Checklist 25: taking card payments from the company's own customers, on its own Stripe account. */
 export async function openSellingAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return openSelling({ country: str(d, "country") }); }

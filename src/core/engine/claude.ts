@@ -9,7 +9,7 @@ import { forModel } from "../ports/engine";
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult, CutBasis, CutReason, BriefItem, CutStartUp } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits, clears } from "./rules";
-import { normaliseCut, fixedFees, FORMAT_RULES, PHASES, LIMITS, SIMPLE, AI_KINDS, aiCriteria, PREVIEW_KIND } from "./cut";
+import { normaliseCut, renumberText, fixedFees, FORMAT_RULES, PHASES, LIMITS, SIMPLE, AI_KINDS, aiCriteria, PREVIEW_KIND } from "./cut";
 import { draftByRules, normaliseDraft } from "./draft";
 import { converseWithClaude, readMessageStream } from "./converse";
 import { log } from "../log";
@@ -117,15 +117,15 @@ export function basisOf(raw: { summary?: string; answers?: unknown[]; assumption
   const citing = (n: number) => rows.filter((r) => r.from?.some((f) => f.source === "answer" && f.answer === n)).map((r) => r.seq);
   const byAnswer = new Map<number, CutBasis["answers"][number]>();
   for (const x of (raw.answers ?? []).map(obj)) {
-    const n = int(x.answer); const effect = said(String(x.effect ?? ""), 400);
+    const n = int(x.answer); const effect = said(renumberText(String(x.effect ?? ""), map), 400);
     if (brief[n - 1]?.state === "answered" && !byAnswer.has(n) && effect) byAnswer.set(n, { answer: n, effect, rows: citing(n).length ? citing(n) : seqs(x.rows, map) });
   }
   const answers = brief.flatMap((b, i) => (b.state !== "answered" ? [] : [byAnswer.get(i + 1) ?? { answer: i + 1, effect: citing(i + 1).length ? "This answer shaped the jobs listed." : "This answer did not change the jobs.", rows: citing(i + 1) }]));
-  const assumptions = (raw.assumptions ?? []).map(obj).map((x) => ({ about: said(String(x.about ?? ""), 200) ?? "", assumed: said(String(x.assumed ?? ""), 400) ?? "", change: said(String(x.change ?? ""), 300) ?? "", rows: seqs(x.rows, map) })).filter((x) => x.assumed).slice(0, 20);
+  const assumptions = (raw.assumptions ?? []).map(obj).map((x) => ({ about: said(String(x.about ?? ""), 200) ?? "", assumed: said(renumberText(String(x.assumed ?? ""), map), 400) ?? "", change: said(renumberText(String(x.change ?? ""), map), 300) ?? "", rows: seqs(x.rows, map) })).filter((x) => x.assumed).slice(0, 20);
   // left out is never a job the plan has (QA 2026-11-14: a plan listed jobs 4 and 8 as left out)
   const inPlan = (what: string) => rows.some((r) => { const a = r.title.toLowerCase(), b = what.toLowerCase(); return a === b || (b.length > 8 && a.includes(b)) || (a.length > 8 && b.includes(a)); });
-  const leftOut = (raw.leftOut ?? []).map(obj).map((x) => ({ what: said(String(x.what ?? ""), 200) ?? "", because: said(String(x.because ?? ""), 300) ?? "" })).filter((x) => x.what && !inPlan(x.what)).slice(0, 20);
-  return { summary: said(raw.summary, 600) ?? "", answers, assumptions, leftOut };
+  const leftOut = (raw.leftOut ?? []).map(obj).map((x) => ({ what: said(renumberText(String(x.what ?? ""), map), 200) ?? "", because: said(renumberText(String(x.because ?? ""), map), 300) ?? "" })).filter((x) => x.what && !inPlan(x.what)).slice(0, 20);
+  return { summary: said(typeof raw.summary === "string" ? renumberText(raw.summary, map) : raw.summary, 600) ?? "", answers, assumptions, leftOut };
 }
 
 /** A row's reasons, checked: an index that is not an answer the member gave reads as an assumption; empty or count-arguing text goes. */
@@ -145,14 +145,14 @@ export function parseDecomposition(input: unknown, registry: DecomposeRequest["r
   const map = new Map<number, number>();
   // a model cut is held to the simple shape's checks, an AI row to what Pantara AI hands over; a template keeps what its author wrote (client call 2026-11-03)
   const rows = normaliseCut(parsed.data.rows, registry, map).map((r) => {
-    const from = reasonsOf(r.from, brief); const { from: _f, ...rest } = r; void _f;
+    const from = reasonsOf(r.from, brief).map((f) => ({ ...f, text: renumberText(f.text, map) })); const { from: _f, ...rest } = r; void _f;
     const shaped = r.ai && r.ai.kind !== PREVIEW_KIND ? { ...rest, criteria: aiCriteria(r.ai.kind) } : r.criteria && r.criteria.length > SIMPLE.criteria ? { ...rest, criteria: r.criteria.slice(0, SIMPLE.criteria) } : rest;
     return from.length ? { ...shaped, from } : shaped;
   });
   const d = parsed.data; const told = d.summary !== undefined || d.answers !== undefined || d.assumptions !== undefined;
   const basis = rows.length && told ? basisOf(d, brief, map, rows) : undefined;
-  const assumed = basis ? said(basis.assumptions.map((a) => a.assumed).join(" "), 4000) : said(d.assumed);
-  return { rows, refusal: d.refusal || undefined, title: d.title?.trim() || undefined, trade: d.trade?.trim() || undefined, why: basis ? basis.summary || undefined : said(d.why), assumed, ...(basis && { basis }), ...(rows.length && startUpOf(d.startUp) && { startUp: startUpOf(d.startUp) }) };
+  const assumed = basis ? said(basis.assumptions.map((a) => a.assumed).join(" "), 4000) : said(d.assumed && renumberText(d.assumed, map));
+  return { rows, refusal: d.refusal || undefined, title: d.title?.trim() || undefined, trade: d.trade?.trim() || undefined, why: basis ? basis.summary || undefined : said(d.why && renumberText(d.why, map)), assumed, ...(basis && { basis }), ...(rows.length && startUpOf(d.startUp) && { startUp: startUpOf(d.startUp) }) };
 }
 
 /** Pure: the whole jobs of a cut the model was stopped in the middle of (max_tokens), so a long plan is not lost for its tail. Reads the

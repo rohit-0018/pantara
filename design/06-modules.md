@@ -807,7 +807,7 @@ site, the website scan (`startScan`, shared with `seo.scan`), the Google listing
 `core/ports/places.ts`, `GOOGLE_PLACES_KEY`; unset, the part says Google is not connected) and an AI answers run (the business set as the
 target and three first questions written from its trade and town where none are, `ensureTarget`/`ensurePrompts`). A company's first check
 is free on every plan (user 2026-12-15): its run is `ai_vis_runs.free`, asked at weight 0, so no credit moves and none comes back; later
-checks are House's, as the scan. Kept in `business_checks` (0149). `/seo/check` starts one, `/seo/check/[id]` reads it (`check-queries.ts`,
+checks are House's, as the scan. Its scan's ready mail opens the check, not `/seo/site`. Kept in `business_checks` (0149). `/seo/check` starts one, `/seo/check/[id]` reads it (`check-queries.ts`,
 `ui/BusinessCheck`): Website, Google profile, Reviews and AI answers, each problem with a Fix it that opens the Studio with its ask filled in
 (`/studio?ask=`, never sent). The Studio offers it first on its empty screen to a company that has not had one, and as the tool
 `seo_businessCheck`. Pure parts: `google-check.ts` (`ownListing`: the listing whose website is the business's, else its name;

@@ -326,7 +326,7 @@ describe("a whole objective, its raise and its prices (QA 2026-11-08)", () => {
       expect(out).toMatchObject({ ok: true });
       expect(asked).toBe(1);
       const rows = (await db().selectFrom("studio_plans").select("rows").where("id", "=", (out as { shows: { planId: string } }).shows.planId).executeTakeFirstOrThrow()).rows as Record<string, unknown>[];
-      expect(rows.map((r) => r.fieldId)).toEqual(["CT", "CP"]);
+      expect(rows.map((r) => r.fieldId)).toEqual(["CT", "CP", "CM", "GN"]); // a cafe's fire risk assessment and insurance (QA 15 Dec Q15-9)
       expect(rows[1]).toMatchObject({ price: null, raise: "5000000" });
     } finally { setEngineForTests(null); }
     setEngineForTests(rulesEngine);

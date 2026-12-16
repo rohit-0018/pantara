@@ -283,3 +283,13 @@ describe("discarding a draft and a saved search (26 Q-24)", () => {
   });
 });
 
+
+describe("live QA 15 Dec", () => {
+  it("a checklist of 21 lines is refused in a plain sentence; 20 lines are posted (Q15-16)", async () => {
+    // @spec QA 15 Dec Q15-16 · JC-08c; §Posting · U2
+    const { actor } = await poster();
+    const lines = (n: number) => Array.from({ length: n }, (_, i) => ({ text: `Line ${i + 1}` }));
+    expect(await post(body({ criteria: lines(21) }), { actor })).toMatchObject({ ok: false, says: "A checklist holds at most 20 lines." });
+    expect((await post(body({ criteria: lines(20) }), { actor })).ok).toBe(true);
+  });
+});

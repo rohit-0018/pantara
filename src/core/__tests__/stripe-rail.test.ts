@@ -61,4 +61,13 @@ describe("stripeRail", () => {
     expect(await stripeRail.release(hold, split)).toEqual({ status: "needs_operator", says: settledElsewhere("GBP", "EUR") });
     expect(calls.filter((c) => c.init.method === "POST")).toHaveLength(0);
   });
+  it("a payment Stripe says is refunded already counts as returned; a 429 is retried (QA 15 Dec Q15-1)", async () => {
+    // @spec QA 15 Dec Q15-1 · round 3: refunded by hand, or a retry past the idempotency key's day
+    answers["POST /refunds"] = answer(400, { error: { code: "charge_already_refunded", message: "Charge ch_1 has already been refunded." } });
+    expect(await stripeRail.refundPayment!("pi_stale", "stale")).toEqual({ status: "done", ref: "already-refunded:pi_stale" });
+    answers["POST /refunds"] = answer(400, { error: { code: "charge_expired_for_capture", message: "Too old." } });
+    expect(await stripeRail.refundPayment!("pi_stale", "stale")).toMatchObject({ status: "needs_operator" });
+    answers["POST /refunds"] = answer(429, { error: { code: "rate_limit", message: "Too many requests." } });
+    await expect(stripeRail.refundPayment!("pi_stale", "stale")).rejects.toThrow("stripe 429");
+  });
 });

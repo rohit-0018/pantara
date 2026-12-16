@@ -5,6 +5,7 @@ import { brandProjectsOf, aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
 import { latestChecksOf } from "@/modules/seo/queries";
 import { businessCheck } from "@/modules/seo/acts/check";
 import { makePaymentLink } from "@/modules/money/acts/links";
+import { hadBusinessCheck } from "@/modules/seo/check-queries";
 import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
@@ -129,7 +130,7 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Price this change, free", lines: [clip(String(i.ask ?? ""), 240), "You see what it costs before anything is spent."], yes: "Price it" })),
   // the first session makes something real for a business that already runs (Checklist 25): its check, free the first time
   defineTool(businessCheck, "Run a business check of the member's own business: its website (site: the address), its Google listing and reviews, and whether AI assistants name it, each problem with a Fix it. The company's first check is free on every plan; later ones are House's. Offer it when the member runs a business already and has not had one, or asks how their business looks online.",
-    (i) => ({ title: "Check the business", lines: [String(i.site ?? ""), "The website, the Google listing and reviews, and what AI assistants say. The first check is free."], yes: "Run the check" })),
+    async (i, actor) => ({ title: "Check the business", lines: [String(i.site ?? ""), `The website, the Google listing and reviews, and what AI assistants say.${await hadBusinessCheck(actor.companyId!) ? "" : " This first check is free."}`], yes: "Run the check" })),
   // a new business takes money from its own customers (Checklist 25): a link on its own Stripe account, never through Pantara
   defineTool(makePaymentLink, "Make a payment link the member's customers pay through: title (what it is for), amount in minor units (4500 is 45.00) and currency (GBP, EUR or USD). The money goes to the company's own Stripe selling account, which it sets up once at /money/links; Pantara takes nothing. Refused with where to go when that account is not set up.",
     (i) => ({ title: `A payment link for "${String(i.title ?? "")}"`, lines: [money(i.amount, i.currency), "Your customers pay on Stripe; the money goes to your own Stripe account. Pantara takes nothing."], yes: "Make the link" })),
@@ -536,8 +537,21 @@ const BOTH = new Set(["ai_results", "show_piece", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */
 /** The goal alone, as the plan's and the project's title and objective: the model pasted the questions and the member's "I don't know"
  *  answers into it ("…Do you have a unit to use yet? I don't know, assume what is usual…", live Studio test, 2026-11-30). */
+const STUDIO_NOTE = /^\s*the member (?:skipped|asked|chose|picked|answered|did not|didn't|said|wants to go)\b|\b(?:go|went|going) with what is usual\b|^\s*(?:yes,?\s*)?(?:turn|make|break|cut) (?:the whole thing|it all|it|this|all of it) (?:into|down into) (?:a )?(?:project )?plan\b|\binclude (?:the |all )?(?:standard|usual) pieces\b|\beach (?:one )?droppable\b/i; // the Studio's notes, not the goal (QA 15 Dec Q15-18, 16 Dec F)
+// a clause naming the offered template to use it, not declined in that clause; or a bare yes to the card just shown (QA 16 Dec R-8)
+const USE_TEMPLATE = /\b(use|using|take|go with|start from|pick|choose)\s+(that|this|the)\s+((?!(other|different|own|next|new)\b)[^\s,.;!?]+\s+)?(template|one)\b/i;
+const DECLINED = /\b(no|not|don['’]?t|do not|won['’]?t|will not|wouldn['’]?t|would not|can['’]?t|cannot|can not|never|rather not)\b(?!\s+(hesitate|worry|worries|problem)\b)|\bwithout (the |that |this )?template\b/i;
+const BARE_YES = /^\s*(yes|yeah|yep|sure|ok(ay)?|sounds good|that one)[\s,.!]*(please)?[\s.!]*$/i;
+const takesTemplate = (said: string) => { const uses = said.split(/[,;.!?]+/).filter((c) => USE_TEMPLATE.test(c)); return uses.length > 0 && uses.every((c) => !DECLINED.test(c)); };
+/** Only the member picks a trade: from the list this turn, or one offer_template showed in this thread (TEMPLATE_LINE); a typed goal is cut,
+ *  not replaced by one the model named (QA 15 Dec Q15-8). */
+export const pickedTrade = (sent: unknown, picked: string | undefined, offered: string[] = [], said = "", justOffered: string[] = []) => typeof sent === "string" && (sent === picked
+  || (offered.includes(sent) && (takesTemplate(said) || (BARE_YES.test(said) && justOffered.includes(sent)))));
+/** The templates offered as cards in this thread, from the turns' own parts. */
+export const offeredTrades = (turns: { role: string; parts: unknown }[]) => turns.flatMap((t) => (t.role === "assistant" && Array.isArray(t.parts) ? t.parts : []))
+  .flatMap((p) => (p && typeof p === "object" && (p as { type?: unknown }).type === "template" && typeof (p as { label?: unknown }).label === "string" ? [(p as { label: string }).label] : []));
 export function cleanObjective(o: string): string {
-  const out = o.replace(DONT_KNOW_SAID, " ").replace(/\b(?:my\s+)?answers?(?:ed)?\s*:[\s\S]*$/i, " ").split(/(?<=[.!?])\s+/).filter((x) => !/^[.\s]*$/.test(x) && !/\?\s*$/.test(x) && !/^\s*I don.t know\b/i.test(x) && !/assume (?:what is usual|none)/i.test(x))
+  const out = o.replace(DONT_KNOW_SAID, " ").replace(/\b(?:my\s+)?answers?(?:ed)?\s*:[\s\S]*$/i, " ").split(/(?<=[.!?])\s+/).filter((x) => !/^[.\s]*$/.test(x) && !/\?\s*$/.test(x) && !/^\s*I don.t know\b/i.test(x) && !/assume (?:what is usual|none)/i.test(x) && !STUDIO_NOTE.test(x))
     .join(" ").replace(/\s+/g, " ").trim();
   const kept = out.length >= 3 ? out : o.trim();
   return unpairedQuotesOut(kept); // a lone quote left from a quoted title (QA 2026-12-14 #59)
@@ -603,7 +617,7 @@ export type Called =
 /** Acts whose card stands alone in a conversation: a newer one replaces the one still waiting (core/agent/proposals REPLACES). */
 const ONE_CARD = new Set(["studio.decompose", "studio.postPlan", "studio.fitBudget"]);
 const INSTANT = new Set(["studio_quoteAiWork", "studio_sizeAiChange"]);
-export type TurnContext = { /** the acts whose card this turn already drew */ drawn?: Set<string>; actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null; /** the member's picked model */ model?: string; /** Best quality, the account's (persons.best_quality) */ best?: boolean };
+export type TurnContext = { /** the acts whose card this turn already drew */ drawn?: Set<string>; actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null; /** the member's picked model */ model?: string; /** Best quality, the account's (persons.best_quality) */ best?: boolean; /** the trade the member picked from the list this turn */ template?: string };
 
 const PIECE_KEPT = "That plan is one piece Pantara AI makes on its own: nothing is added to it. Cut the other goal as its own plan with studio_decompose.";
 const planPath = async (id: string, actor: Actor) => (/^[0-9a-f-]{36}$/i.test(id) ? (await db().selectFrom("studio_plans").select("path").where("id", "=", id).where("company_id", "=", actor.companyId!).executeTakeFirst())?.path ?? null : null);
@@ -679,6 +693,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     if (Array.isArray(given.questions) && given.questions.length > room) given.questions = (given.questions as unknown[]).slice(0, room);
   }
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
+  if (name === "studio_decompose" && given.template !== undefined && !pickedTrade(given.template, ctx.template, offeredTrades(turns), ctx.memberSaid.at(-1), offeredTrades(turns.filter((t) => t.role === "assistant").slice(-1)))) delete given.template;
   if (PRICED_AS_WRITTEN.has(name)) {
     if (given.price !== undefined && given.price !== null) { const m = toMinor(String(given.price)); if (m !== null) given.price = m.toString(); }
     if (given.fieldId !== undefined) given.fieldId = licensedField(given.fieldId, `${String(given.title ?? "")}\n${String(given.description ?? "")}`);

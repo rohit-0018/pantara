@@ -12,6 +12,7 @@ import type { Tx } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { sha256 } from "@/core/secret";
 import { sql } from "kysely";
+import { z } from "zod";
 import { payerChecked, NEED_IDENTITY } from "@/core/trust";
 export { payerChecked, NEED_IDENTITY };
 import { HoldIdInput, RecordRefInput } from "../schema";
@@ -210,5 +211,33 @@ export const confirmReceipt = defineAct({
     if (h.already) return did(`${h.code}: that payment is already recorded with reference ${input.reference}; nothing changed.`, { href: "/ops/money" }); // a second operator's press: no second audit row (24 L-21)
     await audit(tx, actor, "money.confirmReceipt", "hold", h.id, input.reference, { amount: h.amount.toString(), currency: h.currency });
     return did(`${fmt(h.amount, h.currency)} recorded as held for ${h.code}.${h.released ? " Both sides had already confirmed the work, so it is released to the holder; confirm the release under Releases." : h.frozen ? " The job is disputed, so it is frozen for your decision." : ""}`, { href: "/ops/money" });
+  },
+});
+
+export const StrayRefundInput = z.object({ ref: z.string().trim().regex(/^[A-Za-z0-9_:-]{3,120}$/, "Write the payment's reference as it shows."), reference: z.string().trim().min(2).max(200) });
+/** A payment that came for nothing and was returned by a person (Stripe refused, or no payment intent): recorded so the payer reads it
+ *  as returned (QA 15 Dec R-5). Once per payment. */
+export const recordStrayRefund = defineAct({
+  name: "money.recordStrayRefund",
+  input: StrayRefundInput,
+  requires: "operator",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "operator", null);
+    await sql`select pg_advisory_xact_lock(hashtext(${`stray:${input.ref}`}))`.execute(tx);
+    const came = await tx.selectFrom("events").select(["subject_type", "subject_id", "data"]).where("name", "=", "payment.unmatched").where(sql<boolean>`data->>'ref' = ${input.ref}`).orderBy("at", "desc").executeTakeFirst();
+    if (!came) throw new Refused(`No payment ${input.ref} waits to be returned.`, "not-found");
+    const done = await tx.selectFrom("events").select("data").where("name", "=", "payment.refunded").where("subject_id", "=", came.subject_id).where(sql<boolean>`data->>'ref' = ${input.ref}`).executeTakeFirst();
+    const was = done?.data as { refundRef?: string; byHand?: boolean } | undefined;
+    if (was && !was.byHand) throw new Refused(`${input.ref} was returned automatically (${was.refundRef ?? ""}); nothing to record.`, "already-returned"); // QA 15 Dec round 6
+    if (was) return did(`${input.ref} is already recorded as returned (${was.refundRef ?? ""}); nothing changed.`, { href: "/ops/money#strays" });
+    const d = came.data as { paidMinor?: string | null; currency?: string | null };
+    const ev = await emit({ name: "payment.refunded", subjectType: came.subject_type, subjectId: came.subject_id, data: { ref: input.ref, refundRef: input.reference, byHand: true } });
+    await audit(tx, actor, "money.recordStrayRefund", came.subject_type, came.subject_id, input.reference, { ref: input.ref });
+    const payer = came.subject_type === "hold" ? await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.payer_company_id as company", "jobs.code as what"]).where("holds.id", "=", came.subject_id).executeTakeFirst()
+      : came.subject_type === "subscription" ? await tx.selectFrom("subscriptions").select(["company_id as company", sql<string>`'your plan'`.as("what")]).where("id", "=", came.subject_id).executeTakeFirst()
+      : came.subject_type === "investor_subscription" ? await tx.selectFrom("investor_subscriptions").select(["company_id as company", sql<string>`'your investor plan'`.as("what")]).where("id", "=", came.subject_id).executeTakeFirst() : undefined;
+    const amount = d.paidMinor && d.currency ? fmt(BigInt(d.paidMinor), d.currency) : "A payment";
+    if (payer) await notifyCompany(tx, payer.company, { category: "money", kind: "payment.refunded", title: `${amount} paid for ${payer.what} was returned to you`, body: `An operator at Pantara returned it, reference ${input.reference}.`, href: came.subject_type === "hold" ? `/jobs/${payer.what}` : came.subject_type === "investor_subscription" ? "/premium?for=investor" : "/premium", eventId: ev.id });
+    return did(`${amount} recorded as returned for ${input.ref}.`, { href: "/ops/money#strays" });
   },
 });

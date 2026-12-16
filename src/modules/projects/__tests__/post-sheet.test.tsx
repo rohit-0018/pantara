@@ -45,9 +45,10 @@ describe("the confirm-before-post sheet", () => {
     expect(text(html)).toContain("Market research, Supply plan.");
   });
   it("has one button that says exactly what it does", () => {
-    expect(text(html)).toContain("Post 2 jobs · £4,600 and start 2 with Pantara AI (50 credits)");
+    expect(text(html)).toContain("Post 2 jobs · £4,600 and start 2 pieces with Pantara AI (50 credits)");
     expect(text(draw([row(2, "Company set-up")], { titles: [], credits: 0 }))).toContain("Post 1 job · £600");
-    expect(text(draw([], { titles: ["Market research"], credits: 25 }))).toContain("Start 1 with Pantara AI (25 credits)");
+    expect(text(draw([], { titles: ["Market research"], credits: 25 }))).toContain("Start 1 piece with Pantara AI (25 credits)");
+    expect(draw([], { titles: ["Market research"], credits: 25 })).toMatch(/<h2[^>]*>Start 1 piece<\/h2>/); // the sheet's title says what it starts (QA 15 Dec L-P5)
   });
 });
 

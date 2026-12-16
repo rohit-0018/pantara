@@ -183,12 +183,38 @@ registerJob("money.refund", async (payload) => {
 
 /** Money that arrived for nothing (a second checkout paid for a hold already funded, a payment after a cancel): recorded as an event,
  *  refunded by a job, and raised as a fault after commit. Never kept quietly (24 L-3, L-19). */
-async function unmatched(t: Tx, w: { id: string; event_id: string }, ref: string, holdId: string | null, why: string) {
+async function unmatched(t: Tx, w: { id: string; event_id: string }, ref: string, holdId: string | null, why: string, paid?: { amount: bigint | null; currency: string | null; cause: string; stale?: boolean; payer?: { companyId: string; what: string; href: string; subject: { type: string; id: string } } }) {
+  if (await t.selectFrom("events").select("id").where("name", "=", "payment.unmatched").$if(!!holdId, (q) => q.where("subject_id", "=", holdId!)).where(sql<boolean>`data->>'ref' = ${ref}`).executeTakeFirst()) return; // the same payment's other event
   const refundable = ref.startsWith("pi_");
-  await emitEvent(t, null, { name: "payment.unmatched", subjectType: holdId ? "hold" : "webhook", subjectId: holdId ?? w.id, data: { ref, why, eventId: w.event_id, refund: refundable } });
-  if (refundable) await enqueue("money.refundPayment", { ref, why, holdId, webhookId: w.id }, { tx: t });
-  afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `${why}: payment ${ref} ${refundable ? "is being refunded automatically" : "has no payment intent; refund it by hand"}`, requestId: w.event_id }); });
+  const subject = holdId ? { subjectType: "hold", subjectId: holdId } : paid?.payer ? { subjectType: paid.payer.subject.type, subjectId: paid.payer.subject.id } : { subjectType: "webhook", subjectId: w.id };
+  const ev = await emitEvent(t, null, { name: "payment.unmatched", ...subject, data: { ref, why, eventId: w.event_id, refund: refundable, paidMinor: paid?.amount?.toString() ?? null, currency: paid?.currency ?? null, stale: !!paid?.stale } });
+  const h = holdId ? await t.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.payer_company_id", "jobs.code"]).where("holds.id", "=", holdId).executeTakeFirst() : undefined;
+  const amount = paid?.amount != null && paid.currency ? fmt(paid.amount, paid.currency) : null;
+  if (refundable) await enqueue("money.refundPayment", { ref, why, holdId, webhookId: w.id, amount, ...subject }, { tx: t });
+  // QA 15 Dec Q15-1: the payer is told, never only an operator
+  if (h) await notifyCompany(t, h.payer_company_id, { category: "money", kind: "payment.unmatched", title: `${amount ?? "A payment"} paid for ${h.code} was not taken`, body: `${paid?.cause ?? "It did not match what the job asks for now"}, so ${refundable ? "it is being returned to the card that paid" : "an operator returns it to you"}. Pay in again from the job if it still asks for money.`, href: `/jobs/${h.code}`, eventId: ev.id });
+  else if (paid?.payer) await notifyCompany(t, paid.payer.companyId, { category: "money", kind: "payment.unmatched", title: `${amount ?? "A payment"} paid for ${paid.payer.what} was not taken`, body: `${paid.cause}, so ${refundable ? "it is being returned to the card that paid" : "an operator returns it to you"}.`, href: paid.payer.href, eventId: ev.id });
+  // an automatic refund faults only if Stripe refuses it (money.refundPayment); the event keeps the record (QA 15 Dec R-1)
+  if (!refundable) afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `${why}: payment ${ref} has no payment intent; refund it by hand`, requestId: w.event_id }); });
 }
+
+/** A payment left for an operator (another currency, an amount that cannot be read): the payer is told once, with no refund promised. */
+async function beingChecked(t: Tx, ref: string, holdId: string, amount: bigint | null, cur: string | null, currency: string, raise: () => Promise<void>) {
+  if (await t.selectFrom("events").select("id").where("name", "=", "payment.checking").where("subject_id", "=", holdId).where(sql<boolean>`data->>'ref' = ${ref}`).executeTakeFirst()) return; // the same payment's other event
+  await raise();
+  const ev = await emitEvent(t, null, { name: "payment.checking", subjectType: "hold", subjectId: holdId, data: { ref, amount: amount?.toString() ?? null, currency: cur } });
+  const h = await t.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.payer_company_id", "jobs.code"]).where("holds.id", "=", holdId).executeTakeFirstOrThrow();
+  const other = !!cur && cur !== currency.toUpperCase();
+  // QA 15 Dec Q15-1: the payer is told it waits, never only an operator
+  await notifyCompany(t, h.payer_company_id, { category: "money", kind: "payment.checking", title: `${amount !== null && cur ? fmt(amount, cur) : "A payment"} paid for ${h.code} is being checked`,
+    body: `It came in ${other ? "a different currency from the job's" : "an amount Pantara could not read"}, so an operator at Pantara checks it and returns it or puts it to the job. Do not pay in again until then.`, href: `/jobs/${h.code}`, eventId: ev.id });
+}
+
+/** One fault per payment, whichever of its two events (session completed, intent succeeded) comes first (QA 15 Dec R-4, R-6). */
+const faultOncePer = (ref: string, message: string, requestId: string) => recordFault({ route: "webhook:stripe", message, requestId, once: `payment ${ref} ` }).then(() => undefined);
+
+/** A whole number of minor units, or null: a malformed amount must not throw inside the webhook's transaction (QA 15 Dec Q15-1). */
+const minorOf = (v: unknown): bigint | null => (typeof v === "number" && Number.isSafeInteger(v)) || (typeof v === "string" && /^\d{1,18}$/.test(v)) ? BigInt(v) : null;
 
 /** What a chargeback leaves in holds.decision_reason when it took the money back while Pantara still held it. */
 export const CHARGEBACK_LINE = "chargeback: the payer's bank pulled the card payment back";
@@ -307,11 +333,12 @@ export async function processWebhook(webhookId: string) {
       if (!holdId) throw new Error("webhook carries no hold_id");
       const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
       // a company plan's, or an investor plan's (0091): both are paid through the same checkout, their id riding in hold_id
-      const plan = (await t.selectFrom("subscriptions").select(["id", "state"]).where("id", "=", holdId).executeTakeFirst())
-        ?? (await t.selectFrom("investor_subscriptions").select(["id", "state"]).where("id", "=", holdId).executeTakeFirst());
+      const plan = (await t.selectFrom("subscriptions").select(["id", "state", "company_id", sql<boolean>`false`.as("investor")]).where("id", "=", holdId).executeTakeFirst())
+        ?? (await t.selectFrom("investor_subscriptions").select(["id", "state", "company_id", sql<boolean>`true`.as("investor")]).where("id", "=", holdId).executeTakeFirst());
       if (plan?.state === "cancelled") {
         // paid after it was cancelled: no plan to switch on, so the money goes back (24 L-19); retrying would only fail the same way
-        await unmatched(t, w, ref, null, `plan payment for subscription ${plan.id}, which is cancelled`);
+        const cur = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
+        await unmatched(t, w, ref, null, `plan payment for subscription ${plan.id}, which is cancelled`, { amount: minorOf(obj.amount_total ?? obj.amount_received ?? obj.amount), currency: cur, cause: "The plan was cancelled before the payment came in", payer: { companyId: plan.company_id, what: plan.investor ? "your investor plan" : "your plan", href: plan.investor ? "/premium?for=investor" : "/premium", subject: { type: plan.investor ? "investor_subscription" : "subscription", id: plan.id } } });
       } else if (plan) {
         // a plan is paid through the same checkout as a hold; its id rides in hold_id. Premium listens and switches the plan on.
         await emitEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } });
@@ -324,12 +351,15 @@ export async function processWebhook(webhookId: string) {
         const cur = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
         if (!h) {
           // possibly another environment's payment on a shared test account: raised, never refunded blind, never retried (24 L-19)
-          afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `webhook names hold ${holdId}, which does not exist; payment ${ref} left for an operator`, requestId: w.event_id }); });
+          afterCommit(t, () => faultOncePer(ref, `webhook names hold ${holdId}, which does not exist; payment ${ref} left for an operator`, w.event_id));
         } else if (h.state !== "pending") {
           // the same payment's other event (session completed, intent succeeded) carries the same intent; any other is a second payment (24 L-3)
-          if (h.rail_ref !== ref) await unmatched(t, w, ref, holdId, `a second payment for hold ${holdId}, which is ${h.state} under ${h.rail_ref ?? "no reference"}`);
-        } else if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(h.amount) || (cur && cur !== h.currency.toUpperCase())) {
-          await fault({ route: "webhook:stripe", message: `payment for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; left pending for an operator`, requestId: w.event_id });
+          if (h.rail_ref !== ref) await unmatched(t, w, ref, holdId, `a second payment for hold ${holdId}, which is ${h.state} under ${h.rail_ref ?? "no reference"}`, { amount: minorOf(paid), currency: cur, cause: "The job's money was paid in already" });
+        } else if (minorOf(paid) === null || (cur && cur !== h.currency.toUpperCase())) {
+          await beingChecked(t, ref, holdId, minorOf(paid), cur, h.currency, () => fault({ route: "webhook:stripe", message: `payment ${ref} for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; left pending for an operator`, requestId: w.event_id }));
+        } else if (minorOf(paid) !== BigInt(h.amount)) {
+          // QA 15 Dec Q15-1: same currency, another amount: a page made before the price changed, given back at once
+          await unmatched(t, w, ref, holdId, `payment for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; the hold is left pending`, { amount: minorOf(paid), currency: h.currency, cause: "It was paid on a payment page made before the job's price changed", stale: true });
         } else {
           const m = await markHeld(t, holdId, ref, emit);
           if (!m.already && m.rail === "stripe" && ref.startsWith("pi_")) await enqueue("money.readSettlement", { holdId }, { tx: t });
@@ -366,15 +396,36 @@ export async function processWebhook(webhookId: string) {
   }
 }
 
+/** Minutes between asks of a refund that failed in passing: about half an hour in all, then a person's (QA 15 Dec L-M4). */
+export const REFUND_RETRY_MIN = [1, 2, 4, 8, 15];
 registerJob("money.refundPayment", async (payload) => {
   const ref = String(payload.ref);
-  const port = rail("stripe");
-  const r = port.refundPayment ? await port.refundPayment(ref, String(payload.why ?? "")) : { status: "needs_operator" as const, says: "This rail cannot refund by reference." };
   const holdId = typeof payload.holdId === "string" ? payload.holdId : null;
+  const subject = { subjectType: String(payload.subjectType ?? (holdId ? "hold" : "webhook")), subjectId: String(payload.subjectId ?? holdId ?? payload.webhookId) };
+  // a step run again after it ended (its transaction retried) asks Stripe and faults once only (QA 15 Dec R-7)
+  if (await db().selectFrom("events").select("id").where("name", "in", ["payment.refunded", "payment.refund_refused"]).where("subject_id", "=", subject.subjectId).where(sql<boolean>`data->>'ref' = ${ref}`).executeTakeFirst()) return;
+  const port = rail("stripe");
+  const tries = Number(payload.tries ?? 0);
+  const r = !port.refundPayment ? { status: "needs_operator" as const, says: "This rail cannot refund by reference." }
+    : await port.refundPayment(ref, String(payload.why ?? "")).catch(async (e: unknown) => {
+      // a passing failure is asked again later; the last one is a person's, and the payer is told so
+      log.warn({ ref, tries, err: String(e) }, "unmatched payment refund failed");
+      if (tries < REFUND_RETRY_MIN.length) { await enqueue("money.refundPayment", { ...payload, tries: tries + 1 }, { runAt: new Date(Date.now() + 60_000 * REFUND_RETRY_MIN[tries]!) }); return null; }
+      return { status: "needs_operator" as const, says: String(e).slice(0, 300) };
+    });
+  if (!r) return;
   if (r.status === "done") {
-    await tx(async (t) => { await emitEvent(t, null, { name: "payment.refunded", subjectType: holdId ? "hold" : "webhook", subjectId: holdId ?? String(payload.webhookId), data: { ref, refundRef: r.ref, why: payload.why ?? null } }); });
+    await tx(async (t) => { await emitEvent(t, null, { name: "payment.refunded", ...subject, data: { ref, refundRef: r.ref, why: payload.why ?? null } }); });
     log.info({ ref, refund: r.ref }, "unmatched payment refunded");
-  } else await recordFault({ route: "job:money.refundPayment", message: `payment ${ref} could not be refunded automatically (${"says" in r ? r.says : r.status}); refund it by hand` });
+    return;
+  }
+  const h = holdId ? await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.payer_company_id", "jobs.code"]).where("holds.id", "=", holdId).executeTakeFirst() : undefined;
+  await tx(async (t) => {
+    const ev = await emitEvent(t, null, { name: "payment.refund_refused", ...subject, data: { ref, says: "says" in r ? r.says : r.status } });
+    // QA 15 Dec Q15-1: the payer was told it is being returned; now that a person returns it, they are told that instead
+    if (h) await notifyCompany(t, h.payer_company_id, { category: "money", kind: "payment.unmatched", title: `${typeof payload.amount === "string" ? payload.amount : "A payment"} paid for ${h.code} could not be returned automatically`, body: "An operator at Pantara returns it to you by hand.", href: `/jobs/${h.code}`, eventId: ev.id });
+  });
+  await recordFault({ route: "job:money.refundPayment", message: `payment ${ref}${h ? ` for ${h.code} (hold ${holdId}, /jobs/${h.code})` : ""} could not be refunded automatically (${"says" in r ? r.says : r.status}); refund it by hand on /ops/money`, once: `payment ${ref} ` });
 });
 
 registerJob("rails.process", async (payload) => { await processWebhook(String(payload.webhookId)); });
@@ -383,14 +434,17 @@ registerJob("rails.process", async (payload) => { await processWebhook(String(pa
  *  money; anything else is a payment for nothing, refunded and raised (24 L-3, L-19). */
 async function extraPaid(t: Tx, w: { id: string; event_id: string }, extraId: string, ref: string, paid: unknown, cur: string | null, emit: (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>, fault: (f: { route: string; message: string; requestId?: string | null }) => Promise<void>) {
   const seen = await t.selectFrom("hold_extras").select(["hold_id"]).where("id", "=", extraId).executeTakeFirst();
-  if (!seen) { afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `webhook names extra ${extraId}, which does not exist; payment ${ref} left for an operator`, requestId: w.event_id }); }); return; }
+  if (!seen) { afterCommit(t, () => faultOncePer(ref, `webhook names extra ${extraId}, which does not exist; payment ${ref} left for an operator`, w.event_id)); return; }
   await lockJobOfHold(t, seen.hold_id);
   const h = await t.selectFrom("holds").select(["state"]).where("id", "=", seen.hold_id).forUpdate().executeTakeFirstOrThrow();
   const x = await t.selectFrom("hold_extras").select(["state", "amount", "currency", "rail_ref"]).where("id", "=", extraId).forUpdate().executeTakeFirstOrThrow();
   if (x.state === "held" && x.rail_ref === ref) return; // the same payment's other event
-  if (x.state !== "pending" || (h.state !== "held" && h.state !== "frozen")) return unmatched(t, w, ref, seen.hold_id, `a payment for extra ${extraId}, which is ${x.state} on a hold that is ${h.state}`);
-  if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(x.amount) || (cur && cur !== x.currency.toUpperCase()))
-    return fault({ route: "webhook:stripe", message: `payment for extra ${extraId} is ${String(paid)} ${cur ?? "?"}, the extra is ${x.amount} ${x.currency}; left pending for an operator`, requestId: w.event_id });
+  if (x.state !== "pending" || (h.state !== "held" && h.state !== "frozen")) return unmatched(t, w, ref, seen.hold_id, `a payment for extra ${extraId}, which is ${x.state} on a hold that is ${h.state}`, { amount: minorOf(paid), currency: cur, cause: x.state === "held" ? "That payment on top was paid in already" : "That payment on top was no longer asked for" });
+  if (minorOf(paid) === null || (cur && cur !== x.currency.toUpperCase())) {
+    return beingChecked(t, ref, seen.hold_id, minorOf(paid), cur, x.currency, () => fault({ route: "webhook:stripe", message: `payment ${ref} for extra ${extraId} is ${String(paid)} ${cur ?? "?"}, the extra is ${x.amount} ${x.currency}; left pending for an operator`, requestId: w.event_id }));
+  }
+  if (minorOf(paid) !== BigInt(x.amount))
+    return unmatched(t, w, ref, seen.hold_id, `payment for extra ${extraId} is ${String(paid)} ${cur ?? "?"}, the extra is ${x.amount} ${x.currency}; the extra is left pending`, { amount: minorOf(paid), currency: x.currency, cause: "It was paid on a payment page made for another amount on top" });
   await extraHeld(t, extraId, ref, emit);
 }
 

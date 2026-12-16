@@ -3,6 +3,7 @@
 // under the pot's per-item limit, inside what is left in the project's own pot, within the plan's open jobs, and past the readiness check.
 // Anything short of that and the work waits for the owner, with the reason. The Studio posts it because it composes the Market.
 import { z } from "zod";
+import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -36,6 +37,8 @@ export const postRuleWork = defineAct({
     if (!r) throw new Refused("No such Rule.", "not-found");
     may(actor, "job.poster", { companyId: r.company_id });
     if (input.__auto) {
+      // a retried start never posts this crossing's work twice: keyed on the crossing (epoch ms), not on time (QA 15 Dec Q15-11)
+      if (r.crossed_at && (await tx.selectFrom("events").select("id").where("name", "=", "rule.worked").where("subject_id", "=", r.project_id).where(sql<string>`data->>'ruleId'`, "=", r.id).where(sql<string>`data->>'crossedAt'`, "=", String(new Date(r.crossed_at).getTime())).executeTakeFirst())) throw new Refused("This crossing's work is posted already.", "worked");
       if (!r.active || r.action !== "start") throw new Refused("That Rule no longer starts work by itself.", "not-start");
       if (r.state !== "crossed") throw new Refused("The line is kept again, so there is nothing to start.", "kept");
     } else if (!r.waiting) throw new Refused("Nothing from that Rule waits on you.", "not-waiting");
@@ -55,7 +58,7 @@ export const postRuleWork = defineAct({
     await tx.insertInto("project_jobs").values({ project_id: r.project_id, job_id: out.jobId, position: Number(last?.m ?? 0) + 1 }).onConflict((oc) => oc.doNothing()).execute();
     await tx.updateTable("project_rules").set({ waiting: false, held_why: null, job_id: out.jobId, updated_at: new Date() }).where("id", "=", r.id).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, ruleId: r.id } });
-    await emit({ name: "rule.worked", subjectType: "project", subjectId: r.project_id, data: { ruleId: r.id, name: ruleWords(r), code: out.code, auto: !!input.__auto } });
+    await emit({ name: "rule.worked", subjectType: "project", subjectId: r.project_id, data: { ruleId: r.id, name: ruleWords(r), code: out.code, auto: !!input.__auto, crossedAt: r.crossed_at ? new Date(r.crossed_at).getTime() : null } });
     return did(`Posted as ${out.code}: "${body.title}". It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
