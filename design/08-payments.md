@@ -422,6 +422,30 @@ Show the profit on each item and the date it pays for itself. These numbers must
   project outside the plan is in its cost to start too.
 - Tests: `studio/__tests__/start-money.test.tsx`.
 
+### Research you can trust (Checklist 30, built 2026-12-16)
+
+The checklist: "Use official sources first and show them. Say how sure it is. Never contradict itself. For example, it must not say
+'most cafés take 12–18 months to break even' and then show its own plan making a profit in month 5."
+
+- **Official first.** `core/official.ts` `isOfficial` reads an address as official when it is a government's (any `.gov.uk`, GOV.UK,
+  ONS, HMRC, Companies House, the FSA; another country's `.gov`/`.gov.xx`, `gouv.fr`, `gc.ca`, `europa.eu`), the NHS's, or a UK
+  regulator's on its own domain (FCA, ICO, Ofcom, SRA, CQC, ASA, Acas, the Bank of England). The chat's search line, the research offer
+  and the cut's `startUp` all say official sources first, then trade bodies, a blog or news page only where neither has the fact. The
+  sources under a reply list the official ones first, each marked "official", with "Sources · N official"; the working trail's chips
+  too. On "Cost to start" a figure's link reads "official source" when it is one; the rent and running costs now show whose they are.
+- **How sure.** `sureOf` reads the five figures that decide the payback (price, cost per item, sales a month once settled, rent, running
+  costs): **firm** when every one is the founder's or a source's, **fair** when at least half are, **rough** below that, saying how many
+  and that the rest are assumed or missing. Shown as "How sure: …" under the payback; the chat's `startMoney.howSure` says the same.
+  The chat's search line asks it to say how sure it is of each figure that matters: sure, fair or a rough guess.
+- **Never contradicts itself.** The cut also gives `usualPayback`: how many months a business like this usually takes to pay for itself,
+  a range with its source when the facts give one (design/19); its own assumed figures must land inside it. The plan keeps it as
+  `economics.usual`. `againstUsual` sets the plan's own payback beside it: within, sooner or later (a plan that never pays back is later).
+  The panel says the usual range with its source or "assumed", then, when not within, why in bold: "This plan pays for itself sooner, in
+  month 5, because its sales or prices are above what is usual, or its costs below. Check those figures before you rely on it." The chat
+  gets `usualPayback` and `againstUsual` in `startMoney`, and `CONSISTENT_LINE` in every system prompt: a usual figure it quotes and the
+  plan's own must agree, or it says plainly that they differ and why, never both as if they agreed.
+- Tests: `studio/__tests__/research-trust.test.tsx` (the client's café example: 12–18 months usual, month 5 its own).
+
 ## Payment links: a member's own sales (Checklist 25, built 2026-12-15, 0150)
 
 A new business takes money from its own customers through a payment link (`/money/links`, the Studio's `money_makePaymentLink`). The link is

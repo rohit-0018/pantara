@@ -7,6 +7,7 @@ import { track } from "@/ui/track";
 import Link from "next/link";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
+import { isOfficial, officialFirst } from "@/core/official";
 import { Icon } from "@/ui/icons";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
@@ -457,19 +458,21 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue, compact }:
 /** The web pages an answer used, under it and in sight, as Claude shows its sources (live e2e 2026-11-28: eight sources folded behind
  *  "searched the web ▸" read as an answer with none). Each a chip with its site, opening in its own tab; the first eight, then the rest. */
 const hostOf = (href: string) => { try { return new URL(href).hostname.replace(/^www\./, ""); } catch { return href; } };
+// Official pages first and marked (Checklist 30: "Use official sources first and show them").
 function SourceStrip({ sources }: { sources: Source[] }) {
   const [all, setAll] = useState(false);
-  const web = sources.filter((s, i) => /^https?:\/\//i.test(s.href) && sources.findIndex((x) => x.href === s.href) === i);
+  const web = officialFirst(sources.filter((s, i) => /^https?:\/\//i.test(s.href) && sources.findIndex((x) => x.href === s.href) === i));
+  const official = web.filter((s) => isOfficial(s.href)).length;
   if (!web.length) return null;
   const shown = all ? web : web.slice(0, 8);
   return (
     <nav aria-label="Sources" className="justify-self-start max-w-[92%] flex flex-wrap items-center gap-1.5">
-      <span className="text-[12px] font-semibold text-ink-3 mr-0.5">Sources</span>
+      <span className="text-[12px] font-semibold text-ink-3 mr-0.5">Sources{official > 0 && <span className="font-normal"> · {official} official</span>}</span>
       {shown.map((s, i) => (
         <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" title={s.label}
           className="btn-depth inline-flex items-center gap-1.5 max-w-[240px] rounded-full bg-surface border border-line pl-1 pr-2.5 py-0.5 text-[11.5px] text-ink-2 hover:bg-sunk hover:text-ink">
           <span aria-hidden className="grid place-items-center size-4 shrink-0 rounded-full bg-sunk text-[9.5px] font-semibold text-ink-3 tabular-nums">{i + 1}</span>
-          <span className="truncate">{hostOf(s.href)}</span><span className="sr-only">: {s.label} (opens in a new tab)</span>
+          <span className="truncate">{hostOf(s.href)}</span>{isOfficial(s.href) && <span className="shrink-0 text-[10.5px] font-semibold text-ink">official</span>}<span className="sr-only">: {s.label} (opens in a new tab)</span>
         </a>
       ))}
       {web.length > 8 && !all && <button type="button" onClick={() => setAll(true)} className="text-[11.5px] text-ink-3 underline hover:text-ink">+{web.length - 8} more</button>}
@@ -565,11 +568,11 @@ function Working({ line, sources }: { line: string; sources: Source[] }) {
         className="justify-self-start inline-flex items-center gap-2 text-[12.5px] text-ink-3 hover:text-ink disabled:hover:text-ink-3">
         {line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
       </button>
-      {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => {
+      {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{officialFirst(sources).slice(0, 12).map((s, i) => {
         const chip = "btn-depth rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk";
         // a web source opens in its own tab, the conversation stays (client call 2026-11-24, 46:10)
         return /^https?:\/\//i.test(s.href)
-          ? <a key={`${s.id}-${i}`} href={s.href} target="_blank" rel="noopener noreferrer" className={chip}>{sourceWord(s.table)} · {s.label}<span className="sr-only"> (opens in a new tab)</span></a>
+          ? <a key={`${s.id}-${i}`} href={s.href} target="_blank" rel="noopener noreferrer" className={chip}>{sourceWord(s.table)} · {s.label}{isOfficial(s.href) && <b className="font-semibold"> · official</b>}<span className="sr-only"> (opens in a new tab)</span></a>
           : /^\/(?![/\\])/.test(s.href) ? <Link key={`${s.id}-${i}`} href={s.href} className={chip}>{sourceWord(s.table)} · {s.label}</Link>
           : <span key={`${s.id}-${i}`} className={chip}>{sourceWord(s.table)} · {s.label}</span>;
       })}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}

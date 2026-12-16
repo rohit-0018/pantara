@@ -129,7 +129,9 @@ The model answers, besides the rows, `summary`, `answers` (one per answered ques
 (each question not known or skipped, and anything else it chose: what, how to change it, the jobs), `leftOut` (what and why) and
 `startUp` (Checklist 28: for a business that sells, what one item is, its price and cost, sales a month at first and once settled, the
 months between, rent, other running costs, deposit and first stock; a figure from the facts given keeps its url and reads as a source's,
-any other is assumed; `startUpOf` keeps only plain amounts and known keys, and the plan keeps them as `economics`), and on
+any other is assumed; `startUpOf` keeps only plain amounts and known keys, and the plan keeps them as `economics`; with them
+`usualPayback`, Checklist 30: the months a business like this usually takes to pay for itself, low to high with its source, 0 and 0 when
+not known, kept as `economics.usual` and shown beside the plan's own payback, design/08 "Research you can trust"), and on
 every row `from` (one to three reasons: an answer by number, an assumption, or the goal). `parseDecomposition` checks it against the
 brief (`basisOf`): every answered question has its one entry, an index that is not an answer reads as an assumption, every job number
 follows its job through `normaliseCut`'s renumbering, and no sentence argues the count of jobs ("one fewer", "N jobs because") or states

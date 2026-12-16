@@ -66,6 +66,10 @@ export type StartUpData = {
   /** the month after opening the whole cost to start is earned back; null when it is not, or not known */ paybackMonth: number | null;
   /** why it never pays back, in words */ never: string | null;
   /** what is needed for the figures that are missing */ missing: string[];
+  /** how many months after opening a business like this usually takes to pay for itself, and its source; none when not known (Checklist 30) */
+  usual?: { low: number; high: number; source?: string | null } | null;
+  /** the plan's own payback against the usual: sooner, within or later; said beside it, never as if they agreed */ against?: "sooner" | "within" | "later" | null;
+  /** how sure the figures are: firm, fair or rough, and why in words */ sure?: { level: "firm" | "fair" | "rough"; said: string } | null;
 };
 export type PlanMoneyData = { all: CostReading[]; toPost: CostReading[]; unpriced: { all: number; toPost: number }; aiRows: number };
 
