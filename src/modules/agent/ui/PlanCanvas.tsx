@@ -80,8 +80,8 @@ function brickExtra({ r, b, hue, planId, at, gate, priced, next }: { r: Row; b: 
       <div className="col-span-2 bg-surface px-3.5 py-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 items-center">{/* a tile of the opened brick's details */}
         <span aria-hidden className="row-span-2 size-8 grid place-items-center rounded-full" style={{ background: h.room, color: h.deep }}><Icon name={r.postedJobId ? "market" : b.capital ? (b.capital.locked ? "lock" : "money") : r.couldDoItself ? "people" : "building"} size={15} /></span>
         <dt className="sr-only">Who does it</dt>
-        <dd className="text-[12.5px] font-semibold text-ink">{r.postedJobId ? "On the market" : b.capital ? (b.capital.locked ? "Capital, locked" : "Capital") : b.ai?.by === "ai" ? "Pantara AI makes this" : r.couldDoItself ? "Your team can do this" : "Needs a supplier"}</dd>
-        <dd className="text-[11px] text-ink-3">{r.postedJobId ? "posted from this plan" : b.capital ? (b.capital.locked ? b.capital.why ?? "only an accepted raiser posts capital" : "it is posted in the Capital tab") : b.ai?.by === "ai" ? "made here and charged in credits, not posted" : r.couldDoItself ? "your company profile lists this field" : "it goes to the market when you post the plan"}</dd>
+        <dd className="text-[12.5px] font-semibold text-ink">{r.postedJobId ? "On the market" : b.capital ? (b.capital.locked ? "Capital, locked" : "Capital") : b.doer ? `${b.doer.label}${r.couldDoItself && b.doer.who === "market" ? " · or your team" : ""}` : b.ai?.by === "ai" ? "Pantara AI makes this" : r.couldDoItself ? "Your team can do this" : "Needs a supplier"}</dd>
+        <dd className="text-[11px] text-ink-3">{r.postedJobId ? "posted from this plan" : b.capital ? (b.capital.locked ? b.capital.why ?? "only an accepted raiser posts capital" : "it is posted in the Capital tab") : b.doer ? b.doer.why : b.ai?.by === "ai" ? "made here and charged in credits, not posted" : r.couldDoItself ? "your company profile lists this field" : "it goes to the market when you post the plan"}</dd>
       </div>
     ),
     children: (
