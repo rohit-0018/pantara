@@ -3,6 +3,8 @@
 // and the budget, which every template asks. The answers go to the server as answers, never as a sentence: the plan is the template fitted
 // to them by rule (core/engine/tailor), the same answers the same plan, with nothing guessed.
 import type { TemplateCard } from "./shape";
+import type { FounderFacts } from "@/modules/agent/founder";
+import { QUESTION_CAP } from "@/modules/agent/brief";
 
 export type Step = { id: string; ask: string; /** the label the review uses */ short: string; kind: "choice" | "place" | "budget";
   options: { value: string; label: string }[];
@@ -30,6 +32,47 @@ export function startAnswers(steps: Step[]): FlowAnswers {
   return Object.fromEntries(steps.filter((s) => s.own && s.options[0]).map((s) => [s.id, s.multi ? [s.options[0]!.value] : s.options[0]!.value]));
 }
 
+/** How a step came to its answer: asked, said already in the founder's own words, or assumed as usual past the five asked. */
+export type StepFrom = "asked" | "said" | "assumed";
+
+// a template question the founder's words settle, and the one choice they pick: how it is paid for, who runs it, how much time
+const PAID = /\b(pay for|paid for|fund(?:ed|ing)?|financ(?:e|ed|ing)|money for)\b/i;
+const WHO = /\bwho (?:will|is going to|would)\b|\b(?:run|manage)s? (?:it|the|day)|\bday[- ]to[- ]day\b|\bstaff(?:ed|ing)?\b/i;
+const TIME = /\b(how (?:many|much) (?:hours|time)|full[- ]time|part[- ]time)\b/i;
+function saidChoice(step: Step, f: FounderFacts): string | null {
+  const one = (re: RegExp, not?: RegExp) => { const hit = step.options.filter((o) => re.test(o.label) && !(not && not.test(o.label))); return hit.length === 1 ? hit[0]!.value : null; };
+  if (f.money && PAID.test(step.ask)) {
+    if (/savings|own/i.test(f.money.value) || /\b(my own|savings|saved)\b/i.test(f.money.said)) return one(/\b(my own|own money|savings|myself)\b/i, /\b(loan|investor)/i);
+    if (/loan|invest/i.test(f.money.value)) return one(/\b(loan|investor)/i);
+  }
+  if (f.handsOff && WHO.test(step.ask)) return /^hands-off/.test(f.handsOff.value) ? one(/\b(hire|hiring|manager|staff|team|someone)\b/i, /\b(me|myself)\b/i) : one(/\b(me|myself|I already)\b/i);
+  if (f.time && TIME.test(step.ask)) return /full/i.test(f.time.value) ? one(/full[- ]time/i) : one(/part[- ]time|evening|weekend/i);
+  return null;
+}
+/** The founder's sum as whole units, the budget step's value: "£20k" is 20000. */
+export function budgetOf(value: string): number | null {
+  const m = /(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/i.exec(value);
+  if (!m) return null;
+  const n = Math.round(Number(m[1]!.replace(/,/g, "")) * (/k/i.test(m[2] ?? "") ? 1000 : /m/i.test(m[2] ?? "") ? 1_000_000 : 1));
+  return n > 0 ? n : null;
+}
+
+/** The founder's own words first (Checklist 26) and about five questions (Checklist 27): every step their words settle is answered and not
+ *  asked, the first five of the rest are asked, and any past five keep the template as written (or no place, no budget) as an assumption
+ *  the review shows with Change. */
+export function fitFlow(steps: Step[], f: FounderFacts = {}): { answers: FlowAnswers; from: Record<string, StepFrom>; asked: number[] } {
+  const answers = startAnswers(steps); const from: Record<string, StepFrom> = {}; const open: number[] = [];
+  steps.forEach((s, i) => {
+    const said = s.kind === "place" ? f.place?.value ?? null : s.kind === "budget" ? (f.money ? budgetOf(f.money.value)?.toString() ?? null : null) : saidChoice(s, f);
+    if (said) { answers[s.id] = s.multi ? [said] : said; from[s.id] = "said"; } else open.push(i);
+  });
+  // where and the budget move every price, so they are asked first when not said; the template's own questions fill the rest of the five
+  const first = [...open.filter((i) => !steps[i]!.own), ...open.filter((i) => steps[i]!.own)].slice(0, QUESTION_CAP);
+  const asked = open.filter((i) => first.includes(i)); // shown in the template's own order
+  for (const i of open) from[steps[i]!.id] = asked.includes(i) ? "asked" : "assumed";
+  return { answers, from, asked };
+}
+
 /** A tap on a choice: a single question takes it; a multi question toggles it, its first choice clearing the others and any other clearing it. */
 export function choose(step: Step, current: string | string[] | undefined, value: string): string | string[] {
   if (!step.multi) return value;
@@ -44,7 +87,7 @@ export function choose(step: Step, current: string | string[] | undefined, value
 export function answerLabel(step: Step, value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) { const ls = value.map((v) => step.options.find((o) => o.value === v)?.label).filter(Boolean); return ls.length ? ls.join(", ") : null; }
   const v = value?.trim();
-  if (step.kind === "budget") return value === undefined ? null : step.options.find((o) => o.value === value)?.label ?? null;
+  if (step.kind === "budget") return value === undefined ? null : step.options.find((o) => o.value === value)?.label ?? (Number(value) > 0 ? `£${Number(value).toLocaleString("en-GB")}` : null); // a founder's own sum is not one of the bands
   if (!v) return null;
   if (step.kind === "place") return v.slice(0, 80);
   return step.options.find((o) => o.value === v)?.label ?? null;

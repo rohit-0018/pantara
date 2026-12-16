@@ -53,6 +53,12 @@ objective says; without answers only the exact title takes it as written. `start
 
 - **The questions** (`TemplateFlow`): the template's photo and title, one question a step with its why, numbered choices (square ticks for
   several), then where (typed or picked) and the budget (bands, or I don't know).
+- **The founder's words first, about five asked** (`fitFlow`, Checklist 26 and 27): what the founder already said (this conversation's
+  words, then the business memory) answers its step and the step is not asked: the place, the budget from the money they have, how it is
+  paid for (savings → "All my own money", a loan → investors or a loan) and who runs it (hands-off → the choice that hires, hands-on → the
+  one with "me"), each only when exactly one choice fits. Of the rest, five are asked: where and the budget first when not said, then the
+  template's own questions in order; any past five keep the template as written. The review shows every step, each said one marked "From
+  your words" and each past five "Assumed: change it if it is not right", all with Change.
 - **The review**: the jobs these answers leave (`jobsAfter`, from each option's row numbers: the page never gets the rows), the template's
   cost and time, and the plan's cap when it bites ("Free plans up to 9 jobs at a time, so the first 9 of these 21 open now and the other 12
   are listed for later. Operator plans all of them").

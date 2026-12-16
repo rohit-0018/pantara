@@ -19,7 +19,7 @@ import { hadBusinessCheck } from "@/modules/seo/check-queries";
 import { templateCards, aiCuts } from "@/modules/studio/template-queries";
 import { starterCards } from "@/modules/agent/starters";
 import { quote } from "@/modules/assistant/queries";
-import { studioThreads, conversation, projectScope, projectMissingLine, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads, pieceGroups } from "@/modules/agent/queries";
+import { studioThreads, conversation, projectScope, projectMissingLine, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads, pieceGroups, businessMemoryOf } from "@/modules/agent/queries";
 import { openings, examplesFor } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
@@ -99,7 +99,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       planSays={together ? `${pieces.length} pieces` : plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
-      goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2}
+      goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2} memory={(await businessMemoryOf(actor)).facts}
       models={ownPays ? undefined /* no picker while the company's own key is in use (review 2026-11-18) */ : { choices: await pickerChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", fallback: env().ENGINE_MODEL_CHAT /* named in the picker when no list is set */, best: bestSwitch(actor.settings.bestQuality) }}
       planProject={plan?.project_id ?? null}
       meter={convo ? await contextFor(convo.id, actor, pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null}

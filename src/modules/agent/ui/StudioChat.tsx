@@ -38,6 +38,7 @@ import { fitBox } from "./ChatBox";
 import { TemplateCards } from "./TemplateCards";
 import { startTemplateAction, templateCardAction, switchBranchAction } from "@/app/_actions/agent";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
+import { founderFacts, mergeFacts, type FounderFacts } from "../founder";
 import type { TemplateCard as TplCard } from "@/modules/studio/ui/templates/shape";
 import { WorkPart } from "./WorkPart";
 import type { StarterCard } from "../starters";
@@ -168,6 +169,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
   /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
+  /** the business memory: the founder's own words from earlier conversations (Checklist 26) */ memory?: FounderFacts;
   /** the next turn's context as the server assembles it (loop.ts contextFor) */ meter?: ContextMeter | null;
   /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string; best?: boolean };
   /** whose Google account the Studio reads and drafts mail as, beside the model picker (client chat 2026-12-02) */ connector?: React.ReactNode;
@@ -179,6 +181,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const as = useFormCompany();
   const [threadId, setThreadId] = useState(p.threadId);
   const [turns, setTurns] = useState<ChatTurn[]>(p.turns);
+  // what a template's questions need not ask: the business memory, then this conversation's own words (Checklist 26)
+  const known = useMemo(() => mergeFacts(p.memory ?? {}, founderFacts(turns.filter((t) => t.role === "member").map((t) => t.body).join("\n"))), [p.memory, turns]);
   const [sentTo, setSentTo] = useState(() => (p.threadId ? SENT.get(p.threadId) ?? 0 : 0));
   const behind = memberCount(turns) < sentTo;
   const [busy, setBusy] = useState(false);
@@ -682,7 +686,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
         {p.jobScope && !empty && !col && <JobBanner job={p.jobScope} />}
         {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{gShown ? gShown.name : piece ? "The piece" : p.canvas ? "The plan" : marks.length ? `Bookmarks · ${marks.length}` : "Your Google"}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
         {/* a template's own questions, from the ideas or from the Studio's offer in a conversation (design/32): one panel wherever it opens */}
-        {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
+        {flowCard && <TemplateFlow key={flowCard.label} known={known} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
                 const c = flowCard; setFlowCard(null); setOpening(c.title);
                 void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through" : o.says); } }, () => { setOpening(null); setTemplateErr("Connection lost"); });
               }} />}
@@ -700,7 +704,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
                go full width, just this"), the rest keeps its column */
             <div className="@container/studio min-h-full grid grid-cols-[minmax(0,1fr)] w-full content-center py-6">
               {/* Rohit's Templates button (client call 2026-11-13), a window holding every template (2026-11-24), opened from a strip (2026-11-25) */}
-              {!scoped && <div className="mb-11 min-w-0"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => {
+              {!scoped && <div className="mb-11 min-w-0"><TemplateCards known={known} cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => {
                 const ask = () => { setOpening(null); void send(c.title, c.label); }; // no project made: the template's questions in the chat, as before
                 setOpening(c.title);
                 void startTemplateAction({ title: c.title, label: c.label, as }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
