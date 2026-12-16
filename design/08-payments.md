@@ -378,6 +378,28 @@ balance; releasing sends the payee's share and leaves the fee behind.
   `payment_intent.succeeded`, `charge.refunded` and `charge.dispute.created`.
 - Tests: `money/__tests__/connect.test.ts`; on a real sandbox, `STRIPE_LIVE_TEST=true npx vitest run stripe-connect-live stripe-live`.
 
+## One total: what a plan and a project come to (Checklist 28, built 2026-12-16)
+
+The checklist: "these numbers must match the project page exactly". One café showed four totals: the cut card's sentence (frozen at cut
+time), the board (no fee), the chat's sum (fee in it) and the project's "Planned" or "Worth" (posted jobs and the plan's rest apart).
+
+- **One sum.** `studio/money.ts` `planMoney(plan, posted)` is the only place a plan's money is added: the cut's stored total, the
+  budget check and fitting, the board and its head, the plan page, the chat's `studio_plan` and cost chart, the project page and the
+  Projects list all read it.
+- **Which rows.** A job paid in money (`paidInMoney`) is every row that is not a raise (its fee is the raise's own), not the owner's own
+  job, and not a piece Pantara AI makes for credits (`paidInCredits`). A preview's build is money: postPlan posts it to the market.
+- **Posted rows** count at their job's price now (`postedJobs`); a job withdrawn, expired or handed back does not count.
+- **The fee is in every total.** Pantara's fee is added per job (`takeRate`, banded per job, so summed and never taken on the total;
+  none on a USDC job held in escrow). Each total says what it is: "£X with fee", with "£X work + £Y Pantara's fee" beside it.
+- **The budget** is compared with what is paid, fee in it; fitting to a budget scales the estimates so the jobs and the fee on each come
+  within it. A suggested raise covers the same figure.
+- **The cut card** keeps no money figure in its sentence ("the jobs come to more than your budget of £X" only when over); the figure is
+  read live from the board.
+- **A project** is its plans' totals plus any live job posted to it outside a plan (`projects/plan-figures.ts` `projectMoney`).
+- **Every read fills the plan the same way**: `planById` estimates without a viewer as the plan's owner, so a total read with no viewer
+  (the Projects list) matches the page.
+- Tests: `studio/__tests__/one-total.test.ts`, with the board, chart, budget and Summary tests updated to the fee-inclusive figure.
+
 ## Payment links: a member's own sales (Checklist 25, built 2026-12-15, 0150)
 
 A new business takes money from its own customers through a payment link (`/money/links`, the Studio's `money_makePaymentLink`). The link is

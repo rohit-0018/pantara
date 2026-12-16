@@ -49,9 +49,14 @@ export type ChartData =
    *  and the Studio. */
   | { kind: "bars"; title: string; unit: "money" | "count" | "points"; currency?: string; rows: { label: string; value: string; max?: string; href?: string; note?: string }[]; /** said under the chart: what was left off */ foot?: string };
 /** A plan's board as the canvas and the thread both draw it. */
+/** One currency's money (studio/money.ts): the work, Pantara's fee on each job, what is paid, in minor units, and how many jobs. */
+export type CostReading = { currency: string; jobs: string; fee: string; pay: string; n: number };
+/** A plan's money, the one sum every screen reads (Checklist 28): every job paid in money (posted at its job's price now), those still to post, what has no price, and Pantara AI's rows paid in credits. */
+export type PlanMoneyData = { all: CostReading[]; toPost: CostReading[]; unpriced: { all: number; toPost: number }; aiRows: number };
+
 export type BoardData = {
   /** why some jobs are locked and what opens them, when any are (studio/locks.ts) */ locks?: string | null;
-  planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
+  planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; /** what the plan's jobs are paid, Pantara's fee in it, per currency (studio/money paySays) */ cost: string; /** the same split: work + Pantara's fee */ costSplit?: string; /** the plan's money, which every total reads (Checklist 28) */ money?: PlanMoneyData; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
   /** the weeks with every row on the market, set when Pantara AI's rows shorten the plan */ marketWeeks?: number; /** what Pantara AI's rows cost in credits; never in `cost` (client call 2026-11-21) */ credits?: number; /** how many rows Pantara AI makes, said even when their credits are not known */ aiRows?: number;
   unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
   /** what the plan rests on; a plan cut before 2026-11-14 has only why and assumed */ basis?: PlanBasis; /** the written-up trade it was cut from */ trade?: string;

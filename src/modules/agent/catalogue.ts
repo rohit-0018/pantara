@@ -188,7 +188,7 @@ const PLAN_READ: ReadTool = {
     // the totals from the same rows and fee as the board, so the model never adds prices up itself (client chat 2026-12-07)
     const m = planMoney(p, posted); const dec = (c: CostReading[]) => c.map((x) => ({ currency: x.currency, work: toDecimalString(BigInt(x.jobs)), fee: toDecimalString(BigInt(x.fee)), youPay: toDecimalString(BigInt(x.pay)), jobs: x.n }));
     const money = { all: dec(m.all), toPost: dec(m.toPost), unpriced: m.unpriced, aiRows: m.aiRows, feeRule: TAKE_RATE_RULE };
-    const bud = budgetOf({ ...p, budget_minor: p.budget_minor === null ? null : String(p.budget_minor) });
+    const bud = budgetOf({ ...p, budget_minor: p.budget_minor === null ? null : String(p.budget_minor) }, posted);
     // cards only for a row or two asked for, so a whole plan is not a wall of them
     const plan = only || rows.length <= 3 ? await planCardsOf(p, new Set(rows.map((r) => r.seq))) : undefined;
     return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, budget: bud ? { amount: toDecimalString(BigInt(bud.minor)), currency: bud.currency, ...(bud.apart ? { notCompared: `the work is priced in ${bud.apart}` } : { over: bud.over }) } : null, ...(p.basis ? { basis: p.basis } : { why: p.why ?? null, assumed: p.assumed ?? null }), rows, money }) };

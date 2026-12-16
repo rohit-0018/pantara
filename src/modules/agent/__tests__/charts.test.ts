@@ -40,7 +40,8 @@ describe("show_chart", () => {
     expect(chartOf(await callTool("show_chart", { chart: "plan_cost", planId: id }, ctx(other))).chart).toBeUndefined();
     expect(chartOf(await callTool("show_chart", { chart: "plan_cost" }, ctx(me))).chart).toBeUndefined();
     const c = chartOf(await callTool("show_chart", { chart: "plan_cost", planId: id }, ctx(me))).chart as Extract<ChartData, { kind: "plan_cost" }>;
-    expect(c).toMatchObject({ kind: "plan_cost", currency: "GBP", total: "200000", otherCurrency: [4], title: "What each job pays, £2,000 in all" });
+    expect(c).toMatchObject({ kind: "plan_cost", currency: "GBP", total: "224000", otherCurrency: [4], title: "What each job pays: £2,240 in all with Pantara's fee" }); // the plan's one total, fee in it (Checklist 28)
+    expect(c).toMatchObject({ kind: "plan_cost" });
     expect(c.bars.map((b) => [b.seq, b.value])).toEqual([[1, "50000"], [2, null], [3, "150000"]]);
   });
 

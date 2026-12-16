@@ -60,13 +60,15 @@ describe("the done cut card's key figures (client call 2026-11-26, 06:45)", () =
     expect(cutSays("Cut into 1 job from jev 0.1. About 2 weeks of design come first.")).toBe("Cut into 1 job from jev 0.1."); // a reason is never read as a figure (review of #65)
   });
 
-  it("keyFigures sums as the board does: Pantara AI's rows apart, weeks along the chain", async () => {
+  // @spec Checklist 28 · the numbers must match the project page exactly: no total is kept in the cut's sentence, it moves with the plan
+  it("keyFigures says Pantara AI's rows and the weeks along the chain, and no money figure that could go stale", async () => {
     const { keyFigures } = await import("@/modules/studio/acts/plan");
     const row = (seq: number, o: Record<string, unknown>) => ({ seq, title: `Job ${seq}`, fieldId: "FE", currency: "GBP", price: null, dependsOn: [], weeks: 2, ...o }) as never;
     const est = { rows: [row(1, { price: 400000n }), row(2, { by: "ai", ai: { kind: "website", what: null, aiHours: null, marketWeeks: 3 }, dependsOn: [1] })], estimate: { cost: {}, weeks: null, thinRows: [], priced: {} } };
-    const s = keyFigures(est, 400050n, "GBP", false);
-    expect(s).toMatch(/^ Key figures: Pantara AI makes 1 of them, the Market work comes to about £4,001, about \d+ weeks? .*end to end\.$/); // whole units
-    expect(keyFigures(est, 400000n, "GBP", false, 10000n)).toContain("about £4,000, more than your budget of £100");
-    expect(keyFigures({ rows: [], estimate: est.estimate }, 0n, "GBP", false)).toBe("");
+    const s = keyFigures(est);
+    expect(s).toMatch(/^ Key figures: Pantara AI makes 1 of them, about \d+ weeks? .*end to end\.$/);
+    expect(s).not.toMatch(/£/);
+    expect(keyFigures(est, { minor: 10000n, currency: "GBP" })).toContain("the jobs come to more than your budget of £100");
+    expect(keyFigures({ rows: [], estimate: est.estimate })).toBe("");
   });
 });

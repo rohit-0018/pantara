@@ -5,7 +5,9 @@ import { aiMode, rowFacts } from "@/core/engine/cut";
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import { visibleTo, CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
-import type { PlanFigures } from "./plan-figures";
+import { projectMoney, type PlanFigures } from "./plan-figures";
+import { planById, postedJobs } from "@/modules/studio/queries";
+import { planMoney } from "@/modules/studio/money";
 import { runPlan } from "./ui/map-model";
 import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 import { stepsOf } from "./steps";
@@ -76,7 +78,7 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
   type Row = { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; doneAt?: string | null; ai?: unknown; fieldId?: string; typeCode?: string | null; scope?: string | null; workTitle?: string | null; dependsOn?: number[] };
   for (const { pid, ids: mine } of byProject) {
     for (const p of plans.filter((x) => mine.includes(x.id))) {
-      const f = out.get(pid) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {} };
+      const f = out.get(pid) ?? { toPost: 0, ready: 0, capital: 0, ai: { total: 0, made: 0, making: 0 }, failed: 0, unpriced: 0, yours: 0, confirm: 0, yoursDone: 0, names: { making: [], made: [], waiting: [] }, planned: {} as Record<string, bigint>, money: [] };
       const all = (Array.isArray(p.rows) ? p.rows : []) as Row[];
       const modeOf = (r: Row) => (r.ai ? aiMode(r.fieldId ?? "", r.title ?? "", rowFacts({ typeCode: r.typeCode, ai: r.ai as { kind?: string }, scope: r.scope, workTitle: r.workTitle })) : null);
       const stateOf = (r: Row) => works.get(p.id)?.get(r.seq)?.state ?? null;
@@ -103,6 +105,15 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
       f.ready += run.post.length; f.unpriced += run.unpriced.length;
       out.set(pid, f);
     }
+  }
+  // the project's one total, read as its page reads it (Checklist 28): each plan filled and its posted jobs at their price now, then every
+  // live job posted to the project outside a plan, all with Pantara's fee
+  const moneyOf = new Map(await Promise.all(ids.map(async (id) => { const full = await planById(id, companyId); return [id, full ? planMoney(full, await postedJobs(full)) : null] as const; })));
+  const loose = await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["pj.project_id", "j.id", "j.price", "j.currency", "j.state"]).where("pj.project_id", "in", projectIds).where("j.company_id", "=", companyId).execute();
+  for (const { pid, ids: mine } of byProject) {
+    const f = out.get(pid); if (!f) continue;
+    const inPlans = new Set(plans.filter((x) => mine.includes(x.id)).flatMap((p) => ((Array.isArray(p.rows) ? p.rows : []) as { postedJobId?: string | null }[]).map((r) => r.postedJobId).filter((x): x is string => !!x)));
+    f.money = projectMoney(mine.map((id) => moneyOf.get(id)?.all ?? []), inPlans, loose.filter((j) => j.project_id === pid));
   }
   return out;
 }

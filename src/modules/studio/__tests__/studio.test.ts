@@ -304,7 +304,7 @@ describe("the Studio", () => {
     const need = (await db().selectFrom("fields").select("requires_licence_kind").where("id", "=", "SC").executeTakeFirst())?.requires_licence_kind;
     if (need) await db().insertInto("licences").values({ id: crypto.randomUUID(), company_id: hc.id, kind: need, number: "LIC-1", confirmed_at: new Date(), confirmed_by_person_id: me.p.id }).execute(); // the field asks for a confirmed licence
     for (const r of [await accept({ jobId: sc.jobId }, { actor: holder }), await deliver({ jobId: sc.jobId }, { actor: holder }), await confirm({ jobId: sc.jobId }, { actor: holder }), await confirm({ jobId: sc.jobId }, { actor: me.actor })]) expect(r).toMatchObject({ ok: true });
-    expect((await planById(planId, me.co.id))!.estimate.priced[2]).toMatchObject({ n: 0 }); // the stored estimate
+    expect((await planById(planId, me.co.id))!.estimate.priced[2]).toMatchObject({ thin: true, n: 1 }); // read fresh without a viewer too: every screen reads one total (Checklist 28)
     expect((await planById(planId, me.co.id, me.actor))!.estimate.priced[2]).toMatchObject({ thin: true, n: 1, sample: [sc.code] }); // read fresh
   });
 
@@ -360,7 +360,7 @@ describe("the Studio", () => {
     try {
       const out = await decompose({ objective: "Audit our contracts", budget: 100, __brief: brief }, { actor: me.actor });
       expect(asked).toEqual({ brief, budget: { amount: 100, currency: "GBP" }, currency: "GBP", maxRows: undefined }); // the whole cut is asked for; rows past the limit are locked, not cut (client checklist 2026-12-14). The answers and the budget reach the engine as the member gave them
-      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. Key figures: the Market work comes to about £5,000, more than your budget of £100, about 3 weeks (rough) end to end. An audit of your Ethereum contracts before release. Ask me to fit the plan to your budget.");
+      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. Key figures: the jobs come to more than your budget of £100, about 3 weeks (rough) end to end. An audit of your Ethereum contracts before release. Ask me to fit the plan to your budget.");
       const planId = shows(out).planId as string;
       const kept = await planById(planId, me.co.id);
       expect(kept).toMatchObject({ why: basis.summary, assumed: "Never audited before, so a full audit.", basis: { ...basis, brief, budget: { amount: 100, currency: "GBP" } } });

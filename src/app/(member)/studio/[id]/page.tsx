@@ -1,5 +1,4 @@
-import { madeByAi } from "@/modules/studio/board";
-import { boardOf, planCost } from "@/modules/studio/board";
+import { boardOf } from "@/modules/studio/board";
 import { boardExtras } from "@/modules/studio/insights";
 import { PlanInsights } from "@/modules/agent/ui/board/PlanInsights";
 import { BoardReasons } from "@/modules/agent/ui/board/BoardSummary";
@@ -48,8 +47,9 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const shape = shapeOf(plan.rows);
   // the plan's Insights panel, as the Studio canvas draws it: the rail's Insights link lands here (#plan-insights)
   const board = boardOf(plan, hues, Object.fromEntries(types.map((t) => [t.code, t.name])), await boardExtras(plan));
-  const money = planCost(plan.rows); // from the rows, so a plan saved before Pantara AI's rows left the money reads the same (review 2026-11-23)
-  const cost = [Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), board.credits ? `${board.credits} credits` : board.aiRows ? `${board.aiRows} with Pantara AI` : ""].filter(Boolean).join(" + ") || "No price yet";
+  // the board's own money (studio/money): what the jobs are paid with Pantara's fee, posted ones at their price now, the same on the project page (Checklist 28)
+  const paid = board.money?.all ?? [];
+  const cost = [board.cost, board.credits ? `${board.credits} credits` : board.aiRows ? `${board.aiRows} with Pantara AI` : ""].filter(Boolean).join(" + ") || "No price yet";
   const capitalWhy = plan.rows.some((r) => r.fieldId === "CP" && !r.postedJobId) ? await capitalWhyFor(actor.companyId) : null;
   const bud = board.budget;
   const budget = bud && !bud.apart ? { over: bud.over, text: bud.over ? `over your ${fmt(BigInt(bud.minor), bud.currency)} budget` : `of your ${fmt(BigInt(bud.minor), bud.currency)} budget` } : null;
@@ -60,15 +60,14 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const w = plan.project_id ? (await workspaceOf(plan.project_id, actor)).find((x) => x.planId === plan.id) ?? drawn : drawn;
   const fieldsUsed = new Map<string, number>(); for (const r of plan.rows) fieldsUsed.set(r.fieldId, (fieldsUsed.get(r.fieldId) ?? 0) + 1);
   const mainField = [...fieldsUsed].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-  // as the head's planCost: no Pantara AI row (paid in credits) and no raise (design/38 #22)
-  const by = new Map<string, bigint>(); for (const r of plan.rows) if (r.price && !madeByAi(r) && r.fieldId !== "CP") by.set(r.currency, (by.get(r.currency) ?? 0n) + BigInt(r.price));
-  const total = by.size === 1 ? { minor: [...by.values()][0]!.toString(), currency: [...by.keys()][0]! } : null;
+  // the Map's total is the head's (design/38 #22, Checklist 28)
+  const total = paid.length === 1 ? { minor: paid[0]!.pay, currency: paid[0]!.currency } : null;
   const posted = plan.state === "posted";
   return (
     // 2026-12-08 in the language of Money and Societies of 2026-12-07: the head with its one next step and its figures, then two columns,
     // the tabs wide and the plan's side cards (ready to post, why these jobs, Pantara AI, fields) at 360px, one column under 1280
     <div className="grid gap-8 pt-2 min-w-0">
-      <PlanHead plan={plan} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(money.cost).map(([c, v]) => [c, String(v)]))} budget={budget} action={<PlanGo board={board} project={plan.project ?? null} />} />
+      <PlanHead plan={plan} shape={shape} cost={cost} costBy={Object.fromEntries(paid.map((c) => [c.currency, c.pay]))} costSplit={board.costSplit} budget={budget} action={<PlanGo board={board} project={plan.project ?? null} />} />
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px] items-start min-w-0">
         <div id="plan-tabs" className="arrive min-w-0 scroll-mt-14" style={{ "--delay": "60ms" } as React.CSSProperties}>
           <PageTabs key={plan.id} label="The plan" tabs={[{ id: "jobs", label: "Jobs", count: plan.rows.length }, { id: "map", label: "Map" }, { id: "insights", label: "Insights" }, { id: "post", label: "Post" }]} panels={{

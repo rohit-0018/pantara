@@ -3,7 +3,7 @@ import { eyebrow } from "../BrickParts";
 import { fmt } from "@/core/money";
 import { WhyJobs, type WhyData } from "./WhyJobs";
 
-type Summary = Pick<BoardData, "total" | "ready" | "cost" | "weeks" | "unpriced" | "posted" | "roughWeeks"> & Partial<Pick<BoardData, "budget">>;
+type Summary = Pick<BoardData, "total" | "ready" | "cost" | "weeks" | "unpriced" | "posted" | "roughWeeks"> & Partial<Pick<BoardData, "budget" | "costSplit">>;
 
 /** The work against the member's budget, capital aside, as the server worked it out (2026-11-08). */
 function Budget({ budget }: { budget?: BoardData["budget"] }) {
@@ -18,13 +18,13 @@ function Budget({ budget }: { budget?: BoardData["budget"] }) {
 
 export function BoardSummary({ board, compact }: { board: Summary; compact?: boolean }) {
   const { total, ready, cost, weeks, unpriced, posted, roughWeeks } = board;
-  if (compact) return <p className="text-[12.5px] text-ink-3">{total} job{total === 1 ? "" : "s"} · {cost || "no price yet"} · {unpriced.length} unpriced · {posted} posted{board.budget && <> · <Budget budget={board.budget} /></>}</p>;
+  if (compact) return <p className="text-[12.5px] text-ink-3">{total} job{total === 1 ? "" : "s"} · {cost ? <span title={board.costSplit}>{cost} with fee</span> : "no price yet"} · {unpriced.length} unpriced · {posted} posted{board.budget && <> · <Budget budget={board.budget} /></>}</p>;
   return (
     <div className="grid gap-1.5">
     <dl className="grid grid-cols-3 rounded-[16px] bg-surface border border-line divide-x divide-line">
       {[
         ["Jobs", String(total), ready ? `${ready} can start now` : "all wait on another"],
-        ["Cost", cost || "—", unpriced.length ? `${unpriced.length} without a price` : cost ? "every job priced" : "not priced yet"], // not "of total": a capital row has no price by design
+        ["Cost", cost || "—", [board.costSplit, unpriced.length ? `${unpriced.length} without a price` : cost ? "every job priced" : "not priced yet"].filter(Boolean).join(" · ")], // with Pantara's fee, as every total (Checklist 28) // not "of total": a capital row has no price by design
         ["Time", weeks ? `${weeks} wk` : "—", weeks ? (roughWeeks ? "rough, end to end" : "about, end to end") : "not known yet"],
       ].map(([k, v, s]) => (
         <div key={k} className="px-3 py-2.5 grid gap-0.5 min-w-0">

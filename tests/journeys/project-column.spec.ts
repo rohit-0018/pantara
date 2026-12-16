@@ -25,7 +25,7 @@ test("the project's column has the Studio's own powers", async ({ page }, info) 
   const summary = page.locator("section[aria-labelledby=ps-h]");
   await expect(summary).toContainText(/Not posted yet: \d+ jobs/);
   await expect(summary).toContainText(/Pantara AI made 0 of \d+/);
-  await expect(summary).toContainText("Planned");
+  await expect(summary).toContainText("Total"); // the one total the plan page shows, Pantara's fee in it (Checklist 28)
   await expect(summary).not.toContainText("0 of 0");
   const col = page.locator(".studio-col");
   await expect(col.getByText('Your plan from the template "Open a bakery"')).toBeVisible({ timeout: 15_000 });

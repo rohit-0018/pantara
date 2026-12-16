@@ -4,6 +4,7 @@ import { PHASES, aiMode, ownerTaskIn, abroadIn, rowFacts } from "@/core/engine/c
 import type { BoardData, PlanCard, PlanBasis } from "@/core/agent/turns";
 import type { planById } from "./queries";
 import { QUIET_HUE, type FieldHue } from "./studio-queries";
+import { planMoney, paidInMoney, paidInCredits, payIn, paySays, splitSays, type Posted, type MoneyRow } from "./money";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 
@@ -57,17 +58,17 @@ export function planWeeks(p: Timed): { weeks: number | null; rough: boolean; mar
 }
 
 /** The work's money by currency, capital and Pantara AI's rows aside, and the credits those rows cost at `perPiece` each. */
-export function planCost(rows: { seq?: number; fieldId: string; currency: string; price?: bigint | null; by?: "market" | "ai" | "you"; ai?: unknown }[], perPiece?: number, quotes?: Record<number, number>): { cost: Record<string, bigint>; credits: number | null; aiRows: number } {
+export function planCost(rows: MoneyRow[], perPiece?: number, quotes?: Record<number, number>): { cost: Record<string, bigint>; credits: number | null; aiRows: number } {
   const cost: Record<string, bigint> = {};
-  for (const r of rows) if (r.price && r.fieldId !== "CP" && !madeByAi(r) && r.by !== "you") cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
-  const ai = rows.filter(madeByAi).length;
+  for (const r of rows) if (r.price && paidInMoney(r)) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price; // the work alone; every total shown reads studio/money (Checklist 28)
+  const credited = rows.filter(paidInCredits); const ai = credited.length;
   const each = (r: { seq?: number }) => (r.seq !== undefined ? quotes?.[r.seq] : undefined) ?? perPiece; // a row's own quote first, as the card says it
-  const known = rows.filter(madeByAi).map(each);
+  const known = credited.map(each);
   return { cost, credits: ai && known.every((c) => c !== undefined) ? known.reduce<number>((t, c) => t + c!, 0) : null, aiRows: ai };
 }
 
 /** What the board reads beside the plan (insights.ts): whether the company may post capital, has Insights, and the insights themselves. */
-export type BoardExtras = { raiser: boolean; premium: boolean; insights?: NonNullable<BoardData["insights"]>; works?: Record<number, NonNullable<PlanCard["ai"]>["work"]>; aiCredits?: number; /** each row's latest quote, in credits */ quotes?: Record<number, number> };
+export type BoardExtras = { /** each posted row's job as it stands now (studio/queries postedJobs): every total counts it at that price */ posted?: Posted; raiser: boolean; premium: boolean; insights?: NonNullable<BoardData["insights"]>; works?: Record<number, NonNullable<PlanCard["ai"]>["work"]>; aiCredits?: number; /** each row's latest quote, in credits */ quotes?: Record<number, number> };
 export const CAPITAL_LOCKED = "Only an accepted raiser posts capital: pass the raiser check for your company (Settings → Verification).";
 
 /** A row's AI marking, capital kind and settled-work suggestion, from the stored row and the plan's estimate only (client call 2026-11-07). */
@@ -82,12 +83,14 @@ export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50:
   return { ...(ai && { ai }), ...(capital && { capital }), suggested };
 }
 
-/** The member's budget against the plan's work in its currency, capital rows aside (user decision 2026-11-08); null when none was said. */
-export function budgetOf(p: { budget_minor?: string | null; budget_currency?: string | null; rows: { fieldId: string; currency: string; price: bigint | null; by?: "market" | "ai" | "you"; ai?: unknown }[] }): BoardData["budget"] {
+/** The member's budget against what the plan is paid in its currency, Pantara's fee in it, as every total reads it (studio/money, Checklist 28;
+ *  capital rows aside, user decision 2026-11-08); null when none was said. */
+export function budgetOf(p: { budget_minor?: string | null; budget_currency?: string | null; rows: (MoneyRow & { price: bigint | null })[] }, posted?: Posted): BoardData["budget"] {
   if (!p.budget_minor || !p.budget_currency) return null;
-  const total = planCost(p.rows).cost[p.budget_currency] ?? 0n;
-  const unpriced = p.rows.filter((r) => r.fieldId !== "CP" && !madeByAi(r) && !r.price).length; // a total with rows still empty is "so far", never "within budget"
-  const work = p.rows.filter((r) => r.fieldId !== "CP" && !madeByAi(r));
+  const m = planMoney(p, posted);
+  const total = payIn(m.all, p.budget_currency);
+  const unpriced = m.unpriced.all; // a total with rows still empty is "so far", never "within budget"
+  const work = p.rows.filter(paidInMoney);
   const apart = work.some((r) => r.currency === p.budget_currency) ? undefined : work[0]?.currency; // work only in another currency: never compared (QA 2026-12-12 #49)
   return { minor: String(p.budget_minor), currency: p.budget_currency, over: total > BigInt(p.budget_minor), totalMinor: total.toString(), unpriced, ...(apart && { apart }) };
 }
@@ -104,15 +107,16 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
   });
   const time = planWeeks(p);
   const money = planCost(p.rows, x?.aiCredits, x?.quotes);
+  const paid = planMoney(p, x?.posted); // the one sum every screen reads (Checklist 28)
   return {
     planId: p.id, objective: p.objective, state: p.state, at: new Date(p.updated_at).toISOString(), total: p.rows.length,
     posted: p.rows.filter((r) => r.postedJobId).length, ready: p.rows.filter((r) => !r.dependsOn.length && !r.postedJobId && !(r.fieldId === "CP" && !x?.raiser)).length,
-    cost: Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
+    cost: paySays(paid.all), ...(paid.all.length ? { costSplit: splitSays(paid.all) } : {}), money: paid, weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
     ...(time.market && (time.weeks ? time.market > time.weeks : money.aiRows > 0) ? { marketWeeks: time.market } : {}), ...(money.credits ? { credits: money.credits } : {}), ...(money.aiRows ? { aiRows: money.aiRows } : {}),
-    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && r.fieldId !== "CP" && !madeByAi(r) && r.by !== "you").map((r) => r.seq), // a capital row carries a raise, not a price; Pantara AI's is paid in credits
+    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && paidInMoney(r)).map((r) => r.seq), // a capital row carries a raise, not a price; Pantara AI's is paid in credits
     phases: PHASES.map((phase) => ({ phase, n: p.rows.filter((r) => r.phase === phase).length })), bricks,
     fields: Object.values(hues).filter((h) => h.open !== false).map((h) => ({ id: h.id, name: h.name, solid: h.hue.solid })), ...(p.why && { why: p.why }), ...(p.assumed && { assumed: p.assumed }), ...(p.basis ? { basis: p.basis as PlanBasis } : {}), ...(p.path === "template" && p.from_label ? { trade: p.from_label } : {}),
-    budget: budgetOf(p),
+    budget: budgetOf(p, x?.posted),
     ...(x && { premium: x.premium, ...(x.premium && x.insights ? { insights: x.insights } : {}) }), // Insights are Premium's: without it the board says what Premium adds
   };
 }
