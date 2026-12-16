@@ -14,6 +14,7 @@ import { savePlanAction } from "@/app/_actions/studio";
 import { ReshapeButton } from "./Reshape";
 import { SampleLine } from "./SampleLine";
 import { JobShell, JobTools } from "./JobShell";
+import type { PlanCard } from "@/core/agent/turns";
 import { PlanFormWatch } from "./PlanClient";
 import { Info } from "./Info";
 import { CHIP, GOLD, H2, COUNT } from "./plan-type";
@@ -49,7 +50,7 @@ function MoreFields({ r, fields, types }: { r: Row; fields: FieldOpt[]; types: T
 const PhaseSelect = ({ r }: { r: Row }) => <Select name={`row.${r.seq}.phase`} aria-label={`Row ${r.seq} phase`} defaultValue={r.phase ?? ""} className={small}><option value="">none</option>{PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>;
 const WaitsInput = ({ r }: { r: Row }) => <Input name={`row.${r.seq}.dependsOn`} aria-label={`Row ${r.seq} waits on`} defaultValue={r.dependsOn.join(", ")} placeholder="nothing" className={`${small} font-mono`} />;
 
-function JobRow({ r, at, est, hues, fields, types, editable, ai }: { r: Row; at: string; est: Estimate; hues: Record<string, FieldHue>; fields: FieldOpt[]; types: TypeOpt[]; editable: boolean; /** Pantara AI can make it */ ai: boolean }) {
+function JobRow({ r, at, est, hues, fields, types, editable, ai, doer }: { /** who does it and why (Checklist 29) */ doer?: PlanCard["doer"]; r: Row; at: string; est: Estimate; hues: Record<string, FieldHue>; fields: FieldOpt[]; types: TypeOpt[]; editable: boolean; /** Pantara AI can make it */ ai: boolean }) {
   const f = hues[r.fieldId]; const h = f?.hue ?? QUIET_HUE;
   const priced = est.priced?.[r.seq];
   const posted = !!r.postedJobId;
@@ -59,6 +60,7 @@ function JobRow({ r, at, est, hues, fields, types, editable, ai }: { r: Row; at:
       {r.phase && <span className={`${chip} bg-sunk text-ink-2 capitalize`}>{r.phase}</span>}
       {r.dependsOn.length > 0 && <span className={`${chip} bg-sunk text-ink-2 tabular-nums`}>After {r.dependsOn.map((d) => `#${d}`).join(", ")}</span>}
       {ai && !posted && <span title="Pantara AI can make this" className={`${chip} bg-brand-soft text-brand-ink`}><Icon name="bolt" size={11} />Pantara AI</span>}
+      {doer && doer.who !== "ai" && !posted && <span title={doer.why} className={`${chip} bg-sunk text-ink-2`}>{doer.label}</span>}
       {posted && <span className={`${chip} bg-verified-room text-verified-deep`}>Posted</span>}
       {r.gap && <span className={`${chip} bg-sunk text-ink-2`}>No exact kind</span>}
       {!posted && r.couldDoItself && <span className={`${chip} ${GOLD}`}>You could do it</span>}
@@ -67,10 +69,12 @@ function JobRow({ r, at, est, hues, fields, types, editable, ai }: { r: Row; at:
   const price = editable
     ? <span className="relative block w-[100px] md:w-[132px]"><Input key={at} name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? toInputString(r.price) : ""} inputMode="decimal" placeholder="Price" className="font-mono tabular-nums text-[13px] md:text-[14px] py-1 md:py-1.5 pr-11 pl-2.5 w-full text-right" /><span aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10.5px] text-ink-3">{r.currency}</span></span>
     : r.price !== null && r.price !== undefined ? <Money minor={r.price} currency={r.currency} size={15} /> : <span className="text-[12.5px] text-ink-3">no price</span>;
+  const who = doer && <p className="md:col-span-2 text-[12.5px] leading-snug text-ink-2"><b className="font-semibold text-ink">Who does it: {doer.label}.</b> {doer.why}</p>;
   return (
     <JobShell seq={r.seq} at={at} spine={h.solid} title={r.title} lead={<FieldMark id={r.fieldId} name={f?.name} hue={h} size={28} />} meta={meta} price={price}>
       {editable ? (
         <>
+          {who}
           <label className="md:col-span-2 -mb-1"><span className={lab}>Title</span><Input key={at} name={`row.${r.seq}.title`} aria-label={`Row ${r.seq} title`} defaultValue={r.title} readOnly={posted} maxLength={160} className="text-[14.5px] font-semibold" /></label>
           <div className="grid gap-3 md:grid-cols-2 md:col-span-2">
             <MoreFields key={at} r={r} fields={fields} types={types} />
@@ -85,6 +89,7 @@ function JobRow({ r, at, est, hues, fields, types, editable, ai }: { r: Row; at:
         </>
       ) : (
         <>
+          {who}
           {r.scope && <p className="text-[13px] text-ink-2 md:col-span-2">{r.scope}</p>}
           {r.criteria.length > 0 && <ul className="md:col-span-2 grid gap-1 text-[13px] text-ink-2 list-disc pl-5">{r.criteria.map((c, i) => <li key={i}>{c}</li>)}</ul>}
           {!r.scope && !r.criteria.length && <p className="text-[13px] text-ink-3 md:col-span-2">Nothing more</p>}
@@ -94,7 +99,7 @@ function JobRow({ r, at, est, hues, fields, types, editable, ai }: { r: Row; at:
   );
 }
 
-export function PlanBoard({ plan, fields, types, hues, actor, aiSeqs }: { plan: { id: string; objective: string; rows: Row[]; estimate: Estimate; state: string; updated_at: Date | string }; fields: FieldOpt[]; types: TypeOpt[]; hues: Record<string, FieldHue>; actor: Actor; aiSeqs: number[] }) {
+export function PlanBoard({ plan, fields, types, hues, actor, aiSeqs, doers = {} }: { /** each row's doer, by seq, from the board (Checklist 29) */ doers?: Record<number, PlanCard["doer"]>; plan: { id: string; objective: string; rows: Row[]; estimate: Estimate; state: string; updated_at: Date | string }; fields: FieldOpt[]; types: TypeOpt[]; hues: Record<string, FieldHue>; actor: Actor; aiSeqs: number[] }) {
   const editable = plan.state !== "posted";
   const at = new Date(plan.updated_at).toISOString();
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -103,7 +108,7 @@ export function PlanBoard({ plan, fields, types, hues, actor, aiSeqs }: { plan: 
   const thin = plan.rows.filter((r) => plan.estimate.priced?.[r.seq]?.thin).length; // said once here, not on every row (design/21 rule 2)
   const blank: Row = { seq: next, title: "", fieldId: fields[0]?.id ?? "PR", typeCode: null, price: null, currency: plan.rows[0]?.currency ?? "GBP", criteria: [], dependsOn: [], couldDoItself: false, gap: false, scope: null, phase: null };
   const ai = new Set(aiSeqs);
-  const list = <ol className="grid gap-3" aria-label="The jobs">{plan.rows.map((r) => <JobRow key={r.seq} r={r} at={at} est={plan.estimate} hues={hues} fields={fields} types={types} editable={editable} ai={ai.has(r.seq)} />)}</ol>;
+  const list = <ol className="grid gap-3" aria-label="The jobs">{plan.rows.map((r) => <JobRow key={r.seq} r={r} at={at} est={plan.estimate} hues={hues} fields={fields} types={types} editable={editable} ai={ai.has(r.seq)} doer={doers[r.seq]} />)}</ol>;
   // said once here, as a chip, not on every row (design/21 rule 2); the why behind an "i" (the owner 2026-12-08: no explainer text)
   const note = editable && thin > 0 && (
     <span className="inline-flex items-center gap-1.5">
