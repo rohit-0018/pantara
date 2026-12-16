@@ -7,6 +7,7 @@ import { aiMode, aiReason } from "@/core/engine/cut";
 import { doerOf } from "../doer";
 import { boardOf } from "../board";
 import { BrickBody } from "@/modules/agent/ui/BrickParts";
+import { brickExtras } from "@/modules/projects/ui/brick/extras";
 
 const row = (seq: number, title: string, o: Record<string, unknown> = {}) => ({ seq, title, fieldId: "DS", typeCode: null, dependsOn: [] as number[], ...o });
 const DOC = { kind: "document", what: null, aiHours: null, marketWeeks: null };
@@ -48,5 +49,8 @@ describe("who does each job, and why (Checklist 29)", () => {
     expect(html).toContain("Who does it");
     expect(html).toContain("A person on the Market");
     expect(html).toContain("Trades work is done on site by a tradesperson.");
+    // the project page's job panel reads it too, for a brick not posted yet (live 2026-12-16: the map's panel and the plan editor did not show it)
+    const x = brickExtras({ jobs: [] }, [{ planId: "p", at: "", done: [], market: [], bricks: b.bricks.map((k) => ({ ...k, jobState: null, jobCode: null })) }], {}, {});
+    expect(x["p:2"]!.doer).toEqual({ label: "You", why: b.bricks[1]!.doer!.why });
   });
 });

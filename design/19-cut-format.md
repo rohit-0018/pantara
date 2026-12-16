@@ -102,7 +102,7 @@ templates by label.
   mode), so the reason never says one thing while the switch does another: "Trades work is done on site by a tradesperson", "It takes
   payments, bookings or accounts, so a developer builds it; Pantara AI makes a clickable preview for them first", "Only the owner can do
   this … never posted to the Market". A legal draft names the solicitor's job that checks and signs it, and that job names the drafts
-  and the licence it needs. It shows on every opened job (the board, the plan page, the Studio canvas) and on the project's job rows
+  and the licence it needs. It shows on every opened job (the Studio board and canvas, the plan page's Jobs tab as a chip and a line, the project map's job panel) and on the project's job rows
   ("Who does it: …", the owner's own as "You", no longer "Market"), and the chat's `studio_plan` gives each row's doer as written.
   In-House (Checklist 29: "If an In-House service can do it, it's In-House") waits on the client's list of In-House services and
   prices (OPEN-ASKS D-4); until then no job is In-House.

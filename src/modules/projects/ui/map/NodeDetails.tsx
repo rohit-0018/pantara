@@ -78,6 +78,13 @@ export function NodeDetails({ n, ai, x, slot, onClose, titleOf = (c) => c, paral
           <Fact k="Frees" v={n.frees ? `${n.frees} after it` : "Nothing"} />
         </dl>
       )}
+      {x?.doer && (
+        <div className="rounded-[10px] bg-sunk px-3 py-2 grid gap-0.5">{/* who does it, and why (Checklist 29) */}
+          <span className="text-[12px] font-semibold text-ink-3">Who does it</span>
+          <span className="text-[13px] font-semibold text-ink">{x.doer.label}</span>
+          <span className="text-[12.5px] leading-[1.45] text-ink-2">{x.doer.why}</span>
+        </div>
+      )}
       {notes.length > 0 && <div className="grid gap-1 text-[12.5px] text-ink-2">{notes.map((t) => <p key={t}>{t}</p>)}</div>}
       {n.hold === "locked" && <p className="text-[12.5px] text-ink-2">Locked past your plan&apos;s limit. <Link href="/premium" className="font-semibold text-ink underline underline-offset-2">See plans</Link></p>}
       {(n.sample || madeInPreview) && <p className="text-[12.5px] text-ink-2 leading-[1.5]">{madeInPreview ? "Made in the preview run: nothing was made or charged." : "A sample of how Pantara AI's bricks sit on the map."}</p>}

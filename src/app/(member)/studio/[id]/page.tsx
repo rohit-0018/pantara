@@ -77,7 +77,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
           <PageTabs key={plan.id} label="The plan" tabs={[{ id: "jobs", label: "Jobs", count: plan.rows.length }, { id: "map", label: "Map" }, { id: "insights", label: "Insights" }, { id: "post", label: "Post" }]} panels={{
             jobs: <>
               {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string | string[]>} actor={actor} />}
-              <PlanBoard plan={plan} fields={fields} types={types} hues={hues} actor={actor} aiSeqs={aiSeqs} />
+              <PlanBoard plan={plan} fields={fields} types={types} hues={hues} actor={actor} aiSeqs={aiSeqs} doers={Object.fromEntries(board.bricks.map((b) => [b.seq, b.doer]))} />
             </>,
             map: <PlanMap shapes={cutShapes(plan.rows, plan.estimate.priced ?? {})} total={total} field={mainField} editable={!posted} hue={hues[mainField]?.hue.solid ?? "var(--color-ink-3)"} w={w} canEdit={canAct} />,
             insights: <>

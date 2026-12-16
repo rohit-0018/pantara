@@ -14,6 +14,7 @@ export type BrickExtra = {
   /** null: nothing to read (a step this viewer cannot see in full) */ checks: Check[] | null;
   ai: AiTag | null; optional: boolean;
   /** the finished piece Pantara AI made for it, opened in place */ result: { workId: string } | null;
+  /** who does it and why, as its plan says it (Checklist 29) */ doer?: { label: string; why: string } | null;
 };
 
 const aiTag = (ai: { can: boolean; mode?: string; by: string } | null | undefined): AiTag | null =>
@@ -34,6 +35,7 @@ export function brickExtras(p: Pick<ProjectView, "jobs">, ws: Workspace[], looks
       // a posted brick's checks are its job's, ticked by the two sides; a brick not posted yet has its plan's, none met
       checks: was?.checks ?? (b.postedJobId ? null : b.criteria.map((text) => ({ text, met: false }))),
       ai: aiTag(b.ai), optional: !!b.optional, result: work ? { workId: work } : null,
+      doer: b.doer ? { label: b.doer.label, why: b.doer.why } : null,
     };
   }
   return out;
