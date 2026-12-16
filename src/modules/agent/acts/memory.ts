@@ -40,6 +40,8 @@ export const forgetMemory = defineAct({
     may(actor, "company.act", null);
     const q = tx.updateTable("agent_memories").set({ forgotten_at: sql`now()` }).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).where("forgotten_at", "is", null);
     const rows = await (input.all ? q : q.where("id", "=", input.id!)).returning("id").execute();
+    // forgetting everything takes the business memory this person's words made too (Checklist 26)
+    if (input.all) await tx.deleteFrom("business_memory").where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).execute();
     if (!input.all && !rows.length) throw new Refused("That is not one of your memories.", "not-found");
     return did(input.all ? `Forgot everything (${rows.length}).` : "Forgotten.", { href: "/settings?tab=privacy#studio-memory" });
   },

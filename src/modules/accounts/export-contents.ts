@@ -71,6 +71,7 @@ export const EXPORTED: Part[] = [
   { table: "post_edits", col: "by_person_id", group: "talk", says: "Earlier versions of posts you edited" },
   { table: "assistant_threads", col: "person_id", group: "assistant", says: "Your conversations with the assistant" },
   { table: "agent_memories", col: "person_id", group: "assistant", says: "What the Studio remembers about you, and what you made it forget" },
+  { table: "business_memory", col: "person_id", group: "assistant", says: "What you told the Studio about your business: where, money, time and how hands-on" },
   { table: "ai_vis_schedules", col: "person_id", group: "work", says: "The weekly AI answers you switched on for a company, and when they next run" },
   { table: "site_watches", col: "person_id", group: "work", says: "The weekly site checks you switched on for a company, and when they next run" },
   { table: "network_scans", col: "person_id", group: "work", says: "The network scans you ran for a company: what each one found" },

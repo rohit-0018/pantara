@@ -7,6 +7,7 @@ import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { HISTORY, earlierDigest } from "./context"; // not via acts/say, which imports this file back
 import { bookmarksOf } from "./bookmarks";
+import { FACT_KINDS, type FounderFacts } from "./founder";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -276,4 +277,16 @@ export async function memoriesOf(actor: Pick<Actor, "personId" | "companyId">, o
   const rows = await db().selectFrom("agent_memories").select(["id", "body", "created_at", "thread_id"]).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId)
     .where("forgotten_at", "is", null).orderBy("created_at", "desc").orderBy("id", "desc").limit(60).execute();
   return { on, rows };
+}
+
+/** The business memory (Checklist 26): the founder's own words on where, money, time and how hands-off, for this company; none when the
+ *  person switched Studio memory off. Each with the conversation it was said in, so a turn tells what was said here from what was said before. */
+export async function businessMemoryOf(actor: Pick<Actor, "personId" | "companyId">): Promise<{ facts: FounderFacts; threads: Partial<Record<keyof FounderFacts, string | null>> }> {
+  if (!actor.companyId) return { facts: {}, threads: {} };
+  const me = await db().selectFrom("persons").select("studio_memory").where("id", "=", actor.personId).executeTakeFirst();
+  if (!me?.studio_memory) return { facts: {}, threads: {} };
+  const rows = await db().selectFrom("business_memory").select(["kind", "value", "said", "thread_id"]).where("company_id", "=", actor.companyId).execute();
+  const facts: FounderFacts = {}; const threads: Partial<Record<keyof FounderFacts, string | null>> = {};
+  for (const r of rows) { const k = FACT_KINDS.find((x) => x === r.kind); if (k) { facts[k] = { value: r.value, said: r.said }; threads[k] = r.thread_id; } }
+  return { facts, threads };
 }
