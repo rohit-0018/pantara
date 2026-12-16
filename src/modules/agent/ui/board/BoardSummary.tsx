@@ -44,7 +44,7 @@ const COUNT = /\b(?:one|a|two) (?:fewer|more|less)\b|\b(?:fewer|more) (?:jobs|ro
 const plainOf = (t?: string) => (t ?? "").trim().split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter((x) => x && !COUNT.test(x)).join(" ");
 
 /** What the plan rests on, handed to the card as plain data: the answers, what was assumed, what was left out, the budget and what can start (QA 2026-11-14). */
-export function BoardReasons({ board, links = true, ask = links }: { /** false off the canvas, where no job opens in place */ links?: boolean; /** the Studio's composer is on the page */ ask?: boolean; board: Pick<BoardData, "total" | "why" | "assumed"> & Partial<Pick<BoardData, "bricks" | "insights" | "basis" | "trade" | "budget">> }) {
+export function BoardReasons({ board, links = true, ask = links, changeHref }: { /** off the Studio: where Change it takes the member, the plan's own conversation (Checklist 27) */ changeHref?: string; /** false off the canvas, where no job opens in place */ links?: boolean; /** the Studio's composer is on the page */ ask?: boolean; board: Pick<BoardData, "total" | "why" | "assumed"> & Partial<Pick<BoardData, "bricks" | "insights" | "basis" | "trade" | "budget">> }) {
   const { why, assumed, bricks = [], basis, trade, budget } = board;
   const summary = basis ? basis.summary : plainOf(why);
   const old = basis ? "" : plainOf(assumed);
@@ -52,7 +52,7 @@ export function BoardReasons({ board, links = true, ask = links }: { /** false o
   const now = bricks.filter((b) => !b.after.length && !b.capital?.locked).map((b) => b.seq);
   const total = budget ? BigInt(budget.totalMinor) : 0n, cap = budget ? BigInt(budget.minor) : 0n;
   const d: WhyData = {
-    summary, trade, old, links, ask,
+    summary, trade, old, links, ask, ...(changeHref && { changeHref }),
     jobs: Object.fromEntries(bricks.map((b) => [b.seq, { title: b.title, solid: b.capital ? "var(--color-gold)" : b.hue.solid }])),
     answers: (basis?.answers ?? []).map((a) => ({ n: a.answer, q: basis!.brief[a.answer - 1]?.q ?? "", a: basis!.brief[a.answer - 1]?.a ?? "", effect: a.effect, rows: a.rows })),
     assumptions: basis?.assumptions ?? [], leftOut: basis?.leftOut ?? [],

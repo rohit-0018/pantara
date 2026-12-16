@@ -8,7 +8,7 @@ import { OpenJob } from "../CanvasJobs";
 import { STUDIO_SAY } from "../AskAbout";
 
 export type WhyData = {
-  summary: string; trade?: string; old?: string; links: boolean; /** the composer is beside it: an assumption can be changed from there */ ask: boolean;
+  summary: string; trade?: string; old?: string; links: boolean; /** the composer is beside it: an assumption can be changed from there */ ask: boolean; /** off the Studio: Change it opens the plan's conversation with the words in its box (Checklist 27) */ changeHref?: string;
   jobs: Record<number, { title: string; solid: string }>;
   answers: { n: number; q: string; a: string; effect: string; rows: number[] }[];
   assumptions: { about: string; assumed: string; change: string; rows: number[] }[];
@@ -18,6 +18,9 @@ export type WhyData = {
 };
 
 type Tab = "answers" | "assumed" | "out" | "budget" | "start";
+/** What Change it puts in the Studio box: the member finishes the sentence. */
+export const changeWords = (about: string) => `About ${about ? about.toLowerCase() : "that"}: `;
+const CHANGE = "shrink-0 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const TONE: Record<Tab, { label: string; dot: string; room: string; ink: string }> = {
   answers: { label: "Your answers", dot: "var(--color-brand)", room: "var(--color-brand-soft)", ink: "var(--color-brand-ink)" },
   assumed: { label: "Assumed", dot: "var(--color-gold)", room: "var(--color-held-room)", ink: "var(--color-gold-ink)" },
@@ -112,8 +115,9 @@ export function WhyJobs({ d }: { d: WhyData }) {
                 <li key={i} className="grid gap-1 rounded-[14px] border-l-[3px] bg-paper py-2 pl-3 pr-2" style={{ borderColor: TONE.assumed.dot }}>
                   <div className="flex items-start gap-2">
                     <span className="min-w-0 flex-1 grid gap-0.5">{a.about && <b className="font-semibold text-ink">{a.about}</b>}<Clamp text={a.assumed} /></span>
-                    {d.ask && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `About ${a.about ? a.about.toLowerCase() : "that"}: ` }))} title={a.change || "Tell the Studio what to change"}
-                      className="shrink-0 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" style={{ borderColor: TONE.assumed.dot, color: TONE.assumed.ink }}>Change it</button>}
+                    {d.ask ? <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: changeWords(a.about) }))} title={a.change || "Tell the Studio what to change"}
+                      className={CHANGE} style={{ borderColor: TONE.assumed.dot, color: TONE.assumed.ink }}>Change it</button>
+                      : d.changeHref && <a href={`${d.changeHref}&ask=${encodeURIComponent(changeWords(a.about))}`} title={a.change || "Tell the Studio what to change"} className={`${CHANGE} inline-flex items-center`} style={{ borderColor: TONE.assumed.dot, color: TONE.assumed.ink }}>Change it</a>}
                   </div>
                   <Badges rows={a.rows} d={d} />
                 </li>

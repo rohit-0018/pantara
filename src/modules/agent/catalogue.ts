@@ -46,7 +46,7 @@ import type { BriefItem } from "@/core/ports/engine";
 import { namesPiece } from "@/core/engine/cut";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED, DONT_KNOW_SAID, DONT_KNOW } from "./ask";
-import { briefOf, firstAsk } from "./brief";
+import { briefOf, firstAsk, askedSince, QUESTION_CAP } from "./brief";
 import { founderFacts, founderBrief, unasked, FACT_LABEL } from "./founder";
 import { briefTurns, projectPlanIds, conversation, piecePlans, piecesHere, liveRunCard } from "./queries";
 export { SKIP_ASK };
@@ -299,7 +299,7 @@ const PROJECT_READ: ReadTool = {
   },
 };
 const Ask = z.object({ questions: z.array(z.object({ q: z.string(), options: z.array(z.string()), multi: z.boolean().optional(), recommended: z.number().int().optional() })) });
-export const ASK_LIMITS = { questions: 10, options: 6, question: 200, option: 80 } as const;
+export const ASK_LIMITS = { questions: QUESTION_CAP, options: 6, question: 200, option: 80 } as const;
 const atWord = (s: string, n: number) => { if (s.length <= n) return s; const c = s.slice(0, n + 1); const i = c.lastIndexOf(" "); return (i > 0 ? c.slice(0, i) : s.slice(0, n)).trimEnd(); };
 /** A round as the screen draws it, and what of the model's call was shortened or left out, which the model is told (QA 2026-11-14). */
 function asking(input: Record<string, unknown>): { questions: { q: string; options: string[]; multi?: boolean }[]; dropped: string[] } {
@@ -402,7 +402,7 @@ function withBudget(questions: unknown, turns: { role: string; body: string; par
 }
 
 const ASK_READ: ReadTool = {
-  name: "ask_member", description: "For work the member wants built or done, ask the questions whose answers change the jobs (as many as the goal needs, up to 10), each with 2-6 options written for this goal that they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 200 characters, option up to 80). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
+  name: "ask_member", description: "For work the member wants built or done, ask the questions whose answers change the jobs (the fewest that do: no more than 5 for one goal, every round together; assume what is usual for the rest), each with 2-6 options written for this goal that they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 200 characters, option up to 80). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
   input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: ASK_LIMITS.questions, items: { type: "object", properties: { q: { type: "string", maxLength: ASK_LIMITS.question }, options: { type: "array", minItems: 2, maxItems: ASK_LIMITS.options, items: { type: "string", maxLength: ASK_LIMITS.option } }, multi: { type: "boolean" }, recommended: { type: "integer", description: "The 0-based index of the option you recommend for this member from what they have said and what is usual; -1 when no option is clearly better. Never \"I don't know\"." } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
   async run(i) { const a = asking(i); return { rows: 0, thin: !a.questions.length, sources: [], asked: a.questions, text: a.questions.length ? `The questions are shown to the member. Stop and wait for their answer; do not cut yet.${a.dropped.length ? ` Not as you sent them: ${a.dropped.join("; ")}.` : ""}` : "Not asked: send 1 to 4 questions, each with 2 to 6 options." }; },
 };
@@ -663,6 +663,10 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     const u = unasked(given.questions as { q?: unknown }[], said);
     if (u.skipped.length && !u.kept.length) return { kind: "read", result: { rows: 0, thin: true, sources: [], asked: [], text: `Not asked: the member already answered every one in their own words (${u.skipped.map((x) => `${FACT_LABEL[x.kind]}: ${said[x.kind]!.value}`).join("; ")}). Go on without asking them again.` } };
     given.questions = u.kept;
+    // about five questions for a goal in all (Checklist 27): a later round has only what the earlier ones left; none left, the cut goes with what is usual
+    const so = askedSince(turns), room = QUESTION_CAP - so;
+    if (room <= 0) return { kind: "read", result: { rows: 0, thin: true, sources: [], asked: [], text: `Not asked: ${so} questions were asked for this goal already, the most it is asked (${QUESTION_CAP}). Ask nothing more: cut it now with studio_decompose, going with what is usual for anything not said, and list each thing you assumed so the member can change it.` } };
+    if (Array.isArray(given.questions) && given.questions.length > room) given.questions = (given.questions as unknown[]).slice(0, room);
   }
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
   if (PRICED_AS_WRITTEN.has(name)) {

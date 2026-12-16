@@ -86,9 +86,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const days = heldJob?.days ?? null;
   const jobView = heldJob ? { id: heldJob.id, title: heldJob.title, state: ({ accepted: "In progress", delivered: "Delivered", disputed: "Disputed" } as Record<string, string>)[heldJob.state] ?? heldJob.state, due: heldJob.deadline ? fmtDate(heldJob.deadline, actor.settings) : null, left: days === null ? null : days < 0 ? `${-days} day${days === -1 ? "" : "s"} late` : days === 0 ? "due today" : `${days} day${days === 1 ? "" : "s"} left`, worth: fmt(heldJob.price, heldJob.currency) } : null;
   // a link that fills the box (the starter kit, a Fix it) is a new box, so the words arrive even from /studio itself
-  const ask = !convo && typeof sp.ask === "string" ? sp.ask.slice(0, 1500) : undefined;
+  const ask = typeof sp.ask === "string" ? sp.ask.slice(0, 1500) : undefined; // an open conversation too: Change it on the plan page (Checklist 27)
   return (
-    <StudioChat key={convo?.id ?? (home ? `p-${home.id}` : `new${ask ? `-${ask.length}-${ask.slice(0, 40)}` : ""}`)} ask={ask}
+    <StudioChat key={`${convo?.id ?? (home ? `p-${home.id}` : "new")}${ask ? `-${ask.length}-${ask.slice(0, 40)}` : ""}`} ask={ask}
       threads={threads.map((t) => { const last = ((t.plan_ids ?? []) as string[]).at(-1); const at = t.last_at ?? t.created_at; return { id: t.id, title: t.title, when: fmtDate(at, actor.settings), age: ageOf(new Date(at), new Date(), actor.settings.timezone), running: isRunning(t.id), state: ["draft", "posted"].find((x) => last && stateOf.get(last) === x) ?? null }; })} threadId={convo?.id ?? null}
       turns={(convo?.turns ?? []).map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, sources: u.sources, ...(u.versions && { versions: u.versions }) }))}
       running={!!convo && isRunning(convo.id)}
