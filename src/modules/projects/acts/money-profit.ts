@@ -9,6 +9,7 @@ import { may } from "@/core/authz";
 import { CURRENCIES } from "@/core/money";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
+import { roleIn } from "../role-queries";
 
 const Minor = z.union([z.bigint(), z.string().regex(/^\d{1,13}$/), z.number().int().nonnegative()]).transform((v) => BigInt(v)).nullish();
 export const SetEstimatesInput = z.object({
@@ -28,6 +29,8 @@ async function ownProject(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").select(["id", "code", "company_id"]).where("id", "=", projectId).forUpdate().executeTakeFirst();
   if (!p) throw new Refused("No such project.", "not-found");
   may(actor, "job.poster", { companyId: p.company_id }); // an owner or a manager of the project's company
+  const r = await roleIn(p.id, actor, tx); // named members and viewers do not run the project (Checklist 96)
+  may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
   return p;
 }
 

@@ -8,6 +8,7 @@ import { afterCommit } from "@/core/db/client";
 import { storage } from "@/core/ports/storage";
 import { log } from "@/core/log";
 import { notifyCompany } from "@/core/notify";
+import { roleIn } from "../role-queries";
 
 const DeleteProjectInput = z.object({ projectId: z.string().uuid() });
 /** Where a job is with nobody holding it and no money on it: it can leave the project and keep living. */
@@ -21,6 +22,8 @@ export const deleteProject = defineAct({
     const p = await tx.selectFrom("projects").selectAll().where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst(); // another company's project is never locked nor told apart from none
     if (!p) throw new Refused("No such project.", "not-found");
     may(actor, "job.poster", { companyId: p.company_id });
+    const r = await roleIn(p.id, actor, tx); // deleting goes further than closing: the owner's alone (Checklist 96)
+    may(actor, "project.own", { role: r?.role ?? null });
     const jobs = await tx.selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.id", "j.code", "j.state", "j.holder_company_id"]).where("pj.project_id", "=", p.id).orderBy("j.id").forUpdate().execute(); // jobs locked by id, as reprice and accept lock them
     const taken = jobs.filter((j) => !LOOSE.includes(j.state) || j.holder_company_id);
     const funded = await tx.selectFrom("holds").select("job_id").where("job_id", "in", jobs.map((j) => j.id).concat(["00000000-0000-0000-0000-000000000000"])).where("state", "in", ["pending", "held", "frozen"]).execute();

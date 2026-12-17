@@ -111,7 +111,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <Card title="Work profile" hue={WORK_HUE} initials={ini} picture={picture} foot={<Button type="button" onClick={toWork} tone="line" size="sm">Edit</Button>}>
+          <Card title="Work profile" hue={WORK_HUE} initials={ini} picture={picture} foot={<><Button type="button" onClick={toWork} tone="line" size="sm">Edit</Button><ButtonLink href="/settings/work-card" tone="line" size="sm">Who sees each line</ButtonLink></>}>
             <div className="grid gap-0.5 min-w-0">
               <b className="text-[20px] font-[750] leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">{name}</b>
               {(role || company) && <span className="text-[13px] text-ink-2">{[role && stateWord("role", role), company].filter(Boolean).join(" · ")}</span>}
@@ -125,10 +125,10 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
           </Card>
 
           {soon ? (
-            <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini} picture={picture} locked={<span className="inline-flex items-center h-7 px-3 rounded-full bg-surface text-[12.5px] font-bold text-[color:var(--house-ink)]">Coming soon</span>}>
+            <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini} picture={picture} locked={<a href="/life" className="inline-flex items-center h-7 px-3 rounded-full bg-surface text-[12.5px] font-bold text-[color:var(--house-ink)] hover:underline">Open Pantara Life</a>}>
               <b className="text-[20px] font-[750] leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">{name}</b>
-              <ul aria-label="What it will hold" className="flex flex-wrap gap-1.5 pt-1">
-                {["Interests", "Causes", "Charities", "Goals"].map((x) => <li key={x} className="inline-flex items-center h-7 px-3 rounded-full text-[12.5px] font-semibold text-[color:var(--house-ink)] shadow-[inset_0_0_0_1.5px_var(--house-line)]">{x}</li>)}
+              <ul aria-label="What it holds" className="flex flex-wrap gap-1.5 pt-1">
+                {["Building", "Looking for", "Can offer", "Outside work"].map((x) => <li key={x} className="inline-flex items-center h-7 px-3 rounded-full text-[12.5px] font-semibold text-[color:var(--house-ink)] shadow-[inset_0_0_0_1.5px_var(--house-line)]">{x}</li>)}
               </ul>
             </Card>
           ) : <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini} picture={picture}

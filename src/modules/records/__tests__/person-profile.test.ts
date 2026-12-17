@@ -76,7 +76,9 @@ describe("the profile card (the user 2026-12-03: no Trust Score, the picture the
     expect(html).not.toMatch(/Trust Score|of 100/);
     expect(html).toContain("Head of audits");
     expect(html).toContain('href="/inbox?with=osei"');
-    expect(html).toContain("Coming soon"); // Pantara Life
+    expect(html).toContain("They have not posted a Pantara Life card"); // Pantara Life, turned over
+    // @spec Checklist 79 · the social card links to the work card, and the work card turns to the social card when there is one
+    expect(renderToStaticMarkup(createElement(ProfileCard, { f, life: "/life/p1" }))).toContain('href="/life/p1"');
   });
   it("says where they are, links out in words, and counts jobs, clients and vouches (Kirill 2026-12-08: finish the profile)", () => {
     // @spec Kirill 2026-12-08 · "we will also finish up the profile front end"

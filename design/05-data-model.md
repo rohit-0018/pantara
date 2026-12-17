@@ -115,6 +115,12 @@ login_links(id uuid pk, person_id uuid → persons on delete cascade, provider t
   created_at, last_used_at null; unique (provider, subject), unique (person_id, provider))   -- 0045, design/07 §Sign-in with a provider
 social_cards(person_id uuid pk → persons on delete cascade, line text null, hobbies/causes/charities/goals text[] (≤ 12 each), place text null,
   shown jsonb {item: anyone|members|me}, posted_at null (null = only its owner sees it), updated_at)   -- 0046, the social card (call 2026-10-19)
+social_cards + looking_for text[] ⊆ (cofounder,mentor,mentee,investors,invest,collaborators,near,intro), intro_to, building, join_something bool, offer,
+  commit_hours int, commit_from date, commit_money_minor bigint, commit_currency in (GBP,EUR,USD,USDC), would_move bool, pace in (steady,fast), risk in (low,some,high),
+  setting in (in_person,remote,either), work_roles text[], sports/places text[], cofounding bool, investments jsonb ≤20, asked_at, answered text[], drafted_at
+  -- 0167: the Pantara Life card and its six first-time questions (design/58)
+work_cards(person_id uuid pk → persons, shown jsonb {line: anyone|members|me}, updated_at)   -- 0167: who sees each line of the work card (design/58)
+work_offers(id uuid pk, person_id → persons, title ≤120, price_minor bigint ≥0, currency in (GBP,EUR,USD,USDC), unit in (job,hour,day,month), position int, created_at)   -- 0167
 companies.score_detail text default 'full' check in ('full','score')   -- 0047: others read the score with its parts and changes, or the figure alone
 files.sealed boolean default false (0048: stored AES-256-GCM under a key derived from APP_KEY; core/secret.ts sealBytes)
 persons.onboarded_at timestamptz null   -- 0049: the questions after joining finished or skipped; existing persons set to the migration time
@@ -240,6 +246,13 @@ project_dependencies(project_id uuid fk, job_id uuid fk, depends_on_job_id uuid 
        pk(project_id, job_id, depends_on_job_id), check(job_id <> depends_on_job_id))
   trigger: refuse insert that creates a cycle (recursive CTE)                    (SPEC §Projects · U1)
 project_members(project_id uuid fk, company_id uuid fk, part text, invited_by uuid, state text check in ('invited','joined','left'), pk(project_id, company_id))
+project_members + sections text[] ⊆ (plans,memory,money,activity,files)   -- 0167: what an invited company may read (design/58)
+projects + closed_at timestamptz null, closed_by → persons null   -- 0167: a closed project reads, changes nothing
+project_roles(project_id → projects, person_id → persons, role in (owner,manager,member,viewer), sections text[], added_by, created_at, pk(project_id, person_id);
+  unique (project_id) where role = 'owner')   -- 0167: one owner per project; backfilled from each company's first owner
+project_brick_hands(id uuid pk, project_id, plan_id + seq | job_id, person_id | company_id, added_by, created_at; unique per brick and hand)   -- 0167: bricks given to people
+project_job_suggestions(id uuid pk, project_id, by_person_id, title ≤160, why ≤400 null, state in (waiting,taken,dismissed), decided_by null, created_at)   -- 0167
+project_comments(id uuid pk, project_id, by_person_id, body 1..1000, created_at)   -- 0167: a viewer's comments
 venture_briefs(project_id uuid pk → projects on delete cascade, company_id → companies, what/audience/positioning ≤1500 null, brand_name ≤120 null, voice ≤800 null,
   decisions jsonb array ≤30 default [], shared text[] ⊆ (what,audience,positioning,brand_name,voice,decisions,links) default all but decisions, updated_by → persons null, updated_at)
 venture_brief_proposals(id uuid pk, project_id → projects on delete cascade, company_id → companies, section in (what,audience,positioning,brand_name,voice,decision),

@@ -10,6 +10,7 @@ import { uuidv7 } from "@/core/ids";
 import { plainWords } from "@/core/plain";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
+import { roleIn } from "../role-queries";
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A date like 2027-01-31.");
 export const SetPlanInput = z.object({
@@ -27,6 +28,8 @@ export async function ownPlanInProject(tx: Tx, actor: Actor, planId: string) {
   const p = await tx.selectFrom("studio_plans").select(["id", "company_id", "project_id", "objective", "cadence"]).where("id", "=", planId).forUpdate().executeTakeFirst();
   if (!p || !p.project_id) throw new Refused("No such plan in a project.", "not-found");
   may(actor, "job.poster", { companyId: p.company_id });
+  const r = await roleIn(p.project_id, actor, tx); // named members and viewers do not run the project (Checklist 96)
+  may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
   return p as typeof p & { project_id: string };
 }
 
@@ -72,6 +75,8 @@ export const newPlan = defineAct({
     const pr = await tx.selectFrom("projects").select(["id", "code", "company_id"]).where("id", "=", input.projectId).forUpdate().executeTakeFirst();
     if (!pr) throw new Refused("No such project.", "not-found");
     may(actor, "job.poster", { companyId: pr.company_id });
+    const r = await roleIn(pr.id, actor, tx);
+    may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
     const id = uuidv7(), goal = plainWords(input.goal) || input.goal;
     await tx.insertInto("studio_plans").values({ id, company_id: pr.company_id, person_id: actor.personId, project_id: pr.id, objective: goal, state: "draft", path: "manual", cadence: input.cadence, period_start: input.cadence === "once" ? null : sql<string>`current_date`, success_measure: input.successMeasure || null }).execute();
     await emit({ name: "plan.started", subjectType: "project", subjectId: pr.id, data: { planId: id, goal, cadence: input.cadence } });

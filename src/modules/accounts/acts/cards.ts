@@ -3,7 +3,8 @@ import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
-import { SOCIAL_ITEMS, AUDIENCES, MAX_LIST, isEmptyCard, type SocialCard } from "../cards";
+import { SOCIAL_ITEMS, AUDIENCES, MAX_LIST, isEmptyCard, isEmptyLife, type SocialCard } from "../cards";
+import { lifeFrom } from "../life-queries";
 
 const item = (max: number) => z.string().trim().max(max, `Keep each one under ${max} characters.`);
 const list = (max: number) => z.array(item(max)).max(MAX_LIST, `Up to ${MAX_LIST} in each list.`);
@@ -40,9 +41,9 @@ export const postSocialCard = defineAct({
   requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
-    const c = await tx.selectFrom("social_cards").select(["line", "hobbies", "causes", "charities", "goals", "place", "posted_at"]).where("person_id", "=", actor.personId).forUpdate().executeTakeFirst();
+    const c = await tx.selectFrom("social_cards").selectAll().where("person_id", "=", actor.personId).forUpdate().executeTakeFirst();
     if (input.post) {
-      if (!c || isEmptyCard(c as SocialCard)) throw new Refused("Add at least one thing to your social card first, then post it.", "empty");
+      if (!c || (isEmptyCard(c as SocialCard) && isEmptyLife(lifeFrom(c as never)))) throw new Refused("Add at least one thing to your social card first, then post it.", "empty");
       if (c.posted_at) return did("Your social card is already posted.", { href: "/settings#cards" });
       await tx.updateTable("social_cards").set({ posted_at: new Date() }).where("person_id", "=", actor.personId).execute();
       await emit({ name: "social_card.posted", subjectType: "person", subjectId: actor.personId });

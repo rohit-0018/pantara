@@ -4,15 +4,20 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { ACTIVITY_NAMES, activityWords, cursorText, type Cursor } from "./activity";
+import { roleIn } from "./role-queries";
 
 export type ActivityRow = { id: string; at: Date; says: string; /** the job, piece, document or company it was about */ about: string | null; href: string | null; who: string };
 const PAGE = 20;
 
 export async function projectActivityOf(projectId: string, actor: Actor | null, after: Cursor | null = null): Promise<{ rows: ActivityRow[]; older: string | null } | null> {
-  const co = actor?.companyId;
-  if (!co) return null;
-  const own = await db().selectFrom("projects").select(["id", "code"]).where("id", "=", projectId).where("company_id", "=", co).executeTakeFirst();
+  if (!actor?.personId) return null;
+  const own = await db().selectFrom("projects").select(["id", "code", "company_id"]).where("id", "=", projectId).executeTakeFirst();
   if (!own) return null;
+  // the project's own company reads it, as does anyone the owner shared the Activity with (Checklist 96); a named member does not
+  const seat = await roleIn(own.id, actor);
+  const reads = seat?.role === "owner" || seat?.role === "manager" || (!!seat?.role && seat.sections.includes("activity"));
+  if (!reads) return null;
+  const co = own.company_id;
   const r = await sql<{ id: string; at: Date; at_text: string; name: string; data: unknown; about: string | null; job_code: string | null; work_id: string | null; by_company: string | null; company_name: string | null; person_name: string | null }>`
     with plans as (select id from studio_plans where project_id = ${projectId} and company_id = ${co}),
     work_jobs as (select j.id, j.code, j.title from project_jobs pj join jobs j on j.id = pj.job_id where pj.project_id = ${projectId} and j.company_id = ${co}),
@@ -44,7 +49,8 @@ export async function projectActivityOf(projectId: string, actor: Actor | null, 
       id: x.id, at: x.at, says: activityWords(x.name, x.data), about: x.about,
       href: x.job_code ? `/jobs/${x.job_code}` : x.work_id ? `/projects/${own.code}?open=${x.work_id}` : null,
       // your own people by name, another company as the company, everything else Pantara's
-      who: x.name.startsWith("work.") ? "Pantara AI" : (x.by_company === co ? x.person_name ?? x.company_name : x.company_name) ?? "Pantara",
+      // a person on the project (Checklist 97) is named for what they did on it, whichever company they came from
+      who: x.name.startsWith("work.") ? "Pantara AI" : (x.by_company === co || (x.name.startsWith("project.") && x.person_name) ? x.person_name ?? x.company_name : x.company_name) ?? "Pantara",
     })),
     older: r.rows.length > PAGE && last ? cursorText({ at: last.at_text, id: last.id }) : null,
   };

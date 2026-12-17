@@ -21,6 +21,8 @@ import { ActForm } from "@/ui/ActForm";
 import { addContactAction } from "@/app/_actions/crm";
 import { isHidden } from "@/ui/nav-places";
 import { Gallery } from "@/modules/records/ui/record/Gallery";
+import { workCardFor } from "@/modules/records/work-card";
+import { WorkCard } from "@/modules/records/ui/WorkCard";
 
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... clean and animated with info displayed in consumable manners ...
 // past track record like LinkedIn ... images and bio and trust score ... a work card and a social card; social card is Pantara Life, put it
@@ -70,6 +72,7 @@ export default async function PersonProfile({ params }: P) {
     other && !isHidden("/contacts") ? fitsWith(actor!.companyId, c.id, c.name) : null, // where you fit (design/42 C9): read from both companies and who they worked with
   ]);
   const tz = actor?.settings ?? DEFAULT_FMT;
+  const work = await workCardFor(p.id, actor ?? null); // the same identity check and trust score as their Pantara Life card
   const name = p.name ?? "A member";
   const look = personLook(p.id);
   const companyHref = `/record/${c.handle}`;
@@ -93,7 +96,9 @@ export default async function PersonProfile({ params }: P) {
         // the record yet), so the head shows the company's links
         links: r.social.map((l) => ({ kind: l.kind, url: l.url })),
         jobs, clients: clients.length, vouches: r.vouches.length, since: new Date(c.created_at).getFullYear(),
-      }} actions={<ProfileActions message={other ? `/inbox?with=${c.handle}` : null} record={companyHref} edit={mineToo ? "/settings#account" : null} />} />
+      }} actions={<ProfileActions message={other ? `/inbox?with=${c.handle}` : null} record={companyHref} edit={mineToo ? "/settings#account" : null} />} life={work?.lifeHref ?? null} />
+      {/* the work card (Checklist 78): each line as its owner lets this reader see it, within what the record shows */}
+      {work && <WorkCard card={work} tz={tz} />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
         <div className="grid gap-5 min-w-0">
           {p.bio ? <About bio={p.bio} /> : mineToo && (
