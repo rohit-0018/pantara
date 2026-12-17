@@ -90,7 +90,7 @@ describe("studio.tailorPlan", () => {
     const planId = (shows(await decompose({ objective: "Raising money, and the paperwork under it", template: "raise" }, { actor })) as { planId: string }).planId;
     const plan = (await planById(planId, co.id))!;
     await savePlan({ planId, rows: plan.rows.map((r) => ({ ...r, price: "1000" })) }, { actor });
-    expect((await postPlan({ planId, seqs: [1] }, { actor })).ok).toBe(true);
+    expect((await postPlan({ confirmed: true, planId, seqs: [1] }, { actor })).ok).toBe(true);
     expect(await tailorPlan({ planId, answers: { have: ["entity"] } }, { actor })).toMatchObject({ ok: false, code: "posted" });
     await db().updateTable("studio_plans").set({ template_label: null }).where("company_id", "=", co.id).execute();
     const other = (shows(await decompose({ objective: "Raising money, and the paperwork under it", template: "raise" }, { actor })) as { planId: string }).planId;

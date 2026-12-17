@@ -37,6 +37,7 @@ import { postable, repeatHeldWhy, type RepeatRow } from "./repeat-post";
 import { potsFor } from "@/modules/projects/pot-queries";
 import { guard } from "@/core/agent/guard";
 import { logAiAction, undoOf } from "@/core/agent/ai-log";
+import { buyWork } from "./buy-work";
 import { actorForSeat } from "@/core/session";
 import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
@@ -428,7 +429,7 @@ export async function postHeld(payload: Record<string, unknown>, cursor: unknown
     if (!actor) return { done: true }; // they left the company or were suspended: nothing is posted in their name
     const hold = payload.hold === "on_post" || payload.hold === "on_accept" || payload.hold === "none" ? payload.hold : undefined;
     const to = (Array.isArray(payload.to) ? payload.to as HeldTo[] : []).filter((t) => h.ready.includes(Number(t.seq)));
-    const o = await postPlan({ planId, seqs: h.ready, ...(hold && { hold }), ...(to.length && { __to: to }) }, { actor });
+    const o = await postPlan({ planId, seqs: h.ready, ...(hold && { hold }), ...(to.length && { __to: to }), confirmed: payload.confirmed === true }, { actor }); // ticked when they were held (studio.postAfterAi)
     if (!o.ok && o.code !== "none") await tell(`${h.ready.length === 1 ? "A job" : `${h.ready.length} jobs`} waiting on Pantara AI ${h.ready.length === 1 ? "was" : "were"} not posted`, `${named(h.ready)}: ${o.says} Post ${h.ready.length === 1 ? "it" : "them"} from the project.`);
   }
   const over = now.getTime() - Date.parse(String(payload.since ?? now.toISOString())) > HELD_WAIT_MS;
@@ -517,7 +518,7 @@ export async function repeatPost(payload: Record<string, unknown>): Promise<Step
   const why = repeatHeldWhy(rows, pot && { name: pot.name, currency: pot.currency, askAbove: pot.askAbove, left: pot.figures.left });
   const v = guard("studio.postPlan", { by: "ai", listed: true, within: why === null, sure: "high" });
   if (why || !v.ok) { await hold(why ?? (v.ok ? "" : v.says)); return { done: true }; }
-  const o = await postPlan({ planId: plan.id, seqs: rows.map((r) => r.seq) }, { actor });
+  const o = await postPlan({ planId: plan.id, seqs: rows.map((r) => r.seq), confirmed: true /* the owner ticked when switching it on (Checklist 54) */ }, { actor });
   if (!o.ok) { if (o.code !== "none") await hold(o.says); return { done: true }; }
   const jobs = ((o.shows as { jobs?: { code: string }[] } | undefined)?.jobs ?? []).map((j) => j.code);
   await tx(async (t) => {
@@ -529,3 +530,5 @@ export async function repeatPost(payload: Record<string, unknown>): Promise<Step
   return { done: true };
 }
 registerJob("studio.repeatPost", (payload) => repeatPost(payload));
+/** studio.buyWork — Pantara AI approves a shortlisted asker and releases checked work, each within the owner's limits (Checklist 59.3, 59.5). */
+registerJob("studio.buyWork", async () => { const r = await buyWork(); if (r.approved.length || r.asked.length || r.released.length) log.info(r, "pantara ai bought work"); });

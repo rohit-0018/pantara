@@ -6,6 +6,7 @@ import { fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { setPlanAction, setRepeatPostingAction } from "@/app/_actions/project-page";
+import { TICK_WORDS } from "@/core/tick-words";
 import { brickDone, CADENCE_LABEL, STATUS_LABEL, type PlanCardView, type PlanMeta } from "../plans-map";
 import type { Brick } from "../workspace-queries";
 
@@ -56,6 +57,7 @@ export function PlanHead({ meta, card, code, plans, canEdit, gate, tz, isOwner =
       {repeat && isOwner && canEdit && (
         <ActForm action={setRepeatPostingAction} submit={meta.autoPost ? "Wait for me instead" : "Post new jobs on their own, within my limits"} tone="quiet" gate={gate} className="[&>div]:mt-0">
           <input type="hidden" name="planId" value={meta.id} /><input type="hidden" name="on" value={meta.autoPost ? "off" : "on"} />
+          {!meta.autoPost && <label className="flex items-start gap-2 text-[12.5px] text-ink-2 cursor-pointer"><input type="checkbox" name="confirmed" required className="accent-brand mt-0.5 w-4 h-4 shrink-0" />{TICK_WORDS} Each period&apos;s jobs go out as they are written on this plan.</label>}
         </ActForm>
       )}
       {canEdit && (

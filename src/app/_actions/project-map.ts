@@ -74,7 +74,7 @@ export async function quoteRunAction(a: { planId: string; seqs: number[]; redo?:
 
 /** Step two: the confirmed quotes started together, all or none (studio.runAiWorks), then the market bricks picked posted in a write of their own:
  *  a post refused leaves the AI work started. */
-export async function runProjectAction(a: { planId: string; quoteIds: string[]; post: number[]; heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[] }): Promise<Outcome> {
+export async function runProjectAction(a: { planId: string; quoteIds: string[]; post: number[]; heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[]; /** the owner ticked the terms in the sheet (Checklist 54) */ confirmed?: boolean }): Promise<Outcome> {
   const to = await routed(a.routes); // a handle nobody has stops the run before a credit is spent
   if (!to.ok) return to;
   const ids = (Array.isArray(a.quoteIds) ? a.quoteIds : []).map(String).slice(0, AT_ONCE);
@@ -82,19 +82,20 @@ export async function runProjectAction(a: { planId: string; quoteIds: string[]; 
   if (ran && !ran.ok) return ran;
   const post = seqs(a.post);
   if (!post.length) return ran ?? NO_CHANGE;
-  const o = await postPlan({ planId: String(a.planId), seqs: post, ...heldAs(a.heldWhen), ...to.to });
+  const o = await postPlan({ planId: String(a.planId), seqs: post, ...heldAs(a.heldWhen), ...to.to, ...(a.confirmed === true && { confirmed: true }) });
   // credits already spent on the AI pieces stay a success; the market half says why it did not post (ship-gate 2026-11-16)
   if (ran?.ok && !o.ok) return { ...ran, says: `${ran.says} The market jobs were not posted: ${o.says}` };
   return { ...o, says: `${ran ? `${ran.says} ` : ""}${o.says}` };
 }
 
 /** The confirm-before-post sheet's one press (design/35): the lines the member changed are saved as the plan's own edit, then the run goes out as confirmed. */
-export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; title?: string; scope?: string | null; price?: string; due?: string | null; criteria?: string[]; estimate?: boolean }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[]; /** when the buyer's money is held */ heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[] }): Promise<Outcome> {
+export async function runWithEditsAction(a: { planId: string; at: string; edits: { seq: number; title?: string; scope?: string | null; price?: string; due?: string | null; criteria?: string[]; measures?: string[]; estimate?: boolean }[]; quoteIds: string[]; post: number[]; /** market rows held for a Pantara AI piece: posted later, edited now */ hold?: number[]; /** when the buyer's money is held */ heldWhen?: string; /** who gets a job instead of the Market */ routes?: Route[]; /** the owner ticked the terms in the sheet (Checklist 54) */ confirmed?: boolean }): Promise<Outcome> {
   const named = await routed(a.routes); // checked before the edits too, held rows included, so a wrong handle changes nothing
   if (!named.ok) return named;
   const set = (Array.isArray(a.edits) ? a.edits : []).slice(0, 60).map((e) => ({
     seq: Number(e.seq), ...(typeof e.title === "string" && { title: e.title.slice(0, 160) }), ...(e.scope !== undefined && { scope: e.scope ? String(e.scope).slice(0, 600) : null }), ...(typeof e.price === "string" && { price: e.price.slice(0, 24) }), ...(e.due !== undefined && { due: e.due ? String(e.due).slice(0, 10) : null }),
     ...(Array.isArray(e.criteria) && e.criteria.length > 0 && { criteria: e.criteria.slice(0, 20).map((c) => String(c).slice(0, 300)) }),
+    ...(Array.isArray(e.measures) && { measures: e.measures.slice(0, 8).map((m) => String(m).slice(0, 200)) }),
   }));
   const posting = new Set([...seqs(a.post), ...seqs(a.hold ?? [])]); const own = set.filter((e) => posting.has(e.seq)); // only the market lines the sheet shows are edited, held ones too: they post later at what was confirmed (review 2026-12-09, #59 review 2026-12-10)
   let saved: string | undefined; // the plan's version after the save, so a refused run can be pressed again from the same sheet (QA 2026-12-12 F1)
@@ -103,13 +104,13 @@ export async function runWithEditsAction(a: { planId: string; at: string; edits:
   const changed = own.filter((e) => Object.keys(e).some((k) => k !== "seq" && !(k === "due" && estimated.has(e.seq)))).length > 0; // a shown estimate is no change of theirs (QA 2026-12-12 #39)
   // rows held for a Pantara AI piece are handed to the server, which posts them once it is done: the page need not stay open (QA 2026-12-10 #6)
   const hold = seqs(a.hold ?? []);
-  const later = () => postAfterAi({ planId: String(a.planId), seqs: hold, ...heldAs(a.heldWhen), ...(named.to.__to && { __to: named.to.__to.filter((t) => hold.includes(t.seq)) }) });
+  const later = () => postAfterAi({ planId: String(a.planId), seqs: hold, ...heldAs(a.heldWhen), ...(a.confirmed === true && { confirmed: true }), ...(named.to.__to && { __to: named.to.__to.filter((t) => hold.includes(t.seq)) }) });
   if (!seqs(a.post).length && !(Array.isArray(a.quoteIds) && a.quoteIds.length) && hold.length) {
     const h = await later();
     if (!h.ok) return { ...h, ...(saved && { at: saved }), ...(changed && { says: `Your changes were saved; nothing went out: ${h.says}` }) };
     return { ...h, says: `${changed ? "Your changes were saved. " : ""}Nothing went to the Market yet. ${h.says}` };
   }
-  const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post, heldWhen: a.heldWhen, routes: a.routes });
+  const o = await runProjectAction({ planId: a.planId, quoteIds: a.quoteIds, post: a.post, heldWhen: a.heldWhen, routes: a.routes, confirmed: a.confirmed });
   if (!o.ok) return { ...o, ...(saved && { at: saved }), ...(changed && { says: `Your changes were saved; nothing went out: ${o.says}` }) };
   if (!hold.length) return o;
   const h = await later(); // what already went out stays a success; the held half says why it will not post by itself

@@ -41,18 +41,18 @@ describe("kill gates", () => {
   // @spec client 2026-11-29 · kill gates: Launch unlocks only when a cheap test passes
   it("refuses to post a row behind an untested gate, posts the test and rows outside it, and opens the rest once it passed", async () => {
     const s = await setUp(plan());
-    const held = await postPlan({ planId: s.id, seqs: [2] }, { actor: s.actor });
+    const held = await postPlan({ confirmed: true, planId: s.id, seqs: [2] }, { actor: s.actor });
     expect(held).toMatchObject({ ok: false, code: "gated" });
-    shows(await postPlan({ planId: s.id, seqs: [1, 4] }, { actor: s.actor }));
+    shows(await postPlan({ confirmed: true, planId: s.id, seqs: [1, 4] }, { actor: s.actor }));
     shows(await decideGate({ planId: s.id, seq: 1, passed: true }, { actor: s.actor }));
     expect((await s.stored()).find((r) => r.seq === 1)).toMatchObject({ gate: { ...gate, result: "passed" } });
-    shows(await postPlan({ planId: s.id, seqs: [2, 3] }, { actor: s.actor }));
+    shows(await postPlan({ confirmed: true, planId: s.id, seqs: [2, 3] }, { actor: s.actor }));
   });
 
   it("a test that did not pass keeps the rows after it closed, and says so", async () => {
     const s = await setUp(plan());
     shows(await decideGate({ planId: s.id, seq: 1, passed: false }, { actor: s.actor }));
-    const out = await postPlan({ planId: s.id, seqs: [3] }, { actor: s.actor });
+    const out = await postPlan({ confirmed: true, planId: s.id, seqs: [3] }, { actor: s.actor });
     expect(out).toMatchObject({ ok: false, code: "gated" });
     expect(out.ok ? "" : out.says).toMatch(/did not pass/);
   });

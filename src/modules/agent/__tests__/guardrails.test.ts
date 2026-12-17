@@ -235,7 +235,8 @@ describe("a repeating plan posts on its own only when the owner switches it on, 
     expect(await repeatPost({ planId, seqs: [1] })).toEqual({ done: true }); // switched off: nothing happens
     expect(await db().selectFrom("jobs").select("id").where("title", "=", row.title).where("company_id", "=", me.co.id).execute()).toHaveLength(0);
     expect(await setRepeatPosting({ planId, on: true }, { actor: m })).toMatchObject({ ok: false, code: "not-allowed" });
-    expect((await setRepeatPosting({ planId, on: true }, { actor: me.actor })).ok).toBe(true);
+    expect(await setRepeatPosting({ planId, on: true }, { actor: me.actor })).toMatchObject({ ok: false, code: "unconfirmed" }); // posted under the owner's tick (Checklist 54)
+    expect((await setRepeatPosting({ planId, on: true, confirmed: true }, { actor: me.actor })).ok).toBe(true);
     await repeatPost({ planId, seqs: [1] });
     expect((await db().selectFrom("studio_plans").select("auto_held_why").where("id", "=", planId).executeTakeFirstOrThrow()).auto_held_why).toContain("No pot covers");
     const proj = await db().selectFrom("projects").select(["id", "code", "title", "company_id"]).where("id", "=", p.id).executeTakeFirstOrThrow();

@@ -32,7 +32,7 @@ describe("a company's own trades", () => {
     const planId = (shows(await decompose({ objective: OBJ, template: "raise" }, { actor: a.actor })) as { planId: string }).planId;
     const plan = (await planById(planId, a.co.id))!;
     await savePlan({ planId, rows: plan.rows.map((r) => ({ ...r, price: "2500", ...(r.fieldId === "CP" ? { raise: "5000000" } : {}) })) }, { actor: a.actor }); // a raise is listed at the amount it seeks
-    const posted = await postPlan({ planId, title: TITLE, keep: true }, { actor: a.actor });
+    const posted = await postPlan({ confirmed: true, planId, title: TITLE, keep: true }, { actor: a.actor });
     expect(posted).toMatchObject({ ok: true });
     expect(posted.ok && posted.says).toContain("Kept as your trade for next time.");
     const kept = await db().selectFrom("cut_templates").selectAll().where("company_id", "=", a.co.id).executeTakeFirstOrThrow();

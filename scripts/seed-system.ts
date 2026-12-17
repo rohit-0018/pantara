@@ -72,6 +72,9 @@ const schedules = [
   { name: "agent.watch", cron: "45 6 * * *", kind: "agent.watch" }, // Pantara AI's daily look at each business, from the queue (Checklist Part 5 items 54-56)
   { name: "outcomes.rollup", cron: "10 2 * * *", kind: "outcomes.rollup" }, // the outcomes library kept, measured again after the work and rebuilt, anonymised (Checklist Part 5 items 60, 72)
   { name: "outcomes.measure", cron: "25 */6 * * *", kind: "outcomes.collect" }, // results measured again after the work, four times a day (Part 5 item 60)
+  { name: "jobs.chase", cron: "25 * * * *", kind: "jobs.chase" }, // Pantara AI chases progress once at each point: money not paid in, halfway, a day before (Checklist 59.4)
+  { name: "jobs.autoApprove", cron: "35 * * * *", kind: "jobs.autoApprove" }, // delivered work unanswered for 3 days is approved and released (Take-Rate §5.11; Checklist 59.5)
+  { name: "studio.buyWork", cron: "*/15 * * * *", kind: "studio.buyWork" }, // Pantara AI approves a shortlisted asker and releases checked work within the owner's limits (Checklist 59.3, 59.5)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)

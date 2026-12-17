@@ -42,6 +42,14 @@ import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFact
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 import { plainWords } from "@/core/plain";
+import { judge, notReadyWords, accessNeeds, type BriefFacts, type DraftFacts } from "@/core/readiness";
+import { recordTerms, UNTICKED } from "@/core/job-terms";
+import { measuresFor, termsOf } from "../terms";
+import { chainDues } from "@/modules/projects/ui/map-model";
+
+/** Posting checks only what the job itself carries; the brief, draft and access are checked when it would reach a person (Checklist 52). */
+const EMPTY_BRIEF: BriefFacts = { business: "", about: [], tone: [], keep: [] };
+const NO_DRAFT: DraftFacts = { possible: false, state: "none", workId: null, planId: null, title: null, excerpt: null, kind: null };
 import { planWeeks, madeByAi, budgetOf } from "../board";
 import { planMoney, payIn, paidInMoney, paidInCredits } from "../money";
 
@@ -566,6 +574,8 @@ export const postPlan = defineAct({
   async run({ input, actor, tx, emit }) {
     const p = await ownPlan(tx, actor, input.planId);
     if (p.state === "posted") throw new Refused("Already posted.", "posted");
+    // the owner reads what Pantara AI suggested and ticks before anything is posted: a dispute is judged on it (Checklist 54)
+    if (!input.confirmed) throw new Refused(UNTICKED, "unconfirmed", { href: p.project_id ? `/projects/${(await tx.selectFrom("projects").select("code").where("id", "=", p.project_id).executeTakeFirst())?.code ?? ""}#run` : `/studio/${p.id}` });
     const all = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const named = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
     const yours = named.filter((r) => r.by === "you" && !r.postedJobId); // the owner's own act: never posted (Checklist 23)
@@ -591,6 +601,8 @@ export const postPlan = defineAct({
     // plan's own first rows and said "you have 10" when 8 were open (verify-CD COULD-5)
     await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
     const posted: { seq: number; jobId: string; code: string; title: string; route: RoutePlan }[] = [], offers: string[] = [];
+    // a job is posted with a deadline (the readiness check, Checklist 52.6): the member's own date, else the date the confirm sheet showed
+    const dues = chainDues(all.map((r) => ({ seq: r.seq, weeks: r.weeks ?? null, after: r.dependsOn.map((s) => ({ seq: s })) })), Object.fromEntries(all.filter((r) => r.due).map((r) => [r.seq, r.due!])));
     for (const r of chosen) {
       const to = input.__to?.find((t) => t.seq === r.seq);
       // the owner's route for this brick (Checklist 51): the post sheet's pick, else the one set on the brick before posting
@@ -599,10 +611,14 @@ export const postPlan = defineAct({
       const contest = isBounty(r.title) && !direct && !to?.societyId && r.fieldId !== CAPITAL_FIELD; // a bounty goes out as a contest (Checklist 50.1)
       const route = await planRoute(tx, actor.companyId!, { fieldId: r.fieldId, hold: input.hold, chosen: !!direct || !!to?.societyId, competition: contest }, { pick: direct || to?.societyId ? "chosen" : r.route?.pick === "chosen" ? null : r.route?.pick ?? null, movesOn: r.route?.movesOn ?? undefined });
       const quiet = route.steps[0] === "team" || route.steps[0] === "known"; // offered privately first: off the Market for its 48 hours
-      const parsed = JobBody.safeParse({ title: r.title, description: r.scope || r.title, /* the job's own words: the owner's written goal (their money, notes) never reaches the Market (Checklist 35) */ fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, ...(direct || quiet ? { visibility: "members" } : to?.societyId ? { visibility: "society", societyId: to.societyId } : { visibility: input.visibility ?? "public" }) });
+      const parsed = JobBody.safeParse({ title: r.title, description: r.scope || r.title, /* the job's own words: the owner's written goal (their money, notes) never reaches the Market (Checklist 35) */ fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? dues[r.seq] ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, ...(direct || quiet ? { visibility: "members" } : to?.societyId ? { visibility: "society", societyId: to.societyId } : { visibility: input.visibility ?? "public" }) });
       if (!parsed.success) throw new Refused(`Row ${r.seq}: ${parsed.error.issues[0]?.message ?? "the job would not post"}`, "bad-job"); // a refusal, not a fault (QA row 35)
       const body = parsed.data;
-      const out = await writeJob(tx, actor, body, { direct: !!direct || quiet, competition: contest });
+      const ready = judge({ brief: EMPTY_BRIEF, draft: NO_DRAFT, access: { lines: [], set: true, live: { google: false, x: false } }, criteria: body.criteria.length, price: BigInt(body.price), currency: body.currency, hold: body.paymentTerms.hold, held: null, deadline: body.deadline ?? null }, "post", { outside: "allowed" });
+      if (!ready.ready) throw new Refused(`Row ${r.seq}: ${notReadyWords(ready)}`, "not-ready");
+      const out = await writeJob(tx, actor, body, { direct: !!direct || quiet, competition: contest, access: accessNeeds(`${r.workTitle ?? r.title} ${body.description}`) });
+      const tick = await recordTerms(tx, { companyId: actor.companyId!, kind: "post", jobId: out.jobId, byPersonId: actor.personId, terms: termsOf(body) });
+      await emit({ name: "job.terms_confirmed", subjectType: "job", subjectId: out.jobId, data: { code: out.code, version: tick.version, studioPlanId: p.id } });
       if (direct) { const note = await writeOffer(tx, actor, emit, { ...out, title: body.title }, direct.id); offers.push(`${out.code} is offered to ${direct.name}.${note}`); }
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: contest ? "on_post" : body.paymentTerms.hold, studioPlanId: p.id, ...(contest && { competition: true }) } });
       posted.push({ seq: r.seq, ...out, title: body.title, route });
@@ -663,8 +679,9 @@ export const postAfterAi = defineAct({
     const h = heldNow(p.rows as HeldRow[], () => undefined, input.seqs);
     const seqs = input.seqs.filter((s) => !h.gone.includes(s));
     if (!seqs.length) throw new Refused("Those rows are posted already or made by Pantara AI, so there is nothing to wait for.", "none");
+    if (!input.confirmed) throw new Refused(UNTICKED, "unconfirmed", { href: `/studio/${p.id}` }); // ticked now, posted when the piece is done (Checklist 54)
     const to = (input.__to ?? []).filter((t) => seqs.includes(t.seq));
-    await enqueue("studio.postHeld", { planId: p.id, companyId: actor.companyId!, personId: actor.personId, seqs, ...(input.hold && { hold: input.hold }), ...(to.length && { to }), since: new Date().toISOString() }, { tx });
+    await enqueue("studio.postHeld", { planId: p.id, companyId: actor.companyId!, personId: actor.personId, seqs, confirmed: true, ...(input.hold && { hold: input.hold }), ...(to.length && { to }), since: new Date().toISOString() }, { tx });
     await emit({ name: "studio.post_waiting", subjectType: "studio_plan", subjectId: p.id, data: { seqs } });
     return did(`${RowWord(seqs)} ${they(seqs, "posts", "post")} once ${they(seqs, "its", "their")} Pantara AI piece is done; you can leave this page.`, { href: `/studio/${p.id}`, shows: { seqs } });
   },

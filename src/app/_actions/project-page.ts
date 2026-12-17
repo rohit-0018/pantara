@@ -20,7 +20,7 @@ export async function setPlanAction(_: Outcome | null, d: FormData): Promise<Out
 
 export async function setRepeatPostingAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   opFrom(d);
-  return setRepeatPosting({ planId: str(d, "planId") ?? "", on: str(d, "on") === "on" });
+  return setRepeatPosting({ planId: str(d, "planId") ?? "", on: str(d, "on") === "on", confirmed: d.get("confirmed") === "on" });
 }
 
 export async function newPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {

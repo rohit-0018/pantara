@@ -84,7 +84,7 @@ describe("studio.editRows", () => {
   it("posting rows while the Studio edits them keeps the posted row as posted", async () => {
     const s = await setUp([row(1, { price: "10000" }), row(2, { price: "20000" })]);
     const at = await s.at();
-    const posted = await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor });
+    const posted = await postPlan({ confirmed: true, planId: s.id, seqs: [1] }, { actor: s.actor });
     expect(posted).toMatchObject({ ok: true });
     expect(await editRows({ planId: s.id, at, set: [{ seq: 1, price: "1" }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "stale" });
     expect(await editRows({ planId: s.id, at: await s.at(), set: [{ seq: 1, price: "1" }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "posted-row" });

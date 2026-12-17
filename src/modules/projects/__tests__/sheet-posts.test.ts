@@ -33,7 +33,7 @@ describe("what the confirm-before-post sheet edits reaches the job", () => {
     const s = await setUp();
     const due = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
     expect(await editRows({ planId: s.id, at: await s.at(), set: [{ seq: 1, price: "750", due, criteria: ["Certificate and a bank account", "Owners listed"] }], add: [], drop: [] }, { actor: s.actor })).toMatchObject({ ok: true });
-    expect(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect(await postPlan({ confirmed: true, planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true });
     const job = await jobOf(s.id, 1);
     expect(BigInt(job.price as unknown as string)).toBe(75000n);
     expect(new Date(job.deadline as unknown as string).toISOString().slice(0, 10)).toBe(due);
@@ -42,18 +42,18 @@ describe("what the confirm-before-post sheet edits reaches the job", () => {
   it("a row with no due date of its own takes the post's deadline; a due date in the past is refused and nothing posts", async () => {
     const s = await setUp();
     const post = new Date(Date.now() + 20 * 864e5);
-    expect(await postPlan({ planId: s.id, seqs: [2], deadline: post }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect(await postPlan({ confirmed: true, planId: s.id, seqs: [2], deadline: post }, { actor: s.actor })).toMatchObject({ ok: true });
     expect(new Date((await jobOf(s.id, 2)).deadline as unknown as string).toISOString().slice(0, 10)).toBe(post.toISOString().slice(0, 10));
     const t = await setUp();
     await editRows({ planId: t.id, at: await t.at(), set: [{ seq: 1, due: "2020-01-01" }], add: [], drop: [] }, { actor: t.actor });
-    expect(await postPlan({ planId: t.id, seqs: [1] }, { actor: t.actor })).toMatchObject({ ok: false, code: "bad-job" });
+    expect(await postPlan({ confirmed: true, planId: t.id, seqs: [1] }, { actor: t.actor })).toMatchObject({ ok: false, code: "bad-job" });
     const plan = await db().selectFrom("studio_plans").select("rows").where("id", "=", t.id).executeTakeFirstOrThrow();
     expect((plan.rows as { postedJobId?: string }[])[0]!.postedJobId).toBeFalsy();
   });
   it("an edited title and what is handed over are the posted job's (QA 2026-12-10 #9)", async () => {
     const s = await setUp();
     expect(await editRows({ planId: s.id, at: await s.at(), set: [{ seq: 1, title: "Company formation, filed for you", scope: "The certificate of incorporation, in your name." }], add: [], drop: [] }, { actor: s.actor })).toMatchObject({ ok: true });
-    expect(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect(await postPlan({ confirmed: true, planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true });
     const plan = await db().selectFrom("studio_plans").select("rows").where("id", "=", s.id).executeTakeFirstOrThrow();
     const jobId = (plan.rows as { seq: number; postedJobId?: string }[]).find((r) => r.seq === 1)!.postedJobId!;
     const job = await db().selectFrom("jobs").select(["title", "description"]).where("id", "=", jobId).executeTakeFirstOrThrow();
@@ -65,7 +65,7 @@ describe("what the confirm-before-post sheet edits reaches the job", () => {
     const pid = uuidv7();
     await db().insertInto("projects").values({ id: pid, code: `P-T${pid.slice(-5).toUpperCase()}`, company_id: s.actor.companyId!, title: "Video player", objective: "Build a video player" }).execute();
     await db().updateTable("studio_plans").set({ project_id: pid }).where("id", "=", s.id).execute();
-    const o = await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor });
+    const o = await postPlan({ confirmed: true, planId: s.id, seqs: [1] }, { actor: s.actor });
     expect(o).toMatchObject({ ok: true, says: expect.stringMatching(/^Posted 1 job as project P-T/) });
   });
 });

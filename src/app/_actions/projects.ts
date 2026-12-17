@@ -93,13 +93,13 @@ const priceOf = (d: FormData, k: string) => { const t = (str(d, k) ?? "").trim()
 export async function setRuleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const days = (str(d, "days") ?? "").trim();
   return setRule({ projectId: str(d, "projectId"), ruleId: str(d, "ruleId") || null, watch: str(d, "watch"), host: str(d, "host"), line: str(d, "line"), action: str(d, "action"),
-    work: { title: str(d, "title") || null, brief: str(d, "brief") || null, fieldId: str(d, "fieldId") || null, criteria: (str(d, "criteria") ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean), priceMinor: priceOf(d, "price"), currency: str(d, "currency") || "GBP", days: days === "" ? null : days } });
+    work: { title: str(d, "title") || null, brief: str(d, "brief") || null, fieldId: str(d, "fieldId") || null, criteria: (str(d, "criteria") ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean), priceMinor: priceOf(d, "price"), currency: str(d, "currency") || "GBP", days: days === "" ? null : days }, confirmed: d.get("confirmed") === "on" });
 }
-export async function switchRuleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return switchRule({ ruleId: str(d, "ruleId"), on: str(d, "on") === "on" }); }
+export async function switchRuleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return switchRule({ ruleId: str(d, "ruleId"), on: str(d, "on") === "on", confirmed: d.get("confirmed") === "on" }); }
 export async function removeRuleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeRule({ ruleId: str(d, "ruleId") }); }
 export async function putOffRuleWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return putOffRuleWork({ ruleId: str(d, "ruleId") }); }
 export async function undoRuleChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return undoRuleChange({ projectId: str(d, "projectId"), eventId: str(d, "eventId") }); }
-export async function postRuleWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postRuleWork({ ruleId: str(d, "ruleId") }); }
+export async function postRuleWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postRuleWork({ ruleId: str(d, "ruleId"), confirmed: d.get("confirmed") === "on" }); }
 // Money & profit (Checklist 42, 66): a blank figure is not given; one that is not a figure reaches the act as such, so its zod refuses it
 const countOf = (d: FormData, k: string) => { const t = (str(d, k) ?? "").replace(/[,\s]/g, ""); return t === "" ? null : /^\d{1,10}(\.\d{1,3})?$/.test(t) ? Number(t) : -1; };
 export async function setEstimatesAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

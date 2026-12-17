@@ -52,7 +52,7 @@ describe("a \"You\" job on the plan", () => {
   it("is never posted, takes no place in the plan's limit, shows as Yours until the owner marks it done", async () => {
     // @spec Checklist 23 · These bricks go on the owner's to-do list and are never posted to the Market
     const { actor, id } = await setUp([row(1, "Open a business bank account", { by: "you", price: null }), row(2, "Indemnity insurance from a broker")]);
-    expect(await postPlan({ planId: id, seqs: [1] }, { actor })).toMatchObject({ ok: false, code: "yours" });
+    expect(await postPlan({ confirmed: true, planId: id, seqs: [1] }, { actor })).toMatchObject({ ok: false, code: "yours" });
     expect(await setBy({ planId: id, seq: 1, by: "market" }, { actor })).toMatchObject({ ok: false, code: "yours" });
     expect(await markYours({ planId: id, seq: 2, done: true }, { actor })).toMatchObject({ ok: false, code: "not-yours" });
     expect([...lockedSeqs(await rowsOf(id), 1)]).toEqual([]); // the bank account takes no place: the one job left fits a limit of one
@@ -65,7 +65,7 @@ describe("a \"You\" job on the plan", () => {
     expect((await rowsOf(id)).find((r) => r.seq === 1)!.doneAt).toEqual(expect.any(String));
     expect(brickState({ ...brick, yours: { ...yours, done: true } })).toEqual({ kind: "made", word: "Done" });
     expect(await markYours({ planId: id, seq: 1, done: true }, { actor })).toMatchObject({ ok: false, code: "empty" });
-    const posted = await postPlan({ planId: id }, { actor }); // the whole plan: the market row goes, the owner's stays
+    const posted = await postPlan({ confirmed: true, planId: id }, { actor }); // the whole plan: the market row goes, the owner's stays
     expect(posted.ok, JSON.stringify(posted)).toBe(true);
     const after = await rowsOf(id);
     expect(after.find((r) => r.seq === 1)!.postedJobId ?? null).toBeNull();

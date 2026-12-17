@@ -9,6 +9,7 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { plainWords } from "@/core/plain";
 import { markSwitchedOn } from "@/core/switch-credits";
+import { UNTICKED } from "@/core/tick-words";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { roleIn } from "../role-queries";
@@ -90,7 +91,8 @@ export const newPlan = defineAct({
 // projects.setRepeatPosting (Checklist Part 5 item 58.2): a repeating plan's new period is added unposted, waiting for the owner; only when an
 // owner switches this on does Pantara post its jobs on its own (studio.repeatPost), as that owner, and only within the limits: under the
 // pot's per-item limit and inside what is left of the plan's pot. Off is the start; an owner alone switches it.
-export const SetRepeatPostingInput = z.object({ planId: z.string().uuid(), on: z.boolean() });
+/** confirmed: the owner's tick (Checklist 54). A repeating plan that posts on its own posts under it, as a Rule that starts work does. */
+export const SetRepeatPostingInput = z.object({ planId: z.string().uuid(), on: z.boolean(), confirmed: z.boolean().optional() });
 export const setRepeatPosting = defineAct({
   name: "projects.setRepeatPosting",
   input: SetRepeatPostingInput,
@@ -100,6 +102,7 @@ export const setRepeatPosting = defineAct({
     if (!p || !p.project_id) throw new Refused("No such plan in a project.", "not-found");
     may(actor, "plan.autoPost", { companyId: p.company_id });
     if (input.on && p.cadence === "once") throw new Refused("Only a plan that repeats posts its new jobs on its own. Set it to repeat first.", "not-repeating");
+    if (input.on && !input.confirmed) throw new Refused(`${UNTICKED} Each new period's jobs are posted under this tick.`, "unconfirmed");
     if (p.auto_post === input.on) return did(input.on ? "It already posts its new jobs on its own, within your limits." : "It already waits for you.", { shows: { planId: p.id, on: input.on } });
     await tx.updateTable("studio_plans").set({ auto_post: input.on, auto_post_by: input.on ? actor.personId : null, auto_held_why: null, updated_at: sql`now()` }).where("id", "=", p.id).execute();
     await emit({ name: "plan.auto_post_set", subjectType: "project", subjectId: p.project_id, data: { planId: p.id, on: input.on } });

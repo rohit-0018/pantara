@@ -1,4 +1,5 @@
-// Background handlers: jobs.expire (hourly; also tells both sides of a taken job gone overdue), searches.evaluate (every 10 minutes) and searches.daily. Idempotent; registered through core/jobs.
+// Background handlers: jobs.expire (hourly; also tells both sides of a taken job gone overdue), searches.evaluate (every 10 minutes), searches.daily,
+// jobs.chase and jobs.autoApprove (hourly, Checklist 59). Idempotent; registered through core/jobs.
 import { sql } from "kysely";
 import { registerJob } from "@/core/jobs";
 import { db, tx, type Tx } from "@/core/db/client";
@@ -11,6 +12,7 @@ import { closeHandOns, closeWaiting } from "./acts/move";
 import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS } from "./schema";
 import { moveTo, waitOnOwner } from "./acts/route";
 import type { JobRoute, OfferStep } from "./route";
+import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS, AUTO_APPROVE_DAYS, PAY_IN_CHASE_HOURS } from "./schema";
 
 registerJob("jobs.expire", async () => {
   // open past its deadline with nobody holding it → expired, poster told (design/04 §Job)
@@ -171,3 +173,74 @@ registerJob("jobs.routeMove", async () => {
     });
   }
 });
+
+/** A person of the company to stand for it on an automatic confirmation: the one who acted on the job (`prefer`) while still an owner or
+ *  manager there, else its longest-standing owner; never someone who also runs the other side (the one-side rule, 0039). */
+async function seatOf(t: Tx, companyId: string, otherCompanyId: string, prefer: (string | null)[]): Promise<string | null> {
+  const rows = await t.selectFrom("memberships as m").select(["m.person_id", "m.role"]).where("m.company_id", "=", companyId).where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"])
+    .where((eb) => eb.not(eb.exists(eb.selectFrom("memberships as o").select("o.id").whereRef("o.person_id", "=", "m.person_id").where("o.company_id", "=", otherCompanyId).where("o.removed_at", "is", null).where("o.role", "in", ["owner", "manager"]))))
+    .orderBy("m.created_at").execute();
+  for (const p of prefer) if (p && rows.some((r) => r.person_id === p)) return p;
+  return (rows.find((r) => r.role === "owner") ?? rows[0])?.person_id ?? null;
+}
+
+/** Delivered work not answered within AUTO_APPROVE_DAYS is approved automatically and its money released, as the fee rules say (Take-Rate
+ *  §5.11; Checklist 59.5). A side that has not confirmed is confirmed for it, marked "no answer"; a dispute raised in time stops it. */
+export async function autoApprove(now = new Date()): Promise<number> {
+  const due = await db().selectFrom("jobs").select("id").where("state", "=", "delivered").where("delivered_at", "<", new Date(now.getTime() - AUTO_APPROVE_DAYS * 86400_000)).where("holder_company_id", "is not", null).limit(200).execute();
+  let n = 0;
+  for (const { id } of due) await tx(async (t) => {
+    const j = await t.selectFrom("jobs").select(["id", "code", "title", "company_id", "holder_company_id", "state", "price", "currency", "criteria"]).where("id", "=", id).forUpdate().executeTakeFirst();
+    if (!j || j.state !== "delivered" || !j.holder_company_id) return;
+    const have = await t.selectFrom("confirmations").select(["by_company_id", "by_person_id"]).where("job_id", "=", j.id).execute();
+    const [terms, delivery] = await Promise.all([
+      t.selectFrom("terms_confirmations").select("by_person_id").where("job_id", "=", j.id).orderBy("at", "desc").limit(1).executeTakeFirst(),
+      t.selectFrom("job_deliveries").select("by_person_id").where("job_id", "=", j.id).orderBy("created_at", "desc").limit(1).executeTakeFirst(),
+    ]);
+    const sides = [{ co: j.company_id, other: j.holder_company_id, prefer: [terms?.by_person_id ?? null] }, { co: j.holder_company_id, other: j.company_id, prefer: [delivery?.by_person_id ?? null] }];
+    const criteria = Array.isArray(j.criteria) ? j.criteria.length : 0;
+    for (const s of sides) {
+      if (have.some((h) => h.by_company_id === s.co)) continue;
+      const taken = have.map((h) => h.by_person_id);
+      const person = await seatOf(t, s.co, s.other, s.prefer.filter((p) => !taken.includes(p ?? "")));
+      if (!person) return; // nobody can stand for that side any more: an operator sees it in the delivered queue
+      if (criteria) await t.insertInto("criterion_ticks").values(Array.from({ length: criteria }, (_, i) => ({ job_id: j.id, criterion: i, by_company_id: s.co, by_person_id: person }))).onConflict((oc) => oc.doNothing()).execute();
+      await t.insertInto("confirmations").values({ job_id: j.id, by_company_id: s.co, by_person_id: person, note: `Approved automatically: no answer within ${AUTO_APPROVE_DAYS} days of delivery.`, automatic: "no_answer" }).execute();
+      have.push({ by_company_id: s.co, by_person_id: person });
+      await emitEvent(t, null, { name: "job.confirmed_by", subjectType: "job", subjectId: j.id, data: { code: j.code, byCompanyId: s.co, automatic: "no_answer" } });
+    }
+    await t.updateTable("jobs").set({ state: "confirmed", confirmed_at: now }).where("id", "=", j.id).execute();
+    const ev = await emitEvent(t, null, { name: "job.confirmed", subjectType: "job", subjectId: j.id, data: { code: j.code, posterCompanyId: j.company_id, holderCompanyId: j.holder_company_id, price: j.price.toString(), currency: j.currency, automatic: "no_answer" } });
+    for (const co of [j.company_id, j.holder_company_id]) await notifyCompany(t, co, { category: "jobs", kind: "job.auto_approved", title: `${j.code} was approved automatically`, body: `The delivery had no answer within ${AUTO_APPROVE_DAYS} days, so it is approved as the fee rules say, and the held money is released. It is on both records.`, href: `/jobs/${j.code}`, eventId: ev.id });
+    n++;
+  });
+  return n;
+}
+registerJob("jobs.autoApprove", async () => { await autoApprove(); });
+
+type Chase = "pay_in" | "halfway" | "due_soon";
+/** Pantara AI chases progress once at each point (Checklist 59.4): money not paid in a day after someone was approved (the owner), halfway to
+ *  the deadline and a day before it (the worker). The job.chased event with its kind is the mark, so nobody is chased twice. */
+export async function chase(now = new Date()): Promise<number> {
+  const chased = (kind: Chase) => sql<boolean>`exists (select 1 from events e where e.subject_type = 'job' and e.subject_id = jobs.id and e.name = 'job.chased' and e.data->>'kind' = ${kind})`;
+  const base = () => db().selectFrom("jobs").select(["id", "code", "title", "company_id", "holder_company_id", "deadline", "accepted_at", "price", "currency"]).where("state", "=", "accepted").where("holder_company_id", "is not", null);
+  const [payIn, half, soon] = await Promise.all([
+    base().where("accepted_at", "<", new Date(now.getTime() - PAY_IN_CHASE_HOURS * 3600_000)).where((eb) => eb.exists(eb.selectFrom("holds").select("holds.id").whereRef("holds.job_id", "=", "jobs.id").where("holds.state", "=", "pending"))).where(sql<boolean>`not ${chased("pay_in")}`).limit(200).execute(),
+    base().where("deadline", ">", now).where(sql<boolean>`accepted_at + (deadline - accepted_at) / 2 <= ${now}`).where(sql<boolean>`deadline - ${now}::timestamptz > interval '1 day'`).where(sql<boolean>`not ${chased("halfway")}`).limit(200).execute(),
+    base().where("deadline", ">", now).where("deadline", "<=", new Date(now.getTime() + 86400_000)).where(sql<boolean>`not ${chased("due_soon")}`).limit(200).execute(),
+  ]);
+  let n = 0;
+  const once = (j: (typeof payIn)[number], kind: Chase, to: string, title: string, body: string) => tx(async (t) => {
+    const still = await t.selectFrom("jobs").select("id").where("id", "=", j.id).where("state", "=", "accepted").forUpdate().executeTakeFirst();
+    if (!still) return;
+    if (await t.selectFrom("events").select("id").where("subject_type", "=", "job").where("subject_id", "=", j.id).where("name", "=", "job.chased").where(sql<string>`data->>'kind'`, "=", kind).executeTakeFirst()) return;
+    const ev = await emitEvent(t, null, { name: "job.chased", subjectType: "job", subjectId: j.id, data: { code: j.code, kind } });
+    await notifyCompany(t, to, { category: "jobs", kind: `job.chased.${kind}`, title, body, href: `/jobs/${j.code}`, eventId: ev.id });
+    n++;
+  });
+  for (const j of payIn) await once(j, "pay_in", j.company_id, `Pay in for ${j.code} so the work can start`, `${j.title.slice(0, 80)}: the money is not held yet. Pay it in from the job page; the worker knows it is safe to start once it is.`);
+  for (const j of half) await once(j, "halfway", j.holder_company_id!, `Halfway to the deadline of ${j.code}`, `How is it going? Tick the checks done so far, or say in the job room what is left. It is due ${j.deadline!.toISOString().slice(0, 10)}.`);
+  for (const j of soon) await once(j, "due_soon", j.holder_company_id!, `${j.code} is due within a day`, `Deliver it from the job page with the work attached, or tell the owner in the job room if it needs longer.`);
+  return n;
+}
+registerJob("jobs.chase", async () => { await chase(); });

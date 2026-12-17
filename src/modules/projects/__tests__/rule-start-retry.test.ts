@@ -32,7 +32,7 @@ async function started() {
   const a = shows(await post({ title: "Logo", description: "", fieldId: "PR", price: "100", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { kinds: ["fiat"], hold: "on_accept" } } as never, { actor })) as { jobId: string };
   const p = shows(await create({ title: "Cafe in Leeds", jobIds: [a.jobId] }, { actor })) as { id: string };
   await setPot({ projectId: p.id, name: "Website", sizeMinor: 30000n, currency: "GBP", period: "month", carryOver: false, askAboveMinor: 600n }, { actor });
-  const ruleId = (shows(await setRule({ projectId: p.id, watch: "site_problems", host: "cafe.co.uk", line: 0, action: "start", work }, { actor })) as { ruleId: string }).ruleId;
+  const ruleId = (shows(await setRule({ confirmed: true, projectId: p.id, watch: "site_problems", host: "cafe.co.uk", line: 0, action: "start", work }, { actor })) as { ruleId: string }).ruleId;
   await tx((t) => emitEvent(t, null, { name: "seo.site_checked", subjectType: "company", subjectId: co.id, data: { companyId: co.id, host: "cafe.co.uk", problems: 2 } }));
   const told = async () => (await db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", p0.id).where("kind", "in", ["rule.crossed", "rule.held"]).execute());
   return { p, co, actor, ruleId, told, payload: { ruleId, rule: "cafe.co.uk passes every website check", found: "2 problems" } };
@@ -81,7 +81,7 @@ describe("studio.ruleStart when something fails", () => {
     const limit = (askAboveMinor: bigint) => setPot({ projectId: s.p.id, potId: pot.id, name: "Website", sizeMinor: 30000n, currency: "GBP", period: "month", carryOver: false, askAboveMinor }, { actor: s.actor });
     await limit(0n);
     await ruleStart(s.payload); // held: Pantara asks first
-    expect((await postRuleWork({ ruleId: s.ruleId }, { actor: s.actor })).ok).toBe(true); // the owner posts it by hand
+    expect((await postRuleWork({ confirmed: true, ruleId: s.ruleId }, { actor: s.actor })).ok).toBe(true); // the owner posts it by hand
     await limit(600n);
     const check = (problems: number) => tx((t) => emitEvent(t, null, { name: "seo.site_checked", subjectType: "company", subjectId: s.co.id, data: { companyId: s.co.id, host: "cafe.co.uk", problems } }));
     await check(0); await check(3); // kept, then crossed again a moment later

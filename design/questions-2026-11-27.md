@@ -26,6 +26,7 @@ leave open. Work that does not wait on an answer has gone ahead; the default tak
 - **Known:** the SPEC says both sides confirm; Take-Rate auto-approves delivered work after 3 days.
 - **Question:** does 3-day auto-approval replace both-sides confirmation, milestones included?
 - **Blocks:** the auto-approve job.
+- **Built 2026-12-17 (design/53):** read as both: both sides still confirm, and a side that has not answered 3 days after delivery is confirmed for it, marked "no answer" (`jobs.autoApprove`). A dispute raised in time stops it.
 
 ### 4. Flags for repeated mutual cancellations and prices far below market (Take-Rate §8)
 - **Question:** how many mutual cancellations between one pair, in what window, raise a flag? What share below the typical price counts as "far below"?
