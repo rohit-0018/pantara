@@ -306,6 +306,9 @@ describe("bring your own people", () => {
     await fields();
     const poster = await company();
     const email = `supplier-${crypto.randomUUID().slice(0, 8)}@example.test`;
+    // the mail is held unsent so its row keeps the sealed token; a sent mail drops it (mailer.ts withoutSecrets), and the send races the read
+    const { setMailerForTests } = await import("@/core/ports/mailer");
+    setMailerForTests({ name: "held", async send() { throw new Error("held for the test"); } });
     const out = await post(body({ supplier: { email, name: "Ana" } }), { actor: poster.actor });
     expect(out).toMatchObject({ ok: true, says: expect.stringContaining(`${email} is invited by email`) });
     const j = shows(out);
@@ -317,6 +320,7 @@ describe("bring your own people", () => {
     // the link's token is sealed in the outbox; the act takes it from the mail the supplier opens
     const { render } = await import("@/core/ports/mailer");
     const raw = /\/supplier\/([A-Za-z0-9_-]+)/.exec(render({ to: email, template: "supplier-invite", data: mail!.data as Record<string, unknown> }).text)![1]!;
+    setMailerForTests(null);
     const wrong = await company();
     expect(await claimSupplier({ token: raw }, { actor: wrong.actor })).toMatchObject({ ok: false, code: "wrong-person" });
     const supplier = await company(email);
