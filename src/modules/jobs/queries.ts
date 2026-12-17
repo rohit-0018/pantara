@@ -1,4 +1,5 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
+import { inIndustrySql } from "@/core/industry-reads";
 import { cache } from "react";
 import { sql, type Kysely, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
@@ -91,6 +92,7 @@ export const ANY_MEMBER: Viewer = { personId: "any-member", companyId: null, ope
 export const FEW = 3;
 
 export type MarketParams = {
+  /** the poster's industry: a sub-bracket or a whole bracket of the one list (client checklist, item 74.6) */ industry?: string;
   q?: string; field?: string; /** several fields at once (?field=PR,SC): the onboarding count and its "Take me to them" */ fields?: string[]; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
   /** one currency; a price range is always read in one (see priceCurrency) */ currency?: string;
   /** under a price sort, this currency's jobs come first; each currency is ordered on its own */ preferCurrency?: string;
@@ -147,6 +149,7 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     c.push(params.capital ? eb("jobs.field_id", "=", CAPITAL_FIELD) : eb("jobs.field_id", "<>", CAPITAL_FIELD));
     if (params.field) c.push(eb("jobs.field_id", "=", params.field));
     if (params.fields?.length) c.push(eb("jobs.field_id", "in", params.fields));
+    if (params.industry) c.push(inIndustrySql("jobs.company_id", params.industry));
     if (cur) c.push(eb("jobs.currency", "=", cur));
     if (params.priceMin !== undefined) c.push(eb("jobs.price", ">=", params.priceMin.toString()));
     if (params.priceMax !== undefined) c.push(eb("jobs.price", "<=", params.priceMax.toString()));

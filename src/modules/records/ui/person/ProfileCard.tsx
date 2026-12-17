@@ -19,7 +19,7 @@ const LINK_WORD: Record<string, string> = { website: "Website", linkedin: "Linke
 
 export type ProfileFace = {
   name: string; initials: string; /** the picture they chose, else their default (default:0 to 7) */ picture: string; /** the field colour it wears (d-pr, d-ds, …) */ hue: string;
-  headline: string | null; /** under the name: their role at the company, or a one-person company's handle */ where: { role: string | null; company: { name: string; href: string } } | { handle: string };
+  headline: string | null; /** the page the headline came from, when it was drafted from their links (0166): shown as "Said by them" */ headlineFrom?: string | null; /** under the name: their role at the company, or a one-person company's handle */ where: { role: string | null; company: { name: string; href: string } } | { handle: string };
   location: string | null; trade: string | null; links: { kind: string; url: string }[];
   jobs: number; clients: number; vouches: number; since: number;
 };
@@ -41,7 +41,7 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
             <span className="pf-avatar size-[104px] md:size-[124px] rounded-[30px] overflow-hidden text-[34px] -mt-[56px] md:-mt-[66px]"><PictureArt picture={f.picture} initials={f.initials} /></span>
             <div className="grid gap-1.5 min-w-0">
               <Name className="font-display font-[800] text-[30px] md:text-[38px] tracking-[-0.04em] leading-[1.02] text-ink [overflow-wrap:anywhere]">{f.name}</Name>
-              {f.headline && <p className="text-[15.5px] font-semibold leading-snug text-ink">{f.headline}</p>}
+              {f.headline && <p className="text-[15.5px] font-semibold leading-snug text-ink">{f.headline}{f.headlineFrom && <span className="ml-2 align-middle rounded-full bg-sunk px-2 py-0.5 text-[11px] font-semibold text-ink-2" title={`Drafted from their ${LINK_WORD[f.headlineFrom] ?? f.headlineFrom} and kept by them; nobody has confirmed it yet`}>Said by them</span>}</p>}
               {"handle" in f.where ? <p className="text-[14px] text-ink-2">@{f.where.handle}</p>
                 : <p className="text-[14px] text-ink-2">{f.where.role && <>{f.where.role} at </>}<Link href={f.where.company.href} className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">{f.where.company.name}</Link></p>}
             </div>

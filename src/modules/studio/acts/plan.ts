@@ -126,7 +126,11 @@ async function registryAndTemplates(tx: Db, companyId: string, currency: string)
   const temps = await tx.selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id").selectAll("cut_templates").where("f.open", "=", true)
     // the platform's trades and this company's own: another company's kept trade is its own, never offered here (item 34)
     .where((eb) => eb.or([eb("cut_templates.source", "=", "platform"), eb("cut_templates.company_id", "=", companyId)])).orderBy("confidence", "desc").execute();
-  const fields = await tx.selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
+  // the one fields-of-work list, each named with its bracket (client checklist, item 74.6); Introductions are Synergy's now, so no row lands
+  // there, while Capital stays for a plan's raise (it is listed in the Capital tab)
+  const fields = (await tx.selectFrom("fields").leftJoin("field_brackets as b", "b.id", "fields.bracket_id").select(["fields.id", "fields.name", "b.name as bracket"]).where("fields.open", "=", true)
+    .where((eb) => eb.or([eb("fields.retired_to", "is", null), eb("fields.retired_to", "=", "capital")])).orderBy("fields.position").execute())
+    .map((f) => ({ id: f.id, name: f.bracket ? `${f.bracket}: ${f.name}` : f.name }));
   // what each template's jobs really cost on finished projects, in this company's currency: a job three projects finished prices from them (Checklist 32)
   const outcomes = temps.length ? await tx.selectFrom("cut_template_outcomes").select(["label", "row_title", "currency", "price", "days"]).where("label", "in", temps.map((t) => t.label)).where("currency", "=", currency).execute() : [];
   const learned = new Map([...new Set(outcomes.map((o) => o.label))].map((l) => [l, learnedOf(outcomes.filter((o) => o.label === l))]));

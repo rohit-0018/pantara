@@ -6,7 +6,10 @@ import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
 import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf, onboardedAt, preferencesOf, browsePlanOf } from "@/modules/accounts/queries";
-import { membersOf, openInvitesOf, companyById, fieldsOf, allFields, modelKeyOf } from "@/modules/companies/queries";
+import { membersOf, openInvitesOf, companyById, fieldsOf, allFields, modelKeyOf, industriesOf } from "@/modules/companies/queries";
+import { fieldTree, industryTree } from "@/core/industry-reads";
+import { MAX_WORK_FIELDS, MAX_MORE_INDUSTRIES, SCHEME_LABEL } from "@/core/industries";
+import { IndustryPicker, FieldPicker } from "@/ui/TaxonomyPickers";
 import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
 import { PRoom, H } from "@/ui/proto";
@@ -103,9 +106,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const [me, sessions, companies, terms, exp, del, links, logins, social, company, closing, notices, checks, held, codesLeft, team, startedAt, wants, browse] = await Promise.all([
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(co, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
     co ? companyById(co) : null, closingPlanFor(actor.personId), prefsOf(actor.personId), passed(actor.personId, co), co ? heldForMe(co) : 0, recoveryCodesLeft(actor.personId),
-    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId), browsePlanOf(co),
+    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields(), fieldTree(), industryTree(), industriesOf(co)]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId), browsePlanOf(co),
   ]);
-  const [members, invites, fields, catalogue] = team ?? [[], [], { worked: [], wanted: [] }, []];
+  const [members, invites, fields, catalogue, workTree, indTree, ind] = team ?? [[], [], { worked: [], wanted: [] }, [], [], [], null];
   // the Trust Score reads the company's own record, so it says exactly what the record says; its badges and Race face are the record's too
   const [own, plan] = company ? await Promise.all([recordFor(company.handle, actor), planBadgeOf(company.id)]) : [null, null];
   const live = own && !(own.score?.components as { identity?: unknown } | null | undefined)?.identity ? await liveComponents(company!.id) : undefined;
@@ -121,6 +124,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null, onboarded: !!startedAt });
   const notice = noticeSummary(notices);
   const fieldName = (id: string) => catalogue.find((f) => f.id === id)?.name ?? id;
+  // an industry or a bracket by its name (sign-up keeps ids; the onboarding answers read back in words)
+  const indNames = new Map((indTree.length ? indTree : await industryTree()).flatMap((b) => [[b.id, b.name] as const, ...b.subs.map((x) => [x.id, x.name] as const)]));
+  const industryName = (id: string) => indNames.get(id) ?? fieldName(id);
   const picked = [...new Set([...fields.worked, ...fields.wanted])]; // worked in or wanted for: either is a field the company picked
   // the badges the company wears, as its record and the Wire draw them (client call 2026-11-26, 41:14: "you should be able to edit your
   // badges"), and the face it has earned on the Race, which also opens the limited edition pictures
@@ -189,7 +195,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <OverviewRoom tiles={tiles}>
           <PreferencesRoom me={me} notices={notices} card={social}
             company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
-            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants && { ...wants, sectors: wants.sectors.map(fieldName), fund_industries: wants.fund_industries.map(fieldName) }} />
+            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants && { ...wants, sectors: wants.sectors.map(fieldName), fund_industries: wants.fund_industries.map(industryName), industries: (wants.industries ?? []).map(industryName) }} />
         </OverviewRoom>
       </SettingsPanel>
 
@@ -466,11 +472,26 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   </div>
                 </ActForm>
               </Well>
-              <Well label="Fields" className="border-t border-line pt-6">
-                {/* chips in a wrap that save as they change, not two columns of twelve ticks and a Save button (2026-10-23) */}
+              <Well label="Industry" className="border-t border-line pt-6">
+                {/* one main sub-bracket and up to two more, from the one list (client checklist, item 73); their own words filed by Pantara AI */}
+                <ActForm action={A.industryAction} submit="Save industry" tone="line" className={`grid gap-3 max-w-[640px] ${FOOT}`}>
+                  <IndustryPicker tree={indTree} main={ind?.main?.id ?? null} more={ind?.more.map((m) => m.id) ?? []} other={ind?.note?.words ?? null} filedAs={ind?.note?.filed_name ?? null} max={MAX_MORE_INDUSTRIES} />
+                </ActForm>
+                {/* the registered activity codes fill it in (item 74.2): read from Companies House, or typed */}
+                <div className="grid gap-3 max-w-[640px] mt-5">
+                  <p className="text-[13px] text-ink-2">{ind?.codes.length ? <>Registered under {ind.codes.map((c) => `${SCHEME_LABEL[c.scheme as keyof typeof SCHEME_LABEL]} ${c.code}${c.source === "register" ? " (from the register)" : ""}`).join(", ")}.</> : "Your registered activity codes can fill in your industry."}</p>
+                  <ActForm action={A.industryCodesAction} submit="Fill in from Companies House" tone="line" className="[&>div]:mt-0"><input type="hidden" name="from" value="register" /></ActForm>
+                  <ActForm action={A.industryCodesAction} submit="Fill in from these codes" tone="line" className={`grid gap-3 ${FOOT}`}>
+                    <Field label="Your activity codes" hint="UK SIC like 56102, EU NACE like 56.10, or US NAICS like 722515. Separate them with commas."><Input name="codes" maxLength={120} placeholder="56102, 47910" /></Field>
+                    <Field label="Which list"><Select name="scheme" defaultValue="sic"><option value="sic">UK SIC 2007</option><option value="nace">EU NACE Rev. 2</option><option value="naics">US NAICS 2022</option></Select></Field>
+                  </ActForm>
+                </div>
+              </Well>
+              <Well label="Fields of work" className="border-t border-line pt-6">
+                {/* the one fields-of-work list by bracket (item 76); a worker picks up to five, and Capital and Introductions are not on it */}
                 <InstantForm action={A.fieldsAction} className="grid gap-5">
-                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you have worked in</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="worked" value={f.id} label={f.name} on={fields.worked.includes(f.id)} />)}</div></fieldset>
-                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you want to be found for</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="wanted" value={f.id} label={f.name} on={fields.wanted.includes(f.id)} />)}</div></fieldset>
+                  <FieldPicker tree={workTree} name="worked" picked={fields.worked} max={MAX_WORK_FIELDS} legend="Fields you work in" />
+                  <FieldPicker tree={workTree} name="wanted" picked={fields.wanted} legend="Fields you want to be found for" />
                 </InstantForm>
               </Well>
               <Well label="Address" className="border-t border-line pt-6">

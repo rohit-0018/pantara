@@ -73,7 +73,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const starters = openings({ check: !checked, draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: [...trades.filter((t) => t.own), ...examples.trades].map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), first: examples.first, crypto: examples.crypto, asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
   // the start screen's templates, only where it is drawn: a new conversation, not a project's home; the starter ones (client call 2026-11-13)
   // are platform templates too, so the shelf carries them, and they stay out of the suggestions above it
-  const [all, ai, starters2] = !convo && !home ? await Promise.all([templateCards(actor.settings.currency, actor.companyId), aiCuts(), starterCards()]) : [[], false, []];
+  const [all, ai, starters2] = !convo && !home ? await Promise.all([templateCards(actor.settings.currency, actor.companyId), aiCuts(), starterCards(actor.companyId)]) : [[], false, []];
   const templates = reelTemplates(all, member); // crypto only for a member in it, on the shelf and the starter cards alike (QA 15 Dec W-5, 16 Dec M-1)
   const starters3 = examplesFor(starters2, member).trades;
   const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));

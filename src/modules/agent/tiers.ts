@@ -21,6 +21,9 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit", "accounts.setBestQuality": "commit",
   "accounts.saveSocialCard": "draft", "accounts.postSocialCard": "commit",
   "accounts.requestExport": "commit",
+  // sign-up links (client checklist, item 81): the links and the drafted card are the person's own; the LinkedIn name and photo come with signing in
+  "accounts.saveLinks": "commit", "accounts.draftWorkCard": "draft", "accounts.decideImportedLine": "commit",
+  "accounts.takeProviderProfile": { never: AUTH },
   "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },
   "accounts.cancelDeletion": { never: AUTH },
   "accounts.changeEmail": { never: AUTH }, "accounts.cancelEmailChange": { never: AUTH }, "accounts.confirmEmailChange": { never: AUTH },
@@ -61,9 +64,10 @@ export const TIERS: Record<string, Tier | Never> = {
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies
-  "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.changeHandle": "commit",
+  "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.setIndustries": "commit", "companies.fillIndustryFromCodes": "commit", "companies.changeHandle": "commit",
   "companies.inviteMember": "commit", "companies.withdrawInvite": "commit", "companies.acceptInvite": "commit",
   "companies.requestToJoin": "commit", "companies.decideJoinRequest": "commit",
+  "companies.decideIndustryProposal": { never: OPERATOR },
   "companies.changeRole": "money", "companies.removeMember": "money", "companies.transferOwnership": "money", "companies.leave": "money",
 
   "directory.shortlist": "draft", "directory.unshortlist": "draft",

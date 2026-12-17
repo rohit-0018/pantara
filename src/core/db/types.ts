@@ -440,10 +440,26 @@ export interface Companies {
   website: string | null;
 }
 
+export interface CompanyActivityCodes {
+  code: string;
+  company_id: string;
+  read_at: Generated<Timestamp>;
+  scheme: string;
+  source: string;
+}
+
 export interface CompanyFields {
   company_id: string;
   field_id: string;
   kind: string;
+}
+
+export interface CompanyIndustries {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  industry_id: string;
+  main: Generated<boolean>;
+  source: Generated<string>;
 }
 
 export interface CompanyLimits {
@@ -675,10 +691,12 @@ export interface CutTemplateOutcomes {
 export interface CutTemplates {
   company_id: string | null;
   confidence: Generated<Numeric>;
+  country: Generated<string>;
   created_at: Generated<Timestamp>;
   edited_at: Timestamp | null;
   edited_by: string | null;
   field_id: string;
+  industry_tags: Generated<string[]>;
   label: string;
   matches: Generated<string[]>;
   questions: Generated<Json>;
@@ -796,7 +814,18 @@ export interface Faults {
   stack: string | null;
 }
 
+export interface FieldBrackets {
+  gloss: Generated<string>;
+  hue_deep: string;
+  hue_room: string;
+  hue_solid: string;
+  id: string;
+  name: string;
+  position: Generated<number>;
+}
+
 export interface Fields {
+  bracket_id: string | null;
   gloss: Generated<string>;
   hue_deep: string;
   hue_room: string;
@@ -806,6 +835,8 @@ export interface Fields {
   open: Generated<boolean>;
   position: Generated<number>;
   requires_licence_kind: string | null;
+  retired_at: Timestamp | null;
+  retired_to: string | null;
 }
 
 export interface Files {
@@ -935,6 +966,62 @@ export interface IdentityChecks {
   reminded_at: Timestamp | null;
   state: string;
   statement_at: Timestamp | null;
+}
+
+export interface ImportedLines {
+  body: string;
+  confirm_hint: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  id: string;
+  part: string;
+  person_id: string;
+  said_by_them: Generated<boolean>;
+  source_kind: string;
+  source_url: string;
+  state: Generated<string>;
+}
+
+export interface Industries {
+  bracket_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  licence_kind: string | null;
+  nace: Generated<string[]>;
+  naics: Generated<string[]>;
+  name: string;
+  position: Generated<number>;
+  proposed: Generated<boolean>;
+  sic: Generated<string[]>;
+}
+
+export interface IndustryBrackets {
+  id: string;
+  name: string;
+  position: Generated<number>;
+}
+
+export interface IndustryNotes {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  filed_by: Generated<string>;
+  filed_to: string | null;
+  words: string;
+  words_key: string;
+}
+
+export interface IndustryProposals {
+  companies: Generated<number>;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: string;
+  industry_id: string | null;
+  nearest_id: string | null;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  words: string;
+  words_key: string;
 }
 
 export interface InvestorPlans {
@@ -1302,11 +1389,15 @@ export interface OnboardingPreferences {
   cheque_band: string | null;
   fund_industries: Generated<string[]>;
   fund_stages: Generated<string[]>;
+  industries: Generated<string[]>;
+  industry_other: string | null;
   intent_note: string | null;
   intent_other: string | null;
   intents: Generated<string[]>;
   min_job_currency: string | null;
   min_job_minor: Int8 | null;
+  monthly_budget_currency: string | null;
+  monthly_budget_minor: Int8 | null;
   need_note: string | null;
   person_id: string;
   sectors: Generated<string[]>;
@@ -1385,9 +1476,19 @@ export interface Payouts {
   updated_at: Generated<Timestamp>;
 }
 
+export interface PersonLinks {
+  created_at: Generated<Timestamp>;
+  kind: string;
+  person_id: string;
+  read_at: Timestamp | null;
+  read_problem: string | null;
+  url: string;
+}
+
 export interface Persons {
   best_quality: Generated<boolean>;
   bio: string | null;
+  bio_said_by: string | null;
   browse_mode: Generated<string>;
   contact_rule: Generated<string>;
   contract_law: string | null;
@@ -1401,6 +1502,7 @@ export interface Persons {
   email_pending: string | null;
   handle: string | null;
   headline: string | null;
+  headline_said_by: string | null;
   id: string;
   is_operator: Generated<boolean>;
   name: string | null;
@@ -2291,7 +2393,9 @@ export interface DB {
   capital_raises: CapitalRaises;
   check_documents: CheckDocuments;
   companies: Companies;
+  company_activity_codes: CompanyActivityCodes;
   company_fields: CompanyFields;
+  company_industries: CompanyIndustries;
   company_limits: CompanyLimits;
   company_model_keys: CompanyModelKeys;
   competition_entries: CompetitionEntries;
@@ -2325,6 +2429,7 @@ export interface DB {
   engine_calls: EngineCalls;
   events: Events;
   faults: Faults;
+  field_brackets: FieldBrackets;
   fields: Fields;
   files: Files;
   fx_rates: FxRates;
@@ -2334,6 +2439,11 @@ export interface DB {
   hold_extras: HoldExtras;
   holds: Holds;
   identity_checks: IdentityChecks;
+  imported_lines: ImportedLines;
+  industries: Industries;
+  industry_brackets: IndustryBrackets;
+  industry_notes: IndustryNotes;
+  industry_proposals: IndustryProposals;
   investor_plans: InvestorPlans;
   investor_subscriptions: InvestorSubscriptions;
   invite_links: InviteLinks;
@@ -2370,6 +2480,7 @@ export interface DB {
   payments: Payments;
   payout_destinations: PayoutDestinations;
   payouts: Payouts;
+  person_links: PersonLinks;
   persons: Persons;
   plans: Plans;
   post_edits: PostEdits;

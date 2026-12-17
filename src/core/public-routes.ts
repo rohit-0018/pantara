@@ -29,6 +29,7 @@ export const PUBLIC_ROUTES = [
   "/api/activity", // the page and click beacon (design/41): a signed-out visit is counted too, with no person (prod 2026-12-01: it was sent to sign in)
   "/api/handle", // the live "is this handle free?" on Join, before anyone has an account (client call 2026-10-19, item 23)
   "/api/auth/",
+  "/api/photo", // a person's LinkedIn photo on their public record, signed when they chose it (0166)
   "/api/webhooks/",
   "/api/internal/",
   "/opengraph-image",

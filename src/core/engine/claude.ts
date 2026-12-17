@@ -3,6 +3,7 @@
 import { assessWithClaude } from "./assess";
 import { suggestPromptsWithClaude } from "./suggest-prompts";
 import { draftOutreachWithClaude } from "./draft-outreach";
+import { fileWordsWithClaude, draftCardWithClaude } from "./sign-up";
 import { z } from "zod";
 import { env } from "../env";
 import { forModel } from "../ports/engine";
@@ -341,6 +342,8 @@ export const claudeEngine: DecisionEngine = {
   assess: assessWithClaude,
   suggestPrompts: suggestPromptsWithClaude,
   draftOutreach: draftOutreachWithClaude,
+  fileWords: fileWordsWithClaude,
+  draftCard: draftCardWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {

@@ -23,12 +23,12 @@ type Actor = import("../src/core/session").Actor;
 const { take } = await import("./seed-take");
 
 const COMPANIES = [
-  { handle: "demo-northwind", name: "Northwind Protocol Labs", trade: "Protocol engineering", location: "Lisbon", size: "11-50", fields: ["PR", "SC"], description: "Rollup and bridge engineering for teams that ship on a date." },
-  { handle: "demo-halide", name: "Halide Audits", trade: "Security review", location: "Berlin", size: "2-10", fields: ["SC", "RS"], description: "Manual review first, tooling second. Findings are written so a founder can read them." },
-  { handle: "demo-tessellate", name: "Tessellate Design", trade: "Product design", location: "London", size: "2-10", fields: ["FE", "DS"], description: "Interfaces for wallets and dashboards." },
-  { handle: "demo-ferro", name: "Ferro Capital", trade: "Investment", location: "Zug", size: "2-10", fields: ["CP"], description: "Seed and bridge capital for protocol teams." },
-  { handle: "demo-marrow", name: "Marrow Legal", trade: "Legal", location: "Dublin", size: "11-50", fields: ["LE"], description: "Token, entity and fundraising paperwork." },
-  { handle: "demo-ione", name: "Ione Growth", trade: "Growth and community", location: "Remote", size: "1", fields: ["GR", "CM"], description: "One person, measurable channels." },
+  { handle: "demo-northwind", industries: ["crypto.protocols", "crypto.infrastructure"], name: "Northwind Protocol Labs", trade: "Protocol engineering", location: "Lisbon", size: "11-50", fields: ["PR", "SC"], description: "Rollup and bridge engineering for teams that ship on a date." },
+  { handle: "demo-halide", industries: ["crypto.audits", "technology.cybersecurity"], name: "Halide Audits", trade: "Security review", location: "Berlin", size: "2-10", fields: ["SC", "RS"], description: "Manual review first, tooling second. Findings are written so a founder can read them." },
+  { handle: "demo-tessellate", industries: ["media.design", "technology.software"], name: "Tessellate Design", trade: "Product design", location: "London", size: "2-10", fields: ["FE", "DS"], description: "Interfaces for wallets and dashboards." },
+  { handle: "demo-ferro", industries: ["finance.vc-pe", "finance.investing"], name: "Ferro Capital", trade: "Investment", location: "Zug", size: "2-10", fields: ["FR"], description: "Seed and bridge capital for protocol teams." },
+  { handle: "demo-marrow", industries: ["professional.legal"], name: "Marrow Legal", trade: "Legal", location: "Dublin", size: "11-50", fields: ["LE"], description: "Token, entity and fundraising paperwork." },
+  { handle: "demo-ione", industries: ["media.agencies"], name: "Ione Growth", trade: "Growth and community", location: "Remote", size: "1", fields: ["GR", "CM"], description: "One person, measurable channels." },
 ];
 
 // poster → holder, field (open ones only: GR and CM are closed in seed:system), title, price in minor units. `confirmed` jobs run the whole way; `accepted` stop on a work list; the rest stay open on the market.
@@ -67,6 +67,15 @@ for (const c of COMPANIES) {
     if (fields.length) await t.insertInto("company_fields").values(fields.map((f) => ({ company_id: companyId, field_id: f, kind: "worked" as const }))).execute();
     made++;
   });
+}
+
+// each demo company's industry: a main sub-bracket and the others it works in (client checklist, item 73); only where none is set yet
+for (const c of COMPANIES) {
+  const co = await db().selectFrom("companies").select("id").where("handle", "=", c.handle).executeTakeFirst();
+  if (!co || (await db().selectFrom("company_industries").select("industry_id").where("company_id", "=", co.id).executeTakeFirst())) continue;
+  const there = new Set((await db().selectFrom("industries").select("id").where("id", "in", c.industries).execute()).map((r) => r.id));
+  const picked = c.industries.filter((i) => there.has(i));
+  if (picked.length) await db().insertInto("company_industries").values(picked.map((i, n) => ({ company_id: co.id, industry_id: i, main: n === 0, source: "picked" as const }))).execute();
 }
 
 async function actorFor(handle: string): Promise<Actor> {

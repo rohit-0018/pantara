@@ -146,6 +146,10 @@ export interface DecisionEngine {
   suggestPrompts?(req: { business: string; site: string | null; facts: string | null; market: string | null; competitors: string[]; existing: string[]; signal?: AbortSignal }): Promise<{ ok: true; ideas: { text: string; topic: string; funnel: string; branded: boolean }[]; usage: Usage } | { ok: false; reason: string }>;
   /** A first message to a contact (design/42 C7); without it the rules write a plain one. */
   draftOutreach?(req: import("../engine/draft-outreach").OutreachRequest): Promise<import("../engine/draft-outreach").OutreachResult>;
+  /** A business's own words filed under the nearest industry (0166); without it the rules file them (core/industries). */
+  fileWords?(req: import("../engine/sign-up").FileWordsRequest): Promise<import("../engine/sign-up").FileWordsResult>;
+  /** A work card drafted from the public pages a person linked (0166); without it the rules draft it (modules/accounts/links). */
+  draftCard?(req: import("../engine/sign-up").DraftCardRequest): Promise<import("../engine/sign-up").DraftCardResult>;
 }
 
 let override: DecisionEngine | null = null;

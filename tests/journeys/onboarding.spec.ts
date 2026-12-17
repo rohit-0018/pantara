@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 
 const stamp = Date.now().toString(36).slice(-6);
 
-test("a new member goes who → me → intent → sectors → prefs → done, and lands on the Market showing the count", async ({ page }) => {
+test("a new member goes who → me → intent → fields of work → prefs → links → done, and lands on the Market showing the count", async ({ page }) => {
   await page.goto("/join");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Subject").fill(`g-onb-${stamp}`);
@@ -40,11 +40,10 @@ test("a new member goes who → me → intent → sectors → prefs → done, an
   await expect(page.getByRole("checkbox", { name: /I do work for others/ })).toBeChecked();
   await page.getByRole("button", { name: "Next" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your sectors", exact: true })).toBeVisible();
-  await expect(page.getByText("What sectors do you work in?")).toBeVisible();
-  await page.locator("label", { hasText: "Protocol Engineering" }).first().click();
-  await page.locator("label", { hasText: "Front End" }).first().click();
-  await page.locator("label", { hasText: "Bridges" }).click(); // a sub-sector shows once its sector is ticked
+  await expect(page.getByRole("heading", { name: "Your industry or your fields of work", exact: true })).toBeVisible();
+  await expect(page.getByText("What work do you do?")).toBeVisible(); // a worker picks fields of work, up to five, by bracket (client checklist, item 80.3)
+  await page.locator("label", { hasText: "Smart contracts and protocols" }).first().click();
+  await page.locator("label", { hasText: /^Websites/ }).first().click();
   await page.getByRole("button", { name: "Next" }).click();
 
   await expect(page.getByRole("heading", { name: "What is worth it" })).toBeVisible();
@@ -52,8 +51,13 @@ test("a new member goes who → me → intent → sectors → prefs → done, an
   await page.locator("label", { hasText: "Equity" }).click();
   await page.getByRole("button", { name: "Next" }).click();
 
+  // links: website, X, GitHub, Instagram; Pantara AI drafts the work card from them (client checklist, item 80.5). Nothing typed, so on.
+  await expect(page.getByRole("heading", { name: "Your links" })).toBeVisible();
+  await expect(page.getByLabel("Website", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Next" }).click();
+
   await expect(page.getByRole("heading", { name: "What we have for you" })).toBeVisible();
-  const said = await page.getByText(/We have \d+ jobs? in 2 sectors that can be taken now/).textContent();
+  const said = await page.getByText(/We have \d+ jobs? in 2 fields of work that can be taken now/).textContent();
   const n = Number(/We have (\d+)/.exec(said ?? "")?.[1]);
   if (n > 0) {
     await page.getByRole("link", { name: "Take me to them" }).click();

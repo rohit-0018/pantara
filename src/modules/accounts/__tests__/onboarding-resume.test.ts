@@ -16,7 +16,8 @@ describe("onboarding resume", () => {
     expect(resumeAt(steps, answered(null, true))).toBe("intent");
     expect(resumeAt(steps, answered({ ...empty, intents: ["do"] }, true))).toBe("sectors");
     expect(resumeAt(steps, answered({ ...empty, intent_note: "audits", min_job_minor: 50000n }, true))).toBe("sectors"); // sectors skipped
-    expect(resumeAt(steps, answered({ ...empty, intents: ["fund"], fund_stages: ["Seed"], cheque_band: "x" }, true))).toBe("done");
+    expect(resumeAt(steps, answered({ ...empty, intents: ["fund"], fund_industries: ["finance"], fund_stages: ["Seed"], cheque_band: "x" }, true))).toBe("links"); // links come before the count (item 80.5)
+    expect(resumeAt(steps, answered({ ...empty, intents: ["fund"], fund_industries: ["finance"], fund_stages: ["Seed"], cheque_band: "x" }, true, true))).toBe("done");
   });
   it("names a reader for every step", () => {
     for (const s of STEPS) expect(READS[s.id].length).toBeGreaterThan(0);

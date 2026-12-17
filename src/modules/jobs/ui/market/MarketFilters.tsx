@@ -3,6 +3,7 @@
 // More); the count and the order at the end. Every option is a real URL and every menu a <details>, so the bar works with no script.
 import Form from "next/form";
 import Link from "next/link";
+import { Fragment } from "react";
 import { Input } from "@/ui/prim";
 import { StateMark, cx } from "@/ui/proto";
 import { cryptoOn, currenciesOn } from "@/core/rail-words";
@@ -57,10 +58,12 @@ function Item({ href, on, children, count, hue, tick }: { href: string; on: bool
 
 const SCORES = ["40", "60", "80"] as const;
 
-export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, more, total, qs, right, fieldCounts, dueSaid, searchClass, stack }: {
+export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, more, total, qs, right, fieldCounts, dueSaid, searchClass, stack, industries = [], brackets = {} }: {
+  /** the one industry list (client checklist, item 74.6): jobs by the poster's industry */ industries?: { id: string; name: string; subs: Opt[] }[];
+  /** each field's bracket name, so the field menu reads by bracket (item 76) */ brackets?: Record<string, string>;
   /** one filter to a row, each as wide as its column, its menu under it at the same width: the Market's side column */ stack?: boolean;
   dueSaid?: string; /** classes for the bar's own search box: the Market hides it where its side column carries the wide one */ searchClass?: string;
-  sp: SP; /** the currency a price range is read in */ priceCur: string; fields: (Opt & { hue_solid?: string })[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
+  sp: SP; /** the currency a price range is read in */ priceCur: string; fields: (Opt & { hue_solid?: string; bracket_id?: string | null; retired_to?: string | null })[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
   /** the plan opens the further filters: payment terms, society and the poster's (Plans p2 "Market filters") */ more: boolean;
   /** how many jobs each field holds under every other filter that is on */ fieldCounts?: Map<string, number>;
 }) {
@@ -71,11 +74,13 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
   const nameOf = (id: string) => fields.find((f) => f.id === id)?.name ?? id;
   const toggled = (id: string) => { const next = picked.includes(id) ? picked.filter((f) => f !== id) : [...picked, id].slice(0, 12); return next.length ? next.join(",") : undefined; };
   const roomName = societyId ? rooms.find((r) => r.id === societyId)?.name ?? "a society" : null;
+  const industryName = sp.industry ? industries.find((b) => b.id === sp.industry)?.name ?? industries.flatMap((b) => b.subs).find((x) => x.id === sp.industry)?.name ?? sp.industry : null;
   const shape = SHAPES.find(([v]) => v && v === sp.shape)?.[1];
   // what is on, each a pill that takes itself off
   const on: [string, SP][] = [
     ...(sp.q ? [[`“${sp.q}”`, { q: undefined }] as [string, SP]] : []),
     ...picked.map((id) => [nameOf(id), { field: toggled(id) }] as [string, SP]),
+    ...(industryName ? [[`Posted from ${industryName}`, { industry: undefined }] as [string, SP]] : []),
     ...(sp.state && sp.state !== "open" ? [[`State: ${sp.state}`, { state: undefined }] as [string, SP]] : []),
     ...(sp.pay ? [[sp.pay === "usdc" ? "Paid in USDC" : "Paid by bank or card", { pay: undefined }] as [string, SP]] : []),
     ...(shape ? [[shape, { shape: undefined }] as [string, SP]] : []),
@@ -109,8 +114,26 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
         <Menu label={picked.length ? `Fields · ${picked.length}` : "Field"}>
           <span className="px-2.5 pt-1 pb-1.5 text-[12px] text-ink-3">Pick one or more; a job in any of them shows.</span>
           <Item href={off({ field: undefined })} on={!picked.length}>All fields</Item>
-          {fields.filter((f) => picked.includes(f.id) || !fieldCounts || (fieldCounts.get(f.id) ?? 0) > 0).map((f) => <Item key={f.id} href={off({ field: toggled(f.id) })} on={picked.includes(f.id)} tick hue={f.hue_solid} count={fieldCounts?.get(f.id)}>{f.name}</Item>)}
+          {/* the one fields-of-work list, by bracket; Capital and Introductions are not types of work (item 77.2) */}
+          {fields.filter((f) => picked.includes(f.id) || (!f.retired_to && (!fieldCounts || (fieldCounts.get(f.id) ?? 0) > 0))).map((f, i, all) => (
+            <Fragment key={f.id}>
+              {f.bracket_id && brackets[f.bracket_id] && all[i - 1]?.bracket_id !== f.bracket_id && <span className="px-2.5 pt-2 pb-0.5 text-[11.5px] font-semibold text-ink-3">{brackets[f.bracket_id]}</span>}
+              <Item href={off({ field: toggled(f.id) })} on={picked.includes(f.id)} tick hue={f.hue_solid} count={fieldCounts?.get(f.id)}>{f.name}</Item>
+            </Fragment>
+          ))}
         </Menu>
+        {industries.length > 0 && (
+          <Menu label={industryName ? `Industry · ${industryName}` : "Industry"}>
+            <span className="px-2.5 pt-1 pb-1.5 text-[12px] text-ink-3">Jobs posted by businesses in this industry.</span>
+            <Item href={off({ industry: undefined })} on={!sp.industry}>Every industry</Item>
+            {industries.map((b) => (
+              <Fragment key={b.id}>
+                <Item href={off({ industry: b.id })} on={sp.industry === b.id}>{b.name}</Item>
+                {(sp.industry === b.id || sp.industry?.startsWith(`${b.id}.`)) && b.subs.map((x) => <Item key={x.id} href={off({ industry: x.id })} on={sp.industry === x.id}><span className="pl-3">{x.name}</span></Item>)}
+              </Fragment>
+            ))}
+          </Menu>
+        )}
         {(!sp.state || sp.state === "open") && (
           <Menu label="State">
             {STATES.map((s) => (

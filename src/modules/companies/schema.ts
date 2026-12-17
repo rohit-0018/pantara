@@ -1,3 +1,4 @@
+import { MAX_WORK_FIELDS } from "@/core/industries";
 import { z } from "zod";
 import { email, handle, shortText } from "../accounts/schema";
 
@@ -22,7 +23,8 @@ export const UpdateCompanyInput = z.object({
   inDirectory: z.boolean().optional(),
   hideConnections: z.boolean().optional(),
 });
-export const SetFieldsInput = z.object({ worked: z.array(z.string().max(8)).max(12), wanted: z.array(z.string().max(8)).max(12) });
+// a worker picks up to five fields of work (client checklist, item 76); what a company wants to be found for stays wider
+export const SetFieldsInput = z.object({ worked: z.array(z.string().max(8)).max(MAX_WORK_FIELDS, `Pick up to ${MAX_WORK_FIELDS} fields of work.`).transform((a) => [...new Set(a)]), wanted: z.array(z.string().max(8)).max(12).transform((a) => [...new Set(a)]) });
 export const ChangeHandleInput = z.object({ handle });
 
 export const COMPANY_SIZES = ["1", "2-10", "11-50", "51-200", "201+"] as const;
