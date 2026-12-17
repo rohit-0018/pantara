@@ -4,6 +4,7 @@ import { modelFor } from "./routing";
 import { assessWithClaude } from "./assess";
 import { suggestPromptsWithClaude } from "./suggest-prompts";
 import { draftOutreachWithClaude } from "./draft-outreach";
+import { fileWordsWithClaude, draftCardWithClaude } from "./sign-up";
 import { z } from "zod";
 import { forModel } from "../ports/engine";
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult, CutBasis, CutReason, BriefItem, CutStartUp } from "../ports/engine";
@@ -341,6 +342,8 @@ export const claudeEngine: DecisionEngine = {
   assess: assessWithClaude,
   suggestPrompts: suggestPromptsWithClaude,
   draftOutreach: draftOutreachWithClaude,
+  fileWords: fileWordsWithClaude,
+  draftCard: draftCardWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {

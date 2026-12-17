@@ -46,6 +46,9 @@ const envSchema = z.object({
   SITE_STOCK_PHOTOS: z.enum(["openverse", "off"]).default("openverse"),
   // a business check reads the Google listing and its reviews with this key (Places API New, Text Search); unset, Google is not read (Checklist 25)
   GOOGLE_PLACES_KEY: z.string().optional(),
+  // a UK company's registered activity (SIC) codes are read from Companies House with this key and fill in its industry (0166); unset, the
+  // company types its codes itself. The key is the client's own, free from developer.company-information.service.gov.uk
+  COMPANIES_HOUSE_API_KEY: z.string().optional(),
   // a new website is revised once against the art director's checklist before its photos go in (live Studio QA 2026-12-03); off saves one model call;
   // vision: screenshots of the finished page are critiqued and fixed by edits instead, when SITE_SHOTS can take them (ADR-027)
   SITE_POLISH: z.enum(["on", "off", "vision"]).default("on"),

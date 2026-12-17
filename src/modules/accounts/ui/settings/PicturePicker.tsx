@@ -90,6 +90,8 @@ const TILE = "relative grid place-items-center size-16 md:size-[72px] rounded-[1
 /** The picked picture, drawn: one of the designs below, or the initials on the brand when none (null). */
 export function PictureArt({ picture, initials }: { picture: string | null; initials: string }) {
   const [group, v] = (picture ?? "").split(":");
+  // eslint-disable-next-line @next/next/no-img-element -- a photo from LinkedIn's sign-in, served through Pantara's own signed address (0166)
+  if (group === "photo" && picture!.startsWith("photo:/api/photo?")) return <img src={picture!.slice(6)} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />;
   if (group === "default") { const h = HUES[Number(v) % HUES.length]!; return <span className="grid place-items-center size-full font-[800]" style={{ background: `var(--color-d-${h}-room)`, color: `var(--color-d-${h}-deep)` }}>{initials}</span>; }
   if (group === "house") return <HouseArt i={Number(v)} initials={initials} />;
   if (group === "race") return <RaceArt face={(RACE.find((x) => x.face === v) ?? RACE[0]!).face} initials={initials} />;

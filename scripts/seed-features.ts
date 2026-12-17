@@ -33,6 +33,7 @@ const RD = await import("../src/modules/records/acts/documents");
 const RC = await import("../src/modules/records/acts/credentials");
 const A = await import("../src/modules/accounts/acts/settings");
 const CO = await import("../src/modules/companies/acts/company");
+const IND = await import("../src/modules/companies/acts/industry");
 const CM = await import("../src/modules/companies/acts/members");
 const ST = await import("../src/modules/studio/acts/plan");
 const AS = await import("../src/modules/assistant/acts/ask");
@@ -119,6 +120,7 @@ await step("people", async () => {
   soft(await R.setHeadline({ headline: "Product engineering for chains that ship", summary: "Explorers, wallets and the indexers behind them. Every job here was counter-signed." }, { actor: me }), "headline");
   soft(await R.setVisibility({ field: "location", audience: "members" }, { actor: me }), "visibility");
   soft(await CO.setFields({ worked: ["DS", "FE", "PR"], wanted: ["SC", "IN"] }, { actor: me }), "fields");
+  soft(await IND.setIndustries({ main: "technology.software", more: ["media.design"] }, { actor: me }), "industry"); // client checklist, item 73
   return "manager and viewer on Dev Co (same password), an open colleague invite, two links, headline, location for members only";
 });
 

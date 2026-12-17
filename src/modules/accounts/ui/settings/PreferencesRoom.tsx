@@ -19,7 +19,7 @@ const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const EMAIL: Record<string, string> = { each: "an email each time", digest: "an hourly digest", off: "no email" };
 const yes = (on: boolean, y = "On", n = "Off"): Pick<Row, "value" | "tone"> => ({ value: on ? y : n, tone: on ? "on" : "off" });
 
-type Wants = { intents: string[]; intent_note: string | null; sectors: string[]; subsectors: string[]; fund_stages: string[]; fund_industries: string[]; min_job_minor: bigint | null; min_job_currency: string | null; accept_kinds: string[]; cheque_band: string | null };
+type Wants = { intents: string[]; intent_note: string | null; sectors: string[]; industries?: string[]; industry_other?: string | null; monthly_budget_minor?: bigint | null; monthly_budget_currency?: string | null; fund_stages: string[]; fund_industries: string[]; min_job_minor: bigint | null; min_job_currency: string | null; accept_kinds: string[]; cheque_band: string | null };
 const said = (l: string[]) => (l.length ? l.join(", ") : "Not said");
 
 export function PreferencesRoom({ me, notices, company, map, card, showViewers, logins, wants }: {
@@ -37,8 +37,9 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
     { title: "What you came for", tab: "display", icon: "sliders", rows: [
       { what: "What brings you", value: said((wants?.intents ?? []).map((i) => INTENTS.find((x) => x.id === i)?.label ?? i)), href: "/start?step=intent" },
       ...(wants?.intent_note ? [{ what: "In your words", value: wants.intent_note, href: "/start?step=intent" }] : []),
-      { what: "Sectors", value: said(wants?.sectors ?? []), href: "/start?step=sectors" },
-      ...(wants?.subsectors.length ? [{ what: "Sub-sectors", value: said(wants.subsectors.map((s) => s.split(":")[1] ?? s)), href: "/start?step=sectors" }] : []),
+      ...(wants?.industries?.length || wants?.industry_other ? [{ what: "Your industry", value: said([...(wants.industries ?? []), ...(wants.industry_other ? [wants.industry_other] : [])]), href: "/start?step=sectors" }] : []),
+      { what: "Fields of work", value: said(wants?.sectors ?? []), href: "/start?step=sectors" },
+      ...(wants?.monthly_budget_minor ? [{ what: "Monthly budget", value: `${fmt(wants.monthly_budget_minor, wants.monthly_budget_currency ?? me.currency)} a month`, href: "/start?step=prefs" }] : []),
       ...(wants?.fund_stages.length || wants?.fund_industries.length ? [{ what: "You fund", value: said([...wants.fund_stages, ...wants.fund_industries]), href: "/start?step=sectors" }] : []),
       { what: "Smallest job worth your time", value: wants?.min_job_minor ? `${fmt(wants.min_job_minor, wants.min_job_currency ?? me.currency)}+` : "Any", href: "/start?step=prefs" },
       { what: "Besides money", value: said((wants?.accept_kinds ?? []).map((k) => ACCEPT_KINDS.find((x) => x.id === k)?.label ?? k)), href: "/start?step=prefs" },

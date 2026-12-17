@@ -2,6 +2,7 @@
 // middle, every job as a post, one after another without end as it scrolls; right, the search, the day's figures, what is open by
 // field, Matched to you and what settled. The feed shows jobs, not projects: a project's steps come as the jobs they are (what the
 // Market does with projects is decided later). Public: a stranger reads the same page.
+import { fieldTree, industryTree } from "@/core/industry-reads";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OG_IMAGES } from "@/core/og";
@@ -65,7 +66,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
   const filtered = m.filtered || fundedOn;
   const showMatched = member && !filtered && !sp.cursor;
   const { field: _f, fields: _fs, ...unfielded } = filters;
-  const [fields, rooms, page, total, door, overdue, matched, fieldCounts, taken, matchedAll] = await Promise.all([
+  const [fields, rooms, page, total, door, overdue, matched, fieldCounts, taken, matchedAll, industries, fieldBrackets] = await Promise.all([
     fieldCatalogue(),
     actor?.companyId ? mySocieties(actor.companyId) : [],
     market({ ...filters, sort, cursor: sp.cursor, limit: pageOf(sp.view), preferCurrency: actor?.settings.currency ?? "GBP" }, actor),
@@ -77,7 +78,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
     marketFieldCounts(unfielded, actor),
     lensOn === "recut" ? recutTaken(filters, actor) : [],
     showMatched ? marketCount({ fits: true }, actor) : 0, // its "All N" counts what the lens opens, demonstration rows and all (core/settled countsFor)
+    industryTree(), fieldTree(), // the one list of each (client checklist, items 74.6 and 77)
   ]);
+  const brackets = Object.fromEntries(fieldBrackets.filter((b) => b.id).map((b) => [b.id, b.name]));
   const [ctx, all, tape, why, rates, trend] = await Promise.all([postContext(page.rows, actor), typicalPrices(), lensOn ? [] : settledTape(actor), actor?.companyId ? matchReasons(matched, actor.companyId) : new Map<string, string[]>(), fxRates(),
     // what settled on Pantara each week of the last twelve (client call 2026-11-07): drawn on the unfiltered market only
     lensOn || filtered ? null : settledByWeek(12, actor?.settings.currency ?? "GBP", actor)]);
@@ -125,7 +128,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
           <MarketNav readings={readings} signedIn={!!actor} search={<MarketSearch q={sp.q} />}
             inside={MARKET_INNER.filter((x) => x.href !== "/jobs/new" && (member || x.href === "/directory"))} post={canPost ? "/jobs/new" : null}
             cta={(!member || canPost) && <div className="grid gap-2"><p className="px-1 text-[13px] font-semibold text-ink-2">Get deeper insights</p><ButtonLink href={actor ? "/studio" : "/join?to=/studio"} tone="brand" size="lg" className="w-full">The Studio</ButtonLink>{/* a line, not a second persimmon block beside the lens that is on (Kirill 2026-11-22: less AI colouring) */}</div>}>
-            <MarketFilters stack searchClass="!hidden" dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), tz) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
+            <MarketFilters stack searchClass="!hidden" dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), tz) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts} industries={industries} brackets={brackets}
               right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
             {grid && <div className="pt-3">{glance}</div>}
           </MarketNav>

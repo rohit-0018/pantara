@@ -125,7 +125,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok && !p.closed && p.role !== "viewer"; // a closed project reads only; a viewer changes nothing (Checklist 96)
-  const fields = canEdit ? (await allFields()).filter((f) => f.open).map((f) => ({ id: f.id, name: f.name })) : [];
+  const fields = canEdit ? (await allFields()).filter((f) => f.open && !f.retired_to).map((f) => ({ id: f.id, name: f.name })) : [];
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const watch = mine ? await projectWatchOf(mine, site) : null; // the weekly checks of this project's website and brand, the company's own only
   const nextOf = (d: Date | null | undefined) => (d ? fmtDate(d, tz) : null), watchWhen = { site: nextOf(watch?.site?.next), brand: nextOf(watch?.brand?.next) };

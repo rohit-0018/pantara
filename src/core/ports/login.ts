@@ -10,7 +10,8 @@ export const PROVIDER_LABEL: Record<ProviderId, string> = { google: "Google", mi
 export const isProviderId = (v: string): v is ProviderId => (PROVIDERS as readonly string[]).includes(v);
 
 /** Who the provider says signed in. `emailVerified` is the provider's own word that the address is theirs; nothing is linked without it. */
-export type ProviderIdentity = { provider: ProviderId; subject: string; email: string | null; emailVerified: boolean; name: string | null };
+/** `picture`: the photo address the provider gave (LinkedIn's sign-in, for the name and photo at sign-up, item 80.5); never read for anything else. */
+export type ProviderIdentity = { provider: ProviderId; subject: string; email: string | null; emailVerified: boolean; name: string | null; picture?: string | null };
 
 export interface LoginProvider {
   id: ProviderId;
@@ -57,7 +58,8 @@ export function identityFromClaims(provider: ProviderId, c: Claims, clientId: st
   }
   if (!looksEmail(email)) { email = null; emailVerified = false; }
   const name = str(c.name, 120) ?? (([str(c.given_name, 60), str(c.family_name, 60)].filter(Boolean).join(" ")) || null);
-  return { provider, subject, email, emailVerified, name };
+  const pic = str(c.picture, 500);
+  return { provider, subject, email, emailVerified, name, ...(pic && /^https:\/\//.test(pic) ? { picture: pic } : {}) };
 }
 
 const redirect = (id: ProviderId) => `${env().APP_URL.replace(/\/$/, "")}/api/auth/${id}/callback`;
@@ -101,9 +103,9 @@ export function testProvider(id: ProviderId): LoginProvider {
     id,
     authUrl: (state) => { const u = new URL(`${env().APP_URL.replace(/\/$/, "")}/api/auth/test-consent`); u.searchParams.set("provider", id); u.searchParams.set("state", state); return u; },
     identify: async (code) => {
-      const c = JSON.parse(Buffer.from(code, "base64url").toString("utf8")) as { sub?: string; email?: string; verified?: boolean; name?: string };
+      const c = JSON.parse(Buffer.from(code, "base64url").toString("utf8")) as { sub?: string; email?: string; verified?: boolean; name?: string; picture?: string };
       if (!c.sub) throw new Error("test provider: no subject");
-      return { provider: id, subject: c.sub, email: c.email?.toLowerCase() ?? null, emailVerified: !!c.verified, name: c.name ?? null };
+      return { provider: id, subject: c.sub, email: c.email?.toLowerCase() ?? null, emailVerified: !!c.verified, name: c.name ?? null, ...(c.picture ? { picture: c.picture } : {}) };
     },
   };
 }

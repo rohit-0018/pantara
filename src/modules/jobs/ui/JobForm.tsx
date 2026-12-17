@@ -12,7 +12,7 @@ export type FormValues = {
   /** the card's picture on the Market, as its number in text; "" or absent is the field's own colours */ cardBg?: string | null;
 };
 
-type FieldRow = { id: string; name: string; open: boolean; hue_solid: string; hue_room: string; hue_deep: string };
+type FieldRow = { id: string; name: string; open: boolean; hue_solid: string; hue_room: string; hue_deep: string; /** Capital and Introductions moved to their own tabs (client checklist, item 77): not offered, kept for a job already in one */ retired_to?: string | null };
 
 export function JobForm({ action, submit, values, fields, jobTypes, societies = [], hidden, secondary, typical = [], code, offer = false, ownHandle, routing }: {
   /** the company's routing switches, drawn as this job's own on a new job (Checklist 49-50) */ routing?: { teamFirst: boolean; knownFirst: boolean; movesOn: boolean } | null;
@@ -27,6 +27,6 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
   return (
     <PostDesk offer={offer} routing={routing} ownHandle={ownHandle} fiatLabel={fiatWords()} crypto={cryptoOn() || values.currency === "USDC" || !!values.paymentTerms?.kinds?.includes("usdc")} currencies={values.currency === "USDC" && !cryptoOn() ? [...currenciesOn(), "USDC"] : currenciesOn()} action={action} submit={submit} values={values} hidden={hidden} secondary={secondary} societies={societies} typical={typical} code={code}
       jobTypes={jobTypes.map((t) => ({ code: t.code, field_id: t.field_id, name: t.name }))}
-      fields={fields.map((f) => ({ id: f.id, name: f.name, open: f.open, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep } }))} />
+      fields={fields.filter((f) => !f.retired_to || f.id === values.fieldId).map((f) => ({ id: f.id, name: f.name, open: f.open, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep } }))} />
   );
 }

@@ -1,0 +1,48 @@
+// Which industries each platform template is written for (client checklist, item 74.5): a sub-bracket's id, or a whole bracket's id when the
+// template serves every sub-bracket in it. A business whose sub-bracket has no template of its own is offered its bracket's. A template
+// tagged nothing (raising money, starting a company, a research report) is for every industry. All are written for the UK first.
+export const TEMPLATE_INDUSTRIES: Record<string, string[]> = {
+  // the prototype's five
+  "settlement-layer": ["crypto.protocols"],
+  "token-launch": ["crypto"],
+  "audit-and-ship": ["crypto.audits", "technology.cybersecurity"],
+  "app-surface": ["technology.software", "crypto"],
+  raise: [],
+  // the base templates
+  "bridge-build": ["crypto.infrastructure", "crypto.protocols"],
+  "company-start": [],
+  "dao-setup": ["crypto.protocols"],
+  "data-product": ["technology.ai-data", "crypto.infrastructure"],
+  "developer-platform": ["technology.software", "crypto.infrastructure"],
+  "dex-launch": ["crypto.defi"],
+  "incident-recovery": ["crypto.audits", "technology.cybersecurity"],
+  "lending-market": ["crypto.defi"],
+  "nft-collection": ["crypto.nfts"],
+  "payments-product": ["finance.payments", "crypto.exchanges"],
+  "research-report": [],
+  "rwa-tokenisation": ["crypto.defi", "finance.investing"],
+  "stablecoin-issue": ["crypto.defi", "finance.payments"],
+  "swimming-pool": ["construction", "leisure.venues"],
+  "validator-business": ["crypto.infrastructure"],
+  "wallet-product": ["crypto.exchanges"],
+  // the starters
+  "starter-meme-coin": ["crypto"],
+  "starter-launchpad": ["crypto.defi"],
+  "starter-restaurant": ["hospitality.restaurants", "hospitality"],
+  "starter-cafe": ["hospitality.cafes"],
+  "starter-clothing-brand": ["shops.fashion", "manufacturing.clothing", "shops.online"],
+  "starter-shoe-brand": ["manufacturing.clothing", "shops.fashion"],
+  "starter-online-shop": ["shops.online", "shops.marketplace", "shops"],
+  "starter-saas-product": ["technology.software", "technology"],
+  "starter-mobile-app": ["technology.software"],
+  "starter-telegram-mini-app": ["technology.software", "crypto.nfts"],
+  "starter-nft-collection": ["crypto.nfts"],
+  "starter-dao": ["crypto.protocols", "community"],
+  "starter-podcast-channel": ["media.music-audio", "media.film-tv", "media.creators"],
+  "starter-local-agency": ["home", "media.agencies"],
+  "starter-event": ["leisure.events", "hospitality.catering"],
+  "starter-airbnb-renovation": ["property.landlords", "construction.fit-out"],
+  "starter-fitness-studio": ["beauty.gyms", "beauty.studios", "beauty"],
+  "starter-bakery": ["hospitality.cafes", "manufacturing.food-drink", "shops.food"],
+  "starter-newsletter-media": ["media.publishing", "media"],
+};

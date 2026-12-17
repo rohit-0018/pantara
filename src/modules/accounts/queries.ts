@@ -122,7 +122,16 @@ export async function verifyTargetFor(personId: string, email: string): Promise<
 /** What the person said they came for at sign-up (0054), or nothing yet. */
 export async function preferencesOf(personId: string) {
   const r = await db().selectFrom("onboarding_preferences").selectAll().where("person_id", "=", personId).executeTakeFirst();
-  return r ? { ...r, min_job_minor: r.min_job_minor === null ? null : BigInt(r.min_job_minor) } : null;
+  return r ? { ...r, min_job_minor: r.min_job_minor === null ? null : BigInt(r.min_job_minor), monthly_budget_minor: r.monthly_budget_minor === null ? null : BigInt(r.monthly_budget_minor) } : null;
+}
+
+/** A person's own links and what Pantara AI drafted from them (client checklist, items 80.5 and 81): for their own sign-up and Settings. */
+export async function linksOf(personId: string) {
+  const [links, lines] = await Promise.all([
+    db().selectFrom("person_links").select(["kind", "url", "read_at", "read_problem"]).where("person_id", "=", personId).execute(),
+    db().selectFrom("imported_lines").select(["id", "part", "body", "source_kind", "source_url", "said_by_them", "confirm_hint", "state"]).where("person_id", "=", personId).where("state", "!=", "dropped").orderBy("created_at", "desc").limit(20).execute(),
+  ]);
+  return { links, lines };
 }
 
 /** Whether the person has asked to join a company (0053): with no company of their own, that counts as answering "who". */

@@ -64,11 +64,11 @@ describe("suggest_replies", () => {
   it("a price chip carries the plan's own figure, replaces the model's numbers, and is absent for a thin row", async () => {
     const { actor, planId } = await planned();
     const chips = await replyChips({ replies: ["Set job 1 to £9,999", "Leave it unpriced", "Ask me later"], planId, seq: 1 }, actor);
-    expect(chips[0]).toBe("Set job 1 to £2,000 (what settled Front End work pays)");
+    expect(chips[0]).toBe("Set job 1 to £2,000 (what settled Websites work pays)");
     expect(chips.slice(1)).toEqual(["Leave it unpriced", "Ask me later"]);
     expect(await replyChips({ replies: ["Set job 2 to £500", "Leave it unpriced", "Ask me later"], planId, seq: 2 }, actor)).toEqual(["Leave it unpriced", "Ask me later"]);
     expect(await replyChips({ replies: ["Set job 1 to £500", "Leave it unpriced"], planId: "not-an-id", seq: 1 }, actor)).toEqual([]); // under two left, and no server chip
-    expect(await replyChips({ replies: ["Keep job 1 unpriced", "Within 2 weeks", "650", "1,000"], planId, seq: "1" }, actor)).toEqual(["Set job 1 to £2,000 (what settled Front End work pays)", "Keep job 1 unpriced", "Within 2 weeks"]);
+    expect(await replyChips({ replies: ["Keep job 1 unpriced", "Within 2 weeks", "650", "1,000"], planId, seq: "1" }, actor)).toEqual(["Set job 1 to £2,000 (what settled Websites work pays)", "Keep job 1 unpriced", "Within 2 weeks"]);
     expect(await replyChips({ replies: ["Keep job 1 unpriced", "Within 2 weeks", "Set it to £650"] }, actor)).toEqual(["Keep job 1 unpriced", "Within 2 weeks"]); // no price from the model, plan row or not
   });
 
@@ -90,7 +90,7 @@ describe("suggest_replies", () => {
     const s = shows(await say({ threadId: null, message }, { actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
     const r = await runTurn({ actor, threadId: s.threadId, message, history: s.history, planIds: [planId], emit: () => {} });
     const replies = r.parts.find((p) => p.type === "replies");
-    expect(replies).toEqual({ type: "replies", items: ["Set job 1 to £2,000 (what settled Front End work pays)", "Leave it"], q: "What price should job 1 be?" });
+    expect(replies).toEqual({ type: "replies", items: ["Set job 1 to £2,000 (what settled Websites work pays)", "Leave it"], q: "What price should job 1 be?" });
     expect(r.parts.some((p) => p.type === "chips")).toBe(false);
     expect(r.parts.some((p) => p.type === "tool" && p.name === "suggest_replies")).toBe(false);
     const sent = (replies as { items: string[] }).items[0]!;

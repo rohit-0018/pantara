@@ -6,8 +6,10 @@ import { readParams } from "@/core/params";
 import { ActForm } from "@/ui/ActForm";
 import { Mark } from "@/ui/Mark";
 import { stepsFor, STEPS, READS, answered, resumeAt, important } from "@/modules/accounts/onboarding";
-import { preferencesOf, askedToJoin, onboardedAt } from "@/modules/accounts/queries";
-import { allFields } from "@/modules/companies/queries";
+import { preferencesOf, askedToJoin, onboardedAt, linksOf } from "@/modules/accounts/queries";
+import { industriesOf } from "@/modules/companies/queries";
+import { fieldTree, industryTree } from "@/core/industry-reads";
+import { loginProvider } from "@/core/ports/login";
 import { skipOnboardingAction } from "@/app/_actions/onboarding";
 import { signOutAction } from "@/app/_actions/auth";
 import { IntentStep } from "@/modules/accounts/ui/onboarding/IntentStep";
@@ -17,6 +19,7 @@ import { CompanyStep } from "@/modules/accounts/ui/onboarding/CompanyStep";
 import { FindStep } from "@/modules/accounts/ui/onboarding/FindStep";
 import { SectorsStep } from "@/modules/accounts/ui/onboarding/SectorsStep";
 import { PrefsStep } from "@/modules/accounts/ui/onboarding/PrefsStep";
+import { LinksStep } from "@/modules/accounts/ui/onboarding/LinksStep";
 import { DoneStep } from "@/modules/accounts/ui/onboarding/DoneStep";
 import { CheckDetails } from "@/modules/accounts/ui/onboarding/CheckDetails";
 import { WizardFrame } from "@/modules/accounts/ui/onboarding/WizardFrame";
@@ -27,15 +30,16 @@ export const metadata = { title: "Get started" };
 /** The few questions after joining, one at a time, as a wizard over the app (client call 2026-10-19, items 16 and 24; Rohit 2026-10-24):
  *  the required question first, with no Skip and no close until it is answered; then the optional ones, each with Skip. Every member page
  *  opens here until the questions are finished or skipped (the member template), and a refresh lands on the same unanswered question. */
-export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; q?: string }> }) {
+export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; q?: string; login?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/start");
   if (!actor.verified) redirect("/verify?to=/start");
   const canCompany = !!actor.companyId && allowed(actor, "company.record", null).ok;
   const steps = stepsFor(canCompany);
-  const [catalogue, wants, asked, finished] = await Promise.all([allFields(), preferencesOf(actor.personId), actor.companyId ? true : askedToJoin(actor.personId), onboardedAt(actor.personId)]);
-  const done = answered(wants, !!actor.companyId || asked);
+  const [fields, industries, wants, asked, finished, links, ours] = await Promise.all([fieldTree(), industryTree(), preferencesOf(actor.personId), actor.companyId ? true : askedToJoin(actor.personId), onboardedAt(actor.personId), linksOf(actor.personId), canCompany ? industriesOf(actor.companyId!) : null]);
+  const done = answered(wants, !!actor.companyId || asked, links.links.length > 0);
+  const company = ours ? { main: ours.main?.id ?? null, more: ours.more.map((m) => m.id), other: ours.note?.words ?? null, filedAs: ours.note?.filed_name ?? null } : null;
   const want = sp.step ?? resumeAt(steps, done); // no step named: the first question still unanswered, which is what "come back" means
   const branch = STEPS.find((s) => "branch" in s && s.id === want);
   const at = Math.max(0, steps.findIndex((s) => s.id === (branch ? "who" : want))); // a "who" answer's own step counts as "who"
@@ -103,8 +107,9 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
               {step.id === "me" && <MeStep personId={actor.personId} companyId={actor.companyId} settings={actor.settings} />}
               {step.id === "company" && <CompanyStep />}
               {step.id === "find" && <FindStep q={sp.q} actor={actor} />}
-              {step.id === "sectors" && <SectorsStep next={next} submit={submit} had={wants} fields={catalogue} />}
+              {step.id === "sectors" && <SectorsStep next={next} submit={submit} had={wants} fields={fields} industries={industries} company={company} />}
               {step.id === "prefs" && <PrefsStep next={next} submit={submit} had={wants} currency={actor.settings.currency} />}
+              {step.id === "links" && <LinksStep next={next} submit={submit} had={links} linkedIn={!!loginProvider("linkedin")} said={sp.login} />}
               {step.id === "done" && <DoneStep had={wants} actor={actor} checkDetails={<CheckDetails personId={actor.personId} />} rooms={actor.companyId ? <SuggestedRooms actor={actor} fields={wants?.sectors ?? []} /> : null} />}
             </div>
             {/* Skip comes only once nothing important is left (Rohit 2026-10-24) */}

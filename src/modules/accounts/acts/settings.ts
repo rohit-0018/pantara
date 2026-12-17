@@ -49,7 +49,10 @@ export const updateProfile = defineAct({
     may(actor, "person.self", null);
     const bad = input.name && input.name !== actor.personName ? personNameProblem(input.name, actor.operator) : null; // 25 I-1
     if (bad) throw new Refused(bad, "name");
-    await tx.updateTable("persons").set({ name: input.name ?? null, headline: input.headline ?? null, bio: input.bio ?? null }).where("id", "=", actor.personId).execute();
+    // a line kept from the person's own pages stays marked "Said by them" (0166) only while it is the words that came from there
+    const was = await tx.selectFrom("persons").select(["headline", "bio"]).where("id", "=", actor.personId).forUpdate().executeTakeFirstOrThrow();
+    const headline = input.headline ?? null, bio = input.bio ?? null;
+    await tx.updateTable("persons").set({ name: input.name ?? null, headline, bio, ...(headline !== was.headline ? { headline_said_by: null } : {}), ...(bio !== was.bio ? { bio_said_by: null } : {}) }).where("id", "=", actor.personId).execute();
     await emit({ name: "profile.changed", subjectType: "person", subjectId: actor.personId });
     return did("Your profile is updated.", { href: "/settings#account" });
   },

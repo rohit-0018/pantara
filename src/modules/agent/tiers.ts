@@ -25,6 +25,9 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.answerLife": "draft", "accounts.saveLife": "commit", "accounts.draftLife": "draft", "accounts.setCofounding": "commit",
   "accounts.askIntro": { never: "An introduction request is sent by the person from the other person's card, never by the AI." },
   "accounts.requestExport": "commit",
+  // sign-up links (client checklist, item 81): the links and the drafted card are the person's own; the LinkedIn name and photo come with signing in
+  "accounts.saveLinks": "commit", "accounts.draftWorkCard": "draft", "accounts.decideImportedLine": "commit",
+  "accounts.takeProviderProfile": { never: AUTH },
   "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },
   "accounts.cancelDeletion": { never: AUTH },
   "accounts.changeEmail": { never: AUTH }, "accounts.cancelEmailChange": { never: AUTH }, "accounts.confirmEmailChange": { never: AUTH },
@@ -65,11 +68,12 @@ export const TIERS: Record<string, Tier | Never> = {
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies
-  "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.changeHandle": "commit",
+  "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.setIndustries": "commit", "companies.fillIndustryFromCodes": "commit", "companies.changeHandle": "commit",
   // Pantara AI never takes on or lets go of staff (Checklist Part 5 item 62.4; core/agent/guard.ts STAFF): Team is the owner's own screen
   "companies.inviteMember": { never: STAFF }, "companies.withdrawInvite": "commit", "companies.acceptInvite": "commit",
   "companies.requestToJoin": "commit", "companies.decideJoinRequest": { never: STAFF },
   "companies.changeRole": { never: STAFF }, "companies.removeMember": { never: STAFF }, "companies.transferOwnership": "money", "companies.leave": "money",
+  "companies.decideIndustryProposal": { never: OPERATOR },
 
   "directory.shortlist": "draft", "directory.unshortlist": "draft",
 

@@ -90,7 +90,7 @@ export default async function PersonProfile({ params }: P) {
     <div className="relative isolate grid gap-6 pt-2 max-w-[1180px] w-full mx-auto min-w-0">
       <Link href={`${companyHref}#people`} className="justify-self-start inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 hover:text-ink">← {c.name}</Link>
       <ProfileCard f={{
-        name, initials: initialsFor(p.name, c.handle), picture: p.picture ?? look.picture, hue: look.hue, headline: p.headline, where: { role, company: { name: c.name, href: companyHref } },
+        name, initials: initialsFor(p.name, c.handle), picture: p.picture ?? look.picture, hue: look.hue, headline: p.headline, headlineFrom: p.headline ? p.headline_said_by : null, where: { role, company: { name: c.name, href: companyHref } },
         location: c.location, trade: c.trade,
         // PLACEHOLDER (backend): the record reads the company's links, not the person's own (social_links.person_id has no visibility rule on
         // the record yet), so the head shows the company's links

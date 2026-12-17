@@ -1,47 +1,52 @@
-// Stage 4 · sectors, asked by what the person ticked on Stage 2 (Kirill 2026-10-21); nothing ticked asks the doer's question.
+// Question 3 · your industry or your fields of work (client checklist, item 80.3), asked by what the person ticked on question 2: an owner
+// gives the business's industry (one main sub-bracket and up to two more, item 73), a worker up to five fields of work (item 76), an
+// investor the industries they back. Nothing ticked asks the worker's question, as before. Both lists are data (0166).
 import { ActForm } from "@/ui/ActForm";
 import { Field, Textarea } from "@/ui/prim";
-import { SUBSECTORS, FUND_STAGES } from "../../wants";
+import { IndustryPicker, FieldPicker } from "@/ui/TaxonomyPickers";
+import { MAX_WORK_FIELDS, MAX_MORE_INDUSTRIES } from "@/core/industries";
+import type { FieldTree, IndustryTree } from "@/core/industry-reads";
+import { rolesOf } from "../../wants";
 import { Tick, Ticks } from "./Tick";
 import { onboardSectorsAction } from "@/app/_actions/onboarding-wants";
 
-type Had = { intents: string[]; sectors: string[]; subsectors: string[]; need_note: string | null; fund_stages: string[]; fund_industries: string[] } | null;
+type Had = { intents: string[]; sectors: string[]; need_note: string | null; fund_industries: string[]; industries?: string[]; industry_other?: string | null } | null;
 
-export function SectorsStep({ next, submit, had, fields }: { next: string; submit: string; had: Had; fields: { id: string; name: string }[] }) {
-  const ticked = new Set(had?.intents ?? []);
-  const does = ticked.has("do") || !(ticked.has("need") || ticked.has("fund"));
+export function SectorsStep({ next, submit, had, fields, industries, company }: { next: string; submit: string; had: Had; fields: FieldTree; industries: IndustryTree;
+  /** the company's industry as it stands, when the person may edit it */ company?: { main: string | null; more: string[]; other: string | null; filedAs: string | null } | null }) {
+  const role = rolesOf(had?.intents ?? []);
+  const main = company?.main ?? had?.industries?.[0] ?? null;
+  const more = company?.more ?? had?.industries?.slice(1) ?? [];
   return (
-    <ActForm action={onboardSectorsAction} submit={submit} tone="dark" className="grid gap-6">
+    <ActForm action={onboardSectorsAction} submit={submit} tone="dark" className="grid gap-7">
       <input type="hidden" name="next" value={next} />
-      {(does || ticked.has("need")) && <input type="hidden" name="shown" value="sectors" />}
-      {(does || ticked.has("need")) && (
-        <fieldset className="grid gap-3">
-          <legend className="text-[17px] font-bold mb-1">{does ? "What sectors do you work in?" : "What do you need to get done?"}</legend>
-          <p className="text-[13px] text-ink-3">Tick a sector to see its parts.</p>
-          {fields.map((f) => (
-            <div key={f.id} className="grid gap-2">
-              <input type="checkbox" id={`sector-${f.id}`} name="sectors" value={f.id} defaultChecked={had?.sectors.includes(f.id)} className="peer sr-only" />
-              <label htmlFor={`sector-${f.id}`} className="w-fit cursor-pointer rounded-full border border-line px-3.5 py-1.5 text-[13.5px] font-semibold peer-checked:bg-brand-deep peer-checked:text-oink peer-checked:border-transparent peer-focus-visible:ring-2 peer-focus-visible:ring-brand">{f.name}</label>
-              <div className="hidden peer-checked:flex flex-wrap gap-2 pl-4">
-                {(SUBSECTORS[f.id] ?? []).map((s) => <Tick key={s} name="subsectors" value={`${f.id}:${s}`} label={s} on={had?.subsectors.includes(`${f.id}:${s}`)} />)}
-              </div>
-            </div>
-          ))}
-        </fieldset>
+      {role.owner && (
+        <section className="grid gap-3">
+          <input type="hidden" name="shown" value="industry" />
+          <h2 className="text-[17px] font-bold">What industry is your business in?</h2>
+          <p className="text-[13px] text-ink-3">Pick the closest. It decides which Studio templates you see first and who finds you in the Directory.</p>
+          <IndustryPicker tree={industries} main={main} more={more} other={company?.other ?? had?.industry_other ?? null} filedAs={company?.filedAs ?? null} max={MAX_MORE_INDUSTRIES} />
+        </section>
       )}
-      {ticked.has("need") && (
+      {role.owner && (
         <>
           <input type="hidden" name="shown" value="need" />
-          <Field label="In a sentence, what do you need done?" hint="For example: an audit of two contracts before launch."><Textarea name="need_note" rows={2} maxLength={300} defaultValue={had?.need_note ?? ""} /></Field>
+          <Field label="In a sentence, what do you need done?" hint="For example: a fit-out and a website before we open in March."><Textarea name="need_note" rows={2} maxLength={300} defaultValue={had?.need_note ?? ""} /></Field>
         </>
       )}
-      {ticked.has("fund") && (
-        <div className="grid gap-4">
+      {role.worker && (
+        <section className="grid gap-3">
+          <input type="hidden" name="shown" value="sectors" />
+          <h2 className="text-[17px] font-bold">What work do you do?</h2>
+          <FieldPicker tree={fields} name="sectors" picked={had?.sectors ?? []} max={MAX_WORK_FIELDS} legend="Your fields of work" />
+        </section>
+      )}
+      {role.investor && (
+        <section className="grid gap-3">
           <input type="hidden" name="shown" value="fund" />
-          <h2 className="text-[17px] font-bold">What do you like to fund?</h2>
-          <Ticks legend="What stage of companies">{FUND_STAGES.map((s) => <Tick key={s} name="fund_stages" value={s} label={s} on={had?.fund_stages.includes(s)} />)}</Ticks>
-          <Ticks legend="What industries, Web3 and Web2">{fields.map((f) => <Tick key={f.id} name="fund_industries" value={f.id} label={f.name} on={had?.fund_industries.includes(f.id)} />)}</Ticks>
-        </div>
+          <h2 className="text-[17px] font-bold">What industries do you back?</h2>
+          <Ticks legend="Pick any; none means every industry">{industries.map((b) => <Tick key={b.id} name="fund_industries" value={b.id} label={b.name} on={had?.fund_industries.includes(b.id)} />)}</Ticks>
+        </section>
       )}
     </ActForm>
   );
