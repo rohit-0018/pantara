@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OutcomesRoom } from "@/modules/outcomes/ui/OutcomesRoom";
 import { Suspense } from "react";
 import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
@@ -541,6 +542,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </Rows>
       </SettingsRoom>
 
+      {company && <Suspense fallback={<RoomLoading rows={2} />}><OutcomesRoom actor={actor} /></Suspense>}
       {company && <Suspense fallback={<RoomLoading rows={1} />}><StyleRoom actor={actor} /></Suspense>}
       {company && <Suspense fallback={<RoomLoading rows={3} />}><MemoryRoom actor={actor} tz={me.timezone} /></Suspense>}
 

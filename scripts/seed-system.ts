@@ -68,6 +68,8 @@ const schedules = [
   { name: "projects.weeklyBriefs", cron: "0 7 * * 1", kind: "projects.weeklyBriefs" }, // each project's weekly brief, Monday 07:00 London (Checklist 38.1)
   { name: "projects.dailyBriefs", cron: "30 7 * * *", kind: "projects.dailyBriefs" }, // the daily brief, for the projects that switched it on (Checklist 38.2)
   { name: "projects.alerts", cron: "*/30 * * * *", kind: "projects.alerts" }, // jobs running late, told once per job and deadline (Checklist 38.3)
+  { name: "outcomes.rollup", cron: "10 2 * * *", kind: "outcomes.rollup" }, // the outcomes library kept, measured again after the work and rebuilt, anonymised (Checklist Part 5 items 60, 72)
+  { name: "outcomes.measure", cron: "25 */6 * * *", kind: "outcomes.collect" }, // results measured again after the work, four times a day (Part 5 item 60)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)

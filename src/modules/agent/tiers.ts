@@ -129,6 +129,10 @@ export const TIERS: Record<string, Tier | Never> = {
   "records.revokeCredential": "money", "records.removeDocument": "money", "records.removeImage": "money",
   "records.uploadDocument": { never: FILES }, "records.uploadImage": { never: FILES }, "jobs.attachRaiseDocument": { never: FILES }, "jobs.removeRaiseDocument": "commit",
 
+  "outcomes.setAccountsConsent": { never: "Whether a company's accounts join the outcomes library is the owner's own choice, made in Settings." }, "outcomes.share": "commit", "outcomes.stopSharing": "commit", // Checklist 72, 74
+  "projects.allowCopy": "commit", "projects.copyPlan": "commit", // Checklist 73: a proposal the owner confirms
+  "api.createKey": { never: "An API key is made by the owner on the API page and shown once there." }, "api.revokeKey": "money", "api.sendWork": { never: "Work comes in through the API with a key; in a conversation a job is posted with the Studio." }, // Checklist 75
+
   "seo.scan": "commit", "seo.postProposed": "commit", "seo.watchSite": "commit", "seo.businessCheck": "commit",
   "seo.setBrands": "commit", "seo.addPrompt": "commit", "seo.editPrompt": "commit", "seo.retirePrompt": "commit", "seo.runAnswers": "commit", "seo.createBrandProject": "commit", "seo.markDone": "commit", "seo.trackCompetitor": "commit", "seo.setFacts": "commit", "seo.shareRun": "commit", "seo.unshareRun": "commit", "seo.setWeekly": "commit", "seo.syncGoogleData": "commit",
   "seo.connectGoogleData": { never: AUTH }, "seo.disconnectGoogleData": { never: AUTH }, "seo.chooseGoogleData": { never: "The site and property are picked on the First-party tab from the list Google gives." },

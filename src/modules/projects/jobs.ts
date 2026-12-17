@@ -79,9 +79,17 @@ registerJob("projects.readIdeas", async (payload) => {
     const scan = await db().selectFrom("visibility_scans").select(["site", "done_at", "findings", "proposed_jobs"]).where("company_id", "=", p.company_id).where("state", "=", "done").where("site", "is not", null).orderBy("done_at", "desc").limit(1).executeTakeFirst();
     if (!scan) continue;
     const f = (scan.findings ?? {}) as { facts?: { status?: number }; findings?: { key: string; ok: boolean; says: string; fix: string | null; field: string | null; note?: boolean }[]; score?: number };
+    // what a field's work typically costs: the outcomes library's finished work first (Part 5 item 72: Ideas suggest from it), else the
+    // settled prices snapshot; and what it did to results elsewhere, from the library's measured jobs
+    const lib = await db().selectFrom("outcome_stats").select(["field_id", "currency", "cost_p50", "n", "result_delta_p50", "result_unit", "results_n"]).where("type_code", "=", "").where("doer", "=", "people").where("n", ">=", 3).execute();
     const typicalRows = await db().selectFrom("price_stats_daily").select(["field_id", "p50", "currency", "n", "day"]).where("n", ">=", 3).orderBy("day", "desc").limit(400).execute();
-    const typical = (fieldId: string) => { const r = typicalRows.find((x) => x.field_id === fieldId && x.p50 != null); return r ? { minor: BigInt(r.p50!), currency: r.currency } : null; };
-    const drafts = ideasFromScan({ site: scan.site!, at: new Date(scan.done_at as unknown as string), status: f.facts?.status ?? null, findings: f.findings ?? [], proposed: (scan.proposed_jobs ?? []) as never, score: f.score ?? null }, typical);
+    const typical = (fieldId: string) => {
+      const l = lib.find((x) => x.field_id === fieldId && x.cost_p50 != null);
+      if (l) return { minor: BigInt(l.cost_p50!), currency: l.currency };
+      const r = typicalRows.find((x) => x.field_id === fieldId && x.p50 != null); return r ? { minor: BigInt(r.p50!), currency: r.currency } : null;
+    };
+    const results = (fieldId: string) => { const l = lib.filter((x) => x.field_id === fieldId && x.results_n >= 3 && x.result_delta_p50 != null).sort((a, b) => b.results_n - a.results_n)[0]; return l ? { deltaP50: Number(l.result_delta_p50), unit: l.result_unit ?? "", n: l.results_n } : null; };
+    const drafts = ideasFromScan({ site: scan.site!, at: new Date(scan.done_at as unknown as string), status: f.facts?.status ?? null, findings: f.findings ?? [], proposed: (scan.proposed_jobs ?? []) as never, score: f.score ?? null }, typical, "GBP", results);
     if (!drafts.length) continue;
     const fields = new Set((await db().selectFrom("fields").select("id").where("open", "=", true).execute()).map((x) => x.id));
     await tx(async (t) => {

@@ -90,7 +90,7 @@ export function PlanTimeline({ lines, tz, code, planId }: { lines: BrickLine[]; 
               <tr key={l.seq} id={`brick-${l.seq}`} data-hold={l.hold ? "yes" : undefined} className={`border-t border-line align-top ${l.hold ? "bg-[var(--color-warn-lit,#fdecec)]" : ""}`}>
                 <td className="px-3 py-2 font-semibold text-ink [overflow-wrap:anywhere]">{l.title}{l.hold && <span className="block text-[11.5px] font-semibold" style={{ color: "var(--color-warn-deep, #9b1c1c)" }}>Holding it up: {l.hold}</span>}</td>
                 <td className="px-3 py-2 text-ink-2">{l.who}</td><td className="px-3 py-2 text-ink-2">{l.price}</td><td className="px-3 py-2 text-ink-2">{l.held}</td><td className="px-3 py-2 text-ink-2">{l.checks}</td>
-                <td className="px-3 py-2 text-ink-2">{l.due ? fmtDate(new Date(`${l.due}T12:00:00Z`), tz) : "No date"}</td><td className="px-3 py-2 text-ink-2">{l.status}</td>
+                <td className="px-3 py-2 text-ink-2">{l.due ? fmtDate(new Date(`${l.due}T12:00:00Z`), tz) : "No date"}</td><td className="px-3 py-2 text-ink-2">{l.status}{l.done && <> · <Link href={`/projects/${code}/plans/${planId}/receipt/${l.seq}`} className="underline underline-offset-2 font-semibold">Receipt</Link></>}</td>
               </tr>
             ))}
           </tbody>

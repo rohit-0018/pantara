@@ -36,6 +36,10 @@ export const rules = {
   // a project's briefs and alerts are told to the owner, so the owner sets them (Checklist 38)
   "project.alerts": (({ actor, subject }) => subject.companyId !== actor.companyId ? "That project is not your company's." : actor.role === "owner" ? true : "Only an owner changes a project's briefs and alerts.") as Rule<{ companyId: string }>,
   "company.plan": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change the plan.") as Rule<unknown>,
+  // what leaves Pantara (a shared result, a plan others may copy, the business's accounts in the outcomes library) is the owner's yes (Part 5 items 72-74)
+  "company.share": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.role === "owner" ? true : "Only an owner decides what the company shares outside it.") as Rule<unknown>,
+  // a key lets another AI tool send work as the company, so only an owner makes or revokes one (Part 5 item 75)
+  "company.api": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.role === "owner" ? true : "Only an owner can make or revoke keys for other AI tools.") as Rule<unknown>,
   "company.transfer": (({ actor }) => actor.role === "owner" ? true : "Only an owner can hand the account over.") as Rule<unknown>,
   "membership.remove": (({ actor, subject }) => {
     if (actor.role !== "owner") return "Only an owner can remove somebody.";

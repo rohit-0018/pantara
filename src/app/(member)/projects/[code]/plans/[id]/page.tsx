@@ -19,6 +19,8 @@ import { PlanHead, PlanTimeline, brickLines } from "@/modules/projects/ui/PlanPa
 import { allFields } from "@/modules/companies/queries";
 import { mySocieties } from "@/modules/societies/queries";
 import { jobCards, brickLooks } from "../../cards";
+import { sharesOf, shareKey } from "@/modules/outcomes/share-queries";
+import { ShareResult } from "@/modules/outcomes/ui/ShareResult";
 
 export async function generateMetadata(): Promise<Metadata> { return { title: "Plan" }; }
 
@@ -63,6 +65,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   return (
     <div className="grid gap-5 pt-2 w-full min-w-0">
       <PlanHead meta={meta} card={card} code={p.code} plans={others} canEdit={canEdit} gate={gate()} tz={tz} />
+      {/* a finished milestone can be shared by a link back to Pantara (Checklist Part 5 item 74); private until the owner shares it */}
+      {card.status === "done" && <ShareResult kind="milestone" subject={id} shareId={(await sharesOf(actor.companyId)).get(shareKey("milestone", id)) ?? null} gate={allowed(actor, "company.share", null)} what="This milestone" />}
       {!canAct.ok && <WhyNot why={canAct.why} />}
       <MadeHere ws={ws} canEdit={canEdit} />
       <div id="run" className="scroll-mt-4"><RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} /></div>

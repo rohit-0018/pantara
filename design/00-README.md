@@ -37,6 +37,7 @@ Read in this order the first time:
 | 39 | `39-venture-brief.md` | The venture brief: one living document per project, proposals Pantara AI makes and the owner accepts, what reaches pieces and hired workers |
 | 41 | `41-activity.md` | The activity record: Studio turns, pages and clicks (with the person only under analytics consent), read at /ops/activity, kept 180 days |
 | 48 | `48-money-profit.md` | Money & profit: where each number comes from, the estimates form, and the formulas for break-even, weeks of cash left and profit per item |
+| 55 | `55-outcomes-sharing.md` | The outcomes library, receipts for every finished brick, copying a real plan, shared results and the API for other AI tools: tables, jobs, reads, calls |
 
 The coding guideline that every change must follow is at the repo root: `GUIDELINES.md`.
 `CLAUDE.md` at the root points the AI at both.
@@ -86,8 +87,6 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 - [45 · Release test suite](45-release-test-suite.md) — the live-site cases to run after a large change (payments, privacy, Studio, projects, site checks), with the last round's result.
 - [46 · Standing orders, budget pots and approval limits](46-standing-orders.md) — the 2026-12-07 ask as a design for Kirill and Jamie to agree: three parts, what can be built now, six questions.
 - [47 · How Upwork lets outside AI agents hire people](47-agents-hiring-research.md) — the 2026-12-07 research: what Upwork's MCP server lets an agent do, the person-confirms rule, and a suggested Pantara door for outside assistants, with three questions
-<<<<<<< HEAD
 - [50 · Briefs and alerts](50-briefs-alerts.md) — Checklist 38, 39, 61: the weekly and daily brief per project, every line linked to its source, the alert switches (late job, pot at 80%, website down, Rule crossed live; cash and reviews waiting on a connector), in the app, by email and on Telegram
-=======
 - [49 · Switches, not paywalls](49-switch-credits.md) — Checklist 43-44: each switch's rough monthly credits shown once before it first goes on, the 80% warning once a month, a top-up asked for or background AI work paused, checked only before a run starts.
->>>>>>> worktree-agent-a8846e32cfa402c51
+- [55 · Outcomes, receipts, copying, sharing and the API](55-outcomes-sharing.md) — Checklist 60, 67-68, 72-75: every finished brick kept once with its cost, time, doer, checks and measured result; the anonymised library the Studio, Pantara AI and Ideas read; a receipt for every finished brick; starting from a real plan; results shared by link; keys and calls for other AI tools.

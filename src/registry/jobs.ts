@@ -33,3 +33,6 @@ import "@/modules/crm/jobs";
 import "@/modules/network/jobs";
 import "@/modules/connectors/jobs";
 import "@/modules/crm/events";
+import "@/modules/outcomes/jobs";
+import "@/modules/outcomes/events";
+import "@/modules/api/events";
