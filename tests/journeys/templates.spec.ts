@@ -41,6 +41,9 @@ test("a starter template asks its own questions, then opens a project fitted to 
   await expect(page).toHaveURL(/\/projects\/P-[A-Z2-9]+/, { timeout: 30_000 });
   await expect(page.getByText('Your plan from the template "Open a bakery"')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Your plan from the template "Open a bakery"\s*Based in Leeds\./)).toBeVisible(); // the brief keeps a hidden copy of the objective
-  await expect(page.getByText(/^Left out: /).first()).toBeVisible();
+  await expect(page.getByText(/^Left out: /).filter({ visible: true }).first()).toBeVisible(); // the conversation's summary
+  // and kept on the project in its own fold (Checklist 32): each answer and the jobs it left out
+  await page.getByText("From a template", { exact: true }).first().click();
+  await expect(page.locator("#template").getByText(/^Left out: /).first()).toBeVisible();
   await expect(page.getByText(/The plan: \d+ jobs/)).toBeVisible();
 });
