@@ -1498,11 +1498,54 @@ export interface PriceViews {
   person_id: string;
 }
 
+export interface ProjectAlerts {
+  body: string | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  href: string;
+  id: string;
+  key: string;
+  kind: string;
+  project_id: string;
+  title: string;
+}
+
+export interface ProjectAlertSettings {
+  company_id: string;
+  currency: string | null;
+  kind: string;
+  on: boolean;
+  project_id: string;
+  threshold_minor: Int8 | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface ProjectBrickLooks {
   brick: string;
   company_id: string;
   day: Generated<Timestamp>;
   project_id: string;
+}
+
+export interface ProjectBriefs {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  kind: string;
+  lines: Generated<Json>;
+  period: string;
+  project_id: string;
+  sent_at: Timestamp | null;
+}
+
+export interface ProjectBriefSettings {
+  company_id: string;
+  daily: Generated<boolean>;
+  project_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  weekly: Generated<boolean>;
 }
 
 export interface ProjectCollaborators {
@@ -2378,7 +2421,11 @@ export interface DB {
   price_alerts: PriceAlerts;
   price_stats_daily: PriceStatsDaily;
   price_views: PriceViews;
+  project_alert_settings: ProjectAlertSettings;
+  project_alerts: ProjectAlerts;
   project_brick_looks: ProjectBrickLooks;
+  project_brief_settings: ProjectBriefSettings;
+  project_briefs: ProjectBriefs;
   project_collaborators: ProjectCollaborators;
   project_dependencies: ProjectDependencies;
   project_documents: ProjectDocuments;

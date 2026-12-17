@@ -1,16 +1,22 @@
 // projects.readDocument: a project's document read once, in the background. A text file is kept as it is (up to DIGEST_CHARS); a PDF is
 // read by the model for 5 credits and its facts kept, never invented. No model, no credits, or an unreadable file: the document stays,
 // marked unread with the reason, and costs nothing (metered refunds anything not answered).
-import { registerJob } from "@/core/jobs";
+import { registerJob, enqueue } from "@/core/jobs";
 import { uuidv7 } from "@/core/ids";
 import { db, tx, type Tx } from "@/core/db/client";
 import { readStored } from "@/core/files";
 import { engine, metered, creditPrice } from "@/core/ports/engine";
 import { Refused } from "@/core/errors";
-import { notify } from "@/core/notify";
+import { notify, notifyCompany } from "@/core/notify";
 import { log } from "@/core/log";
 import { READ_KIND } from "./acts/documents";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
+import { sql } from "kysely";
+import { env } from "@/core/env";
+import { telegramPort, TelegramRefused } from "@/core/ports/telegram";
+import { briefLines } from "./brief-queries";
+import { briefText, linesOf, periodFor, SECTION_WORDS, type BriefKind } from "./briefs";
+import { raiseAlert, tellTelegram } from "./events";
 
 export const DIGEST_CHARS = 6000;
 export const READ_SYSTEM = "You read one document a company attached to its project on Pantara, a work marketplace. Write down the facts someone planning the project's work needs: what the business or project is, its figures (money, dates, sizes, locations), its constraints and anything already decided. Plain sentences or short lines, at most 300 words, no headings, no advice. Use only what the document says; if it cannot be read, answer exactly UNREADABLE.";
@@ -58,3 +64,78 @@ export async function proposeBrandName(t: Tx, w: { planId: string; companyId: st
   await t.insertInto("venture_brief_proposals").values({ id: uuidv7(), project_id: plan.project_id, company_id: w.companyId, section: "brand_name", body: name, why: "The brand Pantara AI made for this project uses this name.", source: "ai_work", source_id: w.workId, proposed_by: w.personId })
     .onConflict((oc) => oc.doNothing()).execute();
 }
+
+// Briefs (Checklist 38.1, 38.2, 61): the schedule fans out one job per project, so each project is written, sent and retried on its own.
+// A brief is kept once per project, kind and period, and sent once (sent_at), however often a job runs again. A brief with no lines is
+// kept, so the period is done, and not sent: a quiet week is not a message.
+const fanOut = (kind: BriefKind) => async () => {
+  const now = new Date(), period = periodFor(kind, now);
+  const rows = await db().selectFrom("projects as p").leftJoin("project_brief_settings as s", "s.project_id", "p.id").select("p.id").where("p.demo", "=", false)
+    .where(kind === "weekly" ? sql<boolean>`coalesce(s.weekly, true)` : sql<boolean>`coalesce(s.daily, false)`)
+    .where((eb) => eb.not(eb.exists(eb.selectFrom("project_briefs as b").select("b.id").whereRef("b.project_id", "=", "p.id").where("b.kind", "=", kind).where("b.period", "=", period)))).execute();
+  for (const r of rows) await enqueue("projects.brief", { projectId: r.id, kind, period, at: now.toISOString() }, { maxAttempts: 5 });
+};
+registerJob("projects.weeklyBriefs", fanOut("weekly"));
+registerJob("projects.dailyBriefs", fanOut("daily"));
+
+/** One brief of one project: its lines read now, kept, and sent in the app, by email and on Telegram. */
+export async function writeBrief(projectId: string, kind: BriefKind, period: string, now = new Date()) {
+  const lines = await briefLines(db(), projectId, kind, now);
+  await tx(async (t) => {
+    const p = await t.selectFrom("projects as p").leftJoin("project_brief_settings as s", "s.project_id", "p.id").select(["p.id", "p.code", "p.title", "p.company_id", "s.weekly", "s.daily"]).where("p.id", "=", projectId).executeTakeFirst();
+    if (!p || !(kind === "weekly" ? p.weekly ?? true : p.daily ?? false)) return; // switched off since the schedule ran
+    await t.insertInto("project_briefs").values({ id: uuidv7(), project_id: p.id, company_id: p.company_id, kind, period, lines: JSON.stringify(lines) }).onConflict((oc) => oc.columns(["project_id", "kind", "period"]).doNothing()).execute();
+    const b = await t.selectFrom("project_briefs").select(["id", "lines", "sent_at"]).where("project_id", "=", p.id).where("kind", "=", kind).where("period", "=", period).forUpdate().executeTakeFirstOrThrow();
+    if (b.sent_at) return;
+    await t.updateTable("project_briefs").set({ sent_at: new Date() }).where("id", "=", b.id).execute();
+    const kept = linesOf(b.lines);
+    if (!kept.length) return;
+    const name = kind === "weekly" ? "Weekly brief" : "Daily brief", href = `/projects/${p.code}#briefs`;
+    const counts = (Object.keys(SECTION_WORDS) as (keyof typeof SECTION_WORDS)[]).flatMap((s) => { const n = kept.filter((l) => l.section === s).length; return n ? [`${SECTION_WORDS[s]} ${n}`] : []; });
+    // owners and managers both run the project day to day; the brief is what they read, not a decision only the owner takes
+    await notifyCompany(t, p.company_id, { category: "projects", kind: `brief.${kind}`, title: `${name} · ${p.title}`.slice(0, 140), body: counts.join(" · "), href, names: [p.title],
+      mail: { template: "project-brief", data: { kind, project: p.title, href, lines: kept } } });
+    await tellTelegram(t, p.company_id, ["owner", "manager"], briefText({ kind, project: p.title, lines: kept, base: "" }));
+  });
+}
+registerJob("projects.brief", async (payload) => {
+  const kind = payload.kind === "daily" ? "daily" : "weekly";
+  await writeBrief(String(payload.projectId), kind, String(payload.period), typeof payload.at === "string" ? new Date(payload.at) : new Date());
+});
+
+// A job running late (item 38.3): held by someone, its deadline passed, nothing delivered. Read every half hour; told once per job and
+// deadline, so a deadline moved later and missed again is told again.
+export async function lateAlerts(now = new Date()) {
+  const late = await db().selectFrom("jobs as j").select(["j.id", "j.code", "j.title", "j.deadline", "j.company_id", "j.project_id"]).where("j.state", "=", "accepted")
+    .where("j.deadline", "<", now).where("j.delivered_at", "is", null).where("j.demo", "=", false).orderBy("j.deadline").limit(500).execute();
+  let n = 0;
+  for (const j of late) {
+    const projects = await db().selectFrom("projects as p").select(["p.id", "p.code", "p.title"]).where("p.company_id", "=", j.company_id)
+      .where((eb) => eb.or([eb("p.id", "=", j.project_id ?? "00000000-0000-0000-0000-000000000000"),
+        eb.exists(eb.selectFrom("project_jobs as pj").select("pj.job_id").whereRef("pj.project_id", "=", "p.id").where("pj.job_id", "=", j.id)),
+        eb.exists(eb.selectFrom("studio_plans as s").select("s.id").whereRef("s.project_id", "=", "p.id").where(sql<boolean>`s.rows @> ${JSON.stringify([{ postedJobId: j.id }])}::jsonb`))])).execute();
+    for (const p of projects) {
+      const told = await tx((t) => raiseAlert(t, { projectId: p.id, companyId: j.company_id, kind: "job_late", key: `${j.id}:${j.deadline!.toISOString()}`, notice: "job.late", when: j.deadline,
+        title: `${j.title} is late`.slice(0, 140), body: `${p.title} · its deadline was {when} and nothing is delivered yet.`, href: `/jobs/${j.code}` }));
+      if (told) n++;
+    }
+  }
+  return n;
+}
+registerJob("projects.alerts", async () => { const n = await lateAlerts(); if (n) log.info({ n }, "late-job alerts raised"); });
+
+/** A brief or an alert on Telegram, to one person who linked it. Nothing while Telegram is not set up here or the link is gone; a refusal
+ *  (they blocked the bot) is not retried; a fault is, by the queue. */
+export async function sendTelegram(personId: string, raw: string) {
+  const port = telegramPort();
+  if (!port) return;
+  const l = await db().selectFrom("telegram_links").select("tg_user_id").where("person_id", "=", personId).where("tg_user_id", "is not", null).executeTakeFirst();
+  if (!l?.tg_user_id) return;
+  const base = env().APP_URL.replace(/\/$/, "");
+  const text = raw.replace(/(^|\s)(\/[A-Za-z0-9/_#.-]*)/g, (_, sp: string, path: string) => `${sp}${base}${path}`);
+  try { await port.tell(Number(l.tg_user_id), text); } catch (e) {
+    if (e instanceof TelegramRefused) { log.warn({ err: e.message }, "telegram brief refused"); return; }
+    throw e;
+  }
+}
+registerJob("projects.telegram", async (payload) => sendTelegram(String(payload.personId), String(payload.text ?? "")));

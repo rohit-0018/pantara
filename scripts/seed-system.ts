@@ -62,6 +62,9 @@ const schedules = [
   { name: "seo.firstPartyDaily", cron: "20 5 * * *", kind: "seo.firstPartyDaily" }, // the companies' Search Console and GA4 read again (GEO first-party data, seo/jobs.ts); nothing while the feature is hidden
   { name: "telegram.sweep", cron: "40 3 * * *", kind: "telegram.sweep" }, // Telegram messages kept 30 days, then gone (connectors/jobs.ts) // a network scanned again every week, for the companies that switched it on (network.watchScans)
   { name: "crm.watch", cron: "0 7 * * *", kind: "crm.watch" }, // each live mutuals watch looked at once a day for its 14 days (design/42 C4)
+  { name: "projects.weeklyBriefs", cron: "0 7 * * 1", kind: "projects.weeklyBriefs" }, // each project's weekly brief, Monday 07:00 London (Checklist 38.1)
+  { name: "projects.dailyBriefs", cron: "30 7 * * *", kind: "projects.dailyBriefs" }, // the daily brief, for the projects that switched it on (Checklist 38.2)
+  { name: "projects.alerts", cron: "*/30 * * * *", kind: "projects.alerts" }, // jobs running late, told once per job and deadline (Checklist 38.3)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)
