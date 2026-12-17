@@ -38,7 +38,7 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   await page.getByRole("button", { name: "Post it" }).click();
   await expect(page).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
   code = page.url().split("/").pop()!;
-  await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
+  await expect(page.getByText("Subgraph deployed and synced", { exact: true })).toBeVisible(); // the criterion itself; its tick line also names it (design/54)
   await expect(page.getByText("£1,200").first()).toBeVisible(); // exact under £10,000, so the price shows in the hero, the price card and the terms
   const paid = page.getByRole("list", { name: "How it is paid" });
   await expect(paid.getByText("Visible to", { exact: true })).toBeVisible(); // the job's visibility scope (spec §Posting), a row of how it is paid

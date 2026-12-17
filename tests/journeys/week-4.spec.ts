@@ -192,7 +192,7 @@ test("seo: a scan of a private address is refused by the guard and the failure i
   const run = await pb.request.get("/api/internal/jobs/run", { headers: { authorization: `Bearer ${CRON}` } });
   expect(run.status()).toBe(200);
   await pb.goto("/seo/site");
-  await expect(pb.getByText(/The scan failed\. That address is not a public website, so it was not scanned\./)).toBeVisible(); // a sentence and a code, never the raw error (26 Q-3)
+  await expect(pb.getByText(/Pantara couldn.t read this site\. That address is not a public website, so it was not scanned\./)).toBeVisible(); // a sentence, never the raw error (26 Q-3); a site that cannot be read is "couldn't read", not a failure (Checklist 55.5, design/54)
   await expect(pb.getByText(/score \d+\/100/)).toHaveCount(0);
   await b.close();
 });
