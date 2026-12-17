@@ -101,6 +101,12 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
 }
 
 export const STEPS_CAP = "I stopped there: that was as many steps as one turn takes. Say \"go on\" to continue.";
+/** Steps a turn takes before it writes up (research and tools together); the write-up is one more, with no tool (Checklist 34). */
+export const TURN_ROUNDS = 16;
+/** How often a search loop the server paused is carried on in one turn: research runs to its end (Checklist 34). */
+export const PAUSE_RESUMES = 8;
+/** Sent with the last step's results: the turn writes up what it has rather than stopping halfway (Checklist 34: research finishes). */
+export const WRAP_UP = "That was the last step this turn takes. Write the answer for the member now, in full: what you found or did, with its sources, and what is still open. Call no tool.";
 /** Sent once when a model stops after a tool round with nothing for the member. */
 export const SILENT_NUDGE = "You ended the turn with nothing for the member to read. Answer them now in plain words: what you found or did, and what happens next. Call a tool only if a step you said you would take is still undone.";
 
@@ -158,9 +164,13 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   let effort = req.effort;
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = ""; let unread = false; let resumes = 0; let nudged = false; const seen = new Set<string>();
-  for (let round = 0; round < (req.maxRounds ?? 16); round++) {
+  const cap = req.maxRounds ?? TURN_ROUNDS;
+  for (let round = 0; round <= cap; round++) {
+    // past the cap one more step writes up with no tool: tools stay defined (earlier steps used them) but none may be called (work.ts does the same)
+    const writeUp = round === cap;
+    if (writeUp && cap <= 1) break; // a one-step reader has nothing to write up
     // replies on record top out near 4,000 output tokens (p95 2,500; engine_calls to 2026-11-16); OpenRouter pre-authorises the whole ceiling against the balance
-    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, ...(effort && { output_config: { effort } }), tools, ...(searching && viaOpenRouter() && !sealed ? OPENROUTER_SEARCH : {}), ...(viaOpenRouter() ? providerOf(model) : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }, ...(tail.trim() ? [{ type: "text", text: tail }] : [])] }, req.signal);
+    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, ...(effort && { output_config: { effort } }), tools, ...(writeUp && { tool_choice: { type: "none" } }), ...(searching && viaOpenRouter() && !sealed ? OPENROUTER_SEARCH : {}), ...(viaOpenRouter() ? providerOf(model) : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }, ...(tail.trim() ? [{ type: "text", text: tail }] : [])] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       if (nudged) return nudgeFailed(e, said, usage);
@@ -195,7 +205,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     const cited = (quoted.length ? quoted : found).filter((c) => /^https?:\/\//i.test(c.url ?? "") && !seen.has(c.url!) && seen.add(c.url!));
     if (cited.length) req.onSources?.(cited.map((c): Source => ({ table: "web", id: c.url!, label: c.title || c.url!, href: c.url! })));
     // a search loop the server paused is sent back as it stands, and it carries on
-    if (m.stop === "pause_turn" && resumes++ < 2) { messages.push({ role: "assistant", content: sentBack(m.content) }); continue; }
+    if (m.stop === "pause_turn" && resumes++ < PAUSE_RESUMES) { messages.push({ role: "assistant", content: sentBack(m.content) }); continue; }
     const uses = m.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
     // OpenRouter drops a tool call cut at the cap: a later step at the cap was one (2026-12-02 18:33, a site in one write_file)
     if (m.stop === "max_tokens" && (uses.length || round > 0)) {
@@ -219,6 +229,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       nudged = true;
       continue;
     }
+    if (writeUp && uses.length) break; // a model that still called a tool: what it said stands, with the cap's note
     if (!uses.length || m.stop !== "tool_use") {
       if (unread) { const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}One step could not be read, so that step was not done; anything marked done above stands.`; req.onText(note); said += note; }
       return { outcome: "answered", text: said.trim(), usage };
@@ -230,7 +241,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       const blocks = u.bad ? [] : req.takeBlocks?.() ?? [];
       results.push({ type: "tool_result", tool_use_id: u.id, content: blocks.length ? [...blocks, { type: "text", text: r }] : r });
     }
-    messages.push({ role: "user", content: results });
+    messages.push({ role: "user", content: round + 1 === cap ? [...results, { type: "text", text: WRAP_UP }] : results });
     if (said && !said.endsWith("\n")) { said += "\n\n"; req.onText("\n\n"); }
   }
   return { outcome: "answered", text: `${said.trim()}\n\n${STEPS_CAP}`.trim(), usage };

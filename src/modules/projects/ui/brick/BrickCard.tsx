@@ -54,7 +54,7 @@ export function jobState(j: { state: string; derived: string }): { word: string;
 }
 
 /** The mini brick's face, inside the map node's button (map/NodeCard) and under the pointer while it is dragged. */
-export function MiniBrick({ n, x, ai }: { n: MapNode; x?: BrickExtra; ai: AiShown | null }) {
+export function MiniBrick({ n, x, ai, still = false }: { n: MapNode; x?: BrickExtra; ai: AiShown | null; /** the made piece sits on the right (map/MadeStill) */ still?: boolean }) {
   const st = nodeState(n, ai);
   const meta = n.holder && n.state === "held" ? n.holder : n.due && n.state !== "done" ? `due ${n.due}` : null;
   const done = n.state === "done" || ai?.state === "done";
@@ -68,7 +68,7 @@ export function MiniBrick({ n, x, ai }: { n: MapNode; x?: BrickExtra; ai: AiShow
           <span className="hue-ink font-semibold truncate min-w-0" style={{ "--hue-ink": n.field.deep } as CSSProperties}>{n.field.name}</span>
           {n.price && <span className="ml-auto shrink-0 font-semibold text-ink tabular-nums">{n.price}</span>}
         </span>
-        <span className={`text-[13px] font-semibold leading-[1.22] line-clamp-2 break-words ${n.state === "ended" ? "text-ink-3 line-through decoration-ink-4" : "text-ink"}`}>{n.title}</span>
+        <span className={`text-[13px] font-semibold leading-[1.22] line-clamp-2 break-words ${still ? "pr-11" : ""} ${n.state === "ended" ? "text-ink-3 line-through decoration-ink-4" : "text-ink"}`}>{n.title}</span>
         <span className="flex items-center gap-1 min-w-0 text-[11px] leading-[14px]">
           <span className={`font-semibold whitespace-nowrap tabular-nums ${st.ink}`}>{st.word}</span>
           {meta && <span className="text-ink-3 truncate min-w-0">· {meta}</span>}

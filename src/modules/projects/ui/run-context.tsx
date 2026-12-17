@@ -11,6 +11,13 @@ type Run = {
 };
 
 const Ctx = createContext<Run | null>(null);
+
+/** The real run's bricks, the moment the owner presses Start (Checklist 34.2: "progress shows as soon as the owner presses Run"): the map draws
+ *  them as being made until the server's next read says how they stand. `ids` are map node ids (planId:seq); none takes them back. */
+export const RUN_STARTING = "pantara:run-starting";
+export const sayStarting = (ids: string[]) => window.dispatchEvent(new CustomEvent(RUN_STARTING, { detail: { ids } }));
+/** The share a just-pressed brick's bar starts at: enough to be seen moving before the first read. */
+export const STARTING_SHARE = 0.02;
 const STEP_MS = 120;
 
 export function RunProvider({ nodes, children }: { nodes: { id: string; title: string; href: string | null }[]; children: React.ReactNode }) {

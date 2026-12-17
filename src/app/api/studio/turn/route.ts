@@ -23,8 +23,11 @@ import { EFFORT_COOKIE } from "@/core/engine/model-pick";
 import { effortToSend } from "@/core/engine/efforts";
 
 export const dynamic = "force-dynamic";
-/** One turn, model and tools together; a stop past it is said and refunded. */
-export const TURN_LIMIT_MS = 240_000; // a long answer and its searches in one turn (QA 2026-11-14)
+/** One turn, model and tools together: only a call that hangs reaches it, so research runs to its end (Checklist 34: "no 3-minute cut-off",
+ *  where 240 s stopped long research). The turn already outlives the tab (core/agent/running); a stop past it is said and refunded. */
+export const TURN_LIMIT_MS = 20 * 60_000;
+/** What a turn stopped by the clock says: what was kept, never lost (Checklist 34.5). */
+const timedOut = (charged: boolean, shown: boolean) => `This answer ran past ${TURN_LIMIT_MS / 60_000} minutes, so I stopped.${shown ? " What is above was kept." : ""}${charged ? " No credit was taken." : ""} Ask again to carry on from here.`;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -87,7 +90,7 @@ export async function POST(req: Request) {
         credits = m.credits; callId = m.callId; balance = m.balance;
         if (m.result.outcome === "error" && shown.some((x) => !["text", "tool", "chips"].includes(x.type))) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07); a read line is not (QA 16 Dec G)
         else if (m.result.outcome === "error") {
-          refusal = (m.result as { reason?: string }).reason === "timeout" ? `No answer came within ${TURN_LIMIT_MS / 1000} seconds, so I stopped.${m.price ? " No credit was taken." : ""}` : `No answer was reached, and nothing was made up.${m.price ? " No credit was taken." : ""}`;
+          refusal = (m.result as { reason?: string }).reason === "timeout" ? timedOut(!!m.price, shown.length > 0 || !!words.trim()) : `No answer was reached, and nothing was made up.${m.price ? " No credit was taken." : ""}`;
         } else result = m.result;
       } catch (e) {
         if (isRefused(e)) { refusal = e.why; refusalHref = e.href; }

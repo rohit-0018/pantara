@@ -66,14 +66,15 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   // in the Studio it is the Studio Assistant, and its box asks anything (client call 2026-11-07, 20:25); elsewhere it is plain Ask
   const title = record ? "Studio" : studio ? "Studio Assistant" : "Assistant"; // the Studio itself for one who may act (design/34 cycle 3)
   // a page with its own conversation names it (a plan: DockThread, Checklist 33): the Dock opens on it, so the plan's chat goes on there
-  const [bound, setBound] = useState<{ id: string; name: string } | null>(null);
+  const [bound, setBound] = useState<{ id: string | null; name: string } | null>(null);
   const name = bound?.name ?? place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
   // one who may act for a company asks the Studio itself here (design/34 cycle 3); anyone else keeps the free help about the page
   const [studioOf, setStudioOf] = useState<Awaited<ReturnType<typeof dockStudioAction>>>(null);
   const [session, setSession] = useState(0);
   useEffect(() => { // the page's own conversation, read each time the Dock opens on a page
     if (!open) return;
-    const t = setTimeout(() => { const el = document.querySelector<HTMLElement>("[data-dock-thread]"); const id = el?.dataset.dockThread; setBound(id ? { id, name: el?.dataset.dockName || "this page" } : null); }, 0);
+    // a plan cut with no conversation (made from a template by name) is still named; the Dock starts a new chat about it (live check of #145)
+    const t = setTimeout(() => { const el = document.querySelector<HTMLElement>("[data-dock-name]"); setBound(el ? { id: el.dataset.dockThread || null, name: el.dataset.dockName || "this page" } : null); }, 0);
     return () => clearTimeout(t);
   }, [open, path]);
   const [studioFor, setStudioFor] = useState<string | null | undefined>(undefined); // which conversation studioOf was read for

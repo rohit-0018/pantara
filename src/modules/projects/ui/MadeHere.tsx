@@ -10,6 +10,7 @@ import { Thumb } from "@/modules/agent/ui/MadeHere";
 import { quoteRunAction, runWithEditsAction } from "@/app/_actions/project-map";
 import type { Brick, Workspace } from "../workspace-queries";
 import { workIdOf } from "./map-model";
+import { sayStarting } from "./run-context";
 
 type Piece = { planId: string; b: Brick };
 const n = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
@@ -37,7 +38,9 @@ export function MadeHere({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean })
   const confirm = () => start(async () => {
     const a = ask!;
     const w = ws.find((x) => x.planId === a.planId)!;
+    sayStarting([`${a.planId}:${a.seq}`]); // its brick reads as being made at once (Checklist 34.2)
     const o = await runWithEditsAction({ planId: a.planId, at: w.at, edits: [], quoteIds: [a.quoteId], post: [] });
+    if (!o.ok) sayStarting([]);
     setAsk(null); setSays(o.ok ? null : o.says); router.refresh();
   });
   // said as each piece reads, never "on the way" beside "Not started" (QA 15 Dec L-P4)

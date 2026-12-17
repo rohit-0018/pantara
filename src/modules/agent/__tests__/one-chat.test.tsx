@@ -61,7 +61,7 @@ describe("the chat on every page (Checklist 33)", () => {
     expect(html).toContain("aria-label=\"Ask Pantara AI about this page\"");
     expect(text(html)).toContain("Ask Pantara AI");
     expect(read("src/ui/Shell.tsx")).toMatch(/inCompany && allowed\(actor, "company\.act", null\)\.ok && <AskPantara \/>/);
-    expect(read("src/app/(member)/studio/[id]/page.tsx")).toMatch(/data-dock-thread=\{thread\.id\} data-dock-name="this plan"/);
+    expect(read("src/app/(member)/studio/[id]/page.tsx")).toMatch(/data-dock-thread=\{thread\?\.id\} data-dock-name="this plan"/);
     expect(read("src/modules/assistant/ui/Dock.tsx")).toMatch(/dockStudioAction\(want\)/);
   });
 
