@@ -218,7 +218,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   // step columns, and List keeps the steps (design/51)
   const plans = page.locator("section#plans");
   await expect(plans).toBeVisible();
-  await plans.getByRole("link").first().click();
+  await plans.locator('a[href*="/plans/"]').first().click(); // a plan's card; the project's own basics card links to #basics (design/51)
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}\/plans\//);
   const map = page.getByRole("group", { name: /^The project's map/ });
   await expect(map).toBeVisible();
