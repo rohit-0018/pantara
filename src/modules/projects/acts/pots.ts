@@ -21,6 +21,7 @@ export const SetPotInput = z.object({
   carryOver: z.boolean().default(false), askAboveMinor: Minor.default(0n),
 });
 const PotIdInput = z.object({ potId: z.string().uuid() });
+const IdeaInput = z.object({ projectId: z.string().uuid(), kind: z.enum(["site_watch", "ai_answers", "site_rule"]) });
 const UndoInput = z.object({ projectId: z.string().uuid(), eventId: z.string().uuid() });
 const LimitInput = z.object({ minor: Minor, currency: z.enum(CURRENCIES) });
 
@@ -68,12 +69,47 @@ export const setPot = defineAct({
     const said = `${input.name}: ${fmt(input.sizeMinor, input.currency)}${input.period === "month" ? " a month" : ""}. Pantara holds no money in it; it is the most the project spends there.`;
     // a save that changes nothing is no change: no event, no Undo, no second warning (QA 15 Dec R-12)
     const same = (k: keyof typeof values) => String(before?.[k as keyof typeof before] ?? "") === String(values[k] ?? "");
-    if (before && (["plan_id", "name", "size_minor", "currency", "period", "carry_over", "ask_above_minor"] as const).every(same)) return did(said, { href: `/projects/${p.code}#pots`, shows: { potId: id } });
+    if (before && !before.suggested && (["plan_id", "name", "size_minor", "currency", "period", "carry_over", "ask_above_minor"] as const).every(same)) return did(said, { href: `/projects/${p.code}#pots`, shows: { potId: id } });
     const moved = !before || !(["plan_id", "size_minor", "currency", "period", "carry_over"] as const).every(same); // what moves the share used
-    if (before) await tx.updateTable("project_pots").set({ ...values, ...(moved && { warned_for: null }) }).where("id", "=", id).execute();
+    // saving a suggested pot keeps it: the owner set it (Checklist 31)
+    if (before) await tx.updateTable("project_pots").set({ ...values, suggested: false, ...(moved && { warned_for: null }) }).where("id", "=", id).execute();
     else await tx.insertInto("project_pots").values({ id, project_id: p.id, company_id: p.company_id, ...values }).execute();
     await emit({ name: "pot.set", subjectType: "project", subjectId: p.id, data: { potId: id, name: input.name, before: before ? snap(before) : null, after: snap({ id, ...values }) } });
     return did(said, { href: `/projects/${p.code}#pots`, shows: { potId: id } });
+  },
+});
+
+/** The owner keeps a pot "Make it a project" suggested (Checklist 31): from now on it counts, warns at 80% and bounds what a Rule starts. */
+export const keepPot = defineAct({
+  name: "projects.keepPot",
+  input: PotIdInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const pot = await tx.selectFrom("project_pots").selectAll().where("id", "=", input.potId).forUpdate().executeTakeFirst();
+    if (!pot) throw new Refused("No such pot.", "not-found");
+    const p = await ownProject(tx, actor, pot.project_id);
+    if (!pot.suggested) return did(`${pot.name} is kept already.`, { href: `/projects/${p.code}#pots` });
+    await withinManagerLimit(tx, actor, p.company_id, [BigInt(pot.size_minor), BigInt(pot.ask_above_minor)], pot.currency);
+    await tx.updateTable("project_pots").set({ suggested: false, updated_at: new Date() }).where("id", "=", pot.id).execute();
+    await emit({ name: "pot.kept", subjectType: "project", subjectId: p.id, data: { potId: pot.id, name: pot.name, after: snap(pot) } });
+    return did(`${pot.name} is kept: ${fmt(BigInt(pot.size_minor), pot.currency)}${pot.period === "month" ? " a month" : ""}. Pantara holds no money in it; it is the most this plan spends.`, { href: `/projects/${p.code}#pots` });
+  },
+});
+
+/** The owner puts a suggested switch aside ("Not now", Checklist 31); it can be switched on where it lives at any time. */
+export const dismissSwitchIdea = defineAct({
+  name: "projects.dismissSwitchIdea",
+  input: IdeaInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownProject(tx, actor, input.projectId);
+    const idea = await tx.selectFrom("project_switch_ideas").select(["kind", "dismissed_at"]).where("project_id", "=", p.id).where("kind", "=", input.kind).forUpdate().executeTakeFirst();
+    if (!idea) throw new Refused("No such suggestion.", "not-found");
+    if (!idea.dismissed_at) {
+      await tx.updateTable("project_switch_ideas").set({ dismissed_at: new Date() }).where("project_id", "=", p.id).where("kind", "=", input.kind).execute();
+      await emit({ name: "project.switch_idea_dismissed", subjectType: "project", subjectId: p.id, data: { kind: input.kind } });
+    }
+    return did("Put aside. You can still switch it on where it lives.", { href: `/projects/${p.code}#switches` });
   },
 });
 

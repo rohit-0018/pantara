@@ -4,7 +4,7 @@ import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { deleteProject } from "@/modules/projects/acts/delete";
-import { setPot, removePot, undoPotChange, setManagerLimit } from "@/modules/projects/acts/pots";
+import { setPot, removePot, undoPotChange, setManagerLimit, keepPot, dismissSwitchIdea } from "@/modules/projects/acts/pots";
 import { setRule, switchRule, removeRule, putOffRuleWork, undoRuleChange } from "@/modules/projects/acts/rules";
 import { postRuleWork } from "@/modules/studio/acts/rules";
 import { toMinor } from "@/core/money";
@@ -82,6 +82,8 @@ export async function setPotAction(_: Outcome | null, d: FormData): Promise<Outc
   const plan = str(d, "planId");
   return setPot({ projectId: str(d, "projectId"), potId: str(d, "potId") || null, planId: plan && plan !== "rest" ? plan : null, name: str(d, "name"), sizeMinor: minorOf(d, "size"), currency: str(d, "currency"), period: str(d, "period"), carryOver: d.get("carryOver") === "on", askAboveMinor: minorOf(d, "askAbove") });
 }
+export async function keepPotAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return keepPot({ potId: str(d, "potId") }); }
+export async function dismissSwitchIdeaAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismissSwitchIdea({ projectId: str(d, "projectId"), kind: str(d, "kind") as "site_watch" }); }
 export async function removePotAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removePot({ potId: str(d, "potId") }); }
 export async function undoPotChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return undoPotChange({ projectId: str(d, "projectId"), eventId: str(d, "eventId") }); }
 // Rules (Checklist 7-10): a blank price or deadline is none; a price that is not money is refused by the act's own words

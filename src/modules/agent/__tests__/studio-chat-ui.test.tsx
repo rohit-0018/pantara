@@ -178,10 +178,10 @@ describe("the plan head (call 2026-11-26, 07:56 to 08:07, 13:57 to 14:55)", () =
     const one = renderToStaticMarkup(<Tags t={{ ai: 1, optional: 0, field: null, fields: 0 }} />);
     expect(one).toContain("Pantara AI can do 1"); expect(one).not.toContain("Optional");
   });
-  it("PlanCanvas puts Open project and Edit on the board in the head, beside the title", () => {
+  it("PlanCanvas puts Make it a project and Edit on the board in the head, beside the title", () => {
     const src = read("PlanCanvas.tsx");
     expect(src).toContain("tags: tagsOf(board.bricks)");
-    expect(src).toMatch(/actions=\{<>[\s\S]*Open project[\s\S]*Edit on the board[\s\S]*<\/>\}/);
+    expect(src).toMatch(/actions=\{<>[\s\S]*Make it a project[\s\S]*Edit on the board[\s\S]*<\/>\}/);
   });
 });
 

@@ -5,7 +5,7 @@ import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import { fmt, toInputString, CURRENCIES } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
-import { setPotAction, removePotAction, undoPotChangeAction, setManagerLimitAction } from "@/app/_actions/projects";
+import { setPotAction, removePotAction, undoPotChangeAction, setManagerLimitAction, keepPotAction } from "@/app/_actions/projects";
 import type { PotView, PotChange } from "../pot-queries";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -14,7 +14,8 @@ type Read = { pots: PotView[]; total: Record<string, { size: bigint; used: bigin
 /** The Fold's one line: the project's total, per currency. */
 export function potsLine(r: Read): string {
   const t = Object.entries(r.total);
-  if (!t.length) return "No pots yet · Pantara asks before every spend";
+  const suggested = r.pots.filter((p) => p.suggested).length;
+  if (!t.length) return suggested ? `${suggested} suggested from the plan · keep it to count` : "No pots yet · Pantara asks before every spend";
   return t.map(([c, v]) => `${fmt(v.left < 0n ? 0n : v.left, c)} left of ${fmt(v.size, c)}`).join(" · ");
 }
 
@@ -58,7 +59,8 @@ export function Pots({ projectId, read, canSet, isOwner, gate, tz }: { projectId
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-[14px] font-semibold">{p.name}</span>
             <span className="text-[12.5px] text-ink-3">{p.planTitle ?? "The rest of the project"} · {fmt(f.size, p.currency)}{p.period === "month" ? " a month" : " in all"}{f.carried > 0n ? ` + ${fmt(f.carried, p.currency)} carried over` : ""}</span>
-            {f.warn && <span className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${f.over ? "bg-disputed-room text-disputed-deep" : "bg-held-room text-held-deep"}`}>{f.over ? "Over" : `${Math.round(f.share * 100)}% used`}</span>}
+            {p.suggested && <span className="ml-auto rounded-full bg-sunk px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-2">Suggested</span>}
+            {!p.suggested && f.warn && <span className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${f.over ? "bg-disputed-room text-disputed-deep" : "bg-held-room text-held-deep"}`}>{f.over ? "Over" : `${Math.round(f.share * 100)}% used`}</span>}
           </div>
           <div aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><div className={`h-full ${f.over ? "bg-disputed" : f.warn ? "bg-held" : "bg-verified"}`} style={{ width: `${Math.min(100, Math.round(f.share * 100))}%` }} /></div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -66,6 +68,10 @@ export function Pots({ projectId, read, canSet, isOwner, gate, tz }: { projectId
             <span className="grid"><span className="text-[11.5px] text-ink-3">Credits used</span><span className="text-[13.5px] font-semibold tabular-nums">{p.credits}</span></span>
           </div>
           <p className="text-[12px] text-ink-3">{p.askAbove > 0n ? `Pantara AI may spend up to ${fmt(p.askAbove, p.currency)} per item without asking.` : "Pantara asks before every spend."}{p.carryOver ? " Unspent money carries over." : ""}{f.otherCurrency ? ` ${f.otherCurrency} job${f.otherCurrency === 1 ? " is" : "s are"} in another currency and not counted.` : ""}{room === 0n && f.used > 0n ? " The pot is set to nothing." : ""}</p>
+          {p.suggested && <div className="grid gap-2 rounded-[12px] border border-dashed border-line p-3">
+            <p className="text-[12.5px] text-ink-2">Suggested from the plan: its jobs with Pantara&rsquo;s fee, once. It counts for nothing until you keep it: no warning, and no Rule starts work within it.</p>
+            {canSet && <ActForm gate={gate()} action={keepPotAction} submit="Keep this pot" tone="dark" follow={false} className="[&>div]:mt-0"><input type="hidden" name="potId" value={p.id} /></ActForm>}
+          </div>}
           {canSet && <details className="text-[13px]"><summary className="cursor-pointer font-semibold text-ink-2">Change</summary>
             <ActForm gate={gate()} action={setPotAction} submit="Save pot" tone="line" follow={false} className="grid gap-2 mt-2"><PotFields projectId={projectId} pot={p} free={read.free} hasRest={read.hasRest} /></ActForm>
             <ActForm gate={gate()} action={removePotAction} submit="Remove pot" tone="line" follow={false} confirm={`Remove ${p.name}? Its jobs are counted in no pot until you set one.`} className="mt-2"><input type="hidden" name="potId" value={p.id} /></ActForm>
@@ -84,7 +90,7 @@ export function Pots({ projectId, read, canSet, isOwner, gate, tz }: { projectId
         <ul className="grid gap-1">{read.changes.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px]">
             <span>{c.says}</span><span className="text-ink-3">{c.who ?? "Pantara"} · {fmtDate(c.at, tz ?? null)}</span>
-            {c.undone ? <span className="text-ink-3">Undone</span> : isOwner && c.name !== "pot.undone" && <ActForm gate={gate()} action={undoPotChangeAction} submit="Undo" tone="quiet" follow={false} className="[&>div]:mt-0"><input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="eventId" value={c.id} /></ActForm>}
+            {c.undone ? <span className="text-ink-3">Undone</span> : isOwner && (c.name === "pot.set" || c.name === "pot.removed") && <ActForm gate={gate()} action={undoPotChangeAction} submit="Undo" tone="quiet" follow={false} className="[&>div]:mt-0"><input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="eventId" value={c.id} /></ActForm>}
           </li>))}</ul></div>}
     </div>
   );

@@ -17,7 +17,7 @@ import "./plan-page.css";
 export function PlanGo({ board, project }: { board: BoardData; project: { code: string } | null }) {
   if (project) return <ButtonLink href={`/projects/${project.code}`}>Open project <Icon name="arrow" size={14} /></ButtonLink>;
   if (board.state === "posted") return null;
-  return <ActForm action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening" className="[&>div]:mt-0"><input type="hidden" name="planId" value={board.planId} /></ActForm>;
+  return <ActForm action={openPlanFormAction} submit="Make it a project" tone="brand" busy="Making the project" className="[&>div]:mt-0"><input type="hidden" name="planId" value={board.planId} /></ActForm>;
 }
 
 /** A meter that draws in from its start once seen (ui/motion Reveal replay holds its draw until then). */

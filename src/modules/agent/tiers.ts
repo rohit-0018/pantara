@@ -111,7 +111,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.addSold": "commit", "projects.removeSold": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit", "projects.addDocument": "commit", "projects.removeDocument": "money",
   "projects.proposeVentureBrief": "draft", "projects.setInstructions": { never: "The instructions Pantara AI follows in a project are written by its owner on the project page, never by the AI itself." }, "projects.fillVentureBrief": { never: "Filling the brief from the project is a button on the project page, with its price on it; in a conversation a change is proposed with projects_proposeVentureBrief." }, "projects.editVentureBrief": "commit", "projects.decideVentureBrief": "commit", "projects.delete": "money",
   // budget pots (Checklist 45): a pot is the owner's limit, confirmed on a card; how far managers may go is the owner's own, on the project page
-  "projects.setPot": "commit", "projects.removePot": "money", "projects.undoPotChange": "commit",
+  "projects.setPot": "commit", "projects.removePot": "money", "projects.undoPotChange": "commit", "projects.keepPot": "commit", "projects.dismissSwitchIdea": "commit",
   "projects.setRule": "commit", "projects.switchRule": "commit", "projects.removeRule": "commit", "projects.putOffRuleWork": "commit", "projects.undoRuleChange": "commit", // Rules (Checklist 7-10): a proposal the owner confirms
   "projects.setManagerLimit": { never: "How far managers may set pots is the owner's own choice, made on the project page." }, // a proposal changes nothing until the owner says yes (design/39)
 

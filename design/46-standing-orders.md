@@ -28,6 +28,20 @@
 > and Suggest within the owner's managers' limit (the work's price plus fee), never Start (item 10: only the owner switches that on).
 > Rules cost no credits of their own: each says the credits the weekly AI answers it reads take. Reviews wait on the Google profile
 > connector. Defaults taken: DEVIATIONS 2026-12-14 (Rules).
+>
+> **Built 2026-12-16: "Make it a project"** (Checklist 31: "One click creates the project with its plans, suggested budget pots, suggested
+> switches and the business memory. Nothing is posted or spent until the owner confirms."). The plan's button reads **Make it a project**
+> (the plan page's rail, the Studio canvas, the plan map); it runs `projects.fromPlan` as before, and its `project.created` (with
+> `studioPlanId`) has the Studio's listener (`studio/events.ts`, in the same transaction, so the chat's `projects_fromPlan` gets it too) add:
+> a **suggested pot** for the plan (`project_pots.suggested`, 0154), sized to the plan's money jobs with Pantara's fee in its main currency,
+> once (`studio/make-project.ts` `suggestedPot`), which counts for nothing until the owner keeps it: no 80% warning, not in the project's
+> total, no limit a Rule reads; **Keep this pot** (`projects.keepPot`, a `pot.kept` event, listed beside the pots) or saving it changed
+> keeps it; **suggested switches** (`project_switch_ideas`): a website in the plan suggests the weekly website check and a Rule on it, a
+> business that sells or has a website the weekly AI answers, each with why (naming the job), shown as **Suggested switches** on the
+> project, off until switched on where it lives (Monitoring, Rules), or put aside with **Not now** (`projects.dismissSwitchIdea`); and
+> the **business memory**: the place and money the plan's own words give, and its budget as the money, only where the memory has nothing
+> yet and only with the person's memory on, shown as **Business memory** on the project with the words each came from. Nothing is posted,
+> held or spent, and no switch is turned on. Tests: `studio/__tests__/make-project.test.tsx`.
 
 For Kirill and Jamie, from the engineering team. 12 December 2026. Nothing here is built yet. Please answer the six questions at the end
 before we build it.

@@ -1546,6 +1546,7 @@ export interface ProjectPots {
   plan_id: string | null;
   project_id: string;
   size_minor: Int8;
+  suggested: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   warned_for: string | null;
 }
@@ -1599,6 +1600,15 @@ export interface ProjectSoldJobs {
   created_at: Generated<Timestamp>;
   job_id: string;
   project_id: string;
+}
+
+export interface ProjectSwitchIdeas {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  dismissed_at: Timestamp | null;
+  kind: string;
+  project_id: string;
+  why: string;
 }
 
 export interface RailWebhooks {
@@ -2364,6 +2374,7 @@ export interface DB {
   project_pots: ProjectPots;
   project_rules: ProjectRules;
   project_sold_jobs: ProjectSoldJobs;
+  project_switch_ideas: ProjectSwitchIdeas;
   projects: Projects;
   rail_webhooks: RailWebhooks;
   raise_documents: RaiseDocuments;
