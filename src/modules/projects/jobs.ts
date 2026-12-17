@@ -9,7 +9,7 @@ import { engine, metered, creditPrice } from "@/core/ports/engine";
 import { Refused } from "@/core/errors";
 import { notify, notifyCompany } from "@/core/notify";
 import { log } from "@/core/log";
-import { checkAllowance, companiesToCheck } from "@/core/switch-credits";
+import { checkAllowance, companiesToCheck, switchGate } from "@/core/switch-credits";
 import { READ_KIND } from "./acts/documents";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { ideasFromScan } from "./ideas";
@@ -99,11 +99,12 @@ registerJob("projects.readIdeas", async (payload) => {
 // (its job confirmed or paid, Pantara AI's piece made, the owner's own job marked done) is added again as a fresh row for the new period,
 // unposted, at the same price and checks. Work not finished carries on as it is. Idempotent per plan and period (period_start moves once).
 registerJob("projects.repeatPlans", async () => {
-  const plans = await db().selectFrom("studio_plans").select(["id", "cadence", "period_start", "rows"]).where("cadence", "in", ["weekly", "monthly"]).where("project_id", "is not", null).execute();
+  const plans = await db().selectFrom("studio_plans").select(["id", "company_id", "cadence", "period_start", "rows"]).where("cadence", "in", ["weekly", "monthly"]).where("project_id", "is not", null).execute();
   for (const p of plans) {
     const start = p.period_start ? new Date(p.period_start as unknown as string) : null;
     const next = start ? nextPeriod(start, p.cadence as "weekly" | "monthly") : null;
     if (!start || !next || next.getTime() > Date.now()) continue;
+    if (!(await switchGate(p.company_id, "repeating_plan")).ok) continue; // paused past the allowance; it comes round once credits are back
     await tx(async (t) => {
       const held = await t.selectFrom("studio_plans").select(["rows", "period_start"]).where("id", "=", p.id).forUpdate().executeTakeFirst();
       if (!held || String(held.period_start) !== String(p.period_start)) return; // another run moved it already
@@ -150,6 +151,10 @@ export async function writeBrief(projectId: string, kind: BriefKind, period: str
 }
 registerJob("projects.brief", async (payload) => {
   const kind = payload.kind === "daily" ? "daily" : "weekly";
+  if (kind === "daily") { // the daily brief spends credits; paused past the allowance (Checklist 43)
+    const co = await db().selectFrom("projects").select("company_id").where("id", "=", String(payload.projectId)).executeTakeFirst();
+    if (co && !(await switchGate(co.company_id, "daily_brief")).ok) return;
+  }
   await writeBrief(String(payload.projectId), kind, String(payload.period), typeof payload.at === "string" ? new Date(payload.at) : new Date());
 });
 

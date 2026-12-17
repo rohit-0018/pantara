@@ -9,6 +9,7 @@ import { CURRENCIES } from "@/core/money";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { ALERTS, ALERT_KINDS } from "../briefs";
+import { markSwitchedOn } from "@/core/switch-credits";
 
 const Minor = z.union([z.bigint(), z.string().regex(/^\d{1,15}$/), z.number().int().nonnegative()]).transform((v) => BigInt(v));
 export const SetBriefsInput = z.object({ projectId: z.string().uuid(), weekly: z.boolean().optional(), daily: z.boolean().optional() })
@@ -33,6 +34,7 @@ export const setBriefs = defineAct({
     await tx.insertInto("project_brief_settings").values({ project_id: p.id, company_id: p.company_id, ...next, updated_by: actor.personId })
       .onConflict((oc) => oc.column("project_id").doUpdateSet({ ...next, updated_by: actor.personId, updated_at: new Date() })).execute();
     await emit({ name: "project.briefs_set", subjectType: "project", subjectId: p.id, data: { code: p.code, ...next } });
+    if (input.daily) await markSwitchedOn(tx, p.company_id, "daily_brief", actor.personId);
     const which = input.daily !== undefined ? `The daily brief is ${next.daily ? "on: it comes each morning with what changed and anything urgent" : "off"}` : `The weekly brief is ${next.weekly ? "on: it comes on Monday mornings" : "off"}`;
     return did(`${which}.`, { shows: next });
   },

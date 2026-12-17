@@ -8,6 +8,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { plainWords } from "@/core/plain";
+import { markSwitchedOn } from "@/core/switch-credits";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 
@@ -57,6 +58,7 @@ export const setPlan = defineAct({
       ...(input.cadence && { cadence: input.cadence, period_start: input.cadence === "once" ? null : sql<string>`coalesce(period_start, current_date)` }),
       ...(input.dueOn !== undefined && { due_on: input.dueOn || null }),
     };
+    if (input.cadence && input.cadence !== "once") await markSwitchedOn(tx, p.company_id, "repeating_plan", actor.personId);
     if (Object.keys(set).length) await tx.updateTable("studio_plans").set({ ...set, updated_at: sql`now()` }).where("id", "=", p.id).execute();
     await emit({ name: "plan.changed", subjectType: "project", subjectId: p.project_id, data: { ...input, planId: p.id } });
     const says = input.cadence && input.cadence !== p.cadence ? (input.cadence === "once" ? "The plan no longer repeats." : `The plan repeats ${input.cadence}: its jobs come round again each ${input.cadence === "weekly" ? "week" : "month"}.`) : "Plan saved.";
@@ -74,6 +76,7 @@ export const newPlan = defineAct({
     may(actor, "job.poster", { companyId: pr.company_id });
     const id = uuidv7(), goal = plainWords(input.goal) || input.goal;
     await tx.insertInto("studio_plans").values({ id, company_id: pr.company_id, person_id: actor.personId, project_id: pr.id, objective: goal, state: "draft", path: "manual", cadence: input.cadence, period_start: input.cadence === "once" ? null : sql<string>`current_date`, success_measure: input.successMeasure || null }).execute();
+    if (input.cadence !== "once") await markSwitchedOn(tx, pr.company_id, "repeating_plan", actor.personId);
     await emit({ name: "plan.started", subjectType: "project", subjectId: pr.id, data: { planId: id, goal, cadence: input.cadence } });
     return did(`New plan: ${goal}. Add its jobs from the Studio or the plan's page.`, { href: `/projects/${pr.code}/plans/${id}`, shows: { planId: id } });
   },
