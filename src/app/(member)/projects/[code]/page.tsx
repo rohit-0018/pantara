@@ -157,8 +157,6 @@ export default async function Project({ params, searchParams }: { params: Promis
   // Money & profit (Checklist 42): one model for every figure, the cost to start from the page's own plan total
   const money = p.isOwner ? await moneyProfitOf(actor, p.id, { work: planNowAll.money, weeks: planNowAll.weeks }) : null;
   const counts = nowOf(p, planNowAll, overview.askers, seesRuleWork(actor) ? rules?.rules.filter((r) => r.waiting && r.active).length ?? 0 : 0); // one source for the ring, the Now strip, Run, the Bricks line and the Summary (design/35)
-  // Money & profit (Checklist 42): one model for every figure, the cost to start from the page's own plan total
-  const money = p.isOwner ? await moneyProfitOf(actor, p.id, { work: planNowAll.money, weeks: planNowAll.weeks }) : null;
   // your own project overviews the bricks your company sells: their money and your customers (client call 2026-11-26, 40:14)
   const sold = p.isOwner && actor.companyId ? { ...(await soldOverview(p.id, actor.companyId)), projectId: p.id } : undefined;
   // a plan with nothing left to make, post or price has no run to show
