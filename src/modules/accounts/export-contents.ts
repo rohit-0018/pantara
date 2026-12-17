@@ -108,6 +108,8 @@ export const EXPORTED: Part[] = [
   { table: "project_brick_hands", col: "person_id", group: "work", says: "The bricks of a project handed to you" },
   { table: "project_job_suggestions", col: "by_person_id", group: "work", says: "Jobs you suggested on a project" },
   { table: "project_comments", col: "by_person_id", group: "talk", says: "Comments you wrote on a project" },
+  { table: "synergy_feedback", col: "person_id", group: "you", says: "Suggested connections you marked useful or not useful" },
+  { table: "synergy_added", col: "owner_person_id", group: "you", says: "People you added, with the note of where you met" },
 ];
 
 /** In the schema and naming a person, and not in the file, each for a reason the page says. */
@@ -122,6 +124,9 @@ export const NOT_EXPORTED: Record<string, string> = {
   "crm_contacts.linked_person_id": "That someone else kept you as a contact and linked you to your Pantara profile: their company's notes, not yours",
   "claims.official_person_id": "The member of Pantara staff who checked a line against a register",
   "api_keys.person_id": "Which owner made a key for other AI tools; the key itself is kept only as a hash and its name is the company's",
+  "synergy_links.from_person_id": "A suggested connection Pantara worked out from public records; it is recomputed each night and shown on your Synergy page, not kept as your data",
+  "synergy_links.to_person_id": "A suggested connection Pantara worked out from public records; it is recomputed each night and shown on your Synergy page, not kept as your data",
+  "synergy_added.added_person_id": "That someone else added you to their list: their note, not yours",
   "company_model_keys.set_by_person_id": "Which owner saved the company's own model key; the key is the company's secret and never leaves sealed",
 };
 

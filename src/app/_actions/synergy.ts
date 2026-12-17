@@ -10,8 +10,7 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 const opt = (d: FormData, k: string) => { const v = str(d, k)?.trim(); return v ? v : undefined; };
 
 /** Add someone (Checklist 93.1): a tap on a profile or a QR code (companyId), an @handle, or a name with an email or a link. */
-export async function addSomeoneAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function addSomeoneAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return addSomeone({ companyId: opt(d, "companyId"), handle: opt(d, "handle"), personId: opt(d, "personId"), name: opt(d, "name"), email: opt(d, "email"), link: opt(d, "link"), metAt: opt(d, "metAt") });
 }
 export async function removeAddedAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeAdded({ id: str(d, "id") }); }
@@ -19,8 +18,7 @@ export async function markLinkAction(_: Outcome | null, d: FormData): Promise<Ou
 export async function revealLinkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return reveal({ linkId: str(d, "linkId") }); }
 export async function introduceAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return introduce({ linkId: str(d, "linkId"), note: opt(d, "note") }); }
 /** Add to a plan (Checklist 94): a plan's unposted row is offered to this company first when it is posted, within the owner's limits. */
-export async function addToPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function addToPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const [planId, seq] = (str(d, "row") ?? "").split(":");
   return setRoute({ planId, seq: Number(seq), pick: "chosen", companyId: str(d, "companyId") });
 }
