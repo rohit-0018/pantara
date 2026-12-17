@@ -7,6 +7,15 @@ import { createPortal } from "react-dom";
 import type { ContextMeter, ContextPart } from "../context";
 import { Reveal } from "@/ui/motion";
 
+/** The credits in the same meter (Checklist 33: "one credit meter replaces asking for credits on every message"): what is left this month and
+ *  what a message costs, said once here instead of beside every message. `turn` 0: free, or the company's own key pays. */
+export type MeterCredits = { left: number; turn: number };
+/** Pure: the credits line under the meter's figures. */
+export function creditsLine(c: MeterCredits): string {
+  const left = `${c.left.toLocaleString("en-GB")} credit${c.left === 1 ? "" : "s"} left this month`;
+  return c.turn ? `${left} · a message costs ${c.turn} credit${c.turn === 1 ? "" : "s"}, nothing when it cannot answer` : `${left} · messages here are free`;
+}
+
 const k = (n: number) => (n >= 999_500 ? `${+(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
 
 export type RingState = { open: boolean; held: boolean };
@@ -31,7 +40,7 @@ const moodOf = (s: number) => (s >= 0.85 ? { word: "Nearly full", room: "bg-deli
 
 /** What fills the next turn, drawn like the rail's credits card: one ring, one figure, one bar of parts (client chat 2026-12-02). As it opens
  *  the ring sweeps round, the parts grow in turn and their rows fade in after them (ui/motion Reveal). */
-export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; modelLabel?: string }) {
+export function ContextParts({ meter, modelLabel, credits }: { meter: ContextMeter; modelLabel?: string; credits?: MeterCredits | null }) {
   const pct = Math.round(meter.share * 100), mood = moodOf(meter.share);
   const parts = (meter.parts ?? []).filter((x) => x.tokens > 0).sort((a, b) => b.tokens - a.tokens);
   const size = 52, stroke = 6, r = (size - stroke) / 2, c = 2 * Math.PI * r;
@@ -70,6 +79,7 @@ export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; model
           </ul>
         </div>
       )}
+      {credits && <p className={`rounded-[10px] px-2.5 py-1.5 text-[12px] font-semibold ${credits.left < Math.max(1, credits.turn) * 5 ? "bg-delivered-room text-disputed-deep" : "bg-sunk text-ink-2"}`}>{creditsLine(credits)}</p>}
       {meter.share >= 0.85
         ? <p className="rounded-[10px] bg-delivered-room px-2.5 py-1.5 text-[12px] font-semibold text-disputed-deep">Start a new conversation to keep answers sharp.</p>
         : meter.earlier > 0 && <p className="text-[11.5px] text-ink-3">{meter.earlier} older message{meter.earlier === 1 ? "" : "s"} kept as a summary.</p>}
@@ -77,11 +87,12 @@ export function ContextParts({ meter, modelLabel }: { meter: ContextMeter; model
   );
 }
 
-export function ContextRing({ meter, modelLabel, words }: { meter: ContextMeter; modelLabel?: string; /** the share said in words beside the ring on wide screens */ words?: boolean }) {
+export function ContextRing({ meter, modelLabel, words, credits }: { meter: ContextMeter; modelLabel?: string; /** the share said in words beside the ring on wide screens */ words?: boolean; credits?: MeterCredits | null }) {
   const p = Math.max(0.02, Math.min(1, meter.share));
   const pct = Math.round(meter.share * 100);
   const tone = meter.share >= 0.9 ? "text-disputed-deep" : meter.share >= 0.7 ? "text-[#b7791f]" : "text-ink-3";
   const said = `About ${pct}% of Pantara AI's context used (${k(meter.used)} of ${k(meter.window)} tokens)${meter.earlier ? `; ${meter.earlier} older message${meter.earlier === 1 ? " is" : "s are"} kept as a short digest` : ""}.${meter.share >= 0.85 ? " Nearly full: start a new conversation to keep answers sharp." : ""}`;
+  const label = credits ? `${said} ${creditsLine(credits)}.` : said;
   const r = 7, c = 2 * Math.PI * r;
   const [s, setS] = useState<RingState>({ open: false, held: false });
   const [at, setAt] = useState<{ right: number; bottom: number } | null>(null);
@@ -102,7 +113,7 @@ export function ContextRing({ meter, modelLabel, words }: { meter: ContextMeter;
   }, [s.open]);
   return (
     <>
-      <button ref={btn} type="button" aria-label={said} aria-describedby={s.open ? tip : undefined}
+      <button ref={btn} type="button" aria-label={label} aria-describedby={s.open ? tip : undefined}
         onMouseEnter={() => on("enter")} onMouseLeave={leave} onFocus={() => on("focus")} onBlur={() => on("blur")} onClick={() => on("tap")}
         className={`sc-ring tap-44 pointer-coarse:px-3 justify-center inline-flex items-center gap-1 rounded-full px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tone}`}>
         <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" className="-rotate-90">
@@ -116,7 +127,7 @@ export function ContextRing({ meter, modelLabel, words }: { meter: ContextMeter;
       {s.open && at && createPortal(
         <div ref={pop} id={tip} role="tooltip" onMouseEnter={() => on("enter")} onMouseLeave={leave} style={{ right: at.right, bottom: at.bottom }}
           className="fixed z-[70] w-[min(264px,calc(100vw-16px))] rounded-[16px] border border-line bg-surface p-3 text-left shadow-[0_24px_60px_-20px_rgba(29,19,32,0.45)] origin-bottom-right animate-[pop-in_.16s_var(--ease-out)] motion-reduce:animate-none">
-          <ContextParts meter={meter} modelLabel={modelLabel} />
+          <ContextParts meter={meter} modelLabel={modelLabel} credits={credits} />
         </div>,
         document.body)}
     </>

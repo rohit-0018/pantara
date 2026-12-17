@@ -129,7 +129,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
   const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
   const meter = chat?.id ? await contextFor(chat.id, actor, pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? env().ENGINE_MODEL_CHAT).catch(() => null) : null; // the meter as the server assembles the next turn
-  const chatProps = { meter, models: { choices: ownPays ? [] : await pickerChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "", ...(!ownPays && { best: bestSwitch(actor.settings.bestQuality) }) }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
+  const chatProps = { meter, models: { choices: ownPays ? [] : await pickerChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "", ...(!ownPays && { best: bestSwitch(actor.settings.bestQuality) }) }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0, ...(q && { balance: q.balance }) }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;

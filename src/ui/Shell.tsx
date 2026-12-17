@@ -26,6 +26,7 @@ import { AssistantDock } from "@/modules/assistant/ui/Dock";
 import { allowed } from "@/core/authz";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { AskPantara } from "./AskPantara";
 import { RailFrame, RailHide, RailShow, RailMark } from "./RailFrame";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
@@ -118,7 +119,7 @@ export function Shell({ actor, night = true, railHidden = false, pins = NO_PINS,
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-ink px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
-          <div className="flex items-center gap-2 shrink-0">{/* the light/night switch on every page, left of the page's notes (ui/ThemeSwitch) */}<ThemeSwitch night={night} /></div>{/* "What is this page?" and "Ask about this page" removed (owner 2026-11-28): the Studio is on the rail */}
+          <div className="flex items-center gap-2 shrink-0">{/* one chat on every page (Checklist 33): its door, for one who may act for a company; the free help stays in the Dock for anyone */}{inCompany && allowed(actor, "company.act", null).ok && <AskPantara />}{/* the light/night switch on every page, left of the page's notes (ui/ThemeSwitch) */}<ThemeSwitch night={night} /></div>{/* "What is this page?" and "Ask about this page" removed (owner 2026-11-28); Checklist 33 brought back one door, "Ask Pantara AI" */}
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* no foot on a member screen (user 2026-11-25): Help and Terms are in the places list and More (DOORS), Help on the credits ring */}

@@ -46,12 +46,12 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await signIn(pb, holder.email, holder.password);
   await pb.goto("/assistant");
   await pb.getByLabel("Your question").fill("what have I delivered");
-  await pb.getByRole("button", { name: /^Ask/ }).click();
+  await pb.locator("main").getByRole("button", { name: /^Ask/ }).click(); // the page's own; the bar has "Ask Pantara AI" too (Checklist 33)
   await expect(pb).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/);
   await expect(pb.getByText("Index the vault events").first()).toBeVisible();
   await expect(pb.getByText(/· \d+ credit/).first()).toBeVisible();
   await pb.getByLabel("Follow up").fill("tell me a joke about bridges");
-  await pb.getByRole("button", { name: /^Ask/ }).click();
+  await pb.locator("main").getByRole("button", { name: /^Ask/ }).click(); // the page's own; the bar has "Ask Pantara AI" too (Checklist 33)
   await expect(pb.getByText(/I cannot answer that from the record/).first()).toBeVisible(); // in the status line and, kept, in the thread (25 T-18)
   // help on every screen: the door carries the page, the card says what it is for, the question is free
   await pb.goto("/money");
@@ -62,17 +62,17 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await expect(pb.getByRole("heading", { name: "Money" })).toBeVisible();
   await expect(pb.getByText("Fund a hold")).toBeVisible();
   await pb.getByLabel("Your question").fill("what can I do here?");
-  await pb.getByRole("button", { name: /^Ask/ }).click();
+  await pb.locator("main").getByRole("button", { name: /^Ask/ }).click(); // the page's own; the bar has "Ask Pantara AI" too (Checklist 33)
   await expect(pb).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/);
   await expect(pb.getByText(/^Money: What you owe/).first()).toBeVisible(); // the guide's line for Money (assistant/guide.ts)
   await expect(pb.getByText("screen · Money")).toBeVisible(); // source chips read in words (design/22 D)
   await expect(pb.getByText("about Money")).toBeVisible();
   // plain words: how to do a task, and a cut through the Studio's act from the assistant
   await pb.getByLabel("Follow up").fill("how do I post a job?");
-  await pb.getByRole("button", { name: /^Ask/ }).click();
+  await pb.locator("main").getByRole("button", { name: /^Ask/ }).click(); // the page's own; the bar has "Ask Pantara AI" too (Checklist 33)
   await expect(pb.getByText(/Post it: on Post a job/).first()).toBeVisible(); // the guide names the button as the form labels it
   await pb.getByLabel("Follow up").fill("cut: a settlement layer taken to mainnet with an orderbook and a sequencer");
-  await pb.getByRole("button", { name: /^Ask/ }).click();
+  await pb.locator("main").getByRole("button", { name: /^Ask/ }).click(); // the page's own; the bar has "Ask Pantara AI" too (Checklist 33)
   await expect(pb.getByText(/Cut into \d+ jobs/).first()).toBeVisible();
   await pb.getByRole("link", { name: "Studio plan · open the plan" }).click();
   await expect(pb).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);

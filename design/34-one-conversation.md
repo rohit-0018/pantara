@@ -282,3 +282,29 @@ not a rule for everyone. `persons.studio_style` (0120) is `plain` (the default, 
 `operator`. Settings → How the Studio answers you, "Operator answers" (`agent.setStyle`, the person's own; never a tool). On every turn
 `runTurn` reads `styleOf(person)` and `systemFor` puts `OPERATOR_LINE` (dense and exact, the field's terms unexplained, figures and tables over
 prose, still the answer first and one recommended choice) where `PLAIN_LINE` was. Tests: `agent/__tests__/style.test.ts`.
+
+## One chat, on every page (Checklist 33, built 2026-12-17)
+
+"The Studio, the project, each plan and the Market all use the same Pantara AI chat, with the same memory and look as the main chat,
+including its usage meter. The owner can ask about whatever is on the screen. The chat knows what has already happened in the project. If
+the website already exists, it offers to improve it, not build it again. 'Best quality' is on by default. One credit meter replaces asking
+for credits on every message."
+
+- **Already one chat.** The Studio, a project's column and the Dock are each `StudioChat` through `/api/studio/turn`, so they share the
+  conversations, the business memory, the cards and the look. The Dock is told the page it is asked from (`screen`), and a project's
+  conversation reads the project as it stands (`projectStateFor`: the venture brief, what was made and posted, every plan, checks, documents).
+- **A door on every page.** "Ask Pantara AI" in the bar (`ui/AskPantara`), for one who may act for a company, opens the Dock about the page
+  (the Market, a job, Money…). On the Studio and a project it goes to their own box (`#studio-box`). The bar's pills were taken out on
+  2026-11-28 (owner); the checklist asks for the chat on every page, so this one door is back (DEVIATIONS).
+- **Each plan.** The plan page names its own conversation (`data-dock-thread`, the thread the plan was cut in); the Dock opens on it with its
+  turns and its meter (`dockStudioAction(threadId)`, read as the member may read it), so the plan's chat goes on where it left off.
+- **One meter, credits in it.** The context ring shows in every chat from the first word, and its card ends with the credits
+  (`creditsLine`): "1,240 credits left this month · a message costs 1 credit, nothing when it cannot answer" ("messages here are free" with
+  the company's own key). The Studio page, the project and the Dock pass the balance; each turn's `done` carries the new one. No message asks
+  for credits before it is sent; pieces, cuts and files still say their own price on their own button.
+- **The website that exists.** `websiteOf` reads the business's website from the existing business's profile, else the first web address in
+  the project's references, else the site the company's weekly check watches; `projectStateFor` opens with "The business's website already
+  exists: …", and `PROJECT_STATE_LINE` tells the chat to offer to improve it, never to build a new one unless asked, and to cut a plan that
+  says "improve the existing website".
+- **Best quality** was already on by default (`persons.best_quality default true`, 0126; `bestSwitch` reads unset as on).
+- Tests: `agent/__tests__/one-chat.test.tsx`.

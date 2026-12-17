@@ -98,12 +98,24 @@ type StateRow = { seq: number; title?: string; price?: string | null; currency?:
 type Basis = { answers?: { effect?: string }[]; assumptions?: { about?: string; assumed?: string }[] } | null;
 const line = (s: string | null | undefined, n: number) => { const t = (s ?? "").replace(/[#*_`>|]/g, " ").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
+/** Pure: the business's own website, when the project says it has one (Checklist 33: "if the website already exists, it offers to improve it, not
+ *  build it again"): the website in the existing business's profile, else the first web address in its references, else the site the company's
+ *  weekly check watches. Null when none is known. */
+export function websiteOf(p: { business_profile?: unknown; reference_links?: unknown }, watched?: string | null): string | null {
+  const prof = p.business_profile && typeof p.business_profile === "object" ? (p.business_profile as { website?: unknown }).website : null;
+  const refs = Array.isArray(p.reference_links) ? (p.reference_links as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  const site = [prof, refs.find((x) => /^https?:\/\//i.test(x.trim())), watched].find((x): x is string => typeof x === "string" && /^https?:\/\/\S+$/i.test(x.trim()));
+  return site ? site.trim().slice(0, 300) : null;
+}
+
 /** The project as it stands, for every turn of its conversation (Kirill, Telegram 2026-12-07: a made website was offered again). */
 export async function projectStateFor(projectId: string, actor: Actor): Promise<string> {
   const c = actor.companyId;
   if (!c) return "";
-  const p = await db().selectFrom("projects").select(["id", "code"]).where("id", "=", projectId).where("company_id", "=", c).executeTakeFirst();
+  const p = await db().selectFrom("projects").select(["id", "code", "business_profile", "reference_links"]).where("id", "=", projectId).where("company_id", "=", c).executeTakeFirst();
   if (!p) return "";
+  const watch = await db().selectFrom("site_watches").select("site").where("company_id", "=", c).executeTakeFirst();
+  const site = websiteOf(p, watch?.site ? (/^https?:\/\//i.test(watch.site) ? watch.site : `https://${watch.site}`) : null);
   // the project's plans as its page reads them: its own, and those cut in its conversations (checks-queries)
   const plans = (await db().selectFrom("studio_plans as s").select(["s.id", "s.objective", "s.state", "s.rows", "s.budget_minor", "s.budget_currency", "s.basis", "s.assumed"]).where("s.company_id", "=", c)
     .where((eb) => eb.or([eb("s.project_id", "=", p.id), eb.exists(eb.selectFrom("assistant_threads as t").select("t.id").where("t.company_id", "=", c).where("t.project_id", "=", p.id).where(sql<boolean>`s.id = any(t.plan_ids)`))]))
@@ -123,7 +135,7 @@ export async function projectStateFor(projectId: string, actor: Actor): Promise<
   const made = ws.flatMap((w) => (w.bricks ?? [...w.done, ...w.market]).filter((b) => b.ai?.by === "ai" && b.ai.mode !== "preview" && !b.postedJobId && b.ai.work?.state === "done"));
   const facts = [`Made for this project (${made.length}): ${made.map((b) => `"${line(b.title, 60)}" /projects/${p.code}?open=${workIdOf(b.ai?.work?.href ?? null)}`).join("; ") || "nothing yet"}`,
     posted.length ? `Posted to the Market (${posted.length}): ${posted.map((j) => `${j.code} ${line(j.title, 50)} (${j.state})`).join("; ")}` : ""].filter(Boolean).join("\n").slice(0, 1400);
-  const head = [venture ? `Venture brief:\n${venture.slice(0, 1200)}` : "", facts].filter(Boolean).join("\n");
+  const head = [site ? `The business's website already exists: ${site}` : "", venture ? `Venture brief:\n${venture.slice(0, 1200)}` : "", facts].filter(Boolean).join("\n");
   const blocks = plans.map((pl) => {
     const basis = pl.basis as Basis; const out: string[] = [];
     out.push(`Plan "${line(pl.objective, 140)}" (${pl.state})${pl.budget_minor && pl.budget_currency ? `, budget ${fmt(pl.budget_minor, pl.budget_currency)}` : ""}`);
