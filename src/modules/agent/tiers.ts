@@ -114,6 +114,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "agent.keepNotes": { never: "The Studio keeps the owner's own words in the business memory on each message (Checklist 51), never the model." }, "agent.correctNote": "commit", "agent.deleteNote": "commit", "agent.correctFact": "commit", "agent.deleteFact": "commit",
   "projects.setPlan": "commit", "projects.newPlan": "commit", "studio.doIdea": "commit", "studio.dismissIdea": "commit",
   "projects.setPot": "commit", "projects.removePot": "money", "projects.undoPotChange": "commit", "projects.keepPot": "commit", "projects.dismissSwitchIdea": "commit",
+  "projects.setEstimates": "commit", "projects.setPlanResult": "commit", // Money & profit (Checklist 42, 66): the owner's estimates and what a plan brought in
   "projects.setRule": "commit", "projects.switchRule": "commit", "projects.removeRule": "commit", "projects.putOffRuleWork": "commit", "projects.undoRuleChange": "commit", // Rules (Checklist 7-10): a proposal the owner confirms
   "projects.setManagerLimit": { never: "How far managers may set pots is the owner's own choice, made on the project page." }, // a proposal changes nothing until the owner says yes (design/39)
 

@@ -1433,6 +1433,16 @@ export interface Persons {
   verified_at: Timestamp | null;
 }
 
+export interface PlanResults {
+  company_id: string;
+  count: Numeric;
+  plan_id: string;
+  project_id: string;
+  unit: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface Plans {
   caps: Generated<Json>;
   code: string;
@@ -1512,11 +1522,54 @@ export interface PriceViews {
   person_id: string;
 }
 
+export interface ProjectAlerts {
+  body: string | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  href: string;
+  id: string;
+  key: string;
+  kind: string;
+  project_id: string;
+  title: string;
+}
+
+export interface ProjectAlertSettings {
+  company_id: string;
+  currency: string | null;
+  kind: string;
+  on: boolean;
+  project_id: string;
+  threshold_minor: Int8 | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface ProjectBrickLooks {
   brick: string;
   company_id: string;
   day: Generated<Timestamp>;
   project_id: string;
+}
+
+export interface ProjectBriefs {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  kind: string;
+  lines: Generated<Json>;
+  period: string;
+  project_id: string;
+  sent_at: Timestamp | null;
+}
+
+export interface ProjectBriefSettings {
+  company_id: string;
+  daily: Generated<boolean>;
+  project_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  weekly: Generated<boolean>;
 }
 
 export interface ProjectCollaborators {
@@ -1543,6 +1596,21 @@ export interface ProjectDocuments {
   project_id: string;
   says: string | null;
   state: Generated<string>;
+}
+
+export interface ProjectEstimates {
+  cash_minor: Int8 | null;
+  company_id: string;
+  currency: string;
+  fee_bp: number | null;
+  fixed_monthly_minor: Int8 | null;
+  item: string | null;
+  price_minor: Int8 | null;
+  project_id: string;
+  sales_per_month: Numeric | null;
+  unit_cost_minor: Int8 | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface ProjectIdeas {
@@ -2422,6 +2490,7 @@ export interface DB {
   payout_destinations: PayoutDestinations;
   payouts: Payouts;
   persons: Persons;
+  plan_results: PlanResults;
   plans: Plans;
   post_edits: PostEdits;
   post_likes: PostLikes;
@@ -2429,10 +2498,15 @@ export interface DB {
   price_alerts: PriceAlerts;
   price_stats_daily: PriceStatsDaily;
   price_views: PriceViews;
+  project_alert_settings: ProjectAlertSettings;
+  project_alerts: ProjectAlerts;
   project_brick_looks: ProjectBrickLooks;
+  project_brief_settings: ProjectBriefSettings;
+  project_briefs: ProjectBriefs;
   project_collaborators: ProjectCollaborators;
   project_dependencies: ProjectDependencies;
   project_documents: ProjectDocuments;
+  project_estimates: ProjectEstimates;
   project_ideas: ProjectIdeas;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;

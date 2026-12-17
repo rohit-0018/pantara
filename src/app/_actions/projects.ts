@@ -8,6 +8,8 @@ import { setPot, removePot, undoPotChange, setManagerLimit, keepPot, dismissSwit
 import { setRule, switchRule, removeRule, putOffRuleWork, undoRuleChange } from "@/modules/projects/acts/rules";
 import { postRuleWork } from "@/modules/studio/acts/rules";
 import { toMinor } from "@/core/money";
+import { percentToBp } from "@/core/cashflow";
+import { setEstimates, setPlanResult } from "@/modules/projects/acts/money-profit";
 import { editVentureBrief, decideVentureBrief, setProjectInstructions } from "@/modules/projects/acts/venture-brief";
 import { fillVentureBrief } from "@/modules/projects/acts/brief-fill";
 import { SHAREABLE, type Shareable } from "@/modules/projects/venture";
@@ -98,4 +100,12 @@ export async function removeRuleAction(_: Outcome | null, d: FormData): Promise<
 export async function putOffRuleWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return putOffRuleWork({ ruleId: str(d, "ruleId") }); }
 export async function undoRuleChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return undoRuleChange({ projectId: str(d, "projectId"), eventId: str(d, "eventId") }); }
 export async function postRuleWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postRuleWork({ ruleId: str(d, "ruleId") }); }
+// Money & profit (Checklist 42, 66): a blank figure is not given; one that is not a figure reaches the act as such, so its zod refuses it
+const countOf = (d: FormData, k: string) => { const t = (str(d, k) ?? "").replace(/[,\s]/g, ""); return t === "" ? null : /^\d{1,10}(\.\d{1,3})?$/.test(t) ? Number(t) : -1; };
+export async function setEstimatesAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const fee = (str(d, "feePct") ?? "").trim();
+  return setEstimates({ projectId: str(d, "projectId"), currency: str(d, "currency"), item: str(d, "item") || null, priceMinor: priceOf(d, "price"), unitCostMinor: priceOf(d, "unitCost"), fixedMonthlyMinor: priceOf(d, "fixedMonthly"),
+    cashMinor: priceOf(d, "cash"), salesPerMonth: countOf(d, "salesPerMonth"), feeBp: fee === "" ? null : percentToBp(fee) ?? -1 });
+}
+export async function setPlanResultAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setPlanResult({ projectId: str(d, "projectId"), planId: str(d, "planId"), count: countOf(d, "count") ?? -1, unit: str(d, "unit") }); }
 export async function setManagerLimitAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setManagerLimit({ minor: minorOf(d, "minor"), currency: str(d, "currency") }); }
