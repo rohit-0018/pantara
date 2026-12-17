@@ -27,6 +27,9 @@ import { claimsOn, claimsOf, canRecommend } from "@/modules/vouches/queries";
 import { ClaimList, ClaimMark, ConfirmClaim, ReportClaim, Recommend, AskPerson } from "@/modules/vouches/ui/Claims";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { PRoom as Box } from "@/ui/proto";
+import { linksWith, connectionWith, actionTargets } from "@/modules/synergy/queries";
+import { Together } from "@/modules/synergy/ui/Together";
+import { allowed } from "@/core/authz";
 
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... clean and animated with info displayed in consumable manners ...
 // past track record like LinkedIn ... images and bio and trust score ... a work card and a social card; social card is Pantara Life, put it
@@ -79,6 +82,8 @@ export default async function PersonProfile({ params }: P) {
     other && actor?.personId !== p.id ? claimsOf(actor!.personId, actor!.companyId!) : null, // your own lines, to ask them to confirm one (Checklist 87)
     other ? fieldCatalogue() : [],
   ]);
+  // how you're connected, and how you could help each other (Checklist 93.2): Synergy's links both ways, read for this reader
+  const [together, tie, targets] = other ? await Promise.all([linksWith(actor, c.id), connectionWith(actor, c.id), actionTargets(actor)]) : [[], null, undefined];
   const tz = actor?.settings ?? DEFAULT_FMT;
   const work = await workCardFor(p.id, actor ?? null); // the same identity check and trust score as their Pantara Life card
   const name = p.name ?? "A member";
@@ -113,6 +118,7 @@ export default async function PersonProfile({ params }: P) {
       }} actions={<ProfileActions message={other ? `/inbox?with=${c.handle}` : null} record={companyHref} edit={mineToo ? "/settings#account" : null} />} life={work?.lifeHref ?? null} />
       {/* the work card (Checklist 78): each line as its owner lets this reader see it, within what the record shows */}
       {work && <WorkCard card={work} tz={tz} />}
+      {other && <Box><Together other={{ id: c.id, name: c.name, handle: c.handle }} person={actor?.personId !== p.id && p.name ? { id: p.id, name } : null} connection={tie} links={together} targets={targets} gate={allowed(actor, "company.act", null)} tz={tz} /></Box>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
         <div className="grid gap-5 min-w-0">
           {p.bio ? <About bio={p.bio} /> : mineToo && (
@@ -141,7 +147,7 @@ export default async function PersonProfile({ params }: P) {
           </Vouches>
           {myLines && <AskPerson toPersonId={p.id} name={name} claims={myLines.mine.filter((l) => !l.registerOnly)} />}
           {/* what you could do together and who you both know: only for another company's reader; where you fit (design/42 C9) when it is found */}
-          {other && (fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : <Synergies items={syn.items} sample={syn.sample} />)}
+          {other && (fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : together.length === 0 && !syn.sample && <Synergies items={syn.items} sample={false} />)}
           {other && p.name && !isHidden("/contacts") && ( // a member with no name is not saved as "A member"
             <ActForm action={addContactAction} submit={`Add ${name} to your contacts`} tone="line" className="[&>div]:mt-0">
               <input type="hidden" name="name" value={name} /><input type="hidden" name="linkedCompanyId" value={c.id} /><input type="hidden" name="linkedPersonId" value={p.id} />

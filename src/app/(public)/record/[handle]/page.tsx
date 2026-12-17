@@ -15,6 +15,8 @@ import { Tiles, OwnerDoors, Mutuals, Sides } from "@/modules/records/ui/record/S
 import { FollowButton } from "@/modules/records/ui/record/FollowButton";
 import type { Peeks } from "@/modules/records/ui/record/peeks";
 import { mutualsWith } from "@/modules/network/queries";
+import { linksWith, connectionWith } from "@/modules/synergy/queries";
+import { Together } from "@/modules/synergy/ui/Together";
 import { ScoreModal } from "@/modules/records/ui/record/ScoreModal";
 import { RecordTabs, RecordPanel } from "@/modules/records/ui/record/RecordTabs";
 import { EmptyState } from "@/ui/EmptyState";
@@ -113,6 +115,8 @@ export default async function Record({ params, searchParams }: { params: Promise
     followOf(c.id, other ? actor!.companyId! : null),
     claimsOn(c.id, null, previewAs ? null : actor?.personId ?? null), // every line on the company page, with how it is known (Checklist 84)
   ]);
+  // how you're connected, and how you could help each other (Checklist 93.2): Synergy's links both ways, for another company's reader
+  const [together, tie] = other ? await Promise.all([linksWith(actor, c.id), connectionWith(actor, c.id)]) : [[], null];
   // every other company named on the page gets its card on a resting pointer: its score as it shows it to this viewer, in one read
   const named = [...new Set([...r.deliveries.map((d) => d.poster_handle), ...x.voices.map((v) => v.handle), ...x.accepted.map((a) => a.handle), ...r.vouches.map((v) => v.from_handle), ...given.map((g) => g.to_handle), ...(mutuals?.named.map((m) => m.handle) ?? [])])].filter((h) => h !== c.handle);
   const scores = await posterScores(previewAs ? null : actor, named);
@@ -249,6 +253,7 @@ export default async function Record({ params, searchParams }: { params: Promise
           </section>
         )}
         {mutuals && <Mutuals m={mutuals} name={c.name} peek={peek} />}
+        {other && <section className="rec-side-card" aria-label="How you're connected"><Together compact other={{ id: c.id, name: c.name, handle: c.handle }} connection={tie} links={together} gate={actGate} tz={tz} /></section>}
         {worked.length + wanted.length > 0 && (
           <section className="rec-side-card" aria-labelledby="rec-side-fields">
             <h2 id="rec-side-fields" className="rec-side-h">What they do</h2>

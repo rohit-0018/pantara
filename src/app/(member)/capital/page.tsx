@@ -18,6 +18,8 @@ import { ButtonLink } from "@/ui/prim";
 import { RAISE_FEE, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { NeedsCompany } from "@/ui/NeedsCompany";
+import { capitalMatches } from "@/modules/synergy/queries";
+import { LinkCard } from "@/modules/synergy/ui/LinkCard";
 import { EmptyState } from "@/ui/EmptyState";
 import { pageOf, postContext } from "@/app/(public)/market/_feed";
 import { CapitalNav, CapitalSearch, CapitalFacts, CapitalLocked, CapitalHead, CapitalMonthCard, SORTS, type CapitalReading, type CapitalSort } from "./capital-ui";
@@ -50,7 +52,8 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
     );
   }
 
-  const [pro, month] = await Promise.all([investorPro(actor.companyId), capitalMonth(actor.companyId)]);
+  // matched raises (Checklist 93.6): what this company says it backs against who is raising; an accepted investor only, read in SQL
+  const [pro, month, matched] = await Promise.all([investorPro(actor.companyId), capitalMonth(actor.companyId), capitalMatches(actor)]);
   const sort: CapitalSort = SORTS.some(([k]) => k === sp.sort) ? (sp.sort as CapitalSort) : "rated";
   const lens = LENSES.find((l) => sp[l] === "1") ?? null;
   const q = sp.q?.trim().slice(0, 120) || undefined;
@@ -85,6 +88,12 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
         </aside>
         <section className="grid gap-5 min-w-0" aria-label="Open raises">
           <RiskWarning />
+          <section id="matched" className="grid gap-3 scroll-mt-20" aria-labelledby="matched-h">
+            <h2 id="matched-h" className="px-1 font-display font-[800] text-[18px] tracking-[-0.02em]">Matched to what you back{matched.length ? ` · ${matched.length}` : ""}</h2>
+            {matched.length === 0
+              ? <p className="px-1 text-[13.5px] text-ink-2">No raise matches what you back yet. Say which industries and stages you back, and your cheque size, in <Link className="underline" href="/settings">Settings</Link>; matches appear here, and only you see them.</p>
+              : <div className="grid gap-3 md:grid-cols-2 items-start">{matched.map((l) => <LinkCard key={l.id} link={l} gate={allowed(actor, "company.act", null)} />)}</div>}
+          </section>
           <div className="flex items-center justify-between gap-3 flex-wrap px-1">
             <h2 className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums">{on.n}</span><span className="text-[13.5px] font-semibold text-ink-2">{on.name.toLowerCase()}{q ? ` matching "${q}"` : ""}</span></h2>
             <div className="flex items-center gap-2 flex-wrap">

@@ -12,7 +12,8 @@ import { log } from "@/core/log";
 import { checkAllowance, companiesToCheck, switchGate } from "@/core/switch-credits";
 import { READ_KIND } from "./acts/documents";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
-import { ideasFromScan } from "./ideas";
+import { ideasFromScan, ideasFromSynergy } from "./ideas";
+import { knownHelpers } from "@/core/synergy";
 import { nextPeriod, repeatRows, type RepeatRow } from "./repeat";
 import { sql } from "kysely";
 import { env } from "@/core/env";
@@ -73,13 +74,24 @@ export async function proposeBrandName(t: Tx, w: { planId: string; companyId: st
 // Once a day, each project's ideas are read again from what Pantara checked itself: the company's newest finished website check of the
 // project's site. An idea already kept (any state) is never written again under the same key; an open one whose finding is gone is left
 // for the owner, who sees its evidence date. Idempotent: run twice, it writes nothing new.
+/** The fields a project already has a piece in: its plans' rows and its jobs. */
+async function projectFields(projectId: string): Promise<Set<string>> {
+  const [plans, jobs] = await Promise.all([
+    db().selectFrom("studio_plans").select("rows").where("project_id", "=", projectId).execute(),
+    db().selectFrom("jobs").select("field_id").where("project_id", "=", projectId).execute(),
+  ]);
+  return new Set([...plans.flatMap((pl) => ((Array.isArray(pl.rows) ? pl.rows : []) as { fieldId?: string }[]).map((r) => r?.fieldId).filter((x): x is string => !!x)), ...jobs.map((j) => j.field_id)]);
+}
+
 registerJob("projects.readIdeas", async (payload) => {
   const only = typeof payload.projectId === "string" ? payload.projectId : null;
   const projects = await db().selectFrom("projects").select(["id", "company_id"]).$if(!!only, (q) => q.where("id", "=", only!)).execute();
   for (const p of projects) {
     const scan = await db().selectFrom("visibility_scans").select(["site", "done_at", "findings", "proposed_jobs"]).where("company_id", "=", p.company_id).where("state", "=", "done").where("site", "is not", null).orderBy("done_at", "desc").limit(1).executeTakeFirst();
-    if (!scan) continue;
-    const f = (scan.findings ?? {}) as { facts?: { status?: number }; findings?: { key: string; ok: boolean; says: string; fix: string | null; field: string | null; note?: boolean }[]; score?: number };
+    // people the owner knows who could do work the project has no piece for yet (Synergy, Checklist 93.3)
+    const helpers = await knownHelpers(db(), p.company_id, null, 30);
+    if (!scan && !helpers.length) continue;
+    const f = (scan?.findings ?? {}) as { facts?: { status?: number }; findings?: { key: string; ok: boolean; says: string; fix: string | null; field: string | null; note?: boolean }[]; score?: number };
     // what a field's work typically costs: the outcomes library's finished work first (Part 5 item 72: Ideas suggest from it), else the
     // settled prices snapshot; and what it did to results elsewhere, from the library's measured jobs
     const lib = await db().selectFrom("outcome_stats").select(["field_id", "currency", "cost_p50", "n", "result_delta_p50", "result_unit", "results_n"]).where("type_code", "=", "").where("doer", "=", "people").where("n", ">=", 3).execute();
@@ -90,9 +102,14 @@ registerJob("projects.readIdeas", async (payload) => {
       const r = typicalRows.find((x) => x.field_id === fieldId && x.p50 != null); return r ? { minor: BigInt(r.p50!), currency: r.currency } : null;
     };
     const results = (fieldId: string) => { const l = lib.filter((x) => x.field_id === fieldId && x.results_n >= 3 && x.result_delta_p50 != null).sort((a, b) => b.results_n - a.results_n)[0]; return l ? { deltaP50: Number(l.result_delta_p50), unit: l.result_unit ?? "", n: l.results_n } : null; };
-    const drafts = ideasFromScan({ site: scan.site!, at: new Date(scan.done_at as unknown as string), status: f.facts?.status ?? null, findings: f.findings ?? [], proposed: (scan.proposed_jobs ?? []) as never, score: f.score ?? null }, typical, "GBP", results);
+    const open = await db().selectFrom("fields").select(["id", "name"]).where("open", "=", true).execute();
+    const fields = new Set(open.map((x) => x.id));
+    const has = helpers.length ? await projectFields(p.id) : new Set<string>();
+    const drafts = [
+      ...(scan ? ideasFromScan({ site: scan.site!, at: new Date(scan.done_at as unknown as string), status: f.facts?.status ?? null, findings: f.findings ?? [], proposed: (scan.proposed_jobs ?? []) as never, score: f.score ?? null }, typical, "GBP", results) : []),
+      ...ideasFromSynergy(helpers, has, (id) => open.find((x) => x.id === id)?.name ?? null, typical),
+    ];
     if (!drafts.length) continue;
-    const fields = new Set((await db().selectFrom("fields").select("id").where("open", "=", true).execute()).map((x) => x.id));
     await tx(async (t) => {
       for (const d of drafts) {
         if (!fields.has(d.fieldId)) continue;

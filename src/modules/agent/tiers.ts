@@ -112,6 +112,10 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.connectStripe": { never: "Stripe is set up on Money, never through a conversation." }, "money.checkStripe": { never: "Stripe is set up on Money, never through a conversation." },
   "money.addPayoutDestination": { never: "Bank details are typed on Money, never through a conversation." },
 
+  // Synergy (Checklist 89-95, design/59): adding someone and introducing two companies reach other people, so they are proposals; a mark
+  // is the company's own; revealing a private link shows the plan to another company, so the owner confirms it; the map is the operator's
+  "synergy.addSomeone": "commit", "synergy.removeAdded": "commit", "synergy.markLink": "draft", "synergy.reveal": "commit", "synergy.introduce": "commit",
+  "synergy.setFactor": { never: OPERATOR }, "synergy.setSupply": { never: OPERATOR }, "synergy.setComplement": { never: OPERATOR }, "synergy.setNeed": { never: OPERATOR },
   "network.askIntroduction": "commit", "network.setAvailability": "commit", "network.scan": "draft", "network.watchScans": "commit",
   "notifications.read": "draft", "notifications.readAll": "draft", "notifications.setPref": "commit", "notifications.setPrefAll": "commit",
   "pairs.openTo": "commit",

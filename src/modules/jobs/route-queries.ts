@@ -36,19 +36,20 @@ export type Link = "worked" | "brought" | "vouched" | "added";
 export const LINK_WORDS: Record<Link, string> = { worked: "worked with you", brought: "you brought them in", vouched: "vouched for", added: "you added them" };
 
 /** How each of `ids` is linked to the company, strongest first: worked together on settled work, brought in through a supplier invitation,
- *  a vouch either way, or kept on one of the company's shortlists. */
+ *  a vouch either way, or kept on one of the company's shortlists or added by it as someone it met (Synergy, design/59). */
 export async function linksTo(q: Q, companyId: string, ids: string[]): Promise<Map<string, Link>> {
   const out = new Map<string, Link>();
   if (!ids.length) return out;
-  const [worked, brought, vouched, added] = await Promise.all([
+  const [worked, brought, vouched, added, met] = await Promise.all([
     q.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("state", "in", ["confirmed", "paid"])
       .where((eb) => eb.or([eb.and([eb("company_id", "=", companyId), eb("holder_company_id", "in", ids)]), eb.and([eb("holder_company_id", "=", companyId), eb("company_id", "in", ids)])])).execute(),
     q.selectFrom("supplier_invites").select("claimed_company_id as id").where("company_id", "=", companyId).where("claimed_company_id", "in", ids).execute(),
     q.selectFrom("vouches").select(["from_company_id", "to_company_id"]).where("state", "=", "confirmed")
       .where((eb) => eb.or([eb.and([eb("from_company_id", "=", companyId), eb("to_company_id", "in", ids)]), eb.and([eb("to_company_id", "=", companyId), eb("from_company_id", "in", ids)])])).execute(),
     q.selectFrom("shortlist_items as i").innerJoin("shortlists as s", "s.id", "i.shortlist_id").select("i.company_id as id").where("s.company_id", "=", companyId).where("i.company_id", "in", ids).execute(),
+    q.selectFrom("synergy_added").select("added_company_id as id").where("owner_company_id", "=", companyId).where("added_company_id", "in", ids).where("removed_at", "is", null).execute(),
   ]);
-  for (const r of added) out.set(r.id, "added");
+  for (const r of [...added, ...met]) if (r.id) out.set(r.id, "added");
   for (const r of vouched) out.set(r.from_company_id === companyId ? r.to_company_id : r.from_company_id, "vouched");
   for (const r of brought) if (r.id) out.set(r.id, "brought");
   for (const r of worked) out.set(r.company_id === companyId ? r.holder_company_id! : r.company_id, "worked");
@@ -61,8 +62,9 @@ export async function linksOf(viewer: Viewer, ids: string[]): Promise<Record<str
   return Object.fromEntries(await linksTo(db(), viewer.companyId, ids));
 }
 
-/** The companies the owner already knows that this job may be offered to privately (step 5): linked to the owner (linksTo), active, not
- *  the owner's own, working in the job's field (they said so on their record, or delivered settled work in it), holding a checked licence
+/** The companies the owner already knows that this job may be offered to privately (step 5): linked to the owner (linksTo, which counts the
+ *  people it added through Synergy), active, not the owner's own, working in the job's field (they said so on their record, delivered
+ *  settled work in it, or Synergy found them able to do work the owner needs in it), holding a checked licence
  *  when the field needs one, and whose contact rule lets an offer in. Strongest link first, then score; at most KNOWN_MAX. */
 export async function knownFor(q: Q, companyId: string, fieldId: string): Promise<{ id: string; name: string; link: Link }[]> {
   const linked = await q.selectFrom("companies as c").select(["c.id", "c.name", "c.score"])
@@ -70,9 +72,11 @@ export async function knownFor(q: Q, companyId: string, fieldId: string): Promis
     .where(sql<boolean>`(exists (select 1 from jobs w where w.state in ('confirmed', 'paid') and ((w.company_id = ${companyId} and w.holder_company_id = c.id) or (w.holder_company_id = ${companyId} and w.company_id = c.id)))
       or exists (select 1 from supplier_invites si where si.company_id = ${companyId} and si.claimed_company_id = c.id)
       or exists (select 1 from vouches v where v.state = 'confirmed' and ((v.from_company_id = ${companyId} and v.to_company_id = c.id) or (v.to_company_id = ${companyId} and v.from_company_id = c.id)))
-      or exists (select 1 from shortlist_items i join shortlists s on s.id = i.shortlist_id where s.company_id = ${companyId} and i.company_id = c.id))`)
+      or exists (select 1 from shortlist_items i join shortlists s on s.id = i.shortlist_id where s.company_id = ${companyId} and i.company_id = c.id)
+      or exists (select 1 from synergy_added a where a.owner_company_id = ${companyId} and a.added_company_id = c.id and a.removed_at is null))`)
     .where(sql<boolean>`(exists (select 1 from company_fields cf where cf.company_id = c.id and cf.field_id = ${fieldId} and cf.kind = 'worked')
-      or exists (select 1 from jobs d where d.holder_company_id = c.id and d.field_id = ${fieldId} and d.state in ('confirmed', 'paid')))`)
+      or exists (select 1 from jobs d where d.holder_company_id = c.id and d.field_id = ${fieldId} and d.state in ('confirmed', 'paid'))
+      or exists (select 1 from synergy_links l where l.kind = 'skills' and l.field_id = ${fieldId} and l.from_company_id = c.id and l.to_company_id = ${companyId}))`)
     .orderBy("c.score", (o) => o.desc().nullsLast()).orderBy("c.name").limit(40).execute();
   if (!linked.length) return [];
   const kind = await licenceOf(q, fieldId);

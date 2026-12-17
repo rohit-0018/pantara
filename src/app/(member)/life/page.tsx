@@ -9,6 +9,9 @@ import { personTrustOf } from "@/core/person-trust";
 import { myLife, lifePeople } from "@/modules/accounts/life-queries";
 import { LOOKING, type LookingKey } from "@/modules/accounts/cards";
 import { LifeQuestions, MyCard, LifePeopleList } from "@/modules/accounts/ui/life/Life";
+import { allowed } from "@/core/authz";
+import { lifeMatches } from "@/modules/synergy/queries";
+import { LinkCard } from "@/modules/synergy/ui/LinkCard";
 
 export const metadata = { title: "Pantara Life" };
 
@@ -21,12 +24,18 @@ export default async function Life({ searchParams }: { searchParams: Promise<{ l
   if (!life?.askedAt) return <div className="grid gap-5 pt-2">{head}<LifeQuestions life={life} /></div>;
   const looking = LOOKING.some((l) => l.key === sp.looking) ? (sp.looking as LookingKey) : undefined;
   const cofounding = sp.cofounding === "1";
-  const [trust, people] = await Promise.all([personTrustOf(actor.personId, actor), lifePeople(actor, { looking, cofounding, after: typeof sp.after === "string" ? sp.after : null })]);
+  const [trust, people, matches] = await Promise.all([personTrustOf(actor.personId, actor), lifePeople(actor, { looking, cofounding, after: typeof sp.after === "string" ? sp.after : null }), lifeMatches(actor)]);
   const filter = looking ? `looking=${looking}` : cofounding ? "cofounding=1" : "";
   return (
     <div className="grid gap-6 pt-2">
       {head}
       <MyCard life={life} name={actor.personName ?? actor.email.split("@")[0]!} trust={trust} workHref={trust.company ? `/record/${trust.company.handle}/people/${actor.personId}` : null} />
+      {/* matches (Checklist 93.7): co-founders, mentors and collaborators Synergy found for your card, each with its reasons */}
+      <section id="matches" aria-labelledby="lm-h" className="grid gap-3 max-w-[860px] scroll-mt-20">
+        <h2 id="lm-h" className="text-[17px] font-semibold text-ink">Matched to what you are looking for{matches.length ? ` · ${matches.length}` : ""}</h2>
+        {matches.length === 0 ? <p className="text-[13.5px] text-ink-2">No matches yet. Say on your card what you are looking for, and what you offer; matches appear here as people who fit fill in theirs.</p>
+          : <div className="grid gap-3 md:grid-cols-2 items-start">{matches.map((l) => <LinkCard key={l.id} link={l} gate={allowed(actor, "company.act", null)} />)}</div>}
+      </section>
       <section aria-labelledby="lp-h" className="grid gap-3 max-w-[860px]">
         <h2 id="lp-h" className="text-[17px] font-semibold text-ink">People on Pantara Life</h2>
         <nav aria-label="Show" className="flex flex-wrap gap-2 text-[12.5px]">

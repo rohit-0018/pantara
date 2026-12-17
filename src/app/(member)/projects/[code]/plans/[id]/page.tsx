@@ -21,6 +21,8 @@ import { mySocieties } from "@/modules/societies/queries";
 import { jobCards, brickLooks } from "../../cards";
 import { sharesOf, shareKey } from "@/modules/outcomes/share-queries";
 import { ShareResult } from "@/modules/outcomes/ui/ShareResult";
+import { helpersForProject } from "@/modules/synergy/queries";
+import { Helpers } from "@/modules/synergy/ui/Helpers";
 
 export async function generateMetadata(): Promise<Metadata> { return { title: "Plan" }; }
 
@@ -46,11 +48,12 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const tz = actor.settings;
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
-  const [cards, holds, fields, rooms] = await Promise.all([
+  const [cards, holds, fields, rooms, helpers] = await Promise.all([
     jobCards(pp, actor),
     holdsOfJobs([...jobIds], actor),
     canEdit ? allFields().then((f) => f.filter((x) => x.open).map((x) => ({ id: x.id, name: x.name }))) : [],
     canEdit && actor.companyId ? mySocieties(actor.companyId).then((r) => r.map((x) => ({ id: x.id, name: x.name }))) : [],
+    helpersForProject(actor, p.id, id), // people the owner knows who could do this plan's pieces (Checklist 93.3)
   ]);
   const takers = new Map<string, string>();
   for (const j of pp.jobs) if (j.holder_name) takers.set(j.id, j.holder_name);
@@ -72,6 +75,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <div id="run" className="scroll-mt-4"><RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} /></div>
       <PlanTimeline lines={lines} tz={tz} code={p.code} planId={id} />
       <BrickRoutes bricks={bricks.filter((b) => !b.optional)} planId={w.planId} canEdit={canEdit} />
+      {helpers.length > 0 && <section id="known" className="scroll-mt-4 grid gap-2 min-w-0"><h2 className="font-display font-[800] text-[18px] tracking-[-0.02em]">People you know who could do it</h2><Helpers rows={helpers} gate={gate()} /></section>}
       <div id="bricks" className="scroll-mt-4 grid gap-3 min-w-0">
         <MapSection p={pp} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={[]} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} counts={counts} />
       </div>
