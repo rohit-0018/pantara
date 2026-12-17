@@ -2,6 +2,7 @@
 // adding someone (93.1): the ties between the two companies, then the links both ways with their reasons. Re-read on every render, so it
 // follows both sides as they change.
 import Link from "next/link";
+import type { Fmt } from "@/core/when";
 import { H } from "@/ui/proto";
 import { Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -28,7 +29,7 @@ export function tiesOf(c: Connection, name: string): string[] {
 
 export function Together({ other, person, connection, links, targets, gate, title = "How you're connected, and how you could help each other", id = "together", addedId, tz, compact = false }: {
   other: { id: string; name: string; handle: string }; /** the person on their company the reader is looking at, added with it */ person?: { id: string; name: string } | null; connection: Connection | null; links: LinkView[]; targets?: ActionTargets; gate: Gate;
-  title?: string; id?: string; /** the reader's own entry, when it added them: it can take them off its list */ addedId?: string | null; tz?: { timezone: string; locale?: string };
+  title?: string; id?: string; /** the reader's own entry, when it added them: it can take them off its list */ addedId?: string | null; tz?: Fmt | null;
   /** a narrow side column: the cards without their forms, and a way to the full view */ compact?: boolean;
 }) {
   const ties = connection ? tiesOf(connection, other.name) : [];
@@ -44,7 +45,7 @@ export function Together({ other, person, connection, links, targets, gate, titl
         </ActForm>
       )}
       {connection?.added && addedId && (
-        <p className="text-[12px] text-ink-3 flex gap-2 items-center flex-wrap">On your list since {fmtDate(connection.added.at, tz ?? { timezone: "UTC" })}.
+        <p className="text-[12px] text-ink-3 flex gap-2 items-center flex-wrap">On your list since {fmtDate(connection.added.at, tz ?? null)}.
           <ActForm gate={gate} action={removeAddedAction} submit="Take them off your list" tone="quiet" confirm={`${other.name} stays on Pantara; only your note and their place on your list go.`}><input type="hidden" name="id" value={addedId} /></ActForm>
         </p>
       )}

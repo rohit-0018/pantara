@@ -265,7 +265,7 @@ describe("Synergy: where it shows", () => {
     // @spec Checklist 93.1, 94 · the add-someone panel
     const me = await company("Adder Roastery", { industry: "manufacturing.food-drink" });
     const them = await company("Added Café", { industry: "hospitality.cafes" });
-    const out = shows(await addSomeone({ handle: `@${them.co.handle}`, metAt: "Coffee fair 2023" }, { actor: me.actor }));
+    const out = shows(await addSomeone({ handle: `@${them.co.handle}`, metAt: "Coffee fair 2023" }, { actor: me.actor })) as { addedId: string; companyId?: string };
     expect(out.companyId).toBe(them.co.id);
     const panel = await linksWith(me.actor, them.co.id);
     expect(panel.length).toBeGreaterThan(0); // no background run needed
