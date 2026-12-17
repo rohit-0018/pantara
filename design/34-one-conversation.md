@@ -297,7 +297,8 @@ for credits on every message."
   (the Market, a job, Money…). On the Studio and a project it goes to their own box (`#studio-box`). The bar's pills were taken out on
   2026-11-28 (owner); the checklist asks for the chat on every page, so this one door is back (DEVIATIONS).
 - **Each plan.** The plan page names its own conversation (`data-dock-thread`, the thread the plan was cut in); the Dock opens on it with its
-  turns and its meter (`dockStudioAction(threadId)`, read as the member may read it), so the plan's chat goes on where it left off.
+  turns and its meter (`dockStudioAction(threadId)`, read as the member may read it), so the plan's chat goes on where it left off. A plan
+  cut with no conversation (a template picked by name) is still named: the Dock reads "About this plan" and starts a new chat about it.
 - **One meter, credits in it.** The context ring shows in every chat from the first word, and its card ends with the credits
   (`creditsLine`): "1,240 credits left this month · a message costs 1 credit, nothing when it cannot answer" ("messages here are free" with
   the company's own key). The Studio page, the project and the Dock pass the balance; each turn's `done` carries the new one. No message asks

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";
+import { sayStarting } from "./run-context";
 import { Icon } from "@/ui/icons";
 import { fmt } from "@/core/money";
 import { quoteRunAction, runWithEditsAction, markYoursAction, type RunQuote } from "@/app/_actions/project-map";
@@ -162,6 +163,16 @@ function Yours({ planId, bricks, canEdit }: { planId: string; bricks: Brick[]; c
   );
 }
 
+/** What runAiWorks says while its pieces are made, and what replaces it once they have landed (Checklist 34.4). */
+/** runAiWorks's sentence ("Pantara AI is making 2 pieces: 40 credits used, 28,821 left."), wherever it sits in the run's line */
+export const MAKING_SAYS = /Pantara AI is making [^.]*\./;
+export const FINISHED_SAYS = "Pantara AI has finished: what it made is on each brick and under Made for this project.";
+/** The run's line once the count of pieces being made changes: the last one landing turns its "is making" sentence into where the work
+ *  is; what it said of the Market jobs and the saved changes stays. */
+export function afterRun(was: number, making: number, says: { ok: boolean; text: string } | null): { ok: boolean; text: string } | null {
+  return was > 0 && making === 0 && says?.ok && MAKING_SAYS.test(says.text) ? { ok: true, text: says.text.replace(MAKING_SAYS, FINISHED_SAYS) } : says;
+}
+
 /** Market jobs that wait on the owner's own job: in no lane to post until it is marked done (QA 2026-12-14 A review). */
 export function AfterYours({ bricks }: { bricks: Brick[] }) {
   return (
@@ -223,6 +234,13 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   const review = useRef<HTMLButtonElement>(null), opened = useRef(false);
   const [fail, setFail] = useState<string | null>(null);
   const making = run.running.length;
+  // the run's "is making" line, once nothing is being made, says where the work is (live check 2026-12-17: it stayed after both landed)
+  const [was, setWas] = useState(making);
+  if (was !== making) {
+    setWas(making);
+    const next = afterRun(was, making, says);
+    if (next !== says) setSays(next);
+  }
   useEffect(() => {
     if (!making) return;
     const t = setTimeout(() => router.refresh(), POLL_MS); // the next read waits for this one to land: a slow page never cancels its own refresh
@@ -244,9 +262,10 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   const atNow = useRef(at); // a refused run that saved the shown dates moves the plan's version (QA 2026-12-12 F1)
   useEffect(() => { atNow.current = at; }, [at]);
   const go = (edits: SheetEdit[], when: HeldWhen, to: Route[]) => start(async () => {
+    sayStarting(quotes!.list.map((q) => `${planId}:${q.seq}`)); // the bricks read as being made at once, before the write returns
     setFail(null); // the jobs held for Pantara AI are the server's to post once their piece is done (studio.postAfterAi): nothing waits on this page
     const o = await runWithEditsAction({ planId, at: atNow.current, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when, routes: to });
-    if (!o.ok) { if ("at" in o && typeof o.at === "string") atNow.current = o.at; setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
+    if (!o.ok) { sayStarting([]); if ("at" in o && typeof o.at === "string") atNow.current = o.at; setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
     setSays({ ok: true, text: o.says });
     setOff([]);
     setQuotes(null);

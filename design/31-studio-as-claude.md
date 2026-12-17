@@ -310,3 +310,35 @@ only while Pantara's key pays, now ends with "Use your own model key" → Settin
 - They go into the brief after the project's standing instructions (`WorkRequest.corrections`, `learnedLine`), quoted as the business's own words. The model applies the general ones (tone, length, spelling, structure, colours, what to leave out) from the start and ignores those that fit only their piece. None overrides its rules.
 - The piece keeps what it was made with (`studio_ai_works.learned`, migration 0135, eight at most). Its page and its place on the project page say "Learned from N changes you asked for before", folded, with the asks and how to stop it (`studio/ui/Learned.tsx`).
 - Corrections from people's reviews (the legal review rows) arrive as delivered files, not asks, so they are not read yet.
+
+## Long work always finishes (Checklist 34, built 2026-12-17)
+
+"Long work runs in the background and always finishes. There's no 3-minute cut-off. If the Studio suggested research, it finishes it.
+Progress shows as soon as the owner presses Run. If a piece fails, it tries again on its own before showing an error. When a job finishes,
+the finished work appears on the brick and the business checks update straight away. If something still fails, say what was saved, and
+never lose work."
+
+What was there already: a Studio turn outlives the tab (G8); a Pantara AI piece runs after the write that starts it, tries
+`AI_WORK_TRIES` (3) times with a wait between, beats a heartbeat, and a queue job picks it up if the process dies (`AI_WORK_BACKSTOP_MS`);
+a failed piece gives its credits back and keeps what it wrote ("What it wrote before it stopped is kept here"); the business checks are
+read from the pieces and jobs on every render, and the project page reads itself again every few seconds while anything is being made.
+Watched live on 2026-12-17 (two pieces on a café project): "Making" about 6 s after Start, both made in 83 s, the brand check met on the
+same read.
+
+- **No cut-off on a turn.** `TURN_LIMIT_MS` was 240 s and stopped long research halfway ("No answer came within 240 seconds"). It is now
+  20 minutes, the same bound a piece has, so only a call that hangs reaches it; said, it reads "This answer ran past 20 minutes, so I
+  stopped. What is above was kept." (`turn/route.ts`).
+- **Research is written up, never left at "go on".** A turn takes `TURN_ROUNDS` (16) steps; the last step's results carry `WRAP_UP`
+  and one more step is asked with `tool_choice: none`, so the turn ends with what it found and its sources (`converse.ts`, as
+  `work.ts` does). A search the server pauses is carried on `PAUSE_RESUMES` (8) times, not 2. `STEPS_CAP` is said only when the
+  write-up itself fails.
+- **Progress at the press.** Start on the run sheet and Try again under Made for this project say which bricks start
+  (`sayStarting`, `RUN_STARTING`) before the write; the map draws them as being made with their bar at once (`aiShownOf`), until the
+  server's next read; a refused run takes them back.
+- **The work on the brick.** A made brick on the map shows the piece itself, the logo or picture or the document's mark (`map/MadeStill`,
+  the strip's `Thumb`), as Made for this project does. The run's "Pantara AI is making 2 pieces…" sentence turns into "Pantara AI has
+  finished: what it made is on each brick and under Made for this project." when the last one lands (`afterRun`), keeping what it said of
+  the Market.
+- **Download reads.** A finished piece's Download had the ghost button's surface over its own fill, dark on dark in the dark theme; it has
+  its own (`WorkResult` `solid`).
+- Tests: `core/engine/__tests__/converse-finishes.test.ts`, `projects/__tests__/long-work.test.tsx`.

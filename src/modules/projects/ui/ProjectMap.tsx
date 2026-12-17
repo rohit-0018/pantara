@@ -24,6 +24,13 @@ import { MapCanvas } from "./map/MapCanvas";
 import { NodeDetails, bringIn } from "./map/NodeDetails";
 import { useRunProgress } from "./map/useRunProgress";
 import { StateKey, type AiShown } from "./map/marks";
+import { RUN_STARTING, STARTING_SHARE } from "./run-context";
+/** Pantara AI's part of a brick as the map draws it: just pressed, it is being made at once; else as the server read it, with its bar. */
+export function aiShownOf(n: Pick<MapNode, "id" | "ai">, pressed: ReadonlySet<string> | null, share: Record<string, number>): AiShown | null {
+  if (!n.ai) return null;
+  if (pressed?.has(n.id) && n.ai.state !== "running") return { state: "running", progress: STARTING_SHARE };
+  return { state: n.ai.state, ...(n.ai.state === "running" ? { progress: share[workIdOf(n.ai.href) ?? ""] ?? 0 } : {}) };
+}
 import { MoveMenu, runSteps } from "./map/MoveMenu";
 import { shortName, type Arrange, type Step } from "./map/arrange";
 import type { BrickExtra } from "./brick/extras";
@@ -372,7 +379,15 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
   // Pantara AI's part as the server last read it (RunProject refreshes while work runs), its bar from the typical time of past runs
   const running = nodes.flatMap((n) => (n.ai?.state === "running" && !n.sample ? [workIdOf(n.ai.href)] : [])).filter((id): id is string => !!id);
   const share = useRunProgress(running);
-  const aiOf = (n: MapNode): AiShown | null => (n.ai ? { state: n.ai.state, ...(n.ai.state === "running" ? { progress: share[workIdOf(n.ai.href) ?? ""] ?? 0 } : {}) } : null);
+  // the bricks just started, held only for the nodes read before the press: the server's next read (new nodes) says how they stand
+  const [starting, setStarting] = useState<{ ids: ReadonlySet<string>; of: MapNode[] } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setStarting({ ids: new Set((e as CustomEvent<{ ids: string[] }>).detail?.ids ?? []), of: nodes });
+    window.addEventListener(RUN_STARTING, on);
+    return () => window.removeEventListener(RUN_STARTING, on);
+  }, [nodes]);
+  const pressed = starting?.of === nodes ? starting.ids : null;
+  const aiOf = (n: MapNode): AiShown | null => aiShownOf(n, pressed, share);
   const canMove = useCallback((n: MapNode) => !!arrange && !n.sample && !!arrange.kind[n.id], [arrange]);
   const close = () => {
     const was = selected;

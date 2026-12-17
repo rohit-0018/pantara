@@ -100,7 +100,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
         <PlanRail board={board} studioHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : "/studio?new=1"} why={<BoardReasons board={board} links={false} changeHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : undefined} />} />
       </div>
       {/* one chat on every page (Checklist 33): "Ask Pantara AI" opens this plan's own conversation, so the chat goes on where the plan was cut */}
-      {thread && <span hidden data-dock-thread={thread.id} data-dock-name="this plan" />}
+      <span hidden data-dock-thread={thread?.id} data-dock-name="this plan" />
       <OpenHashTab />
     </div>
   );
