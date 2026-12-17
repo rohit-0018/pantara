@@ -213,7 +213,12 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
   const project = page.url();
-  // the project opens on its map, the dependency graph in step columns (Kirill 2026-11-22: map, overview and run on one page); List keeps the steps
+  // the project opens on its plans map (Checklist 36): one card per plan; the plan's own page holds its brick map, the dependency graph in
+  // step columns, and List keeps the steps (design/51)
+  const plans = page.locator("section#plans");
+  await expect(plans).toBeVisible();
+  await plans.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}\/plans\//);
   const map = page.getByRole("group", { name: /^The project's map/ });
   await expect(map).toBeVisible();
   await expect(map.getByText("Step 2", { exact: true })).toBeVisible();
@@ -241,7 +246,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.reload();
   await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
   await page.goto(project);
-  await expect(page.getByRole("group", { name: /^The project's map/ })).toBeVisible();
+  await expect(page.locator("section#plans")).toBeVisible();
   // Edit details opens from the head wherever the page is (QA 2026-11-21): one drawer holding the brief and the order (Kirill 2026-11-22)
   await page.getByRole("button", { name: "Edit details", exact: true }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
