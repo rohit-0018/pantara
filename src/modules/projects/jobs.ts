@@ -16,6 +16,7 @@ import { ideasFromScan } from "./ideas";
 import { nextPeriod, repeatRows, type RepeatRow } from "./repeat";
 import { sql } from "kysely";
 import { env } from "@/core/env";
+import { modelFor } from "@/core/engine/routing";
 import { telegramPort, TelegramRefused } from "@/core/ports/telegram";
 import { briefLines } from "./brief-queries";
 import { briefText, linesOf, periodFor, SECTION_WORDS, type BriefKind } from "./briefs";
@@ -42,7 +43,7 @@ registerJob("projects.readDocument", async (payload) => {
   const keyFrom = d.credits > 0 ? "pantara" : (await creditPrice(db(), READ_KIND)) > 0 ? "own" : undefined; // as studio.aiWork (review 2026-11-17)
   try {
     const m = await metered({ companyId: d.company_id, personId: d.added_by_person_id }, READ_KIND, { projectDocument: id, bytes: body.length }, (signal) =>
-      eng.converse!({ system: READ_SYSTEM, history: [], message: `Read ${d.name}.`, tools: [], call: async () => "", onText: () => {}, signal, maxRounds: 1, documents: [{ name: d.name, kind: "pdf", data: body.toString("base64"), bytes: body.length }] })
+      eng.converse!({ system: READ_SYSTEM, model: modelFor("read"), history: [], message: `Read ${d.name}.`, tools: [], call: async () => "", onText: () => {}, signal, maxRounds: 1, documents: [{ name: d.name, kind: "pdf", data: body.toString("base64"), bytes: body.length }] })
         .then((r) => (r.outcome === "answered" && /^UNREADABLE\b/.test(r.text.trim()) ? { ...r, owed: 0 } : r)), 90_000, 1, keyFrom); // unreadable owes nothing
     const text = m.result.outcome === "answered" ? m.result.text.trim() : "";
     if (m.own && m.result.outcome === "error" && m.result.reason === "no-model") return done("unread", { says: `${OWN_KEY_FAILED} So the PDF was kept but not read; nothing was charged. ${OWN_KEY_CHECK}` });
@@ -98,6 +99,7 @@ registerJob("projects.readIdeas", async (payload) => {
 // A plan set to repeat weekly or monthly comes round again: when its period has passed, every job of the last period that is finished
 // (its job confirmed or paid, Pantara AI's piece made, the owner's own job marked done) is added again as a fresh row for the new period,
 // unposted, at the same price and checks. Work not finished carries on as it is. Idempotent per plan and period (period_start moves once).
+// The new rows wait for the owner unless the owner switched the plan to post on its own (studio.repeatPost, within the limits).
 registerJob("projects.repeatPlans", async () => {
   const plans = await db().selectFrom("studio_plans").select(["id", "company_id", "cadence", "period_start", "rows"]).where("cadence", "in", ["weekly", "monthly"]).where("project_id", "is not", null).execute();
   for (const p of plans) {
@@ -106,13 +108,16 @@ registerJob("projects.repeatPlans", async () => {
     if (!start || !next || next.getTime() > Date.now()) continue;
     if (!(await switchGate(p.company_id, "repeating_plan")).ok) continue; // paused past the allowance; it comes round once credits are back
     await tx(async (t) => {
-      const held = await t.selectFrom("studio_plans").select(["rows", "period_start"]).where("id", "=", p.id).forUpdate().executeTakeFirst();
+      const held = await t.selectFrom("studio_plans").select(["rows", "period_start", "auto_post"]).where("id", "=", p.id).forUpdate().executeTakeFirst();
       if (!held || String(held.period_start) !== String(p.period_start)) return; // another run moved it already
       const rows = (Array.isArray(held.rows) ? held.rows : []) as RepeatRow[];
       const doneJobs = new Set((rows.some((r) => r.postedJobId) ? await t.selectFrom("jobs").select("id").where("id", "in", rows.flatMap((r) => (r.postedJobId ? [r.postedJobId] : []))).where("state", "in", ["confirmed", "paid"]).execute() : []).map((j) => j.id));
       const made = new Set((await t.selectFrom("studio_ai_works").select("seq").where("plan_id", "=", p.id).where("state", "=", "done").execute()).map((w) => w.seq));
       const again = repeatRows(rows, (r) => (r.postedJobId ? doneJobs.has(r.postedJobId) : made.has(r.seq) || !!r.doneAt));
       await t.updateTable("studio_plans").set({ rows: JSON.stringify([...rows, ...again]), period_start: next.toISOString().slice(0, 10), ...(again.length ? { state: "draft" } : {}) }).where("id", "=", p.id).execute();
+      // posted on their own only when the owner switched that on, and only within the limits (Checklist Part 5 item 58.2): the Studio posts
+      // them from the queue, with retries, or puts them on the to-do list with the reason
+      if (again.length && held.auto_post) await enqueue("studio.repeatPost", { planId: p.id, seqs: again.map((r) => r.seq), period: next.toISOString().slice(0, 10) }, { tx: t, maxAttempts: 5 });
     });
   }
 });

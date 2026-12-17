@@ -4,7 +4,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { opFrom } from "@/core/op";
-import { setPlan, newPlan } from "@/modules/projects/acts/plans";
+import { setPlan, newPlan, setRepeatPosting } from "@/modules/projects/acts/plans";
 import { doIdea, dismissIdea, type DoIdeaShows } from "@/modules/studio/acts/ideas";
 import { quoteAiWork, runAiWork } from "@/modules/studio/acts/ai-work";
 import { keepNotes, correctNote, deleteNote, correctFact, deleteFact } from "@/modules/agent/acts/notes";
@@ -16,6 +16,11 @@ export async function setPlanAction(_: Outcome | null, d: FormData): Promise<Out
   opFrom(d);
   const waits = d.getAll("waitsOn").map(String).filter(Boolean);
   return setPlan({ planId: str(d, "planId") ?? "", ...(d.has("title") && { title: opt(d, "title") }), ...(d.has("successMeasure") && { successMeasure: opt(d, "successMeasure") }), ...(str(d, "cadence") && { cadence: str(d, "cadence") as "once" | "weekly" | "monthly" }), ...(d.has("dueOn") && { dueOn: opt(d, "dueOn") }), ...(d.has("waitsSet") && { waitsOn: waits }) });
+}
+
+export async function setRepeatPostingAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  opFrom(d);
+  return setRepeatPosting({ planId: str(d, "planId") ?? "", on: str(d, "on") === "on" });
 }
 
 export async function newPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {

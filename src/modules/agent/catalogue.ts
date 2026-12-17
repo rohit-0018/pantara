@@ -43,7 +43,10 @@ import { makePiece, pieceOf } from "@/modules/studio/acts/piece";
 import { post as postToWire } from "@/modules/feed/acts/feed";
 import { editBlock, jobEditCard } from "./edit-card";
 import { attachPlan, type JobCard, type ProposalChange } from "@/core/agent/turns";
-import { db } from "@/core/db/client";
+import { db, tx } from "@/core/db/client";
+import { guard } from "@/core/agent/guard";
+import { logAiAction, undoOf } from "@/core/agent/ai-log";
+import { log } from "@/core/log";
 import { tierOf, isNever, type Tier } from "./tiers";
 import { clip } from "@/core/text";
 import type { BriefItem } from "@/core/ports/engine";
@@ -659,6 +662,16 @@ export function versionsSaid(said: string): number | null {
   return /^[1-5]$/.test(m[1]!) ? Number(m[1]) : NUMBER[m[1]!.toLowerCase()] ?? null;
 }
 
+/** Pantara AI's own action, kept in its log (Checklist Part 5 item 62): what it did, that it was its own work only the company sees, and the
+ *  undo where there is one. A refusal did nothing and is not kept. The log is a courtesy to the act that ran: a failure to write it is
+ *  logged, never undoes the act. */
+async function keptByAi(act: string, input: Record<string, unknown>, outcome: Outcome, ctx: TurnContext) {
+  if (!outcome.ok || !ctx.actor.companyId) return;
+  await tx((q) => logAiAction(q, { companyId: ctx.actor.companyId!, projectId: ctx.projectId ?? null, act, says: outcome.says, href: outcome.href ?? null,
+    allowed: { by: "own", why: "Its own draft, seen only by your company, asked for in the conversation." }, undo: undoOf(act, input, outcome.shows) }))
+    .catch((e: unknown) => log.error({ act, err: String(e) }, "Pantara AI's action not logged"));
+}
+
 /** One tool call from the model. Reads run; drafts run as their act; commit and money become a proposal; nothing else is reachable. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: TurnContext): Promise<Called> {
   const { intent, ...sent } = args;
@@ -725,6 +738,11 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   const t = byName.get(name);
   if (!t) return { kind: "refused", tool: name, says: `There is no tool called ${name}.` };
   if (!intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: NOT_HEARD };
+  // what Pantara AI never does, on the server (Checklist Part 5 item 62): run at once only what is on the allowed list; a card only for what
+  // a person may say yes to; never a signature, a filing, staff or anything that cannot be undone on its own
+  const alone = t.tier === "draft" || INSTANT.has(name);
+  const verdict = guard(t.act.actName, alone ? { by: "ai", listed: true } : { by: "card" });
+  if (!verdict.ok) return { kind: "refused", tool: name, says: verdict.says };
   if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
   if (name === "studio_quoteAiWork") { const why = await notAiWork(given, ctx.actor); if (why) return { kind: "refused", tool: name, says: why };
     // one card per piece in a turn (live check 2026-11-28: a logo drew two identical "makes job 1 for 25 credits" cards)
@@ -748,6 +766,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") {
     const outcome = await t.act(input, { actor: ctx.actor, opId: null });
+    await keptByAi(t.act.actName, input, outcome, ctx);
     const made = (name === "studio_planFromDeals" || name === "studio_makePiece") && outcome.ok ? (outcome.shows as { planId?: string } | undefined)?.planId : undefined; // a plan made at once belongs to this conversation
     if (made) await attachPlan(ctx.threadId, made);
     return { kind: "did", tool: name, outcome };
@@ -755,6 +774,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (INSTANT.has(name)) {
     // the free check runs at once and only the credits card is drawn: one tap, as Claude would just do it (user 2026-11-25)
     const outcome = await t.act(input, { actor: ctx.actor, opId: null });
+    await keptByAi(t.act.actName, input, outcome, ctx);
     if (!outcome.ok) return { kind: "did", tool: name, outcome };
     const spend = (await partsAfter(t.act.actName, input, outcome.shows, ctx.actor, ctx.threadId)).find((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal");
     if (!spend) return { kind: "did", tool: name, outcome };

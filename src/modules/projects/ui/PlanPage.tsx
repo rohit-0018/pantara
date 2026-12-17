@@ -5,7 +5,7 @@ import Link from "next/link";
 import { fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
-import { setPlanAction } from "@/app/_actions/project-page";
+import { setPlanAction, setRepeatPostingAction } from "@/app/_actions/project-page";
 import { brickDone, CADENCE_LABEL, STATUS_LABEL, type PlanCardView, type PlanMeta } from "../plans-map";
 import type { Brick } from "../workspace-queries";
 
@@ -35,7 +35,7 @@ export function brickLines(bricks: Brick[], o: { dues: Record<number, string>; h
   });
 }
 
-export function PlanHead({ meta, card, code, plans, canEdit, gate, tz }: { meta: PlanMeta; card: PlanCardView; code: string; plans: { id: string; goal: string }[]; canEdit: boolean; gate: Gate; tz: Fmt }) {
+export function PlanHead({ meta, card, code, plans, canEdit, gate, tz, isOwner = false }: { meta: PlanMeta; card: PlanCardView; code: string; plans: { id: string; goal: string }[]; canEdit: boolean; gate: Gate; tz: Fmt; /** only an owner lets a repeating plan post on its own */ isOwner?: boolean }) {
   const field = "rounded-[10px] border border-line bg-paper px-2.5 py-1.5 text-[13px] min-w-0";
   const repeat = CADENCE_LABEL[card.cadence];
   return (
@@ -50,8 +50,14 @@ export function PlanHead({ meta, card, code, plans, canEdit, gate, tz }: { meta:
         <dt className="text-ink-3">Done</dt><dd className="text-ink-2">{card.done} of {card.all}</dd>
         <dt className="text-ink-3">Pot</dt><dd className="text-ink-2">{card.pot ? `${card.pot.name}: ${fmt(BigInt(card.pot.used), card.pot.currency)} of ${fmt(BigInt(card.pot.size), card.pot.currency)} used, ${fmt(BigInt(card.pot.spent), card.pot.currency)} spent` : <Link href={`/projects/${code}#pots`} className="underline underline-offset-2">No pot yet: set one</Link>}</dd>
         {repeat && <><dt className="text-ink-3">Repeats</dt><dd className="text-ink-2">↻ {repeat}</dd></>}
+        {repeat && <><dt className="text-ink-3">New jobs</dt><dd className="text-ink-2">{meta.autoPost ? "Posted on their own, within your limits" : "Wait for you to post them"}{meta.autoPost && meta.autoHeldWhy ? ` · the last ones waited: ${meta.autoHeldWhy}` : ""}</dd></>}
         {card.due && <><dt className="text-ink-3">Due</dt><dd className="text-ink-2">{fmtDate(new Date(`${card.due}T12:00:00Z`), tz)}</dd></>}
       </dl>
+      {repeat && isOwner && canEdit && (
+        <ActForm action={setRepeatPostingAction} submit={meta.autoPost ? "Wait for me instead" : "Post new jobs on their own, within my limits"} tone="quiet" gate={gate} className="[&>div]:mt-0">
+          <input type="hidden" name="planId" value={meta.id} /><input type="hidden" name="on" value={meta.autoPost ? "off" : "on"} />
+        </ActForm>
+      )}
       {canEdit && (
         <details data-fold-action>
           <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">Change the plan&rsquo;s goal, measure, dates or what it waits on</summary>

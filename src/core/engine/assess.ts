@@ -1,7 +1,7 @@
 // The AI answer classifier (GEO spec §14, §15.14, §32 layer 2): a cheap model reads one answer and says, for each tracked brand, whether
 // it is named, its recommendation rank and strength, and its tone, each with a quote from the answer as evidence. Strict JSON by schema.
 // The seo module validates every item against the answer (layer 3) before anything counts.
-import { env } from "../env";
+import { modelFor } from "./routing";
 import type { AssessRequest, AssessResult, Strength, Tone, AssessClaim } from "../ports/engine";
 import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
@@ -23,7 +23,7 @@ const SCHEMA = {
 
 export async function assessWithClaude(req: AssessRequest): Promise<AssessResult> {
   if (!modelKey()) return { outcome: "error", reason: "no-model" };
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("assess");
   const list = req.brands.map((b) => `- id ${b.id}: ${b.name}${b.aliases.length ? ` (also: ${b.aliases.join(", ")})` : ""}`).join("\n");
   const res = await anthropic({ model, max_tokens: 1500, output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     system: [

@@ -24,8 +24,8 @@ export async function plansMetaOf(projectId: string, actor: Actor): Promise<Plan
 /** One plan's meta, for its own page: the project's company only. */
 export async function planMetaOf(planId: string, actor: Actor): Promise<(PlanMeta & { projectId: string | null }) | null> {
   if (!actor.companyId) return null;
-  const r = await db().selectFrom("studio_plans").select(["id", "title", "objective", "cadence", "success_measure", "due_on", "project_id"]).where("id", "=", planId).where("company_id", "=", actor.companyId).executeTakeFirst();
+  const r = await db().selectFrom("studio_plans").select(["id", "title", "objective", "cadence", "success_measure", "due_on", "project_id", "auto_post", "auto_held_why"]).where("id", "=", planId).where("company_id", "=", actor.companyId).executeTakeFirst();
   if (!r) return null;
   const waits = await db().selectFrom("studio_plan_waits").select("waits_on").where("plan_id", "=", planId).execute();
-  return { id: r.id, title: r.title, objective: r.objective, cadence: r.cadence as Cadence, successMeasure: r.success_measure, dueOn: r.due_on ? new Date(r.due_on as unknown as string).toISOString().slice(0, 10) : null, waitsOn: waits.map((w) => w.waits_on), projectId: r.project_id };
+  return { id: r.id, title: r.title, objective: r.objective, cadence: r.cadence as Cadence, successMeasure: r.success_measure, dueOn: r.due_on ? new Date(r.due_on as unknown as string).toISOString().slice(0, 10) : null, waitsOn: waits.map((w) => w.waits_on), projectId: r.project_id, autoPost: r.auto_post, autoHeldWhy: r.auto_held_why };
 }

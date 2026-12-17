@@ -32,7 +32,16 @@ export const ACTIVITY: Record<string, Words> = {
   "job.change_asked": "Change to its terms asked", "job.change_decided": "Change to its terms decided", "job.change_withdrawn": "Change to its terms taken back",
   "extra.asked": "Payment on top asked for", "extra.held": "Payment on top paid in", "extra.dropped": "Bonus dropped", "price.cut": "Lower price given back",
   "job.disputed": "Disputed", "dispute.decided": "Dispute decided", "job.paid": "Settled",
+  // Pantara AI's own actions (Checklist Part 5 item 62), with what allowed each; an undo is the person's who pressed it
+  "ai.acted": (d) => `${String(d.says ?? "Pantara AI acted")}${allowedWords(d.allowed)}`, "ai.undone": (d) => `Undone: ${String(d.says ?? "Pantara AI's action")}`,
+  "plan.auto_post_set": (d) => (d.on ? "A repeating plan now posts its new jobs on its own, within the limits" : "A repeating plan's new jobs now wait for a yes"),
 };
+
+/** What allowed an action of Pantara AI's, in a few words after it. */
+export function allowedWords(a: unknown): string {
+  const x = (a && typeof a === "object" ? a : {}) as { by?: string; rule?: string };
+  return x.by === "rule" ? ` · by your Rule: ${String(x.rule ?? "")}` : x.by === "yes" ? " · with your yes" : "";
+}
 export const ACTIVITY_NAMES = Object.keys(ACTIVITY);
 
 export function activityWords(name: string, data: unknown): string {

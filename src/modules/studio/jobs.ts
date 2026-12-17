@@ -33,6 +33,10 @@ import { kinPlans, ownBrandFirst, siteLogo, aiWorksOf } from "./ai-queries";
 import { heldNow, HELD_LOOK_MS, HELD_WAIT_MS, type HeldRow } from "./held";
 import { postPlan } from "./acts/plan";
 import { postRuleWork } from "./acts/rules";
+import { postable, repeatHeldWhy, type RepeatRow } from "./repeat-post";
+import { potsFor } from "@/modules/projects/pot-queries";
+import { guard } from "@/core/agent/guard";
+import { logAiAction, undoOf } from "@/core/agent/ai-log";
 import { actorForSeat } from "@/core/session";
 import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
@@ -487,3 +491,41 @@ export async function ruleStart(payload: Record<string, unknown>, jobId?: string
   }
 }
 registerJob("studio.ruleStart", (payload, { jobId }) => ruleStart(payload, jobId));
+
+/** studio.repeatPost — a repeating plan's new period, posted on its own because the owner switched that on (Checklist Part 5 item 58.2):
+ *  as that owner, only within the limits (each job under the pot's per-item limit, all of them inside what is left), through the one guard
+ *  every AI action passes, and logged with the switch that allowed it and its undo. Held back, the jobs wait on the to-do list with the
+ *  reason and the owners are told once. An owner who left, or a switch turned off since, posts nothing. Retried by the queue. */
+export async function repeatPost(payload: Record<string, unknown>): Promise<StepResult> {
+  const planId = String(payload.planId ?? "");
+  const seqs = (Array.isArray(payload.seqs) ? payload.seqs : []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 60);
+  const plan = await db().selectFrom("studio_plans as s").innerJoin("projects as pr", "pr.id", "s.project_id")
+    .select(["s.id", "s.company_id", "s.project_id", "s.rows", "s.auto_post", "s.auto_post_by", "s.title", "s.objective", "pr.code", "pr.title as project_title"]).where("s.id", "=", planId).executeTakeFirst();
+  if (!plan || !plan.auto_post || !plan.auto_post_by || !plan.project_id || !seqs.length) return { done: true };
+  const rows = postable(plan.rows as RepeatRow[], seqs);
+  if (!rows.length) return { done: true };
+  const name = plan.title ?? plan.objective.slice(0, 80);
+  const href = `/projects/${plan.code}/plans/${plan.id}#run`;
+  const hold = (why: string) => tx(async (t) => {
+    await t.updateTable("studio_plans").set({ auto_held_why: why.slice(0, 300) }).where("id", "=", plan.id).execute();
+    await notifyCompany(t, plan.company_id, { category: "projects", kind: "repeat.held", title: `Pantara asks first: ${rows.length === 1 ? "a job" : `${rows.length} jobs`} of ${name}`.slice(0, 140), body: `${plan.project_title} · ${why} ${rows.length === 1 ? "It is" : "They are"} on your to-do list.`.slice(0, 240), href }, { roles: ["owner"] });
+  });
+  const actor = await actorForSeat(plan.auto_post_by, plan.company_id);
+  if (!actor || actor.role !== "owner") { await hold("The owner who switched it on is no longer an owner here, so nothing is posted in their name."); return { done: true }; }
+  const { pots } = await potsFor(db(), plan.project_id, plan.company_id);
+  const pot = pots.find((p) => p.planId === plan.id && !p.suggested) ?? pots.find((p) => p.planId === null && !p.suggested) ?? null;
+  const why = repeatHeldWhy(rows, pot && { name: pot.name, currency: pot.currency, askAbove: pot.askAbove, left: pot.figures.left });
+  const v = guard("studio.postPlan", { by: "ai", listed: true, within: why === null, sure: "high" });
+  if (why || !v.ok) { await hold(why ?? (v.ok ? "" : v.says)); return { done: true }; }
+  const o = await postPlan({ planId: plan.id, seqs: rows.map((r) => r.seq) }, { actor });
+  if (!o.ok) { if (o.code !== "none") await hold(o.says); return { done: true }; }
+  const jobs = ((o.shows as { jobs?: { code: string }[] } | undefined)?.jobs ?? []).map((j) => j.code);
+  await tx(async (t) => {
+    await t.updateTable("studio_plans").set({ auto_held_why: null }).where("id", "=", plan.id).execute();
+    await logAiAction(t, { companyId: plan.company_id, projectId: plan.project_id, act: "studio.postPlan", says: `Posted this period's ${jobs.length === 1 ? "job" : `${jobs.length} jobs`} of ${name}${jobs.length ? ` (${jobs.join(", ")})` : ""}, within your limits.`, href,
+      allowed: { by: "rule", rule: `${name} repeats and posts its new jobs on its own, within your limits` }, undo: undoOf("studio.postPlan", {}, o.shows) });
+    await notifyCompany(t, plan.company_id, { category: "projects", kind: "repeat.posted", title: `Pantara posted ${jobs.length === 1 ? "a job" : `${jobs.length} jobs`} of ${name}`.slice(0, 140), body: `${plan.project_title} · this period's repeat, within your limits. Undo it from Pantara AI's log on the project.`.slice(0, 240), href: `/projects/${plan.code}#ai-log` }, { roles: ["owner"] });
+  });
+  return { done: true };
+}
+registerJob("studio.repeatPost", (payload) => repeatPost(payload));

@@ -134,6 +134,6 @@ export async function siteDown(tx: Tx, companyId: string, host: string, now = ne
   }
 }
 onEvent("seo.site_checked", "projects.siteDown", async (e, tx) => {
-  const d = (e.data ?? {}) as { companyId?: string; host?: string; problems?: number | null };
-  if (d.companyId && d.host && d.problems === null) await siteDown(tx, d.companyId, d.host);
+  const d = (e.data ?? {}) as { companyId?: string; host?: string; problems?: number | null; blocked?: boolean };
+  if (d.companyId && d.host && d.problems === null && !d.blocked) await siteDown(tx, d.companyId, d.host); // a site that blocked the check is not down: "couldn't read"
 });

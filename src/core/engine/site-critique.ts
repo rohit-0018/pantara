@@ -1,11 +1,11 @@
 // A new website's self-check (ADR-027): screenshots of the page as served are critiqued against a rubric, and the fixes come back as
 // exact {find, replace} edits applied in code; any edit that does not land exactly once leaves the page as it was.
+import { modelFor } from "./routing";
 import { anthropic, billedInput } from "./anthropic";
 import { sanitiseHtml } from "./html";
 import { withKit } from "./site-craft";
 import { forModel } from "./site-photos";
 import { servedSite, type SiteLogo } from "./site-runtime";
-import { env } from "../env";
 import { log } from "../log";
 import type { ShotPort, Taken } from "../ports/shot";
 
@@ -101,7 +101,7 @@ export async function selfCheck(stored: string, o: { port: ShotPort; logo: SiteL
   const short = forModel(stored);
   const images = taken.shots.map((s) => ({ type: "image", source: { type: "base64", media_type: "image/png", data: s.png.toString("base64") } }));
   const said = taken.shots.map((s, i) => `image ${i + 1}: ${s.viewport} at ${Math.round(s.at * 100)}% down`).join("; ");
-  const crit = await ask(env().ENGINE_MODEL_CHEAP, 2000, FIX_SCHEMA,
+  const crit = await ask(modelFor("critique"), 2000, FIX_SCHEMA,
     `You are a senior art director checking a one-page website for ${o.business.slice(0, 120)} before the client sees it. ${RUBRIC}\nThe measured facts are exact; trust them over your eye. Report at most ${MAX_FIXES} fixes, high severity first, each naming the section by its id or class from the HTML, what you see, and what to change in its CSS or markup. Report nothing that is fine; an empty list when the page is ready.`,
     [...images, { type: "text", text: `${said}\nMeasured facts: ${JSON.stringify(taken.facts)}\nThe page's HTML (pictures as {{kept:n}}):\n${short.html}` }], o.signal);
   const t2 = Date.now();
@@ -110,7 +110,7 @@ export async function selfCheck(stored: string, o: { port: ShotPort; logo: SiteL
   const usage: Usage = { ...crit.usage };
   const done = (html: string, applied: number, t3: number, t4 = t3): Checked => ({ outcome: "answered", html, fixes, applied, facts: taken.facts, usage, ms: { shots: t1 - t0, critique: t2 - t1, fix: t3 - t2, recheck: t4 - t3 } });
   if (!fixes.length) return done(stored, 0, t2);
-  const model = env().ENGINE_MODEL_SITE ?? env().ENGINE_MODEL;
+  const model = modelFor("site");
   const fix = await ask(model, 8000, EDIT_SCHEMA,
     `Apply only the listed fixes to this web page, as edits. Each edit's find is a short exact snippet copied from the page that occurs exactly once (add surrounding text until it is unique); replace is its new text. Prefer changes in the <style>. Keep every word, price, brand name, id, {{…}} token and class the page uses; add no photograph slots and no scripts. At most ${MAX_EDITS} edits.`,
     [{ type: "text", text: `Fixes:\n${JSON.stringify(fixes)}\n\nThe page:\n${short.html}` }], o.signal);

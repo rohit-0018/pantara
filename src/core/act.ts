@@ -70,6 +70,8 @@ function noNul(v: unknown, key?: string): unknown {
 }
 
 const registry = new Map<string, Act<unknown, unknown>>();
+/** An act by its name, once the module that defines it is loaded: the undo in Pantara AI's log runs the act its row names (core/agent/ai-log). */
+export const actNamed = (name: string): Act<unknown, unknown> | null => registry.get(name) ?? null;
 
 export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
   const act = (async (raw: unknown, opts: CallOpts = {}): Promise<Outcome<S>> => {

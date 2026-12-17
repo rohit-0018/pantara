@@ -29,9 +29,12 @@ const draw = (scans: ScanLike[], gate: { ok: true } | { ok: false; why: string }
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 describe("the checks grid", () => {
-  it("a failed scan says so in plain words, with the code-free sentence and no score", () => {
+  // @spec Checklist 55 · a site Pantara could not read says "couldn't read", never a finding
+  it("a site that could not be read says so in plain words, with the code-free sentence and no score", () => {
     const t = text(draw([failed]));
-    expect(t).toContain("The scan failed. That address is not a public website, so it was not scanned.");
+    expect(t).toContain("Couldn't read");
+    expect(t).toContain("Pantara couldn't read this site. That address is not a public website, so it was not scanned.");
+    expect(t).toContain("This is not a finding about your site");
     expect(t).not.toContain("Nothing was guessed");
     expect(t).not.toMatch(/score \d+\/100|Score \d+ of 100/);
     expect(t).toContain("Check again");
