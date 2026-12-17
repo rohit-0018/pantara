@@ -361,6 +361,20 @@ export interface BusinessMemory {
   value: string;
 }
 
+export interface BusinessNotes {
+  body: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  id: string;
+  kind: string;
+  person_id: string;
+  said: string | null;
+  source: string;
+  thread_id: string | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Calls {
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
@@ -1531,6 +1545,31 @@ export interface ProjectDocuments {
   state: Generated<string>;
 }
 
+export interface ProjectIdeas {
+  cost_credits: number | null;
+  cost_minor: Int8 | null;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  evidence: string;
+  evidence_href: string | null;
+  expected: string;
+  field_id: string;
+  id: string;
+  key: string;
+  move: string;
+  noticed: string;
+  plan_id: string | null;
+  pot_id: string | null;
+  project_id: string;
+  row_title: string;
+  state: Generated<string>;
+  sure: string;
+  who: string;
+  who_why: string;
+}
+
 export interface ProjectJobs {
   job_id: string;
   position: Generated<number>;
@@ -2051,9 +2090,11 @@ export interface StudioPlans {
   basis: Json | null;
   budget_currency: string | null;
   budget_minor: Int8 | null;
+  cadence: Generated<string>;
   company_id: string;
   created_at: Generated<Timestamp>;
   dependencies: Generated<Json>;
+  due_on: Timestamp | null;
   economics: Json | null;
   engine_call_id: string | null;
   estimate: Generated<Json>;
@@ -2061,15 +2102,24 @@ export interface StudioPlans {
   id: string;
   objective: string;
   path: string | null;
+  period_start: Timestamp | null;
   person_id: string;
   project_id: string | null;
   refusal_reason: string | null;
   rows: Generated<Json>;
   state: Generated<string>;
+  success_measure: string | null;
   template_answers: Json | null;
   template_label: string | null;
+  title: string | null;
   updated_at: Generated<Timestamp>;
   why: string | null;
+}
+
+export interface StudioPlanWaits {
+  created_at: Generated<Timestamp>;
+  plan_id: string;
+  waits_on: string;
 }
 
 export interface Subscriptions {
@@ -2287,6 +2337,7 @@ export interface DB {
   backup_dumps: BackupDumps;
   business_checks: BusinessChecks;
   business_memory: BusinessMemory;
+  business_notes: BusinessNotes;
   calls: Calls;
   capital_raises: CapitalRaises;
   check_documents: CheckDocuments;
@@ -2382,6 +2433,7 @@ export interface DB {
   project_collaborators: ProjectCollaborators;
   project_dependencies: ProjectDependencies;
   project_documents: ProjectDocuments;
+  project_ideas: ProjectIdeas;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   project_pots: ProjectPots;
@@ -2430,6 +2482,7 @@ export interface DB {
   studio_ai_work_files: StudioAiWorkFiles;
   studio_ai_works: StudioAiWorks;
   studio_pins: StudioPins;
+  studio_plan_waits: StudioPlanWaits;
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
   support_tickets: SupportTickets;

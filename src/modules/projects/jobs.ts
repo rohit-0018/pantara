@@ -11,6 +11,8 @@ import { notify } from "@/core/notify";
 import { log } from "@/core/log";
 import { READ_KIND } from "./acts/documents";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
+import { ideasFromScan } from "./ideas";
+import { nextPeriod, repeatRows, type RepeatRow } from "./repeat";
 
 export const DIGEST_CHARS = 6000;
 export const READ_SYSTEM = "You read one document a company attached to its project on Pantara, a work marketplace. Write down the facts someone planning the project's work needs: what the business or project is, its figures (money, dates, sizes, locations), its constraints and anything already decided. Plain sentences or short lines, at most 300 words, no headings, no advice. Use only what the document says; if it cannot be read, answer exactly UNREADABLE.";
@@ -58,3 +60,51 @@ export async function proposeBrandName(t: Tx, w: { planId: string; companyId: st
   await t.insertInto("venture_brief_proposals").values({ id: uuidv7(), project_id: plan.project_id, company_id: w.companyId, section: "brand_name", body: name, why: "The brand Pantara AI made for this project uses this name.", source: "ai_work", source_id: w.workId, proposed_by: w.personId })
     .onConflict((oc) => oc.doNothing()).execute();
 }
+
+// ── Ideas from Pantara AI (Checklist 47) ─────────────────────────────────────────────────────────────────────────────────────────────
+// Once a day, each project's ideas are read again from what Pantara checked itself: the company's newest finished website check of the
+// project's site. An idea already kept (any state) is never written again under the same key; an open one whose finding is gone is left
+// for the owner, who sees its evidence date. Idempotent: run twice, it writes nothing new.
+registerJob("projects.readIdeas", async (payload) => {
+  const only = typeof payload.projectId === "string" ? payload.projectId : null;
+  const projects = await db().selectFrom("projects").select(["id", "company_id"]).$if(!!only, (q) => q.where("id", "=", only!)).execute();
+  for (const p of projects) {
+    const scan = await db().selectFrom("visibility_scans").select(["site", "done_at", "findings", "proposed_jobs"]).where("company_id", "=", p.company_id).where("state", "=", "done").where("site", "is not", null).orderBy("done_at", "desc").limit(1).executeTakeFirst();
+    if (!scan) continue;
+    const f = (scan.findings ?? {}) as { facts?: { status?: number }; findings?: { key: string; ok: boolean; says: string; fix: string | null; field: string | null; note?: boolean }[]; score?: number };
+    const typicalRows = await db().selectFrom("price_stats_daily").select(["field_id", "p50", "currency", "n", "day"]).where("n", ">=", 3).orderBy("day", "desc").limit(400).execute();
+    const typical = (fieldId: string) => { const r = typicalRows.find((x) => x.field_id === fieldId && x.p50 != null); return r ? { minor: BigInt(r.p50!), currency: r.currency } : null; };
+    const drafts = ideasFromScan({ site: scan.site!, at: new Date(scan.done_at as unknown as string), status: f.facts?.status ?? null, findings: f.findings ?? [], proposed: (scan.proposed_jobs ?? []) as never, score: f.score ?? null }, typical);
+    if (!drafts.length) continue;
+    const fields = new Set((await db().selectFrom("fields").select("id").where("open", "=", true).execute()).map((x) => x.id));
+    await tx(async (t) => {
+      for (const d of drafts) {
+        if (!fields.has(d.fieldId)) continue;
+        await t.insertInto("project_ideas").values({ id: uuidv7(), project_id: p.id, key: d.key, noticed: d.noticed, evidence: d.evidence, evidence_href: d.evidenceHref, sure: d.sure, move: d.move, row_title: d.rowTitle, field_id: d.fieldId, cost_minor: d.costMinor?.toString() ?? null, cost_credits: d.costCredits, currency: d.currency, expected: d.expected, who: d.who, who_why: d.whoWhy })
+          .onConflict((oc) => oc.columns(["project_id", "key"]).doNothing()).execute();
+      }
+    });
+  }
+});
+
+// ── Repeating plans (Checklist 53) ───────────────────────────────────────────────────────────────────────────────────────────────────
+// A plan set to repeat weekly or monthly comes round again: when its period has passed, every job of the last period that is finished
+// (its job confirmed or paid, Pantara AI's piece made, the owner's own job marked done) is added again as a fresh row for the new period,
+// unposted, at the same price and checks. Work not finished carries on as it is. Idempotent per plan and period (period_start moves once).
+registerJob("projects.repeatPlans", async () => {
+  const plans = await db().selectFrom("studio_plans").select(["id", "cadence", "period_start", "rows"]).where("cadence", "in", ["weekly", "monthly"]).where("project_id", "is not", null).execute();
+  for (const p of plans) {
+    const start = p.period_start ? new Date(p.period_start as unknown as string) : null;
+    const next = start ? nextPeriod(start, p.cadence as "weekly" | "monthly") : null;
+    if (!start || !next || next.getTime() > Date.now()) continue;
+    await tx(async (t) => {
+      const held = await t.selectFrom("studio_plans").select(["rows", "period_start"]).where("id", "=", p.id).forUpdate().executeTakeFirst();
+      if (!held || String(held.period_start) !== String(p.period_start)) return; // another run moved it already
+      const rows = (Array.isArray(held.rows) ? held.rows : []) as RepeatRow[];
+      const doneJobs = new Set((rows.some((r) => r.postedJobId) ? await t.selectFrom("jobs").select("id").where("id", "in", rows.flatMap((r) => (r.postedJobId ? [r.postedJobId] : []))).where("state", "in", ["confirmed", "paid"]).execute() : []).map((j) => j.id));
+      const made = new Set((await t.selectFrom("studio_ai_works").select("seq").where("plan_id", "=", p.id).where("state", "=", "done").execute()).map((w) => w.seq));
+      const again = repeatRows(rows, (r) => (r.postedJobId ? doneJobs.has(r.postedJobId) : made.has(r.seq) || !!r.doneAt));
+      await t.updateTable("studio_plans").set({ rows: JSON.stringify([...rows, ...again]), period_start: next.toISOString().slice(0, 10), ...(again.length ? { state: "draft" } : {}) }).where("id", "=", p.id).execute();
+    });
+  }
+});

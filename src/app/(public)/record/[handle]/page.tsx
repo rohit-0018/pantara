@@ -68,6 +68,9 @@ const PANEL = "absolute z-30 left-0 top-full mt-2 w-[min(340px,calc(100vw-2.5rem
 const VOUCH = "[&_form]:grid [&_form]:grid-cols-[minmax(0,1fr)_104px] [&_form]:gap-2 [&_form]:items-end [&_form>div:last-child]:col-span-2 [&_form>div:last-child]:mt-1 [&_form_button]:w-full [&_select]:!py-2 [&_select]:text-[13px]";
 const CHEV = <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6" /></svg>;
 
+import { soldByCompany } from "@/modules/jobs/sold-queries";
+import { SoldHere } from "@/modules/jobs/ui/SoldHere";
+
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Sp> }) {
   const { handle } = await params;
   const sp = await readParams(searchParams);
@@ -210,6 +213,7 @@ export default async function Record({ params, searchParams }: { params: Promise
       <div className="rec-x-left grid gap-8 content-start min-w-0">
         <Tiles r={r} x={x} peek={peek} />
         {own && <OwnerDoors x={x} />}
+        {own && <SoldHere sold={await soldByCompany(c.id)} />}
         {/* pictures, as a social page has them (2026-12-03); samples until a company can add its own */}
         <Gallery />
         {show("about") && <Reveal className="grid gap-10 min-w-0">{part.about}</Reveal>}

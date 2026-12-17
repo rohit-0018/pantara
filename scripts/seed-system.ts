@@ -58,6 +58,8 @@ const schedules = [
   { name: "seo.weekly", cron: "45 * * * *", kind: "seo.weekly" }, // AI answers asked again every week, for the companies that switched it on (seo.setWeekly)
   { name: "seo.watch", cron: "50 * * * *", kind: "seo.watch" }, // a site checked again every week, for the companies that switched it on (seo.watchSite)
   { name: "network.watch", cron: "55 * * * *", kind: "network.watch" },
+  { name: "projects.ideas", cron: "30 6 * * *", kind: "projects.readIdeas" }, // Ideas from Pantara AI, read again each morning (Checklist 47)
+  { name: "projects.repeat", cron: "20 0 * * *", kind: "projects.repeatPlans" }, // repeating plans come round (Checklist 53)
   { name: "whatsapp.sweep", cron: "45 3 * * *", kind: "whatsapp.sweep" }, // WhatsApp messages kept 30 days, then gone (connectors/jobs.ts)
   { name: "seo.firstPartyDaily", cron: "20 5 * * *", kind: "seo.firstPartyDaily" }, // the companies' Search Console and GA4 read again (GEO first-party data, seo/jobs.ts); nothing while the feature is hidden
   { name: "telegram.sweep", cron: "40 3 * * *", kind: "telegram.sweep" }, // Telegram messages kept 30 days, then gone (connectors/jobs.ts) // a network scanned again every week, for the companies that switched it on (network.watchScans)

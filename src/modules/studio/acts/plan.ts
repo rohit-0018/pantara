@@ -16,6 +16,7 @@ import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
 import { keepAsTemplate } from "./templates";
 import type { Actor } from "@/core/session";
 import type { Tx, Db } from "@/core/db/client";
+type Emit = Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"];
 import { writeJob, offeredTo, writeOffer } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
@@ -486,12 +487,19 @@ export const addBrick = defineAct({
   name: "studio.addBrick",
   input: AddBrickInput,
   requires: "company",
-  async run({ input, actor, tx, emit }) {
+  run: ({ input, actor, tx, emit }) => addRow(tx, actor, emit, input),
+});
+
+/** One job added to a project's plan: the plan named (it must be the project's), else the newest; a project with none gets one. Shared by
+ *  studio.addBrick and an Idea's "Do it" (Checklist 48). */
+export async function addRow(tx: Tx, actor: Actor, emit: Emit, input: z.infer<typeof AddBrickInput>) {
     may(actor, "job.post", null);
     const pr = await tx.selectFrom("projects").select(["id", "code", "title", "objective"]).where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst(); // held, so two adds to a project with no plan make one plan
     if (!pr) throw new Refused("No such project.", "not-found");
     // the project's newest plan takes it; a project with none gets a plan of its own (a piece's one-row plan is never it)
-    const last = await tx.selectFrom("studio_plans").select("id").where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).where((eb) => eb.or([eb("path", "is", null), eb("path", "!=", "piece")])).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+    const named = input.planId ? await tx.selectFrom("studio_plans").select("id").where("id", "=", input.planId).where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).executeTakeFirst() : null;
+    if (input.planId && !named) throw new Refused("That plan is not one of this project's.", "not-found");
+    const last = named ?? await tx.selectFrom("studio_plans").select("id").where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).where((eb) => eb.or([eb("path", "is", null), eb("path", "!=", "piece")])).orderBy("created_at", "desc").limit(1).executeTakeFirst();
     const planId = last?.id ?? uuidv7();
     if (!last) await tx.insertInto("studio_plans").values({ id: planId, company_id: actor.companyId!, person_id: actor.personId, project_id: pr.id, objective: (pr.objective ?? pr.title).slice(0, 4000), state: "draft", path: "manual" }).execute();
     const p = await ownPlan(tx, actor, planId);
@@ -506,8 +514,7 @@ export const addBrick = defineAct({
     const row = est.rows.find((r) => r.seq === seq);
     const priced = row?.price != null ? ` at ${fmt(row.price, row.currency)}` : "";
     return did(`Added "${input.title}" to ${pr.title}'s map as job ${seq}${priced}; post it from the map when it is ready.`, { href: `/projects/${pr.code}`, shows: { planId: p.id, seq } });
-  },
-});
+}
 
 /** The rows put in the order the member set (SPEC §The Studio · 4, client call 2026-11-03): each row named once, and none before a row it waits on, so the order stays the order things happen. */
 function inOrder(rows: PlanRow[], order: number[]): PlanRow[] {

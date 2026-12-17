@@ -281,12 +281,15 @@ export async function memoriesOf(actor: Pick<Actor, "personId" | "companyId">, o
 
 /** The business memory (Checklist 26): the founder's own words on where, money, time and how hands-off, for this company; none when the
  *  person switched Studio memory off. Each with the conversation it was said in, so a turn tells what was said here from what was said before. */
-export async function businessMemoryOf(actor: Pick<Actor, "personId" | "companyId">): Promise<{ facts: FounderFacts; threads: Partial<Record<keyof FounderFacts, string | null>> }> {
-  if (!actor.companyId) return { facts: {}, threads: {} };
+export async function businessMemoryOf(actor: Pick<Actor, "personId" | "companyId">): Promise<{ facts: FounderFacts; threads: Partial<Record<keyof FounderFacts, string | null>>; notes: { id: string; kind: string; body: string; said: string | null; source: string; threadId: string | null }[] }> {
+  if (!actor.companyId) return { facts: {}, threads: {}, notes: [] };
   const me = await db().selectFrom("persons").select("studio_memory").where("id", "=", actor.personId).executeTakeFirst();
-  if (!me?.studio_memory) return { facts: {}, threads: {} };
+  if (!me?.studio_memory) return { facts: {}, threads: {}, notes: [] };
   const rows = await db().selectFrom("business_memory").select(["kind", "value", "said", "thread_id"]).where("company_id", "=", actor.companyId).execute();
   const facts: FounderFacts = {}; const threads: Partial<Record<keyof FounderFacts, string | null>> = {};
   for (const r of rows) { const k = FACT_KINDS.find((x) => x === r.kind); if (k) { facts[k] = { value: r.value, said: r.said }; threads[k] = r.thread_id; } }
-  return { facts, threads };
+  // the notes (Checklist 51): preferences, rules and brand, newest first, the business's own; deleted ones never read again
+  const notes = (await db().selectFrom("business_notes").select(["id", "kind", "body", "said", "source", "thread_id"]).where("company_id", "=", actor.companyId).where("deleted_at", "is", null).orderBy("updated_at", "desc").limit(40).execute())
+    .map((n) => ({ id: n.id, kind: n.kind, body: n.body, said: n.said, source: n.source, threadId: n.thread_id }));
+  return { facts, threads, notes };
 }

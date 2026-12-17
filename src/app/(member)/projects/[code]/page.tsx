@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { soldOverview } from "@/modules/projects/sold-queries";
 import { planFigures, nowOf } from "@/modules/projects/plan-figures";
 import { StartMoney } from "@/modules/studio/ui/StartMoney";
@@ -20,11 +19,7 @@ import { templateChanges } from "@/modules/studio/template-queries";
 import { contextFor } from "@/modules/agent/loop";
 import { env } from "@/core/env";
 import { projectView, ownerScore } from "@/modules/projects/project-queries";
-import { postedBy, jobByCode, criterionTicksOf } from "@/modules/jobs/queries";
-import { cardThumb } from "@/modules/jobs/ui/card-bg";
-import { checksOf, type Check } from "@/modules/projects/ui/brick/extras";
-import type { ProjectView } from "@/modules/projects/project-queries";
-import type { Workspace } from "@/modules/projects/workspace-queries";
+import { postedBy } from "@/modules/jobs/queries";
 import { briefOf, projectInsightsOf, workspaceOf, overviewOf } from "@/modules/projects/workspace-queries";
 import { projectDocuments, documentReadPrice } from "@/modules/projects/document-queries";
 import { membersOf, allFields } from "@/modules/companies/queries";
@@ -66,6 +61,17 @@ import { pickModel, bestSwitch, MODEL_COOKIE } from "@/core/engine/models";
 import { pickerChoices } from "@/core/engine/efforts";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { quote } from "@/modules/assistant/queries";
+import { jobCards } from "./cards";
+import { headline } from "@/core/text";
+import { plansMetaOf } from "@/modules/projects/plans-queries";
+import { planCard, basicsCard, orderCards, brickDone, arrowsOf } from "@/modules/projects/plans-map";
+import { PlansMap } from "@/modules/projects/ui/PlansMap";
+import { todoOf, todoLine } from "@/modules/projects/todo-queries";
+import { TodoList } from "@/modules/projects/ui/TodoList";
+import { ideasOf } from "@/modules/projects/ideas-queries";
+import { Ideas, ideasLine as aiIdeasLine } from "@/modules/projects/ui/Ideas";
+import { whoOf } from "@/modules/projects/who-queries";
+import { WhoOnIt, whoLine } from "@/modules/projects/ui/WhoOnIt";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -83,30 +89,7 @@ async function projectChat(projectId: string, actor: NonNullable<Awaited<ReturnT
   return c && { id: c.id, turns: c.turns.map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, ...(u.versions && { versions: u.versions }) })), proposals: Object.fromEntries(Object.entries(c.proposals).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }])) };
 }
 
-const LOOKED = 40; // the most jobs whose pictures and checks one page reads
-const AT_ONCE = 6; // read a few at a time, so a long project never takes every connection
-const TICKED = new Set(["accepted", "delivered", "disputed"]); // only work in hand has ticks to read: a closed job met every check
-
-/** Each brick's card as the Market draws it, still (client call 2026-11-26, 30:51): a job's own picture through its page's read (its
- *  visibility applies), a brick not posted yet in its field's colours; and each job's checks, met once both sides ticked them. */
-async function jobCards(p: ProjectView, actor: NonNullable<Awaited<ReturnType<typeof viewer>>>) {
-  const looks: Record<string, CSSProperties> = {}, checks: Record<string, Check[]> = {};
-  const jobs = p.jobs.slice(0, LOOKED);
-  for (let i = 0; i < jobs.length; i += AT_ONCE) {
-    await Promise.all(jobs.slice(i, i + AT_ONCE).map(async (j) => {
-      const job = await jobByCode(j.code, actor);
-      looks[j.id] = cardThumb(job?.card_bg ?? null, { solid: j.hue_solid, deep: j.hue_deep }, j.code, { foot: false });
-      if (job) checks[j.id] = checksOf(job.criteria, TICKED.has(job.state) ? await criterionTicksOf(job.id, actor) : [], job);
-    }));
-  }
-  return { looks, checks };
-}
-const brickLooks = (ws: Workspace[], looks: Record<string, CSSProperties>) => {
-  for (const w of ws) for (const b of w.bricks ?? [...w.done, ...w.market]) if (!b.postedJobId) looks[`${b.planId}:${b.seq}`] = cardThumb(null, { solid: b.hue.solid, deep: b.hue.deep }, null, { foot: false });
-  return looks;
-};
-
-export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[]; open?: string | string[]; log?: string | string[] }> }) {
+export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[]; open?: string | string[]; log?: string | string[]; idea?: string | string[] }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/projects/${code}`);
@@ -142,8 +125,17 @@ export default async function Project({ params, searchParams }: { params: Promis
   // what the founder's answers changed in each plan cut from a template (Checklist 32)
   const fitted = p.isOwner && actor.companyId ? (await Promise.all(ws.map((w) => templateChanges(w.planId, actor.companyId!)))).filter((f): f is Fitted => !!f) : [];
   const ideaOn = { site_watch: !!watch?.site?.next, ai_answers: !!watch?.brand?.next, site_rule: !!rules?.rules.some((r) => r.watch === "site_problems" && r.active) };
-  const memory = mem ? FACT_KINDS.flatMap((k) => (mem.facts[k] ? [{ label: FACT_LABEL[k], value: mem.facts[k]!.value, said: mem.facts[k]!.said, threadId: mem.threads[k] ?? null }] : [])) : null;
+  const memory = mem ? FACT_KINDS.flatMap((k) => (mem.facts[k] ? [{ kind: k, label: FACT_LABEL[k], value: mem.facts[k]!.value, said: mem.facts[k]!.said, threadId: mem.threads[k] ?? null }] : [])) : null;
   const rooms = canEdit && actor.companyId ? (await mySocieties(actor.companyId)).map((r) => ({ id: r.id, name: r.name })) : []; // a job may be sent to one of them from the confirm sheet
+  // the plans map (Checklist 40-41): one card per plan, with the business checks as "Set up the basics" (37.2)
+  const [metas, todos, ideaRows, who] = p.isOwner ? await Promise.all([plansMetaOf(p.id, actor), todoOf(p, actor, ws), ideasOf(p.id, actor), whoOf(p, actor)]) : [[], [], [], await whoOf(p, actor)];
+  const takers = new Map(p.jobs.flatMap((j) => (j.holder_name ? [[j.id, j.holder_name] as [string, string]] : [])));
+  const plansDone = new Set(ws.filter((w) => { const b = w.bricks ?? [...w.done, ...w.market]; return b.length > 0 && b.every(brickDone); }).map((w) => w.planId));
+  const planCards = orderCards([
+    ...(bizChecks ? [basicsCard(bizChecks.map((c) => ({ key: c.key, label: c.name, state: c.state === "met" ? "done" as const : c.state === "open" ? "open" as const : "progress" as const })))] : []),
+    ...metas.flatMap((m) => { const w = ws.find((x) => x.planId === m.id); if (!w) return []; const pot = pots?.pots.find((x) => x.planId === m.id); return [planCard(m, w.bricks ?? [...w.done, ...w.market], { dues: w.dues ?? {}, takers, pot: pot && { name: pot.name, currency: pot.currency, figures: pot.figures }, titleOf: (o) => headline(o, 120), plansDone, now: new Date(now) })]; }),
+  ]);
+  void arrowsOf;
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   const planNowAll = planFigures(ws, p.jobs, p.isOwner ? p.jobs.filter((j) => j.state === "delivered") : []); // the whole work for the head's ring and the Summary (design/35)
@@ -173,26 +165,24 @@ export default async function Project({ params, searchParams }: { params: Promis
         {!lead.ok && <WhyNot why={lead.why} />}
         <Invitation p={p} gate={gate} />
         {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
-        {p.isOwner && <MadeHere ws={ws} canEdit={canEdit} />}
-        {p.isOwner && planNowAll.start && planNowAll.startPlan && <StartMoney s={planNowAll.start} planId={planNowAll.startPlan} paysBack={paybackDate(planNowAll.start, planNowAll.weeks, new Date(now))} canEdit={canEdit} />}
-        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} />)}
+        {p.isOwner && <section id="todo" aria-labelledby="todo-h" className="scroll-mt-4 grid gap-3 min-w-0"><div className="flex items-baseline justify-between gap-3 flex-wrap"><h2 id="todo-h" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">To do</h2><span className="text-[12.5px] text-ink-3">{todoLine(todos)}</span></div><TodoList items={todos} tz={tz} /></section>}
+        {p.isOwner && <PlansMap cards={planCards} code={p.code} projectId={p.id} canEdit={canEdit} gate={gate()} dueSays={(d) => fmtDate(new Date(`${d}T12:00:00Z`), tz)} />}
+        {p.isOwner && planNowAll.start && planNowAll.startPlan && <div id="money" className="scroll-mt-4"><StartMoney s={planNowAll.start} planId={planNowAll.startPlan} paysBack={paybackDate(planNowAll.start, planNowAll.weeks, new Date(now))} canEdit={canEdit} /></div>}
         <div className="grid gap-5 min-w-0">
-          <div id="bricks" className="scroll-mt-4 grid gap-3 min-w-0">
-            <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} counts={counts} covered={bizChecks ? ["website", "brand", "legal", "security"] : []} />
-          </div>
           <section aria-label="More about this project" className="border-t border-line min-w-0">
-            {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK} open={typeof sp.open === "string"}><AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} /></Fold>}
-            {bizChecks && <BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} />}
+            {p.isOwner && <div id="ideas" className="scroll-mt-4"><Fold title="Ideas from Pantara AI" hash="ideas" line={aiIdeasLine(ideaRows)} short={String(ideaRows.length)} open={typeof sp.idea === "string"}><Ideas ideas={ideaRows} plans={planCards.filter((c) => !c.basics).map((c) => ({ id: c.planId, goal: c.goal }))} canEdit={canEdit} gate={gate()} open={typeof sp.idea === "string" ? sp.idea : undefined} /></Fold></div>}
+            <div id="who" className="scroll-mt-4"><Fold title="Who's on it" hash="who" line={whoLine(who)} short={String(who.length)}><WhoOnIt rows={who} /></Fold></div>
+            {ideas.length > 0 && <div id="switches" className="scroll-mt-4"><Fold title="Switches" hash="switches" line={ideasLine(ideas, ideaOn)} short={String(ideas.filter((i) => !ideaOn[i.kind]).length)}><SwitchIdeas projectId={p.id} ideas={ideas} on={ideaOn} canSet={canEdit} gate={gate} /></Fold></div>}
             {watch && <div id="monitoring" className="scroll-mt-4"><Fold title="Monitoring" line={watchLine(watch, watchWhen)} short={watchWhen.site || watchWhen.brand ? "On" : "Off"}><ProjectWatch w={watch} when={watchWhen} gate={canAct.ok ? allowed(actor, "company.edit", null) : canAct} /></Fold></div>}
-            {venture && <Fold title="Venture brief" hash="venture-brief" line={venture.proposals.length ? `${venture.proposals.length} ${venture.proposals.length === 1 ? "suggestion waits" : "suggestions wait"} for your yes` : venture.brief.what ? "Written. Pantara AI reads it in every piece." : "Nothing written yet. Pantara AI reads it in every piece."} action={canEdit ? { label: venture.brief.what ? "Edit the brief" : "Write the brief" } : undefined}><VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} fill={{ price: readPrice, unread }} /></Fold>}
-            {ideas.length > 0 && <div id="switches" className="scroll-mt-4"><Fold title="Suggested switches" hash="switches" line={ideasLine(ideas, ideaOn)} short={String(ideas.filter((i) => !ideaOn[i.kind]).length)}><SwitchIdeas projectId={p.id} ideas={ideas} on={ideaOn} canSet={canEdit} gate={gate} /></Fold></div>}
-            {fitted.length > 0 && <div id="template" className="scroll-mt-4"><Fold title="From a template" hash="template" line={fittedLine(fitted)} short={String(fitted.length)}><TemplateChanges items={fitted} /></Fold></div>}
-            {memory && <div id="memory" className="scroll-mt-4"><Fold title="Business memory" hash="memory" line={memory.length ? memory.map((m) => `${m.label}: ${m.value}`).join(" · ") : "Nothing yet"} short={String(memory.length)}><BusinessMemory lines={memory} /></Fold></div>}
-            {pots && <div id="pots" className="scroll-mt-4"><Fold title="Budget pots" hash="pots" line={potsLine(pots)} short={String(pots.pots.length)}><Pots projectId={p.id} read={pots} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} /></Fold></div>}
             {rules && <div id="rules" className="scroll-mt-4"><Fold title="Rules" hash="rules" line={rulesLine(rules)} short={String(rules.rules.filter((r) => r.active).length)}><Rules projectId={p.id} read={rules} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} fields={fields} restPot={pots?.pots.find((x) => x.planId === null) ?? null}
               checks={{ host: watch?.site?.host ?? null, ai: watch?.brand ? { on: !!watch.brand.next, credits: watch.brand.credits } : null, site: watch?.site ? { on: !!watch.site.next } : null }} /></Fold></div>}
+            {pots && <div id="pots" className="scroll-mt-4"><Fold title="Budget pots" hash="pots" line={potsLine(pots)} short={String(pots.pots.length)}><Pots projectId={p.id} read={pots} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} /></Fold></div>}
+            {memory && <div id="memory" className="scroll-mt-4"><Fold title="Business memory" hash="memory" line={memory.length + (mem?.notes.length ?? 0) ? [...memory.map((m) => `${m.label}: ${m.value}`), ...(mem?.notes ?? []).map((n) => n.body)].slice(0, 3).join(" · ") : "Nothing yet"} short={String(memory.length + (mem?.notes.length ?? 0))}><BusinessMemory lines={memory} notes={mem?.notes ?? []} canEdit={canEdit} gate={gate()}>{venture ? <VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} fill={{ price: readPrice, unread }} /> : null}</BusinessMemory></Fold></div>}
+            {bizChecks && <div id="basics" className="scroll-mt-4"><BusinessChecks projectId={p.id} checks={bizChecks} canAct={canEdit} /></div>}
+            {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK} open={typeof sp.open === "string"}><AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} /></Fold>}
+            {fitted.length > 0 && <div id="template" className="scroll-mt-4"><Fold title="From a template" hash="template" line={fittedLine(fitted)} short={String(fitted.length)}><TemplateChanges items={fitted} /></Fold></div>}
             {activity && <div id="activity" className="scroll-mt-4"><Fold title="Activity" line={activity.rows[0] ? `${activity.rows[0].says}${activity.rows[0].about ? ` · ${activity.rows[0].about}` : ""} · ${fmtDate(activity.rows[0].at, tz)}` : "Nothing yet"} open={!!logAfter}><Activity code={p.code} rows={activity.rows} older={activity.older} paged={!!logAfter} tz={tz} /></Fold></div>}
-            <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} sold={sold} />
+            <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} />
           </section>
         </div>
       </div>
