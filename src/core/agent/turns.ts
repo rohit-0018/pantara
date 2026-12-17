@@ -25,6 +25,7 @@ export type PlanCard = {
   /** about how long it takes: settled work's median where there is one, else the phase's default (client 2026-11-04); absent on older cards */
   weeks?: number; weeksFrom?: "settled" | "default" | "member";
   /** who does it and why, in one plain sentence (Checklist 29, studio/doer) */ doer?: { who: "ai" | "market" | "professional" | "owner" | "investors"; label: string; why: string };
+  /** where it is offered when posted, as the owner set it (Checklist 51); absent, the company's switches decide */ route?: { pick?: "team" | "known" | "chosen" | "market" | null; companyId?: string | null; movesOn?: boolean } | null;
   /** Pantara AI can produce this row; by: who does it (client call 2026-11-07) */
   ai?: { can: boolean; /** full: Pantara AI makes the row (the switch); preview: a clickable preview beside the market build, no switch (2026-11-08) */ mode?: "full" | "preview"; what: string | null; by: "market" | "ai"; aiHours: number | null; marketWeeks: number | null; work: { id: string; state: "running" | "done" | "failed"; href: string } | null; /** the credits: this row's own quote when quoted, else the plan's price per piece */ credits?: number; quoted?: boolean };
   capital?: { kind: "equity" | "raise"; locked: boolean; why: string | null };

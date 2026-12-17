@@ -18,6 +18,9 @@ import { refuseWhileClosing } from "@/modules/accounts/closing";
 import { trustOf, payerChecked, countedLicences } from "@/core/trust";
 import { RAISE_FIELD } from "../raise-fee";
 import { chargeRaise } from "./raise";
+import { planRoute, startRoute } from "./route";
+import { writeSupplierInvite } from "./supplier";
+import { ROUTE_WAIT_HOURS } from "../route";
 
 type PostShows = { jobId: string; code: string };
 
@@ -142,12 +145,25 @@ export const post = defineAct({
     // offered to one company: never on the open market. `direct` keeps it to the companies it is offered to (C.md C6: members-only alone
     // let every member see and take it); a public one is also stored as members-only so no guest page can ever list it
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input;
-    const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId, direct: !!direct, competition: input.competition });
+    // where it is offered first (Checklist 49-51): the team, people the owner knows, the owner's own choice (a company, a society or a
+    // supplier invited by email), then the Market. A private first step keeps it off the Market for its 48 hours
+    const chosen = !!direct || input.visibility === "society" || !!input.supplier;
+    if (chosen && input.route?.pick && input.route.pick !== "chosen") throw new Refused("You named who it goes to, so it is offered to them first. Leave the company, society and supplier empty to offer it to your team, people you know or the Market.", "route-chosen");
+    const plan = await planRoute(tx, actor.companyId!, { fieldId: input.fieldId, competition: input.competition, hold: input.paymentTerms.hold, chosen }, { ...input.route, ...(input.supplier && !input.route?.pick && { pick: "chosen" as const }) });
+    const first = plan.steps[0];
+    const quiet = first === "team" || first === "known" || (first === "chosen" && !!input.supplier && input.visibility !== "society");
+    const shown = quiet && body.visibility === "public" ? { ...body, visibility: "members" as const } : body;
+    const out = await writeJob(tx, actor, shown, { projectId: input.projectId, templateId: input.templateId, direct: !!direct || quiet, competition: input.competition });
     const note = direct ? await writeOffer(tx, actor, emit, { ...out, title: input.title }, direct.id) : "";
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
-    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.competition ? "on_post" : input.paymentTerms.hold, ...(input.competition && { competition: true }), ...(input.draftId && { draftId: input.draftId }) } }); // the draft it came from: work another AI tool sent is tied to its job (api/events.ts)
+    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: shown.visibility, hold: input.competition ? "on_post" : input.paymentTerms.hold, ...(input.competition && { competition: true }), ...(input.draftId && { draftId: input.draftId }) } }); // the draft it came from: work another AI tool sent is tied to its job (api/events.ts)
+    const routed = await startRoute(tx, actor, emit, { ...out, title: input.title }, plan);
+    if (input.supplier) await writeSupplierInvite(tx, actor, emit, { id: out.jobId, code: out.code, title: input.title }, input.supplier);
+    const supplied = input.supplier ? ` ${input.supplier.email} is invited by email to do it here; it waits for them for ${ROUTE_WAIT_HOURS} hours.` : "";
+    if (!direct && (first === "team" || first === "known")) return did(`Posted as ${out.code}. It is offered to ${first === "team" ? "your team" : routed.offered.length ? routed.offered.join(", ") : "people you know"} first, for ${ROUTE_WAIT_HOURS} hours${plan.movesOn ? ", then it moves on by itself" : ", then it comes back to you"}.${supplied}`, { href: `/jobs/${out.code}`, shows: out });
+    if (!direct && input.supplier && first === "chosen" && input.visibility !== "society") return did(`Posted as ${out.code}.${supplied}`, { href: `/jobs/${out.code}`, shows: out });
     if (input.competition) return did(`Posted as ${out.code}: a competition for ${fmt(BigInt(input.price), input.currency)}. Pay the prize in on Money and entries open to everyone who may see it; you pick the winner once they are in.`, { href: `/jobs/${out.code}`, shows: out });
-    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.${note}` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
+    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.${note}${supplied}` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.${supplied}` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 
@@ -280,7 +296,12 @@ export const repost = defineAct({
     const body = bodyOf({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
     // a direct offer re-posts as one: it never lands on the market because the company it was offered to gave it back
     if (job.project_id) await intoProject(tx, actor.companyId!, job.project_id); // a step re-posted re-opens its project (review W3-close)
-    const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: job.direct });
+    // routed again from the start (Checklist 49): a job that was private only for its team or known step is offered afresh; one the owner
+    // offered to a company of their choosing stays theirs to offer, and moves on after its 48 hours as any choice does
+    const chosen = job.direct && job.route !== "team" && job.route !== "known";
+    const plan = await planRoute(tx, actor.companyId!, { fieldId: body.fieldId, hold: body.paymentTerms.hold, chosen }, {});
+    const quiet = plan.steps[0] === "team" || plan.steps[0] === "known";
+    const out = await writeJob(tx, actor, quiet && body.visibility === "public" ? { ...body, visibility: "members" } : body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: chosen || quiet });
     // a project step re-posts in its place: its position and both ends of its dependencies pass to the new job, so the project lists it,
     // the steps after it wait on it, and it waits on the steps before it (the waiting-step rule, 26 C-12) (27 S-3)
     const step = job.project_id ? await tx.updateTable("project_jobs").set({ job_id: out.jobId }).where("project_id", "=", job.project_id).where("job_id", "=", job.id).executeTakeFirst() : null;
@@ -290,7 +311,9 @@ export const repost = defineAct({
     }
     // job.reposted makes a "held from posting" hold as job.posted does (money.ensureHold, 27 S-3)
     await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code, direct: job.direct } });
-    return did(job.direct ? `Re-posted as ${out.code}, still offered directly and not on the market. Offer it to a company from its page.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
+    const held = job.project_id ? !!(await tx.selectFrom("project_dependencies as d").innerJoin("jobs as w", "w.id", "d.depends_on_job_id").select("w.id").where("d.job_id", "=", out.jobId).where("w.state", "not in", ["confirmed", "paid"]).executeTakeFirst()) : false;
+    await startRoute(tx, actor, emit, { ...out, title: body.title }, plan, { held });
+    return did(chosen ? `Re-posted as ${out.code}, still offered directly and not on the market. Offer it to a company from its page.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

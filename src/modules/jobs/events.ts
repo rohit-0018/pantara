@@ -5,6 +5,7 @@ import { emitEvent, onEvent } from "@/core/events";
 import { notifyCompany } from "@/core/notify";
 import { uuidv7 } from "@/core/ids";
 import { closeWaiting } from "./acts/move";
+import { releaseHeld } from "./acts/route";
 
 onEvent("request.decided", "jobs.inviteOfferer", async (e, tx) => {
   const d = e.data as { kind?: string; decision?: string; subjectType?: string; subjectId?: string; fromCompanyId?: string };
@@ -30,4 +31,18 @@ onEvent("hold.charged_back", "jobs.offTheMarket", async (e, tx) => {
   await tx.updateTable("jobs").set({ state: "withdrawn", withdrawn_reason: CHARGED_BACK }).where("id", "=", job.id).execute();
   const ev = await emitEvent(tx, null, { name: "job.withdrawn", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: CHARGED_BACK } });
   await closeWaiting(tx, job, { kind: "job.withdrawn", title: `${job.code} was withdrawn · ${job.title.slice(0, 40)}`, body: `${CHARGED_BACK}. Your invitation or offer on it is closed.`, eventId: ev.id });
+});
+
+// Blocks (Checklist 50.2): a project step routed to the team, to people the owner knows or to the owner's choice is held until the step
+// before it is done; then it is offered, and its 48 hours start. Done is both sides confirming, an operator's decision, or the team's own.
+for (const name of ["job.confirmed", "job.paid", "dispute.decided", "job.team_done"]) onEvent(name, "jobs.releaseRoute", async (e, tx) => {
+  const done = await tx.selectFrom("jobs").select(["id", "project_id"]).where("id", "=", e.subjectId).executeTakeFirst();
+  if (!done?.project_id) return;
+  const held = await tx.selectFrom("project_dependencies as d").innerJoin("jobs as j", "j.id", "d.job_id")
+    .select(["j.id", "j.code", "j.title", "j.company_id", "j.route", "j.route_next", "j.visibility", "j.society_id"])
+    .where("d.project_id", "=", done.project_id).where("d.depends_on_job_id", "=", done.id).where("j.route_held", "=", true).where("j.state", "=", "open").forUpdate("j").execute();
+  for (const j of held) {
+    const still = await tx.selectFrom("project_dependencies as d").innerJoin("jobs as x", "x.id", "d.depends_on_job_id").select("x.id").where("d.job_id", "=", j.id).where("x.state", "not in", ["confirmed", "paid"]).executeTakeFirst();
+    if (!still) await releaseHeld(tx, (ev) => emitEvent(tx, null, ev), j);
+  }
 });

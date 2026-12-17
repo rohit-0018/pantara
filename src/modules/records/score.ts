@@ -4,6 +4,7 @@ import { sql, type Kysely } from "kysely";
 import type { DB } from "@/core/db/types";
 import { betaQuantile } from "@/core/stats";
 import { realJob } from "@/modules/jobs/queries";
+import { notTeamWork } from "@/core/settled";
 import { countedLicences, verifiedCompany } from "@/core/trust";
 
 export type Components = {
@@ -98,7 +99,7 @@ export async function computeScore(q: Kysely<DB>, companyId: string, rules = SCO
 
   // paying: holds this company funded and that released within 3 days of confirmation, over confirmed jobs it posted; min 3
   const posted = await q.selectFrom("jobs").leftJoin("holds", "holds.job_id", "jobs.id").select(["jobs.id", "jobs.holder_company_id", "jobs.confirmed_at", "holds.state as hold_state", "holds.released_at", "holds.held_at"]).where("jobs.company_id", "=", companyId).where("jobs.state", "in", ["confirmed", "paid"])
-    .where("jobs.decided_by_operator", "=", false).$if(!co.demo, (x) => x.where(realJob)).execute(); // money an operator ordered released is not the poster paying on time
+    .where("jobs.decided_by_operator", "=", false).where(notTeamWork).$if(!co.demo, (x) => x.where(realJob)).execute(); // money an operator ordered released is not the poster paying on time; team work is nobody paying (Checklist 49.4)
   const paidOnTime = (p: (typeof posted)[number]) => !!(p.hold_state && ["released", "split"].includes(p.hold_state) && p.held_at && p.confirmed_at && p.released_at && new Date(p.released_at).getTime() - new Date(p.confirmed_at).getTime() <= 3 * 86400_000);
   const onTime = posted.filter(paidOnTime).length;
   const payingPoints = posted.length >= 3 ? Math.round(25 * onTime / posted.length) : 0;

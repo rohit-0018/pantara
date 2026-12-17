@@ -56,6 +56,11 @@ export const JobBody = z.object({
 });
 export type JobBody = z.infer<typeof JobBody>;
 
+/** The owner's say over a job's route as it is posted: start at a step, or switch the team and known steps for this job alone. */
+export const RouteChoiceInput = z.object({
+  pick: z.enum(["team", "known", "chosen", "market"]).optional().nullable(),
+  teamFirst: z.boolean().optional(), knownFirst: z.boolean().optional(), movesOn: z.boolean().optional(),
+});
 export const PostInput = JobBody.extend({
   draftId: z.string().uuid().optional(),
   templateId: z.string().uuid().optional(),
@@ -63,6 +68,10 @@ export const PostInput = JobBody.extend({
   inviteCompanyId: z.string().uuid().optional(), // post it to one company: members-only, and they are invited the moment it exists
   /** a competition: the price is the prize, paid in at posting; companies enter until the deadline and the poster picks the winner (0081) */
   competition: z.boolean().default(false),
+  /** where it is offered (Checklist 49-51): the owner's pick, or this job's own switches; unset, the company's switches decide */
+  route: RouteChoiceInput.optional(),
+  /** a supplier the owner already uses, invited by email to do it here (Checklist 55) */
+  supplier: z.object({ email: z.string().trim().toLowerCase().email("Write the supplier's whole email address.").max(254), name: z.string().trim().max(120).optional() }).optional(),
 });
 export const EditInput = JobBody.partial().extend({ jobId: z.string().uuid() });
 export const SaveDraftInput = z.object({ draftId: z.string().uuid().optional(), body: z.record(z.unknown()).refine((b) => JSON.stringify(b).length <= 20_000, "A draft holds at most 20,000 characters.") });

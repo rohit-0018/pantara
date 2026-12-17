@@ -23,6 +23,7 @@ export const PUBLIC_ROUTES = [
   "/r/", // an AI-answers report shared by its company by link only (seo.shareRun); private until shared
   "/p/", // a piece Pantara AI made, shared by its company by link only (studio.shareWork, owner 2026-11-28); private until shared // a pair page both sides opened to anyone reads signed out; the page itself sends a stranger to sign in otherwise (25 T-15)
   "/invite/",
+  "/supplier/", // a supplier invited by email to do one job (Checklist 55): the page sends a stranger to Join with its address kept
   "/undo-email/", // the old address's "this wasn't me" link works signed out: the link and a password the account had are the proof (26 N-4, 28 K-1)
   "/f/",
   "/shared/", // a result its owner shared by link: a business check, a website's check, a finished milestone (Part 5 item 74); private until shared
@@ -87,6 +88,7 @@ export function askedFor(pathname: string): { what: string; key: string | null }
   if (a === "with" && b) return { what: "pair page with", key: key(b) && `@${b}` };
   if (a === "c" && b) return { what: "credential", key: null };
   if (a === "invite" && b) return { what: "invitation", key: null };
+  if (a === "supplier" && b) return { what: "supplier invitation", key: null };
   if (a === "wire" && b) return { what: "Wire post", key: null };
   if ((a === "inbox" || a === "assistant") && b) return { what: "conversation", key: null };
   if (a === "studio" && b) return { what: "Studio plan", key: null };
