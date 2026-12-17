@@ -9,7 +9,6 @@ import { searchMatches } from "./queries";
 import { capitalMonth } from "./market-queries";
 import { marketHref, type SavedSearchParams } from "./search-href";
 import { closeHandOns, closeWaiting } from "./acts/move";
-import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS } from "./schema";
 import { moveTo, waitOnOwner } from "./acts/route";
 import type { JobRoute, OfferStep } from "./route";
 import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS, AUTO_APPROVE_DAYS, PAY_IN_CHASE_HOURS } from "./schema";

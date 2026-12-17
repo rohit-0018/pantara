@@ -14,7 +14,9 @@ const { invite } = await import("../src/modules/jobs/acts/accept");
 const { create: createSociety, apply: applySociety, inviteCompany: inviteToSociety, post: roomPost } = await import("../src/modules/societies/acts/society");
 const { post: wirePost, reply: wireReply, like: wireLike, offer: wireOffer } = await import("../src/modules/feed/acts/feed");
 const { open: openConversation, send: sendMessage } = await import("../src/modules/messages/acts/conversations");
-const { offer: offerVouch, confirm: confirmVouch } = await import("../src/modules/vouches/acts/vouch");
+const { recommend } = await import("../src/modules/vouches/acts/vouch");
+// a recommendation needs a confirmed link between the two (Checklist 86); without one the seed says so and goes on
+const recommendVouch = async (input: Parameters<typeof recommend>[0], ctx: Parameters<typeof recommend>[1]) => { const o = await recommend(input, ctx); if (!o.ok) console.log(`  recommendation skipped: ${o.says}`); return o; };
 const { create: createProject, setDependency } = await import("../src/modules/projects/acts/project");
 const { optIn } = await import("../src/modules/race/acts/opt");
 const { askIntroduction, setAvailability } = await import("../src/modules/network/acts/network");
@@ -174,9 +176,8 @@ if (!lived) {
   });
 
   await step("vouches", async () => {
-  const v1 = must<{ vouchId: string }>(await offerVouch({ toCompanyId: mar.companyId!, fieldId: "LE", year: 2025 }, { actor: fer }), "vouch");
-  must(await confirmVouch({ vouchId: v1.vouchId }, { actor: mar }), "confirm vouch");
-  must(await offerVouch({ toCompanyId: nw.companyId!, fieldId: "PR", year: 2024 }, { actor: tes }), "vouch 2"); // waits in Northwind's requests
+  await recommendVouch({ toCompanyId: mar.companyId!, fieldId: "LE", body: "Clear, careful legal work, delivered on time." }, { actor: fer });
+  await recommendVouch({ toCompanyId: nw.companyId!, fieldId: "PR", body: "Solid protocol engineering; they explain every trade-off." }, { actor: tes });
   });
 
   await step("project", async () => {
@@ -203,7 +204,7 @@ if (!lived) {
     await db().updateTable("jobs").set({ demo: true }).where("id", "=", dj.jobId).execute();
     must(await invite({ jobId: jobOf(nw, "Run a public RPC").id, companyId: dev.id }, { actor: nw }), "devco invite"); // on the job page and in notifications
     must(await openConversation({ toCompanyId: dev.id, body: "Saw the token page on Tessellate's record. We need the same for our explorer; are you free this quarter?" }, { actor: hal }), "devco conversation");
-    must(await offerVouch({ toCompanyId: dev.id, fieldId: "DS", year: 2025 }, { actor: fer }), "devco vouch"); // waits in Dev Co's requests
+    await recommendVouch({ toCompanyId: dev.id, fieldId: "DS", body: "Thoughtful design work that our users noticed." }, { actor: fer });
     must(await inviteToSociety({ societyId: indexers.societyId, companyId: dev.id, reason: "You index for your explorer; come in." }, { actor: nw }), "devco society invite");
     must(await wirePost({ body: "Shipped the wallet token page with Dev Co. Four lines of criteria, both ticked, no drama.", fieldId: "DS" }, { actor: tes }), "devco wire");
   });

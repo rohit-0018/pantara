@@ -44,7 +44,7 @@ export async function peoplePanelOf(projectId: string, actor: Pick<Actor, "perso
   const priceOf = (price: string | null | undefined, currency: string | undefined, own: boolean) => (price && (seesMoney || own) ? fmt(BigInt(price), currency ?? "GBP") : null);
   const isMine = (h: { person_id: string | null; company_id: string | null }) => h.person_id === actor.personId || (!!h.company_id && h.company_id === actor.companyId);
   const handed: PanelBrick[] = hands.flatMap((h) => {
-    const r = h.plan_id ? rowBy.get(`${h.plan_id}:${h.seq}`) : null, j = h.job_id ? jobBy.get(h.job_id) : null;
+    const r = h.plan_id && h.seq !== null ? rowBy.get(`${h.plan_id}:${h.seq}`) : null, j = h.job_id ? jobBy.get(h.job_id) : null;
     if (!r && !j) return [];
     const own = isMine(h) || (h.plan_id && h.seq !== null ? mine.rows.has(`${h.plan_id}:${h.seq}`) : mine.jobs.has(h.job_id!));
     if (!runs && !own) return []; // the rest of the project's hands are for those who run it

@@ -168,7 +168,7 @@ await step("inbox", async () => {
   must(await C.send({ conversationId: c1.conversationId, body: "Yes: /metrics on the sequencer, token in the room." }, { actor: nw }), "reply"); // unread for you
   const c2 = must<{ conversationId: string }>(await C.open({ toCompanyId: mar.companyId!, body: "Thanks for the memo. Closing this thread." }, { actor: me }), "open 2");
   must(await C.archive({ conversationId: c2.conversationId, on: true }, { actor: me }), "archive");
-  soft(await V.offer({ toCompanyId: me.companyId!, fieldId: "FE", year: 2025 }, { actor: nw }), "vouch offered to you");
+  soft(await V.recommend({ toCompanyId: me.companyId!, fieldId: "FE", body: "Fast, tidy front-end work we would hire again." }, { actor: nw }), "recommendation to you"); // needs a confirmed link (Checklist 86)
   const invite = await postJob(hal, { title: "Review the sign-in flow copy", fieldId: "DS", price: 45_000 });
   soft(await JA.invite({ jobId: invite.jobId, companyId: me.companyId! }, { actor: hal }), "job invitation");
   soft(await N.askIntroduction({ viaCompanyId: me.companyId!, toCompanyId: nw.companyId!, body: "You built their status page; we want the same." }, { actor: tes }), "introduction to decide");
