@@ -65,6 +65,11 @@ export const EXPORTED: Part[] = [
   { table: "job_drafts", col: "person_id", group: "work", says: "Jobs you drafted and did not post" },
   { table: "vouches", col: "offered_by_person_id", group: "work", says: "Vouches you offered" },
   { table: "vouches", col: "confirmed_by_person_id", key: "vouches_confirmed", group: "work", says: "Vouches you confirmed" },
+  { table: "vouches", col: "to_person_id", key: "vouches_for_you", group: "work", says: "Confirmations and recommendations given for you" },
+  { table: "claims", col: "person_id", group: "you", says: "The lines on your cards, with how each is known" },
+  { table: "claims", col: "created_by_person_id", key: "claims_written", group: "work", says: "Lines you wrote on your company's page" },
+  { table: "vouch_asks", col: "asker_person_id", group: "work", says: "People you asked to confirm a line, and their answers" },
+  { table: "vouch_asks", col: "to_person_id", key: "vouch_asks_to_you", group: "work", says: "Asks to confirm a line that were made to you, and how you answered" },
   { table: "licences", col: "confirmed_by_person_id", group: "work", says: "Licences you confirmed for another company" },
   { table: "messages", col: "person_id", group: "talk", says: "Messages you sent" },
   { table: "posts", col: "person_id", group: "talk", says: "Posts you wrote" },
@@ -104,6 +109,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   "reports.owner_person_id": "The member of Pantara staff who handled a report",
   "appeals.owner_person_id": "The member of Pantara staff who decided an appeal",
   "crm_contacts.linked_person_id": "That someone else kept you as a contact and linked you to your Pantara profile: their company's notes, not yours",
+  "claims.official_person_id": "The member of Pantara staff who checked a line against a register",
   "company_model_keys.set_by_person_id": "Which owner saved the company's own model key; the key is the company's secret and never leaves sealed",
 };
 

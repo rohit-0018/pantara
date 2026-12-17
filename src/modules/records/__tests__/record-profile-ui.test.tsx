@@ -86,8 +86,8 @@ describe("only a viewer acting as the company gets the doors that change it (202
     expect(wall(true)).toContain("Portable credential");
     expect(wall(false)).not.toContain("Pin · show first");
     expect(wall(false)).not.toContain("Portable credential");
-    expect(renderToStaticMarkup(<Vouches r={record({}, "self")} gate={gate} own />)).toContain("Withdraw");
-    expect(renderToStaticMarkup(<Vouches r={record({}, "self")} gate={gate} own={false} />)).not.toContain("Withdraw");
+    expect(renderToStaticMarkup(<Vouches r={record({}, "self")} gate={gate} own />)).toContain("Take off"); // a recommendation on your own record you may take off (design/56)
+    expect(renderToStaticMarkup(<Vouches r={record({}, "self")} gate={gate} own={false} />)).not.toContain("Take off");
   });
 
   it("the page reads own from acting as the company and not previewing, and the lens with its Change what shows needs it too", () => {

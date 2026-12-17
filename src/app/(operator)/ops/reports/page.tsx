@@ -30,7 +30,7 @@ export default async function Reports() {
               {r.decision ? <p className="mt-1 text-ink-2">Decided: {stateWord("decision", r.decision)} · {r.decision_reason}</p> : (
                 <div className="mt-2 flex gap-2 flex-wrap items-start">
                   {(r.state === "open" || r.state === "appealed") && <ActForm action={takeReportAction} submit="Take it" tone="line" follow={false}><input type="hidden" name="reportId" value={r.id} /></ActForm>}
-                  <ActForm action={decideReportAction} submit="Decide" tone="dark" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="reportId" value={r.id} /><Field label="Decision"><Select name="decision"><option value="upheld">{r.kind === "post" ? "upheld · the post is removed" : "upheld · the company is restricted"}</option><option value="dismissed">dismissed · nothing changes; the reporter is told</option></Select></Field><Field label="Reason"><Textarea name="reason" rows={1} required /></Field></ActForm>
+                  <ActForm action={decideReportAction} submit="Decide" tone="dark" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="reportId" value={r.id} /><Field label="Decision"><Select name="decision"><option value="upheld">{r.kind === "post" ? "upheld · the post is removed" : r.kind === "claim" ? "upheld · the line is proven false; whoever confirmed it loses what it gave and can't vouch for a year" : "upheld · the company is restricted"}</option><option value="dismissed">dismissed · nothing changes; the reporter is told</option></Select></Field><Field label="Reason"><Textarea name="reason" rows={1} required /></Field></ActForm>
                 </div>
               )}
             </Card>

@@ -10,8 +10,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found
 import Record from "@/app/(public)/record/[handle]/page";
 import { About, Attached, Vouches } from "../ui/record/Sections";
 import { setSections, setVisibility } from "../acts/looks";
-import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
-import { offer, ignore } from "@/modules/vouches/acts/vouch";
+import { Recommend } from "@/modules/vouches/ui/Claims";
 import { db } from "@/core/db/client";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -77,19 +76,15 @@ describe("the record page draws what the company set (QA W3-4)", () => {
   });
 });
 
-describe("an offer waiting on you, seen from its maker's record (NEW-F7-1)", () => {
-  it("pending or ignored, the record offers one back with the words for each; offering back confirms theirs", async () => {
-    // @spec §Vouches · 4, 7
+describe("the Vouch menu on another company's record (Checklist 86)", () => {
+  it("offers Recommend only to someone with a link Pantara can check, and says why not otherwise", async () => {
+    // @spec Checklist 86 � 2
     const member = async () => { const p = await makePerson(); const co = await makeCompany(p.id); await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute(); return { co, actor: await actorFor(p.id, co.id, "owner") }; };
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const a = await member(); const b = await member();
-    const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
-    const drawn = async () => { as.actor = b.actor; const els = walk((walk(await Record({ params: Promise.resolve({ handle: a.co.handle }), searchParams: Promise.resolve({}) })).find((e) => "acts" in e.props)!.props as { acts: ReactNode }).acts); return { form: els.some((e) => e.type === OfferVouch), words: els.map((e) => e.props.children).filter((c): c is string => typeof c === "string" && c.startsWith("They offered you")) }; };
-    expect(await drawn()).toEqual({ form: true, words: ["They offered you a vouch; offer one back and it confirms theirs. It also waits in your requests."] });
-    expect((await ignore({ vouchId: v.vouchId }, { actor: b.actor })).ok).toBe(true);
-    expect(await drawn()).toEqual({ form: true, words: ["They offered you a vouch; offer one back and it confirms theirs."] });
-    expect((await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).ok).toBe(true);
-    expect((await db().selectFrom("vouches").select("state").where("id", "=", v.vouchId).executeTakeFirstOrThrow()).state).toBe("confirmed");
-    expect((await drawn()).form).toBe(false);
+    const drawn = async () => { as.actor = b.actor; const els = walk((walk(await Record({ params: Promise.resolve({ handle: a.co.handle }), searchParams: Promise.resolve({}) })).find((e) => "acts" in e.props)!.props as { acts: ReactNode }).acts); return { form: els.some((e) => e.type === Recommend), why: els.some((e) => typeof e.props.children === "string" && e.props.children.startsWith("A recommendation needs a link")) }; };
+    expect(await drawn()).toEqual({ form: false, why: true });
+    await db().insertInto("jobs").values({ id: crypto.randomUUID(), code: "J-PRMENU1", company_id: a.co.id, holder_company_id: b.co.id, field_id: "PR", title: "Work", price: 1000n, currency: "GBP", state: "confirmed", confirmed_at: new Date() }).execute();
+    expect(await drawn()).toEqual({ form: true, why: false });
   });
 });

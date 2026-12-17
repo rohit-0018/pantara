@@ -107,8 +107,8 @@ export type MarketParams = {
   /** Operator and House (Plans p2 "Market filters"): the poster's score at least this, posters who pay on time, posters new to Pantara */ posterScore?: number; paysOnTime?: boolean; newPosters?: boolean;
 };
 
-/** Pays on time: 20 of the score's 25 paying points, earned from the third confirmed job posted (records/score). */
-export const PAYS_ON_TIME_POINTS = 20;
+/** Pays on time: 16 of the score's 20 paying points, earned from the third confirmed job posted (records/score). */
+export const PAYS_ON_TIME_POINTS = 16; // 80% of paying on time (20 under the four parts, Checklist 69; it was 20 of 25)
 /** A new poster: a company that joined in the last 30 days. */
 export const NEW_POSTER_DAYS = 30;
 

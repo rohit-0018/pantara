@@ -6,7 +6,9 @@ import { SAMPLE_SYNERGIES, type Synergy } from "./sample";
 type Fields = readonly { name: string; kind: string }[];
 const of = (f: Fields, kind: "worked" | "wanted") => new Set(f.filter((x) => x.kind === kind).map((x) => x.name));
 
-export function synergiesOf(theirs: Fields, yours: Fields | null, max = 4): { items: Synergy[]; sample: boolean } {
+/** `recommended`: live recommendations on their record by field name (Checklist 86: recommendations count in Synergy, never in the score).
+ *  A match in a field people recommend them for says so and comes first. */
+export function synergiesOf(theirs: Fields, yours: Fields | null, max = 4, recommended: ReadonlyMap<string, number> = new Map()): { items: Synergy[]; sample: boolean } {
   if (!yours) return { items: [...SAMPLE_SYNERGIES], sample: true };
   const [tWork, tWant, yWork, yWant] = [of(theirs, "worked"), of(theirs, "wanted"), of(yours, "worked"), of(yours, "wanted")];
   const items: Synergy[] = [
@@ -16,7 +18,9 @@ export function synergiesOf(theirs: Fields, yours: Fields | null, max = 4): { it
   ];
   // one line a field: a field that is both a need and shared work reads once, as the stronger match
   const seen = new Set<string>();
-  const kept = items.filter((s) => (seen.has(s.field) ? false : (seen.add(s.field), true))).slice(0, max);
+  const told = items.map((s) => { const n = s.kind !== "offer" ? recommended.get(s.field) ?? 0 : 0; return n ? { ...s, line: `${s.line} ${n} ${n === 1 ? "person recommends" : "people recommend"} them for it.`, recommended: n } : s; });
+  const ranked = [...told].sort((a, z) => ((z as { recommended?: number }).recommended ?? 0) - ((a as { recommended?: number }).recommended ?? 0));
+  const kept = ranked.filter((s) => (seen.has(s.field) ? false : (seen.add(s.field), true))).slice(0, max).map(({ kind, field, line }) => ({ kind, field, line }));
   return kept.length ? { items: kept, sample: false } : { items: [...SAMPLE_SYNERGIES], sample: true };
 }
 

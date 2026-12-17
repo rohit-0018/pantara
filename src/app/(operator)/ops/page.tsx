@@ -1,5 +1,6 @@
 // The operator's board (prototype grammar: a dark room with the one number that matters, the journey in coloured rooms, then
 // the queues). Money moves only where an operator confirms it, so the money strip says at each step whose move it is.
+import { claimsToCheck } from "@/modules/vouches/queries";
 import { watchList } from "@/modules/admin/watch-queries";
 import { WatchList } from "@/modules/admin/ui/WatchList";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export default async function OpsHome() {
   await operatorOnly();
   const reach = await dbReachable();
   if (!reach.ok) return <PRoom tone="dark"><Label>Operator</Label><h1 className="font-display font-[800] text-[40px] tracking-[-0.035em] mt-2">The database did not answer.</h1><p className="mt-2">{reach.error}. Nothing on this board is known until it does.</p></PRoom>;
-  const [c, b, me, bank, usdc, watch] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details"), platformText("usdc_address"), watchList()]);
+  const [c, b, me, bank, usdc, watch, lines] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details"), platformText("usdc_address"), watchList(), claimsToCheck()]);
   const step = (k: string) => b.steps[k];
   const queues = [
     // a payer funding by bank transfer is told to ask support for the account until this is set (walkthrough 2026-10-17)
@@ -44,6 +45,7 @@ export default async function OpsHome() {
     { label: "Money to confirm or send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Releases to confirm into balances; refunds and payouts to send to a bank, each with its reference." },
     { label: "Disputes to decide", n: b.jobs.disputed ?? 0, href: "/ops/money#disputes", says: "A poster disputed a delivery, money held or not. Only you can decide it: release, refund or split, or whose account stands when nothing is held." }, // every disputed job, not only frozen holds (27 S-1)
     { label: "Identity checks", n: c.pendingChecks, href: "/ops/checks", says: "A person or company sent proof. Pass or fail it. Some fields need a pass before anyone can hold a job." },
+    { label: "Lines to check against a register", n: lines.length, href: "/ops/claims", says: "Members say they hold a licence, sit as a director or closed a raise. Only the register (or the proof) can mark it checked." }, // Checklist 84, 85
     { label: "Reports and appeals", n: b.reports + b.appeals, href: "/ops/reports", says: "Members reported a job, post or company, or appealed a decision." },
     { label: "Tickets", n: c.openTickets, href: "/ops/tickets", says: "Questions members sent to support. Your answer goes to their inbox and email." },
     { label: "Plans to confirm", n: b.plans, href: "/ops/money", says: "A company paid for a plan by transfer. Confirm it and the plan starts." },

@@ -13,6 +13,7 @@ import { realJob, visibleTo, ANY_MEMBER, CAPITAL_FIELD, type Viewer } from "@/mo
 import { readableItems, type SocialCard } from "@/modules/accounts/cards";
 import { planFor, featuresOf } from "@/core/plans";
 import { browseModeOf } from "@/core/views";
+import { trustScoreOf } from "@/core/score-read";
 
 export type RecordView = NonNullable<Awaited<ReturnType<typeof recordRead>>>;
 
@@ -87,7 +88,10 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
     db().selectFrom("record_sections").select(["section", "position", "shown"]).where("company_id", "=", company.id).orderBy("position").execute(),
     db().selectFrom("social_links").select(["id", "kind", "url"]).where("company_id", "=", company.id).execute(),
     db().selectFrom("memberships as m").innerJoin("persons as p", "p.id", "m.person_id").select(["p.id", "p.name", "p.headline", "p.bio", "p.picture", "m.role", "p.headline_said_by", "p.bio_said_by"]).where("m.company_id", "=", company.id).where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"]).orderBy("m.created_at").execute(),
-    db().selectFrom("vouches as v").innerJoin("companies as o", "o.id", "v.from_company_id").innerJoin("fields as f", "f.id", "v.field_id").select(["v.id", "v.year", "v.confirmed_at", "o.name as from_name", "o.handle as from_handle", faceSql("o.id").as("from_face"), "f.name as field_name"]).where("v.to_company_id", "=", company.id).where("v.state", "=", "confirmed").orderBy("v.confirmed_at", "desc").execute(),
+    // the recommendations on it (Checklist 86): praise from someone with a confirmed link, the person always named; confirmations show on the lines they confirm
+    db().selectFrom("vouches as v").innerJoin("companies as o", "o.id", "v.from_company_id").innerJoin("fields as f", "f.id", "v.field_id").leftJoin("persons as vp", "vp.id", "v.offered_by_person_id")
+      .select(["v.id", "v.year", "v.confirmed_at", "v.body", "v.to_person_id", "vp.name as from_person", "o.name as from_name", "o.handle as from_handle", faceSql("o.id").as("from_face"), "f.id as field_id", "f.name as field_name"])
+      .where("v.to_company_id", "=", company.id).where("v.state", "=", "confirmed").where("v.kind", "=", "recommendation").orderBy("v.confirmed_at", "desc").execute(),
     db().selectFrom("record_view_opt").select("show_viewers").where("company_id", "=", company.id).executeTakeFirst(),
     db().selectFrom("score_history as h").leftJoin("events as e", "e.id", "h.cause_event_id").select(["h.at", "h.score", "h.components", "h.cause_event_id", "e.name as cause_name", "e.data as cause_data",
       // a client's check or members moving this company's delivery (rules 3) is told as theirs, not this company's
@@ -194,7 +198,9 @@ async function traceFor(companyId: string, rules: number, viewer: Viewer | "all"
   const t: Trace = (await scoreNow(companyId, rules)).trace;
   const newest = <T extends { at: Date | null }>(xs: T[]) => [...xs].sort((a, z) => +(z.at ?? 0) - +(a.at ?? 0)).slice(0, TRACE_SHOWN);
   const delivery = newest(t.delivery), failures = newest(t.failures), paying = newest(t.paying);
-  const ids = [...new Set([...delivery, ...failures, ...paying].map((x) => x.jobId))];
+  const d = t.deductions;
+  const offJobs = viewer === "all" ? [...d.withdrawn, ...d.cancelled, ...d.raises] : [];
+  const ids = [...new Set([...delivery, ...failures, ...paying, ...offJobs].map((x) => x.jobId))];
   const jobs = ids.length ? await db().selectFrom("jobs").innerJoin("companies as p", "p.id", "jobs.company_id").leftJoin("companies as h", "h.id", "jobs.holder_company_id")
     .select((eb) => ["jobs.id", "jobs.code", "jobs.title", "jobs.company_id", "p.name as p_name", "p.handle as p_handle", faceSql("p.id").as("p_face"), "h.name as h_name", "h.handle as h_handle", faceSql("h.id").as("h_face"), (viewer === "all" ? eb.lit(true) : visibleTo(viewer)(eb)).as("seen")])
     .where("jobs.id", "in", ids).execute() : [];
@@ -213,6 +219,16 @@ async function traceFor(companyId: string, rules: number, viewer: Viewer | "all"
     // failures and paying the same: a private job's day would tie it to its client as surely as a delivery's (review W3-close)
     failures: failures.map((x) => { const j = job(x.jobId); return { job: j, at: j ? x.at : null, month: j ? null : midMonth(x.at), why: x.name === "job.handed_back" ? "handed back" : "refunded on an operator's decision" }; }),
     paying: paying.map((x) => { const j = job(x.jobId); return { job: j, at: j ? x.at : null, month: j ? null : midMonth(x.at), onTime: x.onTime }; }),
+    // the lines people confirmed, as the cards show them to anyone (Checklist 71: each part and what is behind it)
+    people: t.people,
+    // what was taken off, for the company itself; anyone else reads the counts in the part's facts (as the reports above)
+    off: viewer === "all" ? [
+      ...d.withdrawn.map((x) => ({ job: job(x.jobId), at: x.at as Date | null, why: "withdrawn after people asked to take it" })),
+      ...d.cancelled.map((x) => ({ job: job(x.jobId), at: x.at as Date | null, why: "cancelled after a worker was approved" })),
+      ...d.raises.map((x) => ({ job: job(x.jobId), at: x.at as Date | null, why: "a raise taken down for deceiving investors" })),
+      ...d.unpaid.map((x) => ({ job: null as TraceJob, at: x.due as Date | null, why: `invoice ${x.number} unpaid since it fell due` })),
+      ...d.falseVouches.map((x) => ({ job: null as TraceJob, at: x.at as Date | null, why: `vouched for a line proven false: ${Math.ceil(x.points)} off` })),
+    ] : [],
   };
 }
 /** Mid-month reads the same month in every zone. */
@@ -244,7 +260,7 @@ export async function credentialByToken(token: string) {
     facts: {
       ...(fields.includes("name") ? { name: c.name } : {}),
       // the part of the score that rests on what the company says about itself, so the page can say so rather than claim it is all confirmed
-      ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.identity && comp.profile ? scoreSplit({ identity: comp.identity, profile: comp.profile }).said : comp?.profile?.points ?? 0 } : {}), // the record's own split (26 C-8)
+      ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.identity ? scoreSplit({ identity: comp.identity, profile: comp.profile, rules: comp.rules }).said : 0, scoreParts: comp?.identity && (comp.rules ?? 1) >= 6 ? scoreSplit(comp as Components) : null } : {}), // the record's own split (26 C-8); under the four parts nothing said counts
       ...(fields.includes("deliveries") ? { deliveries: Number(deliveries?.n ?? 0) } : {}),
       ...(fields.includes("fields") ? { fields: cfields.map((f) => f.name) } : {}),
       ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind.toUpperCase()} ${l.number}${l.by_demo && !c.demo ? " · a demonstration company's confirmation, not counted" : ""}`) } : {}),
@@ -287,7 +303,7 @@ export async function recordSummary(companyId: string) {
   // where the score has been over the last 90 days, from its own history (the prototype's dial showed a range it made up; this one is kept)
   const since = new Date(Date.now() - 90 * 86_400_000);
   const h = await db().selectFrom("score_history").select([sql<number | null>`min(score)`.as("lo"), sql<number | null>`max(score)`.as("hi")]).where("company_id", "=", companyId).where("at", ">=", since).executeTakeFirst();
-  const score = c?.score ?? 0;
+  const score = (await trustScoreOf(companyId, "self")) ?? 0; // the one read every screen prints (Checklist 71)
   const range = h?.lo !== null && h?.lo !== undefined ? { lo: Math.min(Number(h.lo), score), hi: Math.max(Number(h.hi), score) } : null;
   return { score, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed, range: range && range.lo !== range.hi ? range : null };
 }

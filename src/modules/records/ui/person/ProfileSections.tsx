@@ -44,9 +44,12 @@ export function About({ bio }: { bio: string }) {
   );
 }
 
-export function TrackRecord({ now, past }: { now: { role: string | null; company: string; href: string; since: string; hue: string; line: string | null }; past: readonly PastRole[] }) {
+/** A line of their track record they wrote or imported, with how it is known (Checklist 84): its mark and who gave it, drawn by the page. */
+export type TrackLine = { id: string; line: string; org: string | null; years: string | null; said: boolean; mark: React.ReactNode; by: string | null; doors?: React.ReactNode };
+
+export function TrackRecord({ now, past, lines = [] }: { now: { role: string | null; company: string; href: string; since: string; hue: string; line: string | null }; past: readonly PastRole[]; lines?: TrackLine[] }) {
   return (
-    <Block title="Track record" count={past.length + 1}>
+    <Block title="Track record" count={(lines.length ? lines.length : past.length) + 1} sample={!lines.length && past.length > 0}>
       <ol className="pf-timeline grid">
         <li className="pf-entry" style={{ "--i": 0 } as React.CSSProperties}>
           <Tile name={now.company} hue={now.hue} />
@@ -57,7 +60,19 @@ export function TrackRecord({ now, past }: { now: { role: string | null; company
             {now.line && <p className="text-[13.5px] text-ink-2 pt-1 line-clamp-3">{now.line}</p>}
           </div>
         </li>
-        {past.map((p, i) => (
+        {lines.map((l, i) => (
+          <li key={l.id} id={`claim-${l.id}`} className="pf-entry scroll-mt-28" style={{ "--i": i + 1 } as React.CSSProperties}>
+            <Tile name={l.org ?? l.line} hue={TILE_HUES[(i + 2) % TILE_HUES.length]!} />
+            <div className="grid gap-0.5 min-w-0">
+              <span className="flex items-center gap-2 flex-wrap"><b className={`text-[15px] leading-snug ${l.said ? "text-ink-2 font-semibold" : ""}`}>{l.line}</b>{l.mark}</span>
+              {l.org && <span className="text-[13.5px] font-semibold text-ink-2">{l.org}</span>}
+              {l.years && <span className="text-[12.5px] text-ink-3">{l.years}</span>}
+              {l.by && <span className="text-[12.5px] text-ink-2">By {l.by}</span>}
+              {l.doors && <div className="flex gap-2 flex-wrap pt-1">{l.doors}</div>}
+            </div>
+          </li>
+        ))}
+        {!lines.length && past.map((p, i) => (
           // PLACEHOLDER (backend): roles before Pantara are not stored; these rows come from ./sample
           <li key={p.org + p.role} className="pf-entry" style={{ "--i": i + 1 } as React.CSSProperties}>
             <Tile name={p.org} hue={TILE_HUES[(i + 2) % TILE_HUES.length]!} />
@@ -162,25 +177,28 @@ export function WorkedWith({ clients }: { clients: Client[] }) {
   );
 }
 
-type Vouch = { id: string; year: number; from_name: string; from_handle: string; from_face: string | null; field_name: string };
+type Vouch = { id: string; year: number | null; from_name: string; from_handle: string; from_face: string | null; field_name: string; body?: string | null; from_person?: string | null };
 
-/** Vouches other companies gave theirs, confirmed, newest first. */
-export function Vouches({ vouches }: { vouches: Vouch[] }) {
+/** Recommendations (Checklist 86): praise in a field from someone with a confirmed link, each named, newest first; at most 3 live a field.
+ *  They show here and count in Synergy; they add no points. */
+export function Vouches({ vouches, children }: { vouches: Vouch[]; children?: React.ReactNode }) {
   return (
-    <Block title="Vouches" count={vouches.length}>
-      {vouches.length === 0 ? <p className="text-[13.5px] font-semibold text-ink-3">No vouches yet</p> : (
+    <Block title="Recommendations" count={vouches.length}>
+      {vouches.length === 0 ? <p className="text-[13.5px] font-semibold text-ink-3">No recommendations yet</p> : (
         <ul className="grid gap-2">
           {vouches.slice(0, 5).map((v, i) => (
             <li key={v.id} className="pf-vouch" style={{ "--i": i } as React.CSSProperties}>
               <span aria-hidden className="pf-vouch-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z" /></svg></span>
               <div className="grid gap-0.5 min-w-0">
-                <Link href={`/record/${v.from_handle}`} className="text-[14px] font-semibold text-ink hover:underline truncate"><Faced face={v.from_face}>{v.from_name}</Faced></Link>
-                <span className="text-[12.5px] text-ink-2">{v.field_name} · {v.year}</span>
+                <Link href={`/record/${v.from_handle}`} className="text-[14px] font-semibold text-ink hover:underline truncate"><Faced face={v.from_face}>{v.from_person ? `${v.from_person}, ${v.from_name}` : v.from_name}</Faced></Link>
+                <span className="text-[12.5px] text-ink-2">{v.field_name}{v.year ? ` · ${v.year}` : ""}</span>
+                {v.body && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">“{v.body}”</p>}
               </div>
             </li>
           ))}
         </ul>
       )}
+      {children}
     </Block>
   );
 }

@@ -42,7 +42,9 @@ export const LIMITS = {
   "crm.import": [20, "1h"], // a contacts import reads up to 2,000 people (design/42)
   "crm.draft": [60, "1h"], // a drafted message calls the model (design/42 C7)
   "invites": [50, "1d"],
-  "vouches.offer": [10, "30d"],
+  "vouches.confirm": [30, "1h"], // confirmations have no limit (Checklist 86): this only slows a script, never a person
+  "vouches.recommend": [20, "30d"],
+  "vouches.ask": [30, "30d"],
   "assistant.ask": [60, "1h"],
   "projects.fillBrief": [20, "1h"],
   "support.ticket": [5, "1d"],

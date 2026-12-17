@@ -24,11 +24,22 @@ onEvent("identity.passed", "records.score", async (e, tx) => {
 // an upheld report about a message, or about a raise (rules 5), counts against the company that sent or posted it, and an appeal upheld
 // against it takes that back (Capital Tab p4, "Reviews and reports")
 async function messageReported(e: Emitted, tx: Tx, reportId: string | null | undefined) {
-  const r = reportId ? await tx.selectFrom("reports").select("subject_company_id").where("id", "=", reportId).where("kind", "in", ["conversation", "job"]).executeTakeFirst() : null;
+  const r = reportId ? await tx.selectFrom("reports").select("subject_company_id").where("id", "=", reportId).where("kind", "in", ["conversation", "job", "claim"]).executeTakeFirst() : null;
   await forCompanies(e, tx, [r?.subject_company_id]);
 }
 onEvent("report.decided", "records.score", (e, tx) => messageReported(e, tx, e.subjectId));
 onEvent("appeal.decided", "records.score", async (e, tx) => messageReported(e, tx, (await tx.selectFrom("appeals").select("report_id").where("id", "=", e.subjectId).executeTakeFirst())?.report_id));
+// Checklist 70: what takes points off. A job withdrawn after asks, a cancel after approval, a raise taken down: the poster's score. An
+// invoice paid or voided stops counting against the company it was to; a daily count (records.deductionsAge) catches one falling due.
+const jobPoster = async (tx: Tx, id: string) => (await tx.selectFrom("jobs").select("company_id").where("id", "=", id).executeTakeFirst())?.company_id;
+for (const name of ["job.withdrawn", "job.cancelled", "job.taken_down"]) onEvent(name, "records.score", async (e, tx) => forCompanies(e, tx, [await jobPoster(tx, e.subjectId)]));
+for (const name of ["invoice.paid", "invoice.voided"]) onEvent(name, "records.score", (e, tx) => forCompanies(e, tx, [d(e).toCompanyId]));
+// Checklist 69, 87: claims and vouches. A confirmation given, taken back or newly linked moves the score of the record the claim is on; a
+// claim checked officially or removed moves its own; a claim proven false moves its record and every voucher's (they lose what it gave)
+for (const name of ["vouch.given", "vouch.withdrawn", "vouch.linked", "claim.checked", "claim.removed", "claim.added", "deduction.changed"]) {
+  onEvent(name, "records.score", (e, tx) => forCompanies(e, tx, [d(e).toCompanyId, d(e).companyId, e.subjectType === "company" ? e.subjectId : null]));
+}
+onEvent("claim.proven_false", "records.score", (e, tx) => forCompanies(e, tx, [d(e).companyId, ...(((e.data ?? {}) as { voucherCompanyIds?: string[] }).voucherCompanyIds ?? [])]));
 // person.verified: a confirmed email is 8 points, and a new record otherwise read 0 / "not counted" until something else moved it
 for (const name of ["company.created", "company.changed", "company.fields_changed", "licence.confirmed", "document.uploaded", "document.removed", "record.changed", "person.profile_changed", "person.verified", "password.reset", "member.joined", "member.removed", "member.left", "report.aged_out"]) {
   onEvent(name, "records.score", async (e, tx) => {

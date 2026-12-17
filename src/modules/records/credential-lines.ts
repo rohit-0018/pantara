@@ -9,7 +9,11 @@ export type CredentialLine = { label: string; value: string; source: string };
 export function credentialLines(c: CheckedCredential): CredentialLine[] {
   const f = c.facts;
   const out: CredentialLine[] = [];
-  if ("score" in f && f.score !== undefined) out.push({ label: "Score", value: `${f.score} out of 100`, source: f.scoreSelfStated
+  const p = "scoreParts" in f ? f.scoreParts : null;
+  if ("score" in f && f.score !== undefined) out.push({ label: "Score", value: `${f.score} out of 100`, source: p
+    // the four parts (Checklist 69-71): only what can be checked, and what was taken off
+    ? `Worked out by Pantara from what can be checked: ${p.checked} checked officially, ${p.delivery} confirmed by clients, ${p.people} confirmed by people, ${p.paying} paying on time${p.conduct ? `, ${-p.conduct} taken off` : ""}. Nothing the company says about itself counts.`
+    : f.scoreSelfStated
     ? `Worked out by Pantara. ${f.scoreSelfStated} of the points rest on what the company says about itself (that part is capped); the rest on checks other people made and confirmed work.`
     : "Worked out by Pantara from confirmed work and passed checks." });
   if ("deliveries" in f) out.push({ label: "Confirmed deliveries", value: String(f.deliveries), source: "Each one confirmed by the company that posted the job." });
@@ -22,4 +26,4 @@ export function credentialLines(c: CheckedCredential): CredentialLine[] {
   return out;
 }
 
-export const CREDENTIAL_FOOT = "Pantara works out every figure from the record; nobody types one in. Deliveries, licences and checks are confirmed by other people; the fields, and any part of the score drawn from them, rest on what the company says about itself.";
+export const CREDENTIAL_FOOT = "Pantara works out every figure from the record; nobody types one in. The score counts only what can be checked: deliveries confirmed by clients, checks, and facts confirmed by people who can be shown to know them. The fields rest on what the company says about itself and never count.";
