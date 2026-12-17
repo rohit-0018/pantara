@@ -5,6 +5,12 @@ import type { Actor } from "@/core/session";
 import { projectPlanIds } from "@/modules/agent/queries";
 import type { Cadence, PlanMeta } from "./plans-map";
 
+/** The live holds on a plan's jobs (the plan page's map shows which are funded). Only jobs of the viewer's own company. */
+export async function holdsOfJobs(jobIds: string[], actor: Actor): Promise<{ job_id: string; state: string }[]> {
+  if (!jobIds.length || !actor.companyId) return [];
+  return db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").select(["h.job_id", "h.state"]).where("h.job_id", "in", jobIds).where("j.company_id", "=", actor.companyId).where("h.state", "<>", "failed").execute();
+}
+
 export async function plansMetaOf(projectId: string, actor: Actor): Promise<PlanMeta[]> {
   if (!actor.companyId) return [];
   const ids = await projectPlanIds(projectId, actor);

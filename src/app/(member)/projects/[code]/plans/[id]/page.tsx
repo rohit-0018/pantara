@@ -3,12 +3,11 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { headline } from "@/core/text";
-import { db } from "@/core/db/client";
 import { WhyNot } from "@/ui/WhyNot";
 import { projectView } from "@/modules/projects/project-queries";
 import { workspaceOf } from "@/modules/projects/workspace-queries";
 import { potsOf } from "@/modules/projects/pot-queries";
-import { plansMetaOf } from "@/modules/projects/plans-queries";
+import { plansMetaOf, holdsOfJobs } from "@/modules/projects/plans-queries";
 import { planCard, brickDone } from "@/modules/projects/plans-map";
 import { mapOf } from "@/modules/projects/map-of";
 import { planFigures, nowOf } from "@/modules/projects/plan-figures";
@@ -46,7 +45,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const now = Date.now();
   const [cards, holds, fields, rooms] = await Promise.all([
     jobCards(pp, actor),
-    jobIds.size ? db().selectFrom("holds").select(["job_id", "state"]).where("job_id", "in", [...jobIds]).where("state", "<>", "failed").execute() : [],
+    holdsOfJobs([...jobIds], actor),
     canEdit ? allFields().then((f) => f.filter((x) => x.open).map((x) => ({ id: x.id, name: x.name }))) : [],
     canEdit && actor.companyId ? mySocieties(actor.companyId).then((r) => r.map((x) => ({ id: x.id, name: x.name }))) : [],
   ]);

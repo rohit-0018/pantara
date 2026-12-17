@@ -39,7 +39,7 @@ beforeEach(async () => { const { opFrom } = await import("@/core/op"); opFrom(ne
 
 beforeAll(async () => {
   const sql = postgres(admin, { max: 1, onnotice: () => {} });
-  await sql.unsafe(`create database ${name} template pantara_test_template`);
+  await sql.unsafe(`create database ${name} template ${process.env.PANTARA_TEST_TEMPLATE ?? "pantara_test_template"}`);
   await sql.end();
 });
 
