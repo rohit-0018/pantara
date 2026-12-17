@@ -109,7 +109,7 @@ address and only an image.
 
 - **Companies House and LinkedIn need the client's keys.** `COMPANIES_HOUSE_API_KEY` and the LinkedIn app are the client's to apply for;
   both degrade to plain words until they are set.
-- **Synergy** does not exist yet; Introductions is retired to it and the one list is ready for it.
+- **Introductions** is retired to Synergy (design/59), which reads the same one list of industries and fields.
 - **Old job types are not re-filed** under the new sub-brackets: each keeps its field, so a job type under PR is still under Smart
   contracts and protocols.
 - **The public landing page's sample cards** still show the old field names; they are drawings, not data.

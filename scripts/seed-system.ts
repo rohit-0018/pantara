@@ -102,6 +102,11 @@ if (!(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "records.
   const { uuidv7 } = await import("../src/core/ids");
   await d.insertInto("jobs_queue").values({ id: uuidv7(), kind: "records.rulesRecount", payload: "{}" }).execute();
 }
+// Synergy's first links at the release that brings it, not at the next 04:10: once, while there are none and no full run waits; a refresh waiting covers only the companies it touched (design/59)
+if (!(await d.selectFrom("synergy_links").select("id").limit(1).executeTakeFirst()) && !(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "synergy.nightly").where("done_at", "is", null).where("failed_at", "is", null).limit(1).executeTakeFirst())) {
+  const { uuidv7 } = await import("../src/core/ids");
+  await d.insertInto("jobs_queue").values({ id: uuidv7(), kind: "synergy.nightly", payload: "{}" }).execute();
+}
 const reserved = ["admin", "ops", "api", "pantara", "support", "help", "root", "system", "operator", "staff"];
 for (const r of reserved) await d.insertInto("reserved_handles").values({ handle: r }).onConflict((oc) => oc.doNothing()).execute();
 console.log(`seed:system ok — ${taxonomy.fields} fields, ${taxonomy.industries} industries, ${synergy.supply} supply lines and ${synergy.factors} synergy factors, ${JOB_TYPES.length} job types, ${CUT_TEMPLATES.length + BASE_TEMPLATES.length + STARTER_TEMPLATES.length} cut templates, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);

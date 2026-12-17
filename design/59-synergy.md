@@ -75,7 +75,8 @@ weight times how well it holds. A link stores its top three reasons only (`reaso
 - Incremental: `events.ts` watches what changes a company's facts (company, fields, industries, record, cards, offers, societies, jobs,
   vouches, plans, projects, adding someone) and queues `synergy.refresh` for the companies touched, merged into one waiting run a minute
   out (`queueRefresh`), so a busy minute costs one run.
-- Nightly: `synergy.nightly` (04:10) recomputes everything and marks results.
+- Nightly: `synergy.nightly` (04:10) recomputes everything and marks results. A release with no links yet queues one at once
+  (`scripts/seed-system.ts`), so a new database does not wait for 04:10.
 - Reads: every page reads stored links through `linkSeen(viewer, investor)` in SQL; nothing is computed on a page.
 
 ## Rules (95)
