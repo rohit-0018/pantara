@@ -62,6 +62,7 @@ import { routeOfJob, linksOf, LINK_WORDS } from "@/modules/jobs/route-queries";
 import { ReadyToWork } from "@/modules/jobs/ui/job/ReadyToWork";
 import { readyPanelOf } from "@/modules/jobs/ready-queries";
 import { shortlistOf } from "@/modules/jobs/shortlist-queries";
+import { firstLooks } from "@/modules/synergy/queries";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -117,6 +118,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const found = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   const links = await linksOf(actor, found.map((s) => s.id));
   const suppliers = [...found].sort((a, b) => Number(!links[a.id]) - Number(!links[b.id]));
+  const firstSaw = job.viewerIsPoster && job.society_id ? await firstLooks(actor, job.id) : []; // who in the society saw it first, and why (Checklist 93.4)
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields, shared] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ jobId: job.id, posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields(), job.viewerIsHolder ? briefForHolder(job.id, actor) : null]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
@@ -552,6 +554,16 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 {suppliers.length === 0 ? <p className="text-[13px] text-ink-3">Nobody has delivered confirmed work in this field yet, so there is nobody to suggest.</p> : (
                   <ul className="grid gap-2 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link>{links[s.id] && <> · {LINK_WORDS[links[s.id]!]}</>} · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>}{s.score !== null && <> · score {s.score}</>}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
                 )}
+              </Card>
+            </Section>
+          )}
+
+          {firstSaw.length > 0 && (
+            <Section className="jp-rise">
+              <H level={2}>Who in {job.society_name ?? "the society"} saw it first</H>
+              <Card>
+                <p className="text-[13px] text-ink-2 pb-2">Members with a strong link to you were told before the rest of the society. Only you see this list.</p>
+                <ul className="grid gap-1.5 text-[13px]">{firstSaw.map((f) => <li key={f.handle}><Link className="underline font-semibold" href={`/record/${f.handle}`}>{f.name}</Link>{f.why ? ` · ${f.why}` : ""}</li>)}</ul>
               </Card>
             </Section>
           )}

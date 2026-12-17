@@ -11,11 +11,13 @@ const { BASE_TEMPLATES } = await import("../db/seed/system/cuts-base");
 const { STARTER_TEMPLATES } = await import("../db/seed/system/cuts-starters");
 const { seedTaxonomy } = await import("../db/seed/system/taxonomy");
 const { TEMPLATE_INDUSTRIES } = await import("../db/seed/system/template-industries");
+const { seedSynergy } = await import("../db/seed/system/synergy");
 
 const { sql } = await import("kysely");
 const sqlEmpty = sql<string[]>`'{}'::text[]`;
 const d = db();
 const taxonomy = await seedTaxonomy(d); // field brackets and fields of work, industry brackets and industries (0166)
+const synergy = await seedSynergy(d); // the supply map, fields each industry needs, complement pairs and factor weights (0168, design/59)
 for (const [i, j] of JOB_TYPES.entries()) {
   await d.insertInto("job_types").values({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap })
     .onConflict((oc) => oc.column("code").doUpdateSet({ field_id: j.field, name: j.name, position: i, active: !j.gap })).execute();
@@ -78,6 +80,8 @@ const schedules = [
   { name: "jobs.chase", cron: "25 * * * *", kind: "jobs.chase" }, // Pantara AI chases progress once at each point: money not paid in, halfway, a day before (Checklist 59.4)
   { name: "jobs.autoApprove", cron: "35 * * * *", kind: "jobs.autoApprove" }, // delivered work unanswered for 3 days is approved and released (Take-Rate §5.11; Checklist 59.5)
   { name: "studio.buyWork", cron: "*/15 * * * *", kind: "studio.buyWork" }, // Pantara AI approves a shortlisted asker and releases checked work within the owner's limits (Checklist 59.3, 59.5)
+  { name: "synergy.nightly", cron: "10 4 * * *", kind: "synergy.nightly" }, // every link worked out again each night; events refresh the companies they touch in between (design/59)
+  { name: "synergy.learnSupply", cron: "40 3 * * *", kind: "synergy.learnSupply" }, // receipts move the supply map: who actually pays whom (Checklist 90)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)
@@ -100,5 +104,5 @@ if (!(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "records.
 }
 const reserved = ["admin", "ops", "api", "pantara", "support", "help", "root", "system", "operator", "staff"];
 for (const r of reserved) await d.insertInto("reserved_handles").values({ handle: r }).onConflict((oc) => oc.doNothing()).execute();
-console.log(`seed:system ok — ${taxonomy.fields} fields, ${taxonomy.industries} industries, ${JOB_TYPES.length} job types, ${CUT_TEMPLATES.length + BASE_TEMPLATES.length + STARTER_TEMPLATES.length} cut templates, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);
+console.log(`seed:system ok — ${taxonomy.fields} fields, ${taxonomy.industries} industries, ${synergy.supply} supply lines and ${synergy.factors} synergy factors, ${JOB_TYPES.length} job types, ${CUT_TEMPLATES.length + BASE_TEMPLATES.length + STARTER_TEMPLATES.length} cut templates, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);
 await d.destroy();

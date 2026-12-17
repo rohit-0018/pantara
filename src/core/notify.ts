@@ -9,10 +9,10 @@ import { fmtDate } from "./when";
 
 /** Who hears what, by category. Decisions with an appeal window are "security" (always on), never in a bucket a member can mute to stop
  *  price alerts (26 N-9). "ops" is the operators' own (fault alerts) and is offered only to them. */
-export const CATEGORIES = ["jobs", "messages", "vouches", "societies", "projects", "money", "prices", "records", "security", "system", "ops"] as const;
+export const CATEGORIES = ["jobs", "messages", "vouches", "societies", "links", "projects", "money", "prices", "records", "security", "system", "ops"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const CATEGORY_LABEL: Record<Category, string> = {
-  jobs: "Jobs you posted or hold", messages: "Messages", vouches: "Vouches", societies: "Societies", projects: "Projects", money: "Money",
+  jobs: "Jobs you posted or hold", messages: "Messages", vouches: "Vouches", societies: "Societies", links: "Links worth a look (strong ones only)", projects: "Projects", money: "Money",
   prices: "Price alerts", records: "Your record (licences and checks)", security: "Security, your account and decisions about it", system: "Platform notices", ops: "Operator alerts",
 };
 

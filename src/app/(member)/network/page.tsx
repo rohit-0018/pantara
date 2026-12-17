@@ -90,6 +90,12 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         ]}
       />
 
+      <Link href="/network/links" className="rounded-[20px] bg-surface p-5 grid gap-1 hover:opacity-95">
+        <Label>Links</Label>
+        <span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Who you could work with, and why; add someone you met</span>
+        <span className="text-[13px] text-ink-2">Suppliers, customers, partners, introductions worth making, each with its reasons.</span>
+      </Link>
+
       <Scan view={scan} action={scanNetworkAction} gate={canAct} tz={tz} weekly={<Weekly watch={watch} action={watchScansAction} gate={canAct} tz={tz} me={actor.personId} />} />
 
       {edges.length === 0 ? (filtered

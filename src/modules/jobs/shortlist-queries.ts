@@ -5,6 +5,7 @@ import { db } from "@/core/db/client";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
+import { knownThrough } from "@/core/synergy";
 import type { Asker } from "./shortlist";
 
 const NOBODY = "00000000-0000-0000-0000-000000000000";
@@ -18,7 +19,7 @@ export async function askersOf(q: Kysely<DB>, jobId: string): Promise<{ job: { p
   const head = { price: BigInt(job.price), fieldName: job.field_name, companyId: job.company_id };
   if (!offers.length) return { job: head, askers: [] };
   const ids = offers.map((o) => o.by_company_id), owner = job.company_id;
-  const [done, pairs, ownVouch, partnerVouch, rooms, invited, scores] = await Promise.all([
+  const [done, pairs, ownVouch, partnerVouch, rooms, invited, scores, known] = await Promise.all([
     q.selectFrom("jobs").select(["holder_company_id", "field_id", sql<boolean>`delivered_at is not null and deadline is not null and delivered_at > deadline`.as("late"), sql<boolean>`deadline is not null and delivered_at is not null`.as("timed")])
       .where("holder_company_id", "in", ids).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).limit(5000).execute(),
     q.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb.and([eb("company_id", "=", owner), eb("holder_company_id", "in", ids)]), eb.and([eb("holder_company_id", "=", owner), eb("company_id", "in", ids)])])).execute(),
@@ -28,6 +29,7 @@ export async function askersOf(q: Kysely<DB>, jobId: string): Promise<{ job: { p
     q.selectFrom("society_members as a").innerJoin("society_members as b", "b.society_id", "a.society_id").select("b.company_id").where("a.company_id", "=", owner).where("a.left_at", "is", null).where("b.left_at", "is", null).where("b.company_id", "in", ids).execute(),
     q.selectFrom("job_invitations").select("company_id").where("job_id", "=", jobId).where("company_id", "in", ids).execute(),
     redactForViewer(q, { personId: NOBODY, companyId: owner, operator: false }, offers.map((o) => ({ id: o.by_company_id, score: o.score }))),
+    knownThrough(q, owner, ids), // who the owner added, and Synergy's links to them, as the owner may see them (design/59)
   ]);
   const seen = new Map(scores.map((s) => [s.id, s.score ?? null]));
   const askers = offers.map((o): Asker => {
@@ -40,6 +42,7 @@ export async function askersOf(q: Kysely<DB>, jobId: string): Promise<{ job: { p
       vouchedByPartners: new Set(partnerVouch.filter((v) => v.to_company_id === o.by_company_id).map((v) => v.from_company_id)).size,
       sameSociety: rooms.some((r) => r.company_id === o.by_company_id), invited: invited.some((i) => i.company_id === o.by_company_id),
       price: o.price !== null && BigInt(o.price) !== BigInt(job.price) ? BigInt(o.price) : null,
+      known: known.get(o.by_company_id) ?? null,
     };
   });
   return { job: head, askers };

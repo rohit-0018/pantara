@@ -54,6 +54,29 @@ export function ideasFromScan(s: ScanSignal | null, typical: Typical, currency =
   });
 }
 
+/** Someone the owner already knows who could do or supply work in a field (core/synergy knownHelpers), as Ideas reads it. */
+export type KnownHelperSignal = { companyId: string; name: string; fieldId: string | null; strength: number; says: string; added: boolean; metAt: string | null; linkId: string };
+
+/** Ideas from Synergy (Checklist 93.3): people the owner knows who could do work in a field the project has no piece in yet, strongest
+ *  first, three at most, each resting on the link's own first reason. A field the project already has is left to its plans' panel. */
+export function ideasFromSynergy(helpers: KnownHelperSignal[], has: ReadonlySet<string>, fieldName: (id: string) => string | null, typical: Typical, currency = "GBP"): IdeaDraft[] {
+  const seen = new Set<string>();
+  return helpers.filter((h) => h.fieldId && h.strength >= 40 && !has.has(h.fieldId) && fieldName(h.fieldId) && !seen.has(h.fieldId) && (seen.add(h.fieldId), true)).slice(0, 3).map((h) => {
+    const field = fieldName(h.fieldId!)!, t = typical(h.fieldId!);
+    return {
+      key: `synergy:${h.companyId}:${h.fieldId}`,
+      noticed: `${h.name}, whom you know, could do ${field} work for this project. ${h.says}.`.replace(/\.\.$/, ".").slice(0, 300),
+      evidence: `A link Pantara found between you, ${h.strength} out of 100${h.added ? h.metAt ? `; you added them after meeting at ${h.metAt}` : "; you added them" : ""}.`.slice(0, 300),
+      evidenceHref: `/network/links#l-${h.linkId}`,
+      sure: h.strength >= 70 ? "high" : "medium",
+      move: `Ask ${h.name} to do the ${field} work`.slice(0, 200), rowTitle: `${field} with ${h.name}`.slice(0, 120), fieldId: h.fieldId!,
+      costMinor: t?.minor ?? null, costCredits: null, currency: t?.currency ?? currency,
+      expected: "Work done by someone you already know, offered to them before the Market.".slice(0, 200),
+      who: "people", whoWhy: `${h.name} is someone you know; a piece added to a plan is offered to them first.`,
+    };
+  });
+}
+
 export const SURE_LABEL: Record<IdeaDraft["sure"], string> = { high: "Sure", medium: "Fairly sure", low: "A hunch" };
 export const WHO_LABEL: Record<IdeaDraft["who"], string> = { in_house: "In-House", ai: "Pantara AI", people: "People on the Market" };
 

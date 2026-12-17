@@ -8,6 +8,7 @@ import { fmt } from "@/core/money";
 import { potsFor, projectPlans } from "./pot-queries";
 import { bareHost, ruleWords, valueWords } from "./rules";
 import { websiteOf } from "./queries";
+import { newLinksFor } from "@/core/synergy";
 import { ALERTS, alertSettings, lateWords, linesOf, type AlertKind, type BriefKind, type BriefLine } from "./briefs";
 
 type Q = ReturnType<typeof db> | Tx;
@@ -63,6 +64,8 @@ export async function briefLines(q: Q, projectId: string, kind: BriefKind, now =
     for (const j of jobs.filter((x) => LIVE.includes(x.state) && x.deadline && x.deadline >= now && x.deadline < until)) add("next", `Due ${DUE.format(j.deadline!)}: ${j.title}`, job(j));
     for (const j of jobs.filter((x) => x.state === "delivered")) add("next", `Waiting on your confirmation: ${j.title}`, job(j));
     for (const r of rules.filter((x) => x.waiting)) add("next", `Waiting on you: ${r.work_title ?? ruleWords(r)}`, `${page}#rules`);
+    // new links Synergy found this week, strongest first (Checklist 93.8): as the company may see them, money links left to the Capital tab
+    for (const l of await newLinksFor(q, co, since, 3)) add("links", `${l.kind === "intro" ? `${l.other} should meet` : l.other}: ${l.says}`, `/network/links#l-${l.id}`);
     return out;
   }
   for (const j of jobs) {

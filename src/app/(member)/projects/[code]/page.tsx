@@ -40,6 +40,8 @@ import { OPEN_WORK } from "@/modules/agent/ui/useWorkLive";
 import { AskBar } from "@/modules/projects/ui/AskBar";
 import { MadeHere } from "@/modules/projects/ui/MadeHere";
 import { Fold } from "@/modules/projects/ui/Fold";
+import { helpersForProject, privateLinks } from "@/modules/synergy/queries";
+import { Helpers, helpersLine } from "@/modules/synergy/ui/Helpers";
 import { potsOf } from "@/modules/projects/pot-queries";
 import { Pots, potsLine } from "@/modules/projects/ui/Pots";
 import { rulesOf, seesRuleWork } from "@/modules/projects/rule-queries";
@@ -140,6 +142,8 @@ export default async function Project({ params, searchParams }: { params: Promis
   const [metas, todos, ideaRows, who] = p.isOwner ? await Promise.all([plansMetaOf(p.id, actor), todoOf(p, actor, ws), ideasOf(p.id, actor), whoOf(p, actor)]) : [[], [], [], await whoOf(p, actor)];
   // Pantara AI's log and its daily watch (Checklist Part 5 items 54-56, 62): the project's own company only
   const [aiLog, aiWatch] = p.isOwner ? await Promise.all([aiLogOf(p.id, actor), aiWatchOf(p.id, actor)]) : [null, null];
+  // people the owner knows who could do or supply each piece (Checklist 93.3), and the private links its plans found
+  const [helpers, hiddenLinks] = p.isOwner ? await Promise.all([helpersForProject(actor, p.id), privateLinks(actor)]) : [[], []];
   // People and roles (Checklist 96-97): your part, everyone's, and for a member or a viewer it is shared with, the business memory
   const people = await peoplePanelOf(p.id, actor);
   const peopleMemory = people && !p.isOwner && seesMemory(people) && people.me.ownerId ? await businessMemoryOf({ personId: people.me.ownerId, companyId: people.me.companyId }).then((m) => FACT_KINDS.flatMap((k) => (m.facts[k] ? [{ label: FACT_LABEL[k], value: m.facts[k]!.value }] : []))) : null;
@@ -189,6 +193,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <div className="grid gap-5 min-w-0">
           <section aria-label="More about this project" className="border-t border-line min-w-0">
             {p.isOwner && <div id="ideas" className="scroll-mt-4"><Fold title="Ideas from Pantara AI" hash="ideas" line={aiIdeasLine(ideaRows)} short={String(ideaRows.length)} open={typeof sp.idea === "string"}><Ideas ideas={ideaRows} plans={planCards.filter((c) => !c.basics).map((c) => ({ id: c.planId, goal: c.goal }))} canEdit={canEdit} gate={gate()} open={typeof sp.idea === "string" ? sp.idea : undefined} /></Fold></div>}
+            {p.isOwner && <div id="known" className="scroll-mt-4"><Fold title="People you know who could do it" hash="known" line={helpersLine(helpers, hiddenLinks.length)} short={String(helpers.length + hiddenLinks.length)}><Helpers rows={helpers} hidden={hiddenLinks} gate={gate()} /></Fold></div>}
             <div id="who" className="scroll-mt-4"><Fold title="Who's on it" hash="who" line={whoLine(who)} short={String(who.length)}><WhoOnIt rows={who} /></Fold></div>
             {p.isOwner && <div id="copy" className="scroll-mt-4"><Fold title="Let others start from it" hash="copy" line={p.copy_allowed ? "On: listed under Real plans" : "Off: yours alone"} short={p.copy_allowed ? "On" : "Off"}><CopyAllowed projectId={p.id} code={p.code} allowed={p.copy_allowed} gate={allowed(actor, "company.share", null)} /></Fold></div>}
             {people && <div id="people" className="scroll-mt-4"><Fold title="People and roles" hash="people" line={peopleLine(people)} short={String(people.people.length + people.companies.length)}><People projectId={p.id} read={people} tz={tz} memory={peopleMemory} /></Fold></div>}

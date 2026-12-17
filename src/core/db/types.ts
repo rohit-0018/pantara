@@ -571,6 +571,15 @@ export interface CompetitionEntries {
   updated_at: Generated<Timestamp>;
 }
 
+export interface ComplementPairs {
+  a: string;
+  b: string;
+  source: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  weight: Generated<Numeric>;
+  why: Generated<string>;
+}
+
 export interface Confirmations {
   at: Generated<Timestamp>;
   automatic: string | null;
@@ -1079,6 +1088,15 @@ export interface IndustryBrackets {
   id: string;
   name: string;
   position: Generated<number>;
+}
+
+export interface IndustryFieldNeeds {
+  field_id: string;
+  industry: string;
+  source: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  weight: Generated<Numeric>;
+  why: Generated<string>;
 }
 
 export interface IndustryNotes {
@@ -2552,6 +2570,17 @@ export interface SupplierInvites {
   withdrawn_at: Timestamp | null;
 }
 
+export interface SupplyMap {
+  buyer: string;
+  hand_weight: Numeric | null;
+  receipts: Generated<number>;
+  seller: string;
+  source: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  weight: Generated<Numeric>;
+  why: Generated<string>;
+}
+
 export interface SupportTickets {
   body: string;
   created_at: Generated<Timestamp>;
@@ -2570,6 +2599,77 @@ export interface SwitchFirsts {
   first_on_at: Generated<Timestamp>;
   first_on_by: string | null;
   kind: string;
+}
+
+export interface SynergyAdded {
+  added_company_id: string | null;
+  added_person_id: string | null;
+  claimed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  email: string | null;
+  id: string;
+  invited_at: Timestamp | null;
+  link: string | null;
+  met_at: string | null;
+  name: string | null;
+  owner_company_id: string;
+  owner_person_id: string;
+  removed_at: Timestamp | null;
+}
+
+export interface SynergyFactors {
+  about: Generated<string>;
+  key: string;
+  label: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  weight: Numeric;
+}
+
+export interface SynergyFeedback {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  kind: string;
+  link_key: string;
+  person_id: string;
+  verdict: string;
+}
+
+export interface SynergyFirstLooks {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  job_id: string;
+  link_key: string;
+  strength: number;
+  why: string;
+}
+
+export interface SynergyLinks {
+  computed_at: Generated<Timestamp>;
+  demo: Generated<boolean>;
+  field_id: string | null;
+  first_seen_at: Generated<Timestamp>;
+  for_company_id: string | null;
+  from_company_id: string;
+  from_person_id: string | null;
+  id: string;
+  industry_id: string | null;
+  key: string;
+  kind: string;
+  known: Generated<boolean>;
+  led_to: Generated<string[]>;
+  mutual: Generated<boolean>;
+  notified_at: Timestamp | null;
+  private_to_company_id: string | null;
+  reasons: Generated<Json>;
+  revealed_at: Timestamp | null;
+  role: string | null;
+  source_id: string | null;
+  source_type: string | null;
+  strength: number;
+  to_company_id: string;
+  to_person_id: string | null;
+  via_company_id: string | null;
 }
 
 export interface TelegramBusiness {
@@ -2829,6 +2929,7 @@ export interface DB {
   company_limits: CompanyLimits;
   company_model_keys: CompanyModelKeys;
   competition_entries: CompetitionEntries;
+  complement_pairs: ComplementPairs;
   confirmations: Confirmations;
   connector_prefs: ConnectorPrefs;
   consents: Consents;
@@ -2872,6 +2973,7 @@ export interface DB {
   imported_lines: ImportedLines;
   industries: Industries;
   industry_brackets: IndustryBrackets;
+  industry_field_needs: IndustryFieldNeeds;
   industry_notes: IndustryNotes;
   industry_proposals: IndustryProposals;
   investor_plans: InvestorPlans;
@@ -2991,8 +3093,14 @@ export interface DB {
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
   supplier_invites: SupplierInvites;
+  supply_map: SupplyMap;
   support_tickets: SupportTickets;
   switch_firsts: SwitchFirsts;
+  synergy_added: SynergyAdded;
+  synergy_factors: SynergyFactors;
+  synergy_feedback: SynergyFeedback;
+  synergy_first_looks: SynergyFirstLooks;
+  synergy_links: SynergyLinks;
   telegram_business: TelegramBusiness;
   telegram_links: TelegramLinks;
   telegram_messages: TelegramMessages;

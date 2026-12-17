@@ -1,12 +1,12 @@
 // Briefs and alerts (Checklist 38, 39, 61): the words, the periods and the switches' defaults, pure, so they are tested without a database.
 // The lines are read in brief-queries.ts, written and sent by the background jobs in jobs.ts, and alerts are raised in events.ts.
 export type BriefKind = "weekly" | "daily";
-export type BriefSection = "results" | "money" | "next" | "changed" | "urgent";
+export type BriefSection = "results" | "money" | "next" | "links" | "changed" | "urgent";
 /** One line of a brief: every line links to where it came from, a job, a made piece, a check, a pot (item 61). */
 export type BriefLine = { section: BriefSection; text: string; href: string };
 
 export const SECTION_WORDS: Record<BriefSection, string> = {
-  results: "Results", money: "Money", next: "Next week", changed: "What changed", urgent: "Urgent",
+  results: "Results", money: "Money", next: "Next week", links: "People worth knowing", changed: "What changed", urgent: "Urgent",
 };
 
 export const ALERT_KINDS = ["job_late", "pot_80", "site_down", "rule_crossed", "cash_low", "review_low"] as const;
