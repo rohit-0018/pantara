@@ -45,6 +45,7 @@ export const PlanRow = z.object({
   priceSource: z.string().max(300).optional().nullable(),
   /** a capital row's raise target in minor units, its price left empty (user decision 2026-11-08) */ raise: z.string().regex(/^\d{1,15}$/).optional().nullable(),
   /** why this job is in the plan: an answer, an assumption or the goal (QA 2026-11-14) */ from: z.array(CutReason).max(6).optional(),
+  /** where it is offered when posted, as the owner set it (Checklist 51): start at a step, or one company they name */ route: z.object({ pick: z.enum(["team", "known", "chosen", "market"]).nullable().optional(), companyId: z.string().uuid().nullable().optional(), movesOn: z.boolean().optional() }).nullable().optional(),
 });
 export type PlanRow = z.infer<typeof PlanRow>;
 export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional(),
@@ -69,6 +70,7 @@ export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array
 export const PostAfterAiInput = PostPlanInput.pick({ planId: true, hold: true, __to: true }).extend({ seqs: z.array(z.number().int().min(1).max(60)).min(1).max(60) });
 export const MarkYoursInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), done: z.boolean() });
 export const SetByInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), by: z.enum(["market", "ai"]) });
+export const SetRouteInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), pick: z.enum(["team", "known", "chosen", "market"]).nullable(), companyId: z.string().uuid().optional(), movesOn: z.boolean().optional() });
 export const FitBudgetInput = z.object({ planId: z.string().uuid() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });
 /** The answers to a template's questions, by question id; an unknown one is ignored and a missing one takes the template as written. */

@@ -78,6 +78,9 @@ export const TIERS: Record<string, Tier | Never> = {
   "jobs.look": "draft", "projects.lookBrick": "draft", "jobs.setPipeline": "commit", "jobs.rateRaise": "commit", "jobs.reportRaise": { never: "A report against a raise is the investor's own, made on the raise's page." },
   "jobs.post": "commit", "jobs.postFromTemplate": "commit", "jobs.repost": "commit", "jobs.edit": "commit",
   "jobs.invite": "commit", "jobs.ask": "commit", "jobs.answer": "commit",
+  // routing (Checklist 49-51) and suppliers brought in (Checklist 55): who is offered work is seen by others, so it is confirmed; a mail goes to an address
+  "jobs.reroute": "commit", "jobs.setRouting": "commit", "jobs.setWorksIn": "commit", "jobs.takeForTeam": "commit", "jobs.teamDone": "commit", "jobs.inviteSupplier": "commit",
+  "jobs.claimSupplier": { never: "A supplier takes up an invitation from the link in their own email, on its own screen." },
   "jobs.askChange": "commit", "jobs.decideChange": "commit", "jobs.withdrawChange": "commit", // a taken job's terms, both sides agreeing (Checklist 14)
   "jobs.counterOffer": "commit", "jobs.withdrawCounterOffer": "commit", "jobs.respondToInvitation": "commit",
   "jobs.deliver": "commit", "jobs.tickCriterion": "commit",
@@ -151,7 +154,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
   "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit", "studio.setAiVersions": "commit", "studio.shareWork": "commit", "studio.unshareWork": "commit",
   "studio.editPiece": { never: "A piece's text is edited only by the member's own Save in the side panel's editor." },
-  "studio.setBy": "draft", "studio.markYours": "draft", "studio.setEconomics": "draft", /* the founder's own start-up figures on their plan (Checklist 28) */ /* the owner ticks their own job done (Checklist 23) */ "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
+  "studio.setBy": "draft", "studio.setRoute": "draft", /* where a brick is offered before it is posted (Checklist 51) */ "studio.markYours": "draft", "studio.setEconomics": "draft", /* the founder's own start-up figures on their plan (Checklist 28) */ /* the owner ticks their own job done (Checklist 23) */ "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 
   "support.openTicket": "commit",

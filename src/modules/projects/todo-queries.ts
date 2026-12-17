@@ -7,7 +7,7 @@ import type { Actor } from "@/core/session";
 import { fmt, takeRate } from "@/core/money";
 import type { Workspace } from "./workspace-queries";
 
-export type TodoKind = "decide" | "sign_off" | "yours" | "rule" | "idea" | "failed" | "price";
+export type TodoKind = "decide" | "sign_off" | "route" | "yours" | "rule" | "idea" | "failed" | "price";
 export type TodoAnswer = { label: string; href: string; /** the one Pantara AI recommends */ recommended?: true };
 export type Todo = {
   key: string; kind: TodoKind; title: string; about: string;
@@ -17,9 +17,10 @@ export type Todo = {
 };
 
 const DAY = 86_400_000;
+const ROUTE_SAYS: Record<string, string> = { team: "your team", known: "people you know", chosen: "the company you chose", market: "the Market" };
 const AUTO_APPROVE_DAYS = 3; // delivered work not answered in 3 days is approved (the fee rules)
 const withFee = (minor: bigint, currency: string) => fmt(minor + takeRate(minor), currency);
-const KIND_ORDER: Record<TodoKind, number> = { sign_off: 0, decide: 1, rule: 2, idea: 3, yours: 4, failed: 5, price: 6 };
+const KIND_ORDER: Record<TodoKind, number> = { sign_off: 0, decide: 1, route: 2, rule: 3, idea: 4, yours: 5, failed: 6, price: 7 };
 
 /** One project's to-do list. `ws` is the project's workspace (the plans and their bricks) as the page already read it. */
 export async function todoOf(project: { id: string; code: string; title: string; company_id: string }, actor: Actor, ws: Workspace[], now = new Date()): Promise<Todo[]> {
@@ -28,7 +29,7 @@ export async function todoOf(project: { id: string; code: string; title: string;
   const base = `/projects/${project.code}`;
   const [jobs, asks, rules, ideas] = await Promise.all([
     db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id")
-      .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.delivered_at"])
+      .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.delivered_at", "j.route", "j.route_next", "j.route_waiting_at"])
       .where("pj.project_id", "=", project.id).where("j.company_id", "=", project.company_id).where("j.state", "in", ["open", "delivered"]).execute(),
     db().selectFrom("project_jobs as pj").innerJoin("counter_offers as o", "o.job_id", "pj.job_id").innerJoin("companies as c", "c.id", "o.by_company_id")
       .select(["o.job_id", "o.price", "o.currency", "c.name", "c.score"]).where("pj.project_id", "=", project.id).where("o.state", "=", "proposed").execute(),
@@ -45,6 +46,14 @@ export async function todoOf(project: { id: string; code: string; title: string;
         recommendation: best.score != null ? `${best.name}: the strongest record of those asking (score ${best.score}).` : `${best.name} asked first.`,
         cost: withFee(BigInt(j.price), j.currency), deadline: j.deadline ? new Date(j.deadline as unknown as string) : null,
         answers: [{ label: `Choose ${best.name}`, href: `/jobs/${j.code}#asks`, recommended: true }, { label: "See everyone", href: `/jobs/${j.code}#asks` }] });
+    }
+    // a job offered at a step for 48 hours that nobody took, when the owner did not let it move on by itself (Checklist 50)
+    if (j.state === "open" && j.route_waiting_at && !mine.length) {
+      const next = (j.route_next as string[])[0] ?? "market";
+      out.push({ ...p, key: `route:${j.id}`, kind: "route", title: `Nobody took "${j.title}" in 48 hours`, about: `It was offered to ${ROUTE_SAYS[j.route ?? ""] ?? "the people you chose"} and is back with you.`,
+        options: [`Offer it to ${ROUTE_SAYS[next] ?? "the Market"}`, "Offer it to someone else"], recommendation: next === "market" ? "Put it on the Market: anyone who can do it sees it." : `Offer it to ${ROUTE_SAYS[next]} next.`,
+        cost: withFee(BigInt(j.price), j.currency), deadline: j.deadline ? new Date(j.deadline as unknown as string) : null,
+        answers: [{ label: `Offer it to ${ROUTE_SAYS[next] ?? "the Market"}`, href: `/jobs/${j.code}#route`, recommended: true }, { label: "Someone else", href: `/jobs/${j.code}#route` }] });
     }
     if (j.state === "delivered") {
       const by = j.delivered_at ? new Date(new Date(j.delivered_at as unknown as string).getTime() + AUTO_APPROVE_DAYS * DAY) : null;

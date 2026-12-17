@@ -3,7 +3,7 @@ import { formAnswers } from "@/core/engine/tailor";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
-import { decompose, savePlan, postPlan, deletePlan, tailorPlan, setBy } from "@/modules/studio/acts/plan";
+import { decompose, savePlan, postPlan, deletePlan, tailorPlan, setBy, setRoute } from "@/modules/studio/acts/plan";
 import { saveAsTemplate, deleteTemplate } from "@/modules/studio/acts/templates";
 import { decideGate } from "@/modules/studio/acts/gate";
 import { deadlineIn } from "@/modules/jobs/form";
@@ -66,6 +66,15 @@ export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<
 export async function saveAsTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return saveAsTemplate({ planId: str(d, "planId"), title: str(d, "title") }); }
 export async function deleteTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteTemplate({ label: str(d, "label") }); }
 /** A row switched between the market and Pantara AI on its brick (client call 2026-11-07, P12); the act checks the row may be. */
+/** Where a brick is offered first when posted (Checklist 51): a step, or one company named by its handle; empty goes back to the switches. */
+export async function setRouteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const pick = opt(d, "pick") as "team" | "known" | "chosen" | "market" | undefined;
+  const handle = opt(d, "company");
+  const { companyIdFromHandleOrId } = await import("@/modules/companies/queries");
+  const companyId = pick === "chosen" && handle ? await companyIdFromHandleOrId(handle) : undefined;
+  if (pick === "chosen" && handle && !companyId) return { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company", field: "company" };
+  return setRoute({ planId: str(d, "planId"), seq: Number(d.get("seq")), pick: pick ?? null, companyId: companyId ?? undefined });
+}
 export async function setByAction(a: { planId: string; seq: number; by: "market" | "ai" }): Promise<Outcome> { return setBy({ planId: String(a.planId), seq: Number(a.seq), by: a.by }); }
 /** A test row's result from the brick (client feedback 2026-11-29, "kill gates"). */
 export async function decideGateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideGate({ planId: String(d.get("planId") ?? ""), seq: Number(d.get("seq")), passed: d.get("passed") === "yes" }); }

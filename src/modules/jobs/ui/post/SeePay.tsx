@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { Field, Input, Select } from "@/ui/prim";
 import { Icon, type IconName } from "@/ui/icons";
 import type { PaymentTerms } from "../../schema";
+import { ROUTE_WAIT_HOURS } from "../../route";
 
 const TICK = <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-[11px]"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg>;
 const SEE: { v: string; icon: IconName; title: string; line: string }[] = [
@@ -33,7 +34,8 @@ function Opt({ name, value, checked, disabled, icon, title, line, onPick }: { na
   );
 }
 
-export function SeePay({ visibility, societyId, societies, offer, terms = {}, fiatLabel, crypto, onSet }: {
+export function SeePay({ visibility, societyId, societies, offer, terms = {}, fiatLabel, crypto, onSet, routing }: {
+  /** a new job: where it is offered first, and a supplier the owner already uses (Checklist 49-51, 55) */ routing?: { teamFirst: boolean; knownFirst: boolean; movesOn: boolean } | null;
   visibility?: string; societyId?: string | null; societies: { id: string; name: string }[];
   /** draw "Offer it to one company instead" (26 C-11; SPEC L149) */ offer: boolean;
   terms?: Partial<PaymentTerms>; /** the host's fiat rail in words (core/rail-words) */ fiatLabel: string; /** USDC only while the rail is on (26 Q-5) */ crypto: boolean;
@@ -60,6 +62,7 @@ export function SeePay({ visibility, societyId, societies, offer, terms = {}, fi
             </Field>
           </div>
         )}
+        {routing && <RouteFields routing={routing} />}
       </div>
       <div className="grid gap-4 pt-6 border-t border-line">
         <fieldset className="grid gap-2.5 min-w-0">
@@ -90,6 +93,28 @@ export function SeePay({ visibility, societyId, societies, offer, terms = {}, fi
             ))}
           </div>
         </fieldset>
+      </div>
+    </div>
+  );
+}
+
+/** Where a new job is offered first (Checklist 49-50), as the company's switches say, changeable for this job; and a supplier the owner
+ *  already uses, invited by email to do it here (Checklist 55). Named a company or a society above, it goes to them first instead. */
+function RouteFields({ routing }: { routing: { teamFirst: boolean; knownFirst: boolean; movesOn: boolean } }) {
+  const box = "flex items-start gap-2.5 text-[13px] leading-[1.45] text-ink-2";
+  return (
+    <div className="grid gap-3 rounded-[14px] border border-line p-3.5 max-w-[620px]">
+      <input type="hidden" name="routeForm" value="1" />
+      <p className="text-[13px] font-semibold text-ink-2">Who is offered it first</p>
+      <label className={box}><input type="checkbox" name="routeTeam" defaultChecked={routing.teamFirst} className="mt-0.5" /><span><b className="text-ink font-semibold">My team</b>, if someone on it works in this field. No Pantara fee.</span></label>
+      <label className={box}><input type="checkbox" name="routeKnown" defaultChecked={routing.knownFirst} className="mt-0.5" /><span><b className="text-ink font-semibold">People I already know</b> in this field, privately, before the Market.</span></label>
+      <label className={box}><input type="checkbox" name="routeMovesOn" defaultChecked={routing.movesOn} className="mt-0.5" /><span>If nobody takes it in {ROUTE_WAIT_HOURS} hours, <b className="text-ink font-semibold">move it on by itself</b>. Off, it comes back to you.</span></label>
+      <div className="grid gap-2 pt-2 border-t border-line">
+        <p className="text-[13px] font-semibold text-ink">Already have a lawyer or designer you use? Invite them to do it here.</p>
+        <div className="grid sm:grid-cols-2 gap-2">
+          <Field label="Their email (optional)" hint="They join, take this job privately and get paid through Pantara."><Input name="supplierEmail" type="email" autoComplete="off" maxLength={254} /></Field>
+          <Field label="Their name (optional)"><Input name="supplierName" autoComplete="off" maxLength={120} /></Field>
+        </div>
       </div>
     </div>
   );

@@ -18,6 +18,8 @@ import type { Actor } from "@/core/session";
 import type { Tx, Db } from "@/core/db/client";
 type Emit = Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"];
 import { writeJob, offeredTo, writeOffer } from "@/modules/jobs/acts/post";
+import { planRoute, startRoute, type RoutePlan } from "@/modules/jobs/acts/route";
+import { ROUTE_WORDS, ROUTE_WAIT_HOURS, brickRoute, isBounty } from "@/modules/jobs/route";
 import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import { CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
@@ -33,7 +35,7 @@ import { cutEconomics } from "../startup";
 import { learnedOf, withLearned, isLearned } from "../template-learning";
 import type { TemplateRow } from "../template-row";
 import { locksOf } from "../locks";
-import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
+import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, SetRouteInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview, withOwnerActs, renumberText } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
@@ -570,17 +572,22 @@ export const postPlan = defineAct({
     // the open-jobs cap is checked once for the whole plan before any job is written: the per-job check inside writeJob counted the
     // plan's own first rows and said "you have 10" when 8 were open (verify-CD COULD-5)
     await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
-    const posted: { seq: number; jobId: string; code: string }[] = [], offers: string[] = [];
+    const posted: { seq: number; jobId: string; code: string; title: string; route: RoutePlan }[] = [], offers: string[] = [];
     for (const r of chosen) {
       const to = input.__to?.find((t) => t.seq === r.seq);
-      const direct = to?.companyId ? await offeredTo(tx, actor, to.companyId) : null; // offered to one company, never on the market, as jobs.post does it
-      const parsed = JobBody.safeParse({ title: r.title, description: r.scope || r.title, /* the job's own words: the owner's written goal (their money, notes) never reaches the Market (Checklist 35) */ fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, ...(direct ? { visibility: "members" } : to?.societyId ? { visibility: "society", societyId: to.societyId } : { visibility: input.visibility ?? "public" }) });
+      // the owner's route for this brick (Checklist 51): the post sheet's pick, else the one set on the brick before posting
+      const named = to?.companyId ?? (r.route?.pick === "chosen" ? r.route.companyId ?? undefined : undefined);
+      const direct = named ? await offeredTo(tx, actor, named) : null; // offered to one company, never on the market, as jobs.post does it
+      const contest = isBounty(r.title) && !direct && !to?.societyId && r.fieldId !== CAPITAL_FIELD; // a bounty goes out as a contest (Checklist 50.1)
+      const route = await planRoute(tx, actor.companyId!, { fieldId: r.fieldId, hold: input.hold, chosen: !!direct || !!to?.societyId, competition: contest }, { pick: direct || to?.societyId ? "chosen" : r.route?.pick === "chosen" ? null : r.route?.pick ?? null, movesOn: r.route?.movesOn ?? undefined });
+      const quiet = route.steps[0] === "team" || route.steps[0] === "known"; // offered privately first: off the Market for its 48 hours
+      const parsed = JobBody.safeParse({ title: r.title, description: r.scope || r.title, /* the job's own words: the owner's written goal (their money, notes) never reaches the Market (Checklist 35) */ fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, ...(direct || quiet ? { visibility: "members" } : to?.societyId ? { visibility: "society", societyId: to.societyId } : { visibility: input.visibility ?? "public" }) });
       if (!parsed.success) throw new Refused(`Row ${r.seq}: ${parsed.error.issues[0]?.message ?? "the job would not post"}`, "bad-job"); // a refusal, not a fault (QA row 35)
       const body = parsed.data;
-      const out = await writeJob(tx, actor, body, { direct: !!direct });
+      const out = await writeJob(tx, actor, body, { direct: !!direct || quiet, competition: contest });
       if (direct) { const note = await writeOffer(tx, actor, emit, { ...out, title: body.title }, direct.id); offers.push(`${out.code} is offered to ${direct.name}.${note}`); }
-      await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
-      posted.push({ seq: r.seq, ...out });
+      await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: contest ? "on_post" : body.paymentTerms.hold, studioPlanId: p.id, ...(contest && { competition: true }) } });
+      posted.push({ seq: r.seq, ...out, title: body.title, route });
     }
     // rows posted earlier, on their own, join the project when several rows are later posted together as one: nothing stranded
     const rowsAfter = all.map((r) => { const hit = posted.find((x) => x.seq === r.seq); return { ...r, price: r.price?.toString() ?? null, postedJobId: hit?.jobId ?? r.postedJobId ?? null }; });
@@ -604,6 +611,13 @@ export const postPlan = defineAct({
       const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
       await dependOn(tx, project.id, allPosted, bySeq);
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
+    }
+    // each brick routed on its own (Checklist 50.2): a step that waits on one not yet done is held, and offered when that finishes
+    for (const x of posted) {
+      const waits = await tx.selectFrom("project_dependencies as d").innerJoin("jobs as w", "w.id", "d.depends_on_job_id").select("w.id").where("d.job_id", "=", x.jobId).where("w.state", "not in", ["confirmed", "paid"]).executeTakeFirst();
+      const r = await startRoute(tx, actor, emit, x, x.route, { held: !!waits });
+      if (r.held) offers.push(`${x.code} is offered to ${ROUTE_WORDS[r.step].label.toLowerCase()} once the step before it is done.`);
+      else if (r.step === "team" || r.step === "known") offers.push(`${x.code} is offered to ${r.step === "team" ? "your team" : r.offered.join(", ")} first, for ${ROUTE_WAIT_HOURS} hours.`);
     }
     const everyRowPosted = rowsAfter.every((r) => r.postedJobId || r.by === "you" || (r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full"));
     // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
@@ -690,6 +704,31 @@ export const setBy = defineAct({
     const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined, ...(code && input.by === "ai" ? { ai: { kind: "code", what: null, aiHours: null, marketWeeks: null } } : {}), ...(unmarked && input.by === "ai" ? { ai: { kind: aiKindOf(r.title, r.fieldId, factsOf(r)) ?? "document", what: null, aiHours: null, marketWeeks: null } } : {}) } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
     await emit({ name: "studio.row_by", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq, by: input.by } });
     return did(`Row ${r.seq} is now ${input.by === "ai" ? "made by Pantara AI" : "for the market"}.`, { href: `/studio/${p.id}`, shows: { at: new Date(saved.updated_at).toISOString(), seq: r.seq, by: input.by } });
+  },
+});
+
+/** studio.setRoute — the owner changes where a brick is offered before it is posted (Checklist 51): start at the team, people they know,
+ *  one company they name, or the whole Market; null puts it back to the company's switches. Steps 1-3 (a raise, a "You" job, Pantara
+ *  AI's) are never offered, so their route does not change. */
+export const setRoute = defineAct({
+  name: "studio.setRoute",
+  input: SetRouteInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    const rows = p.rows as (Omit<PlanRow, "price"> & { price: string | null })[];
+    const r = rows.find((x) => x.seq === input.seq);
+    if (!r) throw new Refused(`There is no row ${input.seq} in this plan.`, "not-found");
+    if (r.postedJobId) throw new Refused(`Row ${r.seq} is posted already: change where it is offered on the job itself.`, "posted-row");
+    const fixed = brickRoute({ fieldId: r.fieldId, by: r.by, aiFull: r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full" });
+    if (fixed) throw new Refused(`Row ${r.seq} goes to ${ROUTE_WORDS[fixed].label.toLowerCase()}, so it is not offered to anybody.`, "not-offered");
+    if (input.pick === "chosen" && !input.companyId) throw new Refused("Name the company it goes to.", "route-no-choice", { field: "companyId" });
+    const named = input.pick === "chosen" ? await offeredTo(tx, actor, input.companyId!) : null;
+    if (input.pick && input.pick !== "chosen") await planRoute(tx, actor.companyId!, { fieldId: r.fieldId, chosen: false }, { pick: input.pick }); // refused in words when nobody is at that step
+    const route = input.pick ? { pick: input.pick, ...(named && { companyId: named.id }), ...(input.movesOn !== undefined && { movesOn: input.movesOn }) } : null;
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, route } : x))) }).where("id", "=", p.id).execute();
+    await emit({ name: "studio.row_routed", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq, pick: input.pick } });
+    return did(route ? `Row ${r.seq} is offered to ${named ? named.name : ROUTE_WORDS[input.pick!].label.toLowerCase()} first when it is posted.` : `Row ${r.seq} follows your switches: your team, then people you know, then the Market.`, { href: `/studio/${p.id}`, shows: { seq: r.seq, pick: input.pick } });
   },
 });
 

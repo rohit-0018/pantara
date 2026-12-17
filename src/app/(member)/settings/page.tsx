@@ -44,6 +44,8 @@ import { Hero } from "@/modules/accounts/ui/settings/Hero";
 import { SettingsRoom, Well, Rows, Row, ROOM, LIST, FOOT } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
+import { RoutingRoom } from "@/modules/jobs/ui/RoutingRoom";
+import { routingOf } from "@/modules/jobs/route-queries";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
 import { ProfileEditor, ProfileSoon } from "@/modules/accounts/ui/settings/ProfileEditor";
@@ -114,6 +116,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const coLinks = links.filter((l) => l.company_id), myLinks = links.filter((l) => l.person_id === actor.personId);
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
+  const routing = co ? await routingOf(actor) : null; // who gets the company's jobs first (Checklist 49-50)
   const [ownKey, canKey] = [co ? await modelKeyOf(co) : null, allowed(actor, "company.plan", null)];
   const keySays = ownKey ? `${ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} ····${ownKey.hint}${ownKey.model ? ` · ${ownKey.model}` : ""}` : "Not set";
   const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
@@ -145,8 +148,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { id: "display", label: "Preferences", sections: ["display"], group: "You", icon: "sliders" },
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions", "connectors"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
     { id: "verification", label: "Verification", sections: ["verification"], group: "Security", icon: "shield", ...(checks.person ? {} : { flag: "your check is not done" }) },
-    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "model-key", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
-    ...(company && !solo ? [{ id: "people", label: "People", sections: ["people"], group: company.name, icon: "people" as const, count: members.length }] : []),
+    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "model-key", ...(solo ? ["people", "routing"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
+    ...(company && !solo ? [{ id: "people", label: "People", sections: ["people", "routing"], group: company.name, icon: "people" as const, count: members.length }] : []),
     ...(company ? [{ id: "record", label: own?.score ? "Record and Trust Score" : "Record", sections: ["record", "trust"], group: solo ? "Your account" : company.name, icon: "chart" as const, ...(own?.score ? { count: own.score.value } : {}) }] : []),
     { id: "notifications", label: "Notifications", sections: ["notifications"], group: "Messages and data", icon: "bell" },
     { id: "privacy", label: "Privacy and data", sections: ["privacy", "data"], group: "Messages and data", icon: "eye" },
@@ -503,10 +506,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </SettingsRoom>
       )}
       {company && solo && <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />}
+      {company && solo && routing && <RoutingRoom r={routing} fields={catalogue} gate={allowed(actor, "company.edit", null)} solo />}
       </div>
       </div>
       </SettingsPanel>
-      {company && !solo && <SettingsPanel tab="people"><PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} /></SettingsPanel>}
+      {company && !solo && <SettingsPanel tab="people"><PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />{routing && <RoutingRoom r={routing} fields={catalogue} gate={allowed(actor, "company.edit", null)} />}</SettingsPanel>}
       {company && (
         <SettingsPanel tab="record">
           {own?.score && <TrustRoom r={own} live={live} tz={me.timezone} canEdit={canEdit.ok} />}

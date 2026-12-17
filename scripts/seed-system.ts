@@ -38,6 +38,7 @@ const schedules = [
   { name: "restore.drill", cron: "0 4 * * 1", kind: "core.restore_drill" },
   { name: "notifications.digest", cron: "0 * * * *", kind: "notifications.digest" },
   { name: "jobs.expire", cron: "5 * * * *", kind: "jobs.expire" },
+  { name: "jobs.routeMove", cron: "*/15 * * * *", kind: "jobs.routeMove" }, // a job whose 48 hours at its step are over moves on, or waits on its owner (Checklist 50)
   { name: "searches.evaluate", cron: "*/10 * * * *", kind: "searches.evaluate" },
   { name: "searches.daily", cron: "0 8 * * *", kind: "searches.daily" }, // Free's saved searches, one notice a day (Pantara-Plans.pdf p2)
   { name: "rails.reconcile", cron: "20 * * * *", kind: "rails.reconcile" },

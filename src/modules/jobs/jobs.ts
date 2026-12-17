@@ -9,6 +9,8 @@ import { capitalMonth } from "./market-queries";
 import { marketHref, type SavedSearchParams } from "./search-href";
 import { closeHandOns, closeWaiting } from "./acts/move";
 import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS } from "./schema";
+import { moveTo, waitOnOwner } from "./acts/route";
+import type { JobRoute, OfferStep } from "./route";
 
 registerJob("jobs.expire", async () => {
   // open past its deadline with nobody holding it → expired, poster told (design/04 §Job)
@@ -151,3 +153,21 @@ registerJob("capital.reminders", async () => {
   });
 });
 
+// Routing (Checklist 50): a job offered to the team, to people the owner knows or to the owner's own choice waits 48 hours. Nobody taking it,
+// it moves on to its next step if the owner allowed that, else it waits on the owner (to-do list). A job somebody asked to take is a
+// decision for the owner, so it waits on them too. Hourly; each job in its own transaction, locked and checked again.
+registerJob("jobs.routeMove", async () => {
+  const due = await db().selectFrom("jobs").select("id").where("state", "=", "open").where("route_until", "<=", new Date()).where("holder_company_id", "is", null)
+    .where("team_person_id", "is", null).where("route_held", "=", false).where("route_waiting_at", "is", null).orderBy("route_until").limit(500).execute();
+  for (const d of due) {
+    await tx(async (t) => {
+      const j = await t.selectFrom("jobs").select(["id", "code", "title", "company_id", "route", "route_next", "route_moves_on", "route_until", "visibility", "society_id", "state", "holder_company_id", "team_person_id", "route_held", "route_waiting_at"]).where("id", "=", d.id).forUpdate().executeTakeFirst();
+      if (!j || j.state !== "open" || j.holder_company_id || j.team_person_id || j.route_held || j.route_waiting_at || !j.route_until || j.route_until > new Date()) return;
+      const emit = (e: Parameters<typeof emitEvent>[2]) => emitEvent(t, null, e);
+      const asked = await t.selectFrom("counter_offers").select("id").where("job_id", "=", j.id).where("state", "=", "proposed").executeTakeFirst();
+      const [next, ...rest] = j.route_next as JobRoute[];
+      if (asked || !j.route_moves_on || !next || next === "contest" || next === "capital") return waitOnOwner(t, emit, j);
+      await moveTo(t, null, emit, j, next as OfferStep, rest, { why: "time" });
+    });
+  }
+});

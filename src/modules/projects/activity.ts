@@ -3,6 +3,7 @@
 import { ALERTS, type AlertKind } from "./briefs";
 
 type Data = Record<string, unknown>;
+const ROUTE_LABEL: Record<string, string> = { team: "your team", known: "people you know", chosen: "your choice", market: "the Market", contest: "a contest", capital: "the Capital tab" };
 type Words = string | ((d: Data) => string);
 
 const CHANGED: [string, string][] = [["brief", "Brief edited"], ["added", "Job added"], ["removed", "Job taken out"], ["order", "Order changed"], ["dependency", "Order changed"], ["undepend", "Order changed"]];
@@ -22,7 +23,7 @@ export const ACTIVITY: Record<string, Words> = {
   "project.briefs_set": (d) => `Briefs: weekly ${d.weekly ? "on" : "off"}, daily ${d.daily ? "on" : "off"}`, "project.alert_set": (d) => `Alert switched ${d.on ? "on" : "off"}: ${ALERTS[d.kind as AlertKind]?.label ?? String(d.kind ?? "")}`,
   "studio.decomposed": (d) => `Plan made${typeof d.rows === "number" ? `: ${d.rows} bricks` : ""}`, "studio.plan_tailored": "Plan fitted to the answers",
   "studio.plan_saved": "Plan edited", "studio.rows_edited": "Bricks edited", "studio.budget_fitted": "Prices fitted to the budget",
-  "studio.row_by": (d) => (d.by === "ai" ? "Brick moved to Pantara AI" : "Brick moved to the Market"),
+  "studio.row_by": (d) => (d.by === "ai" ? "Brick moved to Pantara AI" : "Brick moved to the Market"), "studio.row_routed": (d) => (d.pick ? `Brick to be offered to ${ROUTE_LABEL[String(d.pick)] ?? "your choice"} first` : "Brick route back to your switches"),
   "studio.ai_work_started": "Pantara AI started", "work.done": "Pantara AI finished", "work.failed": "Pantara AI could not finish",
   "job.posted": "Posted", "job.edited": "Job edited", "job.withdrawn": "Withdrawn", "job.taken_down": "Taken down by Pantara", "job.reposted": "Posted again",
   "job.invited": "Company invited to a job", "job.invitation_declined": "Job invitation declined", "job.entered": "Entry sent", "job.entry_withdrawn": "Entry withdrawn", "job.winner_picked": "Winner picked",
@@ -32,6 +33,11 @@ export const ACTIVITY: Record<string, Words> = {
   "job.change_asked": "Change to its terms asked", "job.change_decided": "Change to its terms decided", "job.change_withdrawn": "Change to its terms taken back",
   "extra.asked": "Payment on top asked for", "extra.held": "Payment on top paid in", "extra.dropped": "Bonus dropped", "price.cut": "Lower price given back",
   "job.disputed": "Disputed", "dispute.decided": "Dispute decided", "job.paid": "Settled",
+  // routing (Checklist 49-51, 55): where the job was offered, its 48-hour waits and what came of them
+  "job.routed": (d) => (d.held ? `Routed to ${ROUTE_LABEL[String(d.step)] ?? "its route"}: offered once the step before is done` : d.until ? `Offered to ${ROUTE_LABEL[String(d.step)] ?? "its route"} for 48 hours` : `Routed to ${ROUTE_LABEL[String(d.step)] ?? "the Market"}`),
+  "job.route_moved": (d) => `${d.why === "time" ? "Nobody took it in 48 hours: moved on" : "Route changed"} to ${ROUTE_LABEL[String(d.to)] ?? "the next step"}`,
+  "job.route_waiting": "Nobody took it in 48 hours: waiting on you", "job.team_taken": "Taken by your team", "job.team_done": "Done by your team (no fee)",
+  "job.supplier_invited": "Supplier invited by email", "job.supplier_joined": "Invited supplier joined",
 };
 export const ACTIVITY_NAMES = Object.keys(ACTIVITY);
 

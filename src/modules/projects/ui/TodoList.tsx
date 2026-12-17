@@ -4,7 +4,7 @@ import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import type { Todo } from "../todo-queries";
 
-const KIND: Record<Todo["kind"], string> = { decide: "Decision", sign_off: "Sign-off", yours: "Only you", rule: "Approval", idea: "Approval", failed: "Needs a retry", price: "Needs a price" };
+const KIND: Record<Todo["kind"], string> = { decide: "Decision", sign_off: "Sign-off", route: "Nobody took it", yours: "Only you", rule: "Approval", idea: "Approval", failed: "Needs a retry", price: "Needs a price" };
 
 export function TodoList({ items, tz, showProject = false }: { items: Todo[]; tz: Fmt; showProject?: boolean }) {
   if (!items.length) return <p className="text-[13px] text-ink-2">Nothing needs you. Pantara tells you here, by email and on Telegram when something does.</p>;

@@ -108,6 +108,7 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
       scope: r.scope ?? null, criteria: r.criteria, phase: r.phase ?? null, postedJobId: r.postedJobId ?? null,
       after: r.dependsOn.map((d) => ({ seq: d, title: titleOf.get(d) ?? "" })), unlocks: p.rows.filter((x) => x.dependsOn.includes(r.seq)).map((x) => ({ seq: x.seq, title: x.title })),
       doer: doerOf(r, p.rows, { licence: f?.licence }), // who does it, and why (Checklist 29)
+      ...(r.route && { route: r.route }), // where it is offered first when posted (Checklist 51)
       ...(r.gate && { gate: r.gate }), ...jobWeeks(p, r), ...rowMarks(p, r, x), ...(r.by === "you" && { yours: { done: !!r.doneAt, ...(ownerTaskIn(r.title, { workTitle: r.workTitle }, abroad) ?? { ready: [], links: [] }) } }), ...((r as { optional?: boolean }).optional && { optional: true }), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
   });
   const time = planWeeks(p);

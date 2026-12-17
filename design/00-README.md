@@ -91,3 +91,4 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 =======
 - [49 · Switches, not paywalls](49-switch-credits.md) — Checklist 43-44: each switch's rough monthly credits shown once before it first goes on, the 80% warning once a month, a top-up asked for or background AI work paused, checked only before a run starts.
 >>>>>>> worktree-agent-a8846e32cfa402c51
+- [52 · Routing: where each job is offered](52-routing.md) — Checklist 49-51, 55: the seven steps in order (Capital tab, your to-do list, Pantara AI, your team, people you know, your choice, the Market), the 48-hour wait and move, licence gating, changing the route, team work without a fee or a score, and suppliers brought in by email.

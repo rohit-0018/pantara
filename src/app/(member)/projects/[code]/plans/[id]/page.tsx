@@ -16,6 +16,7 @@ import { MapSection } from "@/modules/projects/ui/MapSection";
 import { RunProject } from "@/modules/projects/ui/RunProject";
 import { MadeHere } from "@/modules/projects/ui/MadeHere";
 import { PlanHead, PlanTimeline, brickLines } from "@/modules/projects/ui/PlanPage";
+import { BrickRoutes } from "@/modules/projects/ui/BrickRoutes";
 import { allFields } from "@/modules/companies/queries";
 import { mySocieties } from "@/modules/societies/queries";
 import { jobCards, brickLooks } from "../../cards";
@@ -67,6 +68,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <MadeHere ws={ws} canEdit={canEdit} />
       <div id="run" className="scroll-mt-4"><RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} /></div>
       <PlanTimeline lines={lines} tz={tz} code={p.code} planId={id} />
+      <BrickRoutes bricks={bricks.filter((b) => !b.optional)} planId={w.planId} canEdit={canEdit} />
       <div id="bricks" className="scroll-mt-4 grid gap-3 min-w-0">
         <MapSection p={pp} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={[]} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} counts={counts} />
       </div>

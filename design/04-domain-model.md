@@ -106,6 +106,11 @@ row linked by `reposted_from` (SPEC §Posting · 9). Every transition is an act,
 event, and is guarded by `SELECT … FOR UPDATE` on the job row so two accepts cannot both
 succeed (SPEC §A job · U2) — proven by a concurrency test that fires 20 accepts at once.
 
+While `open`, a job is offered along its route (design/52): `route` is the step now (team, people the owner knows, the owner's
+choice, the Market; a contest or a raise is its own), `route_next` what is still to try, `route_until` the end of its 48-hour wait.
+Team work (step 4) goes `open → confirmed` by `jobs.teamDone` with no holder and no money: it emits `job.team_done`, never
+`job.confirmed`, and `core/settled.notTeamWork` keeps it out of every figure and the score.
+
 Criteria ("what done means") are a `jsonb` column fixed at posting; edits before
 acceptance write history events; after acceptance they are frozen (SPEC §Posting · 2).
 

@@ -57,6 +57,8 @@ import { jobChangesOf } from "@/modules/jobs/change-queries";
 import { Extras } from "@/modules/money/ui/Extras";
 import { extrasOf } from "@/modules/money/extra-queries";
 import { RaisePipeline } from "@/modules/jobs/ui/job/RaisePipeline";
+import { RoutePanel, LicenceGate } from "@/modules/jobs/ui/job/RoutePanel";
+import { routeOfJob, linksOf, LINK_WORDS } from "@/modules/jobs/route-queries";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -108,10 +110,14 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired", "job.cancelled"].includes(e.name)).at(-1)?.at ?? null;
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
-  const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
+  // the Market's shortlist, ranked by record and then by how each company is linked to the owner: linked ones first (Checklist 49.7)
+  const found = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
+  const links = await linksOf(actor, found.map((s) => s.id));
+  const suppliers = [...found].sort((a, b) => Number(!links[a.id]) - Number(!links[b.id]));
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields, shared] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ jobId: job.id, posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields(), job.viewerIsHolder ? briefForHolder(job.id, actor) : null]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
+  const route = await routeOfJob(job.id, actor);
   // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
   const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
   const raiseDocs = job.field_id === "CP" ? await raiseDocumentsOf(job.id) : null; // a raise's documents (0116, Capital Tab)
@@ -339,6 +345,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 </div>
               </div>
 
+          {/* where it is offered (Checklist 49-51, 55): its route and wait to its owner and to whoever it is offered to; the licence its field needs to everyone */}
+          {route ? <div className="jp-rise min-w-0"><RoutePanel r={route} gate={canPost} personId={actor?.personId ?? null} when={(d) => fmtDateTime(d, tz)} /></div> : job.requires_licence_kind && job.state === "open" ? <div className="jp-rise min-w-0"><LicenceGate kind={job.requires_licence_kind} /></div> : null}
           {/* a competition's entries, and a raise's risk warning and ratings: each rises in like the sections under it */}
           {comp && <div className="jp-rise min-w-0"><Competition job={job} e={comp} funded={hold?.state === "held" || hold?.state === "released"} open={compOpen} closed={!compOpen} gate={sayOnce(actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." })} canEnter={enterGate ?? null} tz={tz} /></div>}
           {pipe && <div className="jp-rise min-w-0"><RaisePipeline jobId={job.id} pro={pipe.pro} row={pipe.row} gate={actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." }} /></div>}
@@ -531,7 +539,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <H level={2}>Suppliers who have delivered this kind of work</H>
               <Card>
                 {suppliers.length === 0 ? <p className="text-[13px] text-ink-3">Nobody has delivered confirmed work in this field yet, so there is nobody to suggest.</p> : (
-                  <ul className="grid gap-2 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link> · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>}{s.score !== null && <> · score {s.score}</>}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
+                  <ul className="grid gap-2 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link>{links[s.id] && <> · {LINK_WORDS[links[s.id]!]}</>} · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>}{s.score !== null && <> · score {s.score}</>}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
                 )}
               </Card>
             </Section>
