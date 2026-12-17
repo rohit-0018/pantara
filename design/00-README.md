@@ -37,6 +37,7 @@ Read in this order the first time:
 | 39 | `39-venture-brief.md` | The venture brief: one living document per project, proposals Pantara AI makes and the owner accepts, what reaches pieces and hired workers |
 | 41 | `41-activity.md` | The activity record: Studio turns, pages and clicks (with the person only under analytics consent), read at /ops/activity, kept 180 days |
 | 48 | `48-money-profit.md` | Money & profit: where each number comes from, the estimates form, and the formulas for break-even, weeks of cash left and profit per item |
+| 55 | `55-outcomes-sharing.md` | The outcomes library, receipts for every finished brick, copying a real plan, shared results and the API for other AI tools: tables, jobs, reads, calls |
 
 The coding guideline that every change must follow is at the repo root: `GUIDELINES.md`.
 `CLAUDE.md` at the root points the AI at both.
@@ -90,3 +91,4 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
 - [49 · Switches, not paywalls](49-switch-credits.md) — Checklist 43-44: each switch's rough monthly credits shown once before it first goes on, the 80% warning once a month, a top-up asked for or background AI work paused, checked only before a run starts.
 - [51 · The project page as a business](51-project-page.md) — Checklist 36-53: briefs at the top, the to-do list, the plans map and plan pages, ideas with Do it, who is on it, the business memory, repeating plans, receipts and bricks you sell.
 - [54 · Pantara AI's guardrails](54-ai-guardrails.md) — Checklist Part 5 items 54-58, 62-65: the daily watch, sureness and "couldn't read", acting within the owner's rules, what it never does checked on the server, its action log with undo, background work, one routing table for models and reused check results.
+- [55 · Outcomes, receipts, copying, sharing and the API](55-outcomes-sharing.md) — Checklist 60, 67-68, 72-75: every finished brick kept once with its cost, time, doer, checks and measured result; the anonymised library the Studio, Pantara AI and Ideas read; a receipt for every finished brick; starting from a real plan; results shared by link; keys and calls for other AI tools.

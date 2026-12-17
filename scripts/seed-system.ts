@@ -69,6 +69,8 @@ const schedules = [
   { name: "projects.dailyBriefs", cron: "30 7 * * *", kind: "projects.dailyBriefs" }, // the daily brief, for the projects that switched it on (Checklist 38.2)
   { name: "projects.alerts", cron: "*/30 * * * *", kind: "projects.alerts" }, // jobs running late, told once per job and deadline (Checklist 38.3)
   { name: "agent.watch", cron: "45 6 * * *", kind: "agent.watch" }, // Pantara AI's daily look at each business, from the queue (Checklist Part 5 items 54-56)
+  { name: "outcomes.rollup", cron: "10 2 * * *", kind: "outcomes.rollup" }, // the outcomes library kept, measured again after the work and rebuilt, anonymised (Checklist Part 5 items 60, 72)
+  { name: "outcomes.measure", cron: "25 */6 * * *", kind: "outcomes.collect" }, // results measured again after the work, four times a day (Part 5 item 60)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)

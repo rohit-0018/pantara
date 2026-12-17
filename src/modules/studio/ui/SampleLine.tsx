@@ -13,7 +13,7 @@ function Codes({ sample }: { sample: string[] }) {
 export function SampleLine({ priced, currency, fieldName, hasPrice = false }: { priced: Priced; currency: string; fieldName: string; /** the row carries a figure: then it is the member's own, and the line says so rather than "no price" beside a price (26 C-6) */ hasPrice?: boolean }) {
   // the owner 2026-12-08 (no explainer text): what the guide is in a few words, a figure where there is one, and the jobs behind it
   const jobs = (n: number) => `${n} settled`;
-  const where = priced.basis === "field" ? ` in ${fieldName}` : "";
+  const where = priced.basis === "field" ? ` in ${fieldName}` : priced.basis === "library" ? ` in the outcomes library (all time, in ${fieldName})` : "";
   const box = "flex items-center gap-x-2 gap-y-1 flex-wrap rounded-[12px] bg-sunk px-3 py-2 text-[12.5px] text-ink-2";
   const label = <b className="font-semibold text-ink">Price guide</b>;
   if (priced.thin) return (

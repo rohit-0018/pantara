@@ -10,6 +10,7 @@ import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
 import { zodToJsonSchema } from "zod-to-json-schema";
+import { shortlistFor } from "@/modules/outcomes/queries";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
 import { fmt, toDecimalString, toMinor, CURRENCIES, takeRate, noFeeOnTop, TAKE_RATE_RULE } from "@/core/money";
@@ -275,6 +276,17 @@ const SHOW_READ: ReadTool = {
   },
 };
 
+/** Pantara AI's shortlist (Checklist Part 5 item 72): the companies that did this kind of work best here, from the outcomes library. */
+const SHORTLIST_READ: ReadTool = {
+  name: "shortlist", description: "The companies that did a kind of work best on Pantara, from finished jobs: how many they finished, the share of checks passed, how often on time and the result measured after. Free. `field` is the field id (e.g. FE), `type` a job type code if known.",
+  input_schema: { type: "object", properties: { field: { type: "string", maxLength: 8 }, type: { type: "string", maxLength: 40 }, currency: { type: "string", maxLength: 4 } }, required: ["field"] },
+  async run(i, actor) {
+    const list = await shortlistFor(String(i.field ?? "").toUpperCase().slice(0, 8), i.type ? String(i.type).slice(0, 40) : null, String(i.currency ?? actor.settings?.currency ?? "GBP").toUpperCase().slice(0, 4), actor);
+    if (!list.length) return { rows: 0, thin: true, sources: [], text: "Too few finished jobs of this kind to rank anyone yet. Post it to the Market and let companies ask to take it." };
+    return { rows: list.length, thin: false, sources: list.map((c) => ({ table: "companies", id: c.companyId, label: c.name.slice(0, 60), href: `/record/${c.handle}` })), text: JSON.stringify({ shortlist: list.map((c) => ({ name: c.name, handle: c.handle, why: c.why })) }) };
+  },
+};
+
 const TEMPLATE_READ: ReadTool = {
   name: "find_template", description: "The written-up templates that fit a new objective (each label, title, how many jobs and its own questions): a template already carries the research and is cut the same every time. Free. `about` is the member's objective in their words.",
   input_schema: { type: "object", properties: { about: { type: "string", maxLength: 400 } }, required: ["about"] },
@@ -533,7 +545,7 @@ const BREAK_EVEN_READ: ReadTool = {
     return { rows: 1, thin: false, sources, text: `${JSON.stringify(out)}\nSay these figures as they are, in the member's currency; a plan's upfront already holds Pantara's fee. Say what was not given (a unit cost) and any unpricedJobsLeftOut, which make the real cost higher.` };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), NEW_PROJECT_READ, PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, SEO_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), NEW_PROJECT_READ, PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, SEO_READ, TEMPLATE_READ, OFFER_TEMPLATE, SHORTLIST_READ, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief", "offer_new_project"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */

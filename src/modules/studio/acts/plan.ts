@@ -20,6 +20,7 @@ type Emit = Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"];
 import { writeJob, offeredTo, writeOffer } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
+import { libraryFor } from "@/modules/outcomes/queries";
 import { CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
 import { z } from "zod";
 import { fmt, toMinor, toDecimalString, CURRENCIES, takeRate, noFeeOnTop } from "@/core/money";
@@ -43,7 +44,7 @@ import { planMoney, payIn, paidInMoney, paidInCredits } from "../money";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
-export type Priced = { p50: string | null; n: number; thin: boolean; sample: string[]; basis?: "type" | "field"; typeN?: number; /** the median weeks from taken to confirmed of the same jobs; absent on older plans, null when too few to say */ weeks?: number | null };
+export type Priced = { p50: string | null; n: number; thin: boolean; sample: string[]; /** library: the outcomes library's finished work, all time (Part 5 item 72) */ basis?: "type" | "field" | "library"; typeN?: number; /** the median weeks from taken to confirmed of the same jobs; absent on older plans, null when too few to say */ weeks?: number | null };
 export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, Priced> };
 
 /** A row's price from settled work where it has none, or only a model's estimate (user decision 2026-11-08); a member's or an earlier settled price stands. */
@@ -71,6 +72,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
   const weeksOf: Record<number, number | null> = {};
   const out: PlanRow[] = [];
   const byField = new Map<string, Promise<{ p50: bigint | null; n: number; thin: boolean; sample: string[]; weeks: number | null }>>();
+  const libs = new Map<string, ReturnType<typeof libraryFor>>();
   // the field's own figure, once per field and currency: the median /prices prints, and the field's measured duration
   const fieldFigure = (fieldId: string, currency: string) => {
     const key = `${fieldId}|${currency}`;
@@ -95,6 +97,17 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
       priced[r.seq] = { p50: f.p50?.toString() ?? null, n: f.n, thin: false, sample: f.sample, basis: "field", typeN: t?.n ?? 0, weeks: f.weeks };
       weeksOf[r.seq] = f.weeks;
       out.push(settledPrice(r, fill ? f.p50 : null, f.n, false)); // the whole field's median only fills an empty price: an app is not priced like a landing page (client call 2026-11-13)
+      continue;
+    }
+    // thin both ways in the last year: the outcomes library's finished work of this kind, all time and without names (Part 5 item 72),
+    // fills an empty price and says what it rests on; a price the member or the cut gave stays
+    const libKey = `${r.fieldId}|${r.typeCode ?? ""}|${r.currency}`;
+    if (!libs.has(libKey)) libs.set(libKey, libraryFor(r.fieldId, r.typeCode, r.currency));
+    const lib = await libs.get(libKey)!;
+    if (!lib.cost.thin && lib.cost.value !== null) {
+      priced[r.seq] = { p50: lib.cost.value.toString(), n: lib.n, thin: false, sample: [], basis: "library", typeN: t?.n ?? 0, weeks: lib.days.value !== null ? Math.round((lib.days.value / 7) * 10) / 10 : null };
+      weeksOf[r.seq] = priced[r.seq]!.weeks ?? null;
+      out.push(fill && r.price == null ? { ...r, price: lib.cost.value, priceFrom: "settled", priceSource: `finished work on Pantara, ${lib.n} job${lib.n === 1 ? "" : "s"}` } : { ...r, price: r.price ?? null });
       continue;
     }
     // thin both ways: no figure, but the sample is still named, however small

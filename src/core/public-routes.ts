@@ -25,7 +25,9 @@ export const PUBLIC_ROUTES = [
   "/invite/",
   "/undo-email/", // the old address's "this wasn't me" link works signed out: the link and a password the account had are the proof (26 N-4, 28 K-1)
   "/f/",
+  "/shared/", // a result its owner shared by link: a business check, a website's check, a finished milestone (Part 5 item 74); private until shared
   "/api/health",
+  "/api/v1/", // the way in for other AI tools (Part 5 item 75): each route checks its own key; the description itself is public
   "/api/activity", // the page and click beacon (design/41): a signed-out visit is counted too, with no person (prod 2026-12-01: it was sent to sign in)
   "/api/handle", // the live "is this handle free?" on Join, before anyone has an account (client call 2026-10-19, item 23)
   "/api/auth/",

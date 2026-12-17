@@ -34,3 +34,6 @@ import "@/modules/network/jobs";
 import "@/modules/connectors/jobs";
 import "@/modules/crm/events";
 import "@/modules/agent/jobs";
+import "@/modules/outcomes/jobs";
+import "@/modules/outcomes/events";
+import "@/modules/api/events";

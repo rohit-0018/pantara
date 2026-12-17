@@ -13,6 +13,8 @@ type Proposed = { seq: number; title: string; field?: string; fieldId?: string; 
 export type ScanSignal = { site: string; at: Date; status: number | null; findings: Finding[]; proposed: Proposed[]; score: number | null };
 /** What a field's typical job costs now (settled work's median), when there is enough of it. */
 export type Typical = (fieldId: string) => { minor: bigint; currency: string } | null;
+/** What a field's finished work did to the result it was measured by, from the outcomes library (Part 5 item 72), when three or more say. */
+export type LibraryResult = (fieldId: string) => { deltaP50: number; unit: string; n: number } | null;
 
 /** Pantara AI can do writing work itself; a person does what needs access to the site or a trade. */
 const AI_FIELDS = new Set(["GR"]);
@@ -25,7 +27,7 @@ const WHY: Record<IdeaDraft["who"], string> = {
 const fmtDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** The ideas a finished website check gives: one per job it proposed, each resting on the findings it came from. */
-export function ideasFromScan(s: ScanSignal | null, typical: Typical, currency = "GBP"): IdeaDraft[] {
+export function ideasFromScan(s: ScanSignal | null, typical: Typical, currency = "GBP", results: LibraryResult = () => null): IdeaDraft[] {
   if (!s) return [];
   if (s.status === null || s.status >= 400) return []; // the site could not be read: nothing is claimed about it
   const checks = s.findings.filter((f) => !f.note);
@@ -46,7 +48,7 @@ export function ideasFromScan(s: ScanSignal | null, typical: Typical, currency =
       sure: about.length >= 2 ? "high" : "medium",
       move: p.title.slice(0, 200), rowTitle: p.title.slice(0, 120), fieldId,
       costMinor: t?.minor ?? null, costCredits: who === "ai" ? 10 : null, currency: t?.currency ?? currency,
-      expected: `The ${about.length === 1 ? "check it fails passes" : `${about.length} checks it fails pass`} on the next weekly check${s.score !== null ? `, from ${s.score}/100` : ""}.`,
+      expected: `The ${about.length === 1 ? "check it fails passes" : `${about.length} checks it fails pass`} on the next weekly check${s.score !== null ? `, from ${s.score}/100` : ""}.${libraryLine(results(fieldId))}`.slice(0, 200),
       who, whoWhy: WHY[who],
     }];
   });
@@ -54,3 +56,9 @@ export function ideasFromScan(s: ScanSignal | null, typical: Typical, currency =
 
 export const SURE_LABEL: Record<IdeaDraft["sure"], string> = { high: "Sure", medium: "Fairly sure", low: "A hunch" };
 export const WHO_LABEL: Record<IdeaDraft["who"], string> = { in_house: "In-House", ai: "Pantara AI", people: "People on the Market" };
+
+/** The outcomes library's word on an idea: what this field's finished work did elsewhere, said only from three measured jobs. */
+function libraryLine(r: ReturnType<LibraryResult>): string {
+  if (!r || r.deltaP50 <= 0) return "";
+  return ` Work like this moved the ${r.unit === "out of 100" ? "website check" : r.unit || "result"} up by ${r.deltaP50}${r.unit === "out of 100" ? " points" : ""} on ${r.n} finished jobs.`;
+}

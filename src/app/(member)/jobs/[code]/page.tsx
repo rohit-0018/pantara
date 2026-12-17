@@ -233,7 +233,11 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     <div className="job-page grid gap-10 pt-2 min-w-0">
       <div className="grid gap-3 min-w-0">
         {/* the way back, said plainly: a job is read from the market, and the market is one press away */}
-        <Link href="/market" className="justify-self-start inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:underline"><span aria-hidden>←</span> Market</Link>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <Link href="/market" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:underline"><span aria-hidden>←</span> Market</Link>
+          {/* every finished job has its receipt (Checklist Part 5 item 67): what was asked, who did and checked it, what was paid, the result */}
+          {actor && (job.state === "confirmed" || job.state === "paid") && <Link href={`/jobs/${job.code}/receipt`} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink underline underline-offset-2">Receipt</Link>}
+        </div>
         {/* the door (2026-11-09): the job's own card as the Market draws it, beside the brief in full; who is on it and the price, the
             clock and the one move at the right. Drawn on the theme's own surfaces, so it reads at night and in the light theme */}
         <section id="job" aria-labelledby="job-title" className="grid gap-4 min-w-0">

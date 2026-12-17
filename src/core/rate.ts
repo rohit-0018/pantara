@@ -32,6 +32,10 @@ export const LIMITS = {
   "activity.beacon": [600, "1h"],
   "reset.email": [3, "1h"],
   "jobs.post": [30, "1h"],
+  // other AI tools, per key (Part 5 item 75): every request, and work sent; a tool checking a job every few seconds still fits
+  "api.request": [600, "1h"],
+  "api.send": [60, "1h"],
+  "api.keys": [20, "1d"],
   "messages.send.hour": [120, "1h"],
   "messages.send.minute": [10, "1m"],
   "feed.post": [20, "1h"],

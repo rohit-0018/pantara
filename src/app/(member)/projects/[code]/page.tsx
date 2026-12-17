@@ -78,6 +78,7 @@ import { whoOf } from "@/modules/projects/who-queries";
 import { WhoOnIt, whoLine } from "@/modules/projects/ui/WhoOnIt";
 import { aiLogOf, aiWatchOf, aiLogLine, watchLine as aiWatchLine } from "@/modules/agent/ai-log-queries";
 import { AiLog, AiWatch } from "@/modules/agent/ui/AiLog";
+import { CopyAllowed } from "@/modules/projects/ui/CopyAllowed";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -184,6 +185,7 @@ export default async function Project({ params, searchParams }: { params: Promis
           <section aria-label="More about this project" className="border-t border-line min-w-0">
             {p.isOwner && <div id="ideas" className="scroll-mt-4"><Fold title="Ideas from Pantara AI" hash="ideas" line={aiIdeasLine(ideaRows)} short={String(ideaRows.length)} open={typeof sp.idea === "string"}><Ideas ideas={ideaRows} plans={planCards.filter((c) => !c.basics).map((c) => ({ id: c.planId, goal: c.goal }))} canEdit={canEdit} gate={gate()} open={typeof sp.idea === "string" ? sp.idea : undefined} /></Fold></div>}
             <div id="who" className="scroll-mt-4"><Fold title="Who's on it" hash="who" line={whoLine(who)} short={String(who.length)}><WhoOnIt rows={who} /></Fold></div>
+            {p.isOwner && <div id="copy" className="scroll-mt-4"><Fold title="Let others start from it" hash="copy" line={p.copy_allowed ? "On: listed under Real plans" : "Off: yours alone"} short={p.copy_allowed ? "On" : "Off"}><CopyAllowed projectId={p.id} code={p.code} allowed={p.copy_allowed} gate={allowed(actor, "company.share", null)} /></Fold></div>}
             {ideas.length > 0 && <div id="switches" className="scroll-mt-4"><Fold title="Switches" hash="switches" line={ideasLine(ideas, ideaOn)} short={String(ideas.filter((i) => !ideaOn[i.kind]).length)}><SwitchIdeas projectId={p.id} ideas={ideas} on={ideaOn} canSet={canEdit} gate={gate} /></Fold></div>}
             {watch && <div id="monitoring" className="scroll-mt-4"><Fold title="Monitoring" line={watchLine(watch, watchWhen)} short={watchWhen.site || watchWhen.brand ? "On" : "Off"}><ProjectWatch w={watch} when={watchWhen} gate={canAct.ok ? allowed(actor, "company.edit", null) : canAct} /></Fold></div>}
             {rules && <div id="rules" className="scroll-mt-4"><Fold title="Rules" hash="rules" line={rulesLine(rules)} short={String(rules.rules.filter((r) => r.active).length)}><Rules projectId={p.id} read={rules} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} fields={fields} restPot={pots?.pots.find((x) => x.planId === null) ?? null}

@@ -1,0 +1,10 @@
+drop table if exists api_work;
+drop table if exists api_keys;
+drop table if exists shares;
+drop index if exists projects_copy_allowed_idx;
+alter table projects drop column if exists copied_from;
+alter table projects drop column if exists copy_allowed_at;
+alter table projects drop column if exists copy_allowed;
+drop table if exists outcome_consents;
+drop table if exists outcome_stats;
+drop table if exists outcomes;
