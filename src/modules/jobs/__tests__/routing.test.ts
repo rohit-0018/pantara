@@ -34,7 +34,7 @@ async function fields() {
 }
 async function company(email?: string) {
   const p = await makePerson(email ? { email } : {});
-  const co = await makeCompany(p.id, { plan: "house" });
+  const co = await makeCompany(p.id, { plan: "house", knownFirst: true });
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }

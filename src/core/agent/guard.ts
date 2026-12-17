@@ -18,7 +18,7 @@ export type NeverKind = "sign" | "money" | "legal" | "staff" | "irreversible";
 export type Sure = "high" | "medium" | "low";
 
 /** Putting the owner's name to something: terms, consent, escrow terms, a vouch, handing the company over. */
-export const SIGN = new Set(["accounts.acceptTerms", "accounts.setConsent", "money.escrowTerms", "vouches.offer", "vouches.confirm", "companies.transferOwnership", "records.confirmLicence"]);
+export const SIGN = new Set(["accounts.acceptTerms", "accounts.setConsent", "money.escrowTerms", "vouches.confirm", "vouches.confirmClaim", "vouches.recommend", "vouches.answerAsk", "companies.transferOwnership", "records.confirmLicence"]);
 /** Taking people on, letting them go, changing what they may do. */
 export const STAFF = new Set(["companies.inviteMember", "companies.decideJoinRequest", "companies.removeMember", "companies.changeRole"]);
 /** Documents that go to an authority or a formal process in the company's name. A future act named for a filing, tax or VAT is caught by

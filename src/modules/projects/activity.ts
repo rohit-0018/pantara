@@ -50,6 +50,9 @@ export const ACTIVITY: Record<string, Words> = {
   "job.routed": (d) => (d.held ? `Routed to ${ROUTE_LABEL[String(d.step)] ?? "its route"}: offered once the step before is done` : d.until ? `Offered to ${ROUTE_LABEL[String(d.step)] ?? "its route"} for 48 hours` : `Routed to ${ROUTE_LABEL[String(d.step)] ?? "the Market"}`),
   "job.route_moved": (d) => `${d.why === "time" ? "Nobody took it in 48 hours: moved on" : "Route changed"} to ${ROUTE_LABEL[String(d.to)] ?? "the next step"}`,
   "job.route_waiting": "Nobody took it in 48 hours: waiting on you", "job.team_taken": "Taken by your team", "job.team_done": "Done by your team (no fee)",
+  // ready jobs and Pantara AI buying work (Checklist 52-54, 59)
+  "job.terms_confirmed": "Terms ticked as checked before it went out", "job.access_set": "Access for the worker set", "job.ai_approved": "Pantara AI approved who takes it, within your limits",
+  "job.ai_asked": "Pantara AI picked who should take it and asked you", "job.delivery_checked": "Pantara AI checked the delivery", "job.ai_released": "Pantara AI confirmed it within your limits", "job.chased": "Pantara AI chased progress",
   "job.supplier_invited": "Supplier invited by email", "job.supplier_joined": "Invited supplier joined",
 };
 

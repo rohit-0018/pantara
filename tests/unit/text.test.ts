@@ -75,7 +75,7 @@ describe("a plan's objective as a name (7 Nov call, 05:02)", () => {
     expect(headline("Build a DEX. ")).toBe("Build a DEX.");
     expect(headline("word ".repeat(40), 30)).toBe("word word word word word word…");
     expect(headline("Open a cafe in St. James's Park for commuters. Assumptions: a lease.")).toBe("Open a cafe in St. James's Park for commuters");
-    expect(headline("Go. Assumptions where the member said so.")).toBe("Go. Assumptions where the member said so.");
+    expect(headline("Go. Assumptions where the member said so.")).toBe("Go. Assumptions where you said so."); // said to the owner (Checklist 35)
     expect(headline('Open a cafe. Assumptions where the member said "I don\'t know": a lease.')).toBe("Open a cafe");
     expect(headline("Can we raise for the cafe? Assumptions: £50k.")).toBe("Can we raise for the cafe");
   });

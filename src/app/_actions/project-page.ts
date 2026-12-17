@@ -12,24 +12,20 @@ import { keepNotes, correctNote, deleteNote, correctFact, deleteFact } from "@/m
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string).trim() : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined ? undefined : v || null; };
 
-export async function setPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function setPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const waits = d.getAll("waitsOn").map(String).filter(Boolean);
   return setPlan({ planId: str(d, "planId") ?? "", ...(d.has("title") && { title: opt(d, "title") }), ...(d.has("successMeasure") && { successMeasure: opt(d, "successMeasure") }), ...(str(d, "cadence") && { cadence: str(d, "cadence") as "once" | "weekly" | "monthly" }), ...(d.has("dueOn") && { dueOn: opt(d, "dueOn") }), ...(d.has("waitsSet") && { waitsOn: waits }) });
 }
 
-export async function setRepeatPostingAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function setRepeatPostingAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setRepeatPosting({ planId: str(d, "planId") ?? "", on: str(d, "on") === "on", confirmed: d.get("confirmed") === "on" });
 }
 
-export async function newPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function newPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return newPlan({ projectId: str(d, "projectId") ?? "", goal: str(d, "goal") ?? "", cadence: (str(d, "cadence") as "once" | "weekly" | "monthly") || "once", ...(str(d, "successMeasure") && { successMeasure: str(d, "successMeasure") }) });
 }
 
-export async function doIdeaAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function doIdeaAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const plan = str(d, "planId");
   const out = await doIdea({ ideaId: str(d, "ideaId") ?? "", ...(plan && { planId: plan }), ...(str(d, "approve") === "yes" && { approve: true }) });
   if (!out.ok) return out;
@@ -45,8 +41,7 @@ export async function doIdeaAction(_: Outcome | null, d: FormData): Promise<Outc
 
 export async function dismissIdeaAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismissIdea({ ideaId: str(d, "ideaId") ?? "" }); }
 
-export async function addNoteAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function addNoteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const body = str(d, "body") ?? "";
   return keepNotes({ notes: [{ kind: (str(d, "kind") as "fact" | "preference" | "rule" | "brand") || "fact", body, said: body }], source: "owner" });
 }

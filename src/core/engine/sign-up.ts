@@ -1,7 +1,7 @@
 // Two small sign-up jobs for the cheap model (client checklist, items 74.4 and 80.5): filing a business's own words under the nearest
 // industry on the list, and drafting a person's work card from the public pages they linked. Both are drafts the person sees and can change;
 // the rules do both when no model is on (core/industries nearestIndustry, modules/accounts/links draftByRules).
-import { env } from "../env";
+import { modelFor } from "./routing";
 import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import type { Usage } from "../ports/engine";
@@ -18,7 +18,7 @@ const usageOf = (b: Body, model: string): Usage => ({ inputTokens: billedInput(b
 
 export async function fileWordsWithClaude(req: FileWordsRequest): Promise<FileWordsResult> {
   if (!modelKey()) return { ok: false, reason: "no-model" };
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("file");
   const res = await anthropic({ model, max_tokens: 40, output_config: { effort: "low" },
     system: "A business described what it does in a few words. Answer with the one id from the list that is nearest to it, or NONE when nothing is near. Answer with the id alone.",
     messages: [{ role: "user", content: `What it does: ${req.words.slice(0, 80)}\n\nList (id — industry, its group):\n${req.choices.map((c) => `${c.id} — ${c.name}, ${c.bracket}`).join("\n")}` }] }, req.signal, { background: true });
@@ -30,7 +30,7 @@ export async function fileWordsWithClaude(req: FileWordsRequest): Promise<FileWo
 
 export async function draftCardWithClaude(req: DraftCardRequest): Promise<DraftCardResult> {
   if (!modelKey()) return { ok: false, reason: "no-model" };
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("file");
   const res = await anthropic({ model, max_tokens: 500, output_config: { effort: "low" },
     system: [
       "Draft a person's work card from the public pages they linked: a headline (what they do, under 100 characters) and a short bio (two or three sentences, under 400 characters, in the first person, as they would write it).",

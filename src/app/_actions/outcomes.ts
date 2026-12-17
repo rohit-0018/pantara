@@ -13,8 +13,7 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 const on = (d: FormData, k: string) => d.get(k) === "on" || d.get(k) === "true" || d.get(k) === "yes";
 
 export async function accountsConsentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setAccountsConsent({ accounts: on(d, "accounts") }); }
-export async function shareAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function shareAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const input = { kind: str(d, "kind"), subject: str(d, "subject") };
   return str(d, "stop") === "yes" ? stopSharing(input) : share(input);
 }

@@ -160,7 +160,7 @@ describe("Pantara AI's action log and its undo (Checklist Part 5 item 62)", () =
     // @spec Checklist Part 5 · 58, 62 acts within the owner's rules and says which
     const me = await company(), p = await project(me);
     const work = { title: "Fix the problems on cafe.co.uk", brief: "Fix every problem the weekly website check lists.", fieldId: "PR", criteria: ["Every problem fixed"], priceMinor: 100n, currency: "GBP" as const, days: 7 };
-    const ruleId = (shows(await setRule({ projectId: p.id, watch: "site_problems", host: "https://www.cafe.co.uk", line: 0, action: "start", work }, { actor: me.actor })) as { ruleId: string }).ruleId;
+    const ruleId = (shows(await setRule({ projectId: p.id, watch: "site_problems", host: "https://www.cafe.co.uk", line: 0, action: "start", work, confirmed: true }, { actor: me.actor })) as { ruleId: string }).ruleId;
     await setPot({ projectId: p.id, name: "Website", sizeMinor: 30000n, currency: "GBP", period: "month", carryOver: false, askAboveMinor: 600n }, { actor: me.actor });
     await tx((t) => emitEvent(t, null, { name: "seo.site_checked", subjectType: "company", subjectId: me.co.id, data: { companyId: me.co.id, host: "cafe.co.uk", problems: 2 } }));
     await ruleStart({ ruleId });

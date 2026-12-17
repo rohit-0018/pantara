@@ -154,7 +154,6 @@ export async function setMemoryAction(_: Outcome | null, d: FormData): Promise<O
 export async function setStyleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setStyle({ style: d.get("operator") === "on" ? "operator" : "plain" }); }
 
 /** Undo one of Pantara AI's actions from its log on the project page (Checklist Part 5 item 62). */
-export async function undoAiActionAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function undoAiActionAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return undoAiAction({ actionId: String(d.get("actionId") ?? "") });
 }

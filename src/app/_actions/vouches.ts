@@ -11,8 +11,7 @@ export async function confirmVouchAction(_: Outcome | null, d: FormData): Promis
 export async function ignoreVouchAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return ignore({ vouchId: str(d, "vouchId") }); }
 export async function withdrawVouchAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdraw({ vouchId: str(d, "vouchId") }); }
 
-export async function addClaimAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function addClaimAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return addClaim({ on: str(d, "on"), card: str(d, "card"), kind: str(d, "kind"), line: str(d, "line"), orgName: str(d, "orgName"), orgDomain: str(d, "orgDomain"), fromYear: str(d, "fromYear"), toYear: str(d, "toYear"), importedFrom: str(d, "importedFrom") || undefined });
 }
 export async function removeClaimAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeClaim({ claimId: str(d, "claimId") }); }

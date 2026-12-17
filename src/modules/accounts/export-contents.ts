@@ -97,6 +97,17 @@ export const EXPORTED: Part[] = [
   { table: "reports", col: "by_person_id", group: "help", says: "Reports you made" },
   { table: "appeals", col: "by_person_id", group: "help", says: "Appeals you made" },
   { table: "faults", col: "person_id", group: "help", says: "Errors you ran into, and when", omit: ["stack"] },
+  { table: "jobs", col: "team_person_id", key: "team_jobs", group: "work", says: "Jobs your team took on themselves, with you as the one doing them" },
+  { table: "business_notes", col: "person_id", group: "assistant", says: "Lines of your business memory that came from you" },
+  { table: "terms_confirmations", col: "by_person_id", group: "work", says: "Each time you ticked that you checked a job's terms before it went out" },
+  { table: "person_links", col: "person_id", group: "you", says: "The links you gave when you joined" },
+  { table: "imported_lines", col: "person_id", group: "you", says: "Lines drafted from your links, marked Said by them, and whether you kept them" },
+  { table: "work_cards", col: "person_id", group: "you", says: "Your work card and who sees each line" },
+  { table: "work_offers", col: "person_id", group: "you", says: "What you sell on your work card, and at what price" },
+  { table: "project_roles", col: "person_id", group: "work", says: "Your role on each project" },
+  { table: "project_brick_hands", col: "person_id", group: "work", says: "The bricks of a project handed to you" },
+  { table: "project_job_suggestions", col: "by_person_id", group: "work", says: "Jobs you suggested on a project" },
+  { table: "project_comments", col: "by_person_id", group: "talk", says: "Comments you wrote on a project" },
 ];
 
 /** In the schema and naming a person, and not in the file, each for a reason the page says. */
@@ -110,6 +121,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   "appeals.owner_person_id": "The member of Pantara staff who decided an appeal",
   "crm_contacts.linked_person_id": "That someone else kept you as a contact and linked you to your Pantara profile: their company's notes, not yours",
   "claims.official_person_id": "The member of Pantara staff who checked a line against a register",
+  "api_keys.person_id": "Which owner made a key for other AI tools; the key itself is kept only as a hash and its name is the company's",
   "company_model_keys.set_by_person_id": "Which owner saved the company's own model key; the key is the company's secret and never leaves sealed",
 };
 

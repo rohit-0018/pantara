@@ -21,6 +21,7 @@ export const ROUTES = {
   photo: "cheap", // does this photo fit this spot (yes or no)
   read: "cheap", // reading a document a project attached
   watch: "cheap", // the daily watch's notes, where words are written
+  file: "cheap", // filing "something else" under the nearest industry, drafting a work card from public pages (sign-up)
 } as const satisfies Record<string, ModelTier>;
 export type TaskKind = keyof typeof ROUTES;
 

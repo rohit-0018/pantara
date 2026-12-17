@@ -14,7 +14,7 @@ import type { DB } from "@/core/db/types";
 import { betaQuantile } from "@/core/stats";
 import { realJob } from "@/modules/jobs/queries";
 import { realSql, notTeamWork } from "@/core/settled";
-import { verifiedCompany, accreditedRaiserSql, countedLicences } from "@/core/trust";
+import { verifiedCompany, accreditedRaiserSql } from "@/core/trust";
 import { worksAt, siteDomain } from "@/core/work-email";
 import { REGISTER_ONLY, voucherWeight, claimPoints, FALSE_VOUCH_DAYS } from "@/core/claims";
 import { personCheckedSql } from "@/core/claims-sql";
@@ -113,8 +113,7 @@ export async function computeScore(q: Kysely<DB>, companyId: string, rules = SCO
   const domain = siteDomain(co.website);
   const workEmail = owners.some((o) => o.verified_at !== null && worksAt(o.email, domain));
   const official = await q.selectFrom("claims").select(["kind", "official_by", "official_at"]).where("company_id", "=", companyId).where("state", "=", "live").where("official_by", "is not", null).execute();
-  // a licence the register shows: a register-marked claim, or a licence an operator confirmed against its register (core/trust)
-  const licence = official.some((c) => c.kind === "licence" && c.official_by === "register") || !!(await countedLicences(q, companyId).select("id").executeTakeFirst());
+  const licence = official.some((c) => c.kind === "licence" && c.official_by === "register"); // only the register marks a licence (rules 6, design/56)
   const raiseRow = await q.selectNoFrom(accreditedRaiserSql(companyId).as("ok")).executeTakeFirst();
   const raise = !!raiseRow?.ok || official.some((c) => c.official_by === "raise");
   const checkedPoints = Math.min(PARTS.checked, (emailProven ? CHECKED.email : 0) + (individual ? (identityPassed ? CHECKED.identityIndividual : 0) : (identityPassed ? CHECKED.identityCompany : 0) + (entityPassed ? CHECKED.entity : 0))

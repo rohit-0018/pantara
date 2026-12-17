@@ -11,7 +11,7 @@ export type FieldSeed = { id: string; name: string; gloss: string; open: boolean
 
 export const FIELD_BRACKETS: FieldBracketSeed[] = [
   { id: "strategy", name: "Strategy and management", gloss: "Plans, operations and the people who run them", solid: "#4f5bd5", room: "#e6e8fb", deep: "#2f3789" },
-  { id: "sales", name: "Sales and partnerships", gloss: "Finding customers and partners, and keeping them", solid: "#d9480f", room: "#fde7dc", deep: "#8a2e09" },
+  { id: "sales", name: "Sales and partnerships", gloss: "Finding customers and partners, and keeping them", solid: "#c2410c", room: "#fde7dc", deep: "#8a2e09" },
   { id: "marketing", name: "Marketing and growth", gloss: "Being found and chosen, with numbers to show for it", solid: "#7bc618", room: "#edf8dd", deep: "#4a760f" },
   { id: "content", name: "Content", gloss: "Words, pictures, video and sound", solid: "#e64980", room: "#fce4ee", deep: "#8f2d50" },
   { id: "design", name: "Design", gloss: "How a brand, a product or a place looks", solid: "#ff9159", room: "#ffece2", deep: "#a3522b" },
@@ -19,7 +19,7 @@ export const FIELD_BRACKETS: FieldBracketSeed[] = [
   { id: "it", name: "IT and security", gloss: "Set-up, servers, nodes, security and audits", solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e" },
   { id: "finance", name: "Finance and accounts", gloss: "Books, tax, payroll, models and tokenomics", solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" },
   { id: "legal", name: "Legal and compliance", gloss: "Contracts, company law, licences and disputes", solid: "#27408b", room: "#e2e7f3", deep: "#1a2b5c" },
-  { id: "people", name: "People and hiring", gloss: "Finding, keeping and training people", solid: "#2b8a3e", room: "#e0f2e4", deep: "#1b5727" },
+  { id: "people", name: "People and hiring", gloss: "Finding, keeping and training people", solid: "#2b7d3d", room: "#e0f2e4", deep: "#1b5727" },
   { id: "operations", name: "Operations and admin", gloss: "Assistance, support, suppliers and logistics", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" },
   { id: "research", name: "Research and data", gloss: "Markets, users and data, measured", solid: "#cc2ba8", room: "#fae1f4", deep: "#7d1a67" },
   { id: "trades", name: "Trades and on-site work", gloss: "Work done in person, on site", solid: "#a8642e", room: "#f5e9df", deep: "#633a19" },
@@ -58,7 +58,7 @@ export const FIELDS: FieldSeed[] = [
   sub("it", "SU", "Setup and support", "Computers, email, accounts and help when they break"),
   { id: "IN", name: "Servers and infrastructure, including nodes", gloss: "Servers, nodes, monitoring and releases", open: true, requires: null, solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e", bracket: "it", was: "Infrastructure" },
   sub("it", "CS", "Cybersecurity", "Keeping systems and data safe"),
-  { id: "SC", name: "Security and code audits", gloss: "Code reviews, security audits and proofs", open: true, requires: "audit-firm", solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34", bracket: "it", was: "Security & Audit" },
+  { id: "SC", name: "Security and code audits", gloss: "A security review or audit of code and contracts, and proofs", open: true, requires: "audit-firm", solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34", bracket: "it", was: "Security & Audit" },
   sub("finance", "BK", "Bookkeeping", "Keeping the books and the receipts"),
   sub("finance", "TX", "Tax", "Tax registration, returns and VAT"),
   sub("finance", "PY", "Payroll", "Paying people, and what goes with it"),

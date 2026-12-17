@@ -24,11 +24,13 @@ export async function makePerson(opts: { email?: string; verified?: boolean; ope
 }
 
 /** `plan` "house" for a fixture that posts more than Free's 3 open jobs and is not about plans (Pantara-Plans.pdf p1). */
-export async function makeCompany(ownerPersonId: string, opts: { handle?: string; name?: string; plan?: "standard" | "operator" | "house" } = {}) {
+/** knownFirst: a test company posts straight to the Market unless the test is about routing (Checklist 50: on by default in the app, so
+ *  a test of something else is not held 48 hours for a company the poster once worked with). */
+export async function makeCompany(ownerPersonId: string, opts: { handle?: string; name?: string; plan?: "standard" | "operator" | "house"; knownFirst?: boolean } = {}) {
   const id = uuidv7();
   const handle = opts.handle ?? `co-${id.slice(-8).replace(/[^a-z0-9]/g, "a")}`;
   await tx(async (t) => {
-    await t.insertInto("companies").values({ id, handle, name: opts.name ?? `Company ${handle}`, ...(opts.plan ? { plan: opts.plan } : {}) }).execute();
+    await t.insertInto("companies").values({ id, handle, name: opts.name ?? `Company ${handle}`, ...(opts.plan ? { plan: opts.plan } : {}), ...(opts.knownFirst ? {} : { route_known_first: false }) }).execute();
     await t.insertInto("memberships").values({ id: uuidv7(), person_id: ownerPersonId, company_id: id, role: "owner" }).execute();
   });
   return { id, handle };
