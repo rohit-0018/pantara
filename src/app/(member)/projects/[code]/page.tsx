@@ -140,12 +140,12 @@ export default async function Project({ params, searchParams }: { params: Promis
     ...metas.flatMap((m) => { const w = ws.find((x) => x.planId === m.id); if (!w) return []; const pot = pots?.pots.find((x) => x.planId === m.id); return [planCard(m, w.bricks ?? [...w.done, ...w.market], { dues: w.dues ?? {}, takers, pot: pot && { name: pot.name, currency: pot.currency, figures: pot.figures }, titleOf: (o) => headline(o, 120), plansDone, now: new Date(now) })]; }),
   ]);
   void arrowsOf;
-  // Money & profit (Checklist 42): one model for every figure, the cost to start from the page's own plan total
-  const money = p.isOwner ? await moneyProfitOf(actor, p.id, { work: planNowAll.money, weeks: planNowAll.weeks }) : null;
   void moneyLine;
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   const planNowAll = planFigures(ws, p.jobs, p.isOwner ? p.jobs.filter((j) => j.state === "delivered") : []); // the whole work for the head's ring and the Summary (design/35)
+  // Money & profit (Checklist 42): one model for every figure, the cost to start from the page's own plan total
+  const money = p.isOwner ? await moneyProfitOf(actor, p.id, { work: planNowAll.money, weeks: planNowAll.weeks }) : null;
   const counts = nowOf(p, planNowAll, overview.askers, seesRuleWork(actor) ? rules?.rules.filter((r) => r.waiting && r.active).length ?? 0 : 0); // one source for the ring, the Now strip, Run, the Bricks line and the Summary (design/35)
   // your own project overviews the bricks your company sells: their money and your customers (client call 2026-11-26, 40:14)
   const sold = p.isOwner && actor.companyId ? { ...(await soldOverview(p.id, actor.companyId)), projectId: p.id } : undefined;
