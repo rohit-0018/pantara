@@ -18,6 +18,7 @@ import type { Actor } from "@/core/session";
 import { QuoteAiWorkInput, RunAiWorkInput, SetAiVersionsInput, RunAiWorksInput, EditAiWorkInput, SizeAiChangeInput, ChangeAiWorkInput } from "../schema";
 import { aiWorkAllowed, aiRowOf, workHref, formOf, CHANGE_KIND, EDIT_KIND, RUN_KIND, AI_WORK_BACKSTOP_MS } from "../ai-work";
 import { recolour, setText, textOf, coloursOf } from "../svg-edit";
+import { roleIn } from "@/modules/projects/role-queries";
 
 /** The row's AI piece checked under the plan's lock: who may, that the row can be made, and the work already there. */
 async function aiRowFor(tx: Tx, actor: Actor, planId: string, seq: number) {
@@ -27,6 +28,10 @@ async function aiRowFor(tx: Tx, actor: Actor, planId: string, seq: number) {
   const can = aiWorkAllowed(actor); // the job.post rule, as may() checks it
   if (!can.ok) throw new Refused(can.why, "not-allowed");
   may(actor, "job.post", null);
+  if (p.project_id) { // spending on a project's plan is for its owner and managers (Checklist 96: a member cannot post or spend)
+    const r = await roleIn(p.project_id, actor, tx);
+    may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
+  }
   const row = aiRowOf(p.rows, seq);
   if (!row) throw new Refused(`There is no row ${seq} in this plan.`, "not-found");
   if (!row.ai) throw new Refused(`Pantara AI cannot build row ${seq}; it goes to the market.`, "not-ai");
@@ -130,11 +135,12 @@ export const runAiWorks = defineAct({
   rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     // the plan before the credits, the order every single run takes them in, so a batch and a single press never wait on each other
-    const p = await tx.selectFrom("studio_plans").select(["id", "company_id"]).where("id", "=", input.planId).forUpdate().executeTakeFirst();
+    const p = await tx.selectFrom("studio_plans").select(["id", "company_id", "project_id"]).where("id", "=", input.planId).forUpdate().executeTakeFirst();
     if (!p || p.company_id !== actor.companyId) throw new Refused("No such plan.", "not-found");
     const can = aiWorkAllowed(actor);
     if (!can.ok) throw new Refused(can.why, "not-allowed");
     may(actor, "job.post", null);
+    if (p.project_id) { const r = await roleIn(p.project_id, actor, tx); may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed }); }
     const ids = [...new Set(input.quoteIds)];
     // the quote rows before the credit lock, as a single run takes them, so a piece finishing meanwhile never deadlocks the batch (ship-gate 2026-11-16)
     const qs = await tx.selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "state", "credits"]).where("id", "in", ids).where("company_id", "=", actor.companyId!).orderBy("id").forUpdate().execute();

@@ -19,6 +19,7 @@ import type { Tx, Db } from "@/core/db/client";
 type Emit = Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"];
 import { writeJob, offeredTo, writeOffer } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
+import { roleIn } from "@/modules/projects/role-queries";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import { libraryFor } from "@/modules/outcomes/queries";
 import { CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
@@ -339,6 +340,10 @@ async function ownPlan(tx: Tx, actor: Parameters<typeof may>[0], planId: string)
   const p = await tx.selectFrom("studio_plans").selectAll().where("id", "=", planId).forUpdate().executeTakeFirst();
   if (!p || p.company_id !== actor.companyId) throw new Refused("No such plan.", "not-found");
   may(actor, "job.post", null);
+  if (p.project_id) { // a plan in a project is run by its owner and managers: a member named on it suggests, a viewer reads (Checklist 96)
+    const r = await roleIn(p.project_id, actor, tx);
+    may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
+  }
   return p;
 }
 

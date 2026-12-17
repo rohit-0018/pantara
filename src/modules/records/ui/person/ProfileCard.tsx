@@ -24,8 +24,8 @@ export type ProfileFace = {
   jobs: number; clients: number; vouches: number; since: number;
 };
 
-export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFace; /** the page's own buttons */ actions?: React.ReactNode; /** the badges they wear */ badges?: React.ReactNode;
-  /** the name is the page's heading (1), or a heading under the page's own */ heading?: 1 | 2 }) {
+export function ProfileCard({ f, actions, badges, heading = 1, life: lifeHref = null }: { f: ProfileFace; /** the page's own buttons */ actions?: React.ReactNode; /** the badges they wear */ badges?: React.ReactNode;
+  /** the name is the page's heading (1), or a heading under the page's own */ heading?: 1 | 2; /** their posted Pantara Life card (Checklist 79), when this reader may open it */ life?: string | null }) {
   const [life, setLife] = useState(false);
   const style = { "--ph": `var(--color-${f.hue})`, "--ph-room": `var(--color-${f.hue}-room)`, "--ph-deep": `var(--color-${f.hue}-deep)` } as React.CSSProperties;
   const Name = heading === 1 ? "h1" : "h2";
@@ -72,16 +72,18 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
           </div>
         </div>
       </article>
-      {/* Pantara Life: coming soon, nothing of theirs on it */}
+      {/* Pantara Life (Checklist 79): a way to their card when they posted one; nothing of theirs is drawn here */}
       <article className="pf-face pf-life" data-turned={!life || undefined} inert={!life} aria-hidden={!life}>
         <div className="grid content-center justify-items-center gap-5 text-center px-6 py-10 min-h-full">
           <span aria-hidden className="pf-life-mark"><Mark size={72} /></span>
           <div className="grid gap-2">
-            <span className="justify-self-center rounded-full bg-surface px-3 py-1 text-[12.5px] font-bold text-[color:var(--house-ink)]">Coming soon</span>
             <h2 className="font-display font-[800] text-[28px] md:text-[34px] tracking-[-0.035em] leading-tight">Pantara Life</h2>
+            <p className="text-[13.5px] text-ink-2">{lifeHref ? "What they are building, looking for and can offer, as far as they share it." : "They have not posted a Pantara Life card."}</p>
           </div>
-          <ul aria-hidden className="flex flex-wrap justify-center gap-2">{["Interests", "Causes", "Charities", "Goals"].map((x) => <li key={x} className="pf-ghost-chip">{x}</li>)}</ul>
-          <Button type="button" tone="line" size="sm" onClick={() => setLife(false)}>Back to work</Button>
+          <span className="flex flex-wrap justify-center gap-2">
+            {lifeHref && <ButtonLink href={lifeHref} size="sm">Open their Pantara Life card</ButtonLink>}
+            <Button type="button" tone="line" size="sm" onClick={() => setLife(false)}>Back to work</Button>
+          </span>
         </div>
       </article>
     </section>

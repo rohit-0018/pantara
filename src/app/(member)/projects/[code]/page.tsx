@@ -79,6 +79,8 @@ import { WhoOnIt, whoLine } from "@/modules/projects/ui/WhoOnIt";
 import { aiLogOf, aiWatchOf, aiLogLine, watchLine as aiWatchLine } from "@/modules/agent/ai-log-queries";
 import { AiLog, AiWatch } from "@/modules/agent/ui/AiLog";
 import { CopyAllowed } from "@/modules/projects/ui/CopyAllowed";
+import { peoplePanelOf, peopleLine, seesMemory } from "@/modules/projects/people-queries";
+import { People } from "@/modules/projects/ui/People";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -122,7 +124,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   const chatProps = { meter, models: { choices: ownPays ? [] : await pickerChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "", ...(!ownPays && { best: bestSwitch(actor.settings.bestQuality) }) }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0, ...(q && { balance: q.balance }) }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
-  const canEdit = p.isOwner && canAct.ok;
+  const canEdit = p.isOwner && canAct.ok && !p.closed && p.role !== "viewer"; // a closed project reads only; a viewer changes nothing (Checklist 96)
   const fields = canEdit ? (await allFields()).filter((f) => f.open).map((f) => ({ id: f.id, name: f.name })) : [];
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const watch = mine ? await projectWatchOf(mine, site) : null; // the weekly checks of this project's website and brand, the company's own only
@@ -138,6 +140,9 @@ export default async function Project({ params, searchParams }: { params: Promis
   const [metas, todos, ideaRows, who] = p.isOwner ? await Promise.all([plansMetaOf(p.id, actor), todoOf(p, actor, ws), ideasOf(p.id, actor), whoOf(p, actor)]) : [[], [], [], await whoOf(p, actor)];
   // Pantara AI's log and its daily watch (Checklist Part 5 items 54-56, 62): the project's own company only
   const [aiLog, aiWatch] = p.isOwner ? await Promise.all([aiLogOf(p.id, actor), aiWatchOf(p.id, actor)]) : [null, null];
+  // People and roles (Checklist 96-97): your part, everyone's, and for a member or a viewer it is shared with, the business memory
+  const people = await peoplePanelOf(p.id, actor);
+  const peopleMemory = people && !p.isOwner && seesMemory(people) && people.me.ownerId ? await businessMemoryOf({ personId: people.me.ownerId, companyId: people.me.companyId }).then((m) => FACT_KINDS.flatMap((k) => (m.facts[k] ? [{ label: FACT_LABEL[k], value: m.facts[k]!.value }] : []))) : null;
   const takers = new Map(p.jobs.flatMap((j) => (j.holder_name ? [[j.id, j.holder_name] as [string, string]] : [])));
   const plansDone = new Set(ws.filter((w) => { const b = w.bricks ?? [...w.done, ...w.market]; return b.length > 0 && b.every(brickDone); }).map((w) => w.planId));
   const planCards = orderCards([
@@ -152,6 +157,8 @@ export default async function Project({ params, searchParams }: { params: Promis
   // Money & profit (Checklist 42): one model for every figure, the cost to start from the page's own plan total
   const money = p.isOwner ? await moneyProfitOf(actor, p.id, { work: planNowAll.money, weeks: planNowAll.weeks }) : null;
   const counts = nowOf(p, planNowAll, overview.askers, seesRuleWork(actor) ? rules?.rules.filter((r) => r.waiting && r.active).length ?? 0 : 0); // one source for the ring, the Now strip, Run, the Bricks line and the Summary (design/35)
+  // Money & profit (Checklist 42): one model for every figure, the cost to start from the page's own plan total
+  const money = p.isOwner ? await moneyProfitOf(actor, p.id, { work: planNowAll.money, weeks: planNowAll.weeks }) : null;
   // your own project overviews the bricks your company sells: their money and your customers (client call 2026-11-26, 40:14)
   const sold = p.isOwner && actor.companyId ? { ...(await soldOverview(p.id, actor.companyId)), projectId: p.id } : undefined;
   // a plan with nothing left to make, post or price has no run to show
@@ -186,6 +193,7 @@ export default async function Project({ params, searchParams }: { params: Promis
             {p.isOwner && <div id="ideas" className="scroll-mt-4"><Fold title="Ideas from Pantara AI" hash="ideas" line={aiIdeasLine(ideaRows)} short={String(ideaRows.length)} open={typeof sp.idea === "string"}><Ideas ideas={ideaRows} plans={planCards.filter((c) => !c.basics).map((c) => ({ id: c.planId, goal: c.goal }))} canEdit={canEdit} gate={gate()} open={typeof sp.idea === "string" ? sp.idea : undefined} /></Fold></div>}
             <div id="who" className="scroll-mt-4"><Fold title="Who's on it" hash="who" line={whoLine(who)} short={String(who.length)}><WhoOnIt rows={who} /></Fold></div>
             {p.isOwner && <div id="copy" className="scroll-mt-4"><Fold title="Let others start from it" hash="copy" line={p.copy_allowed ? "On: listed under Real plans" : "Off: yours alone"} short={p.copy_allowed ? "On" : "Off"}><CopyAllowed projectId={p.id} code={p.code} allowed={p.copy_allowed} gate={allowed(actor, "company.share", null)} /></Fold></div>}
+            {people && <div id="people" className="scroll-mt-4"><Fold title="People and roles" hash="people" line={peopleLine(people)} short={String(people.people.length + people.companies.length)}><People projectId={p.id} read={people} tz={tz} memory={peopleMemory} /></Fold></div>}
             {ideas.length > 0 && <div id="switches" className="scroll-mt-4"><Fold title="Switches" hash="switches" line={ideasLine(ideas, ideaOn)} short={String(ideas.filter((i) => !ideaOn[i.kind]).length)}><SwitchIdeas projectId={p.id} ideas={ideas} on={ideaOn} canSet={canEdit} gate={gate} /></Fold></div>}
             {watch && <div id="monitoring" className="scroll-mt-4"><Fold title="Monitoring" line={watchLine(watch, watchWhen)} short={watchWhen.site || watchWhen.brand ? "On" : "Off"}><ProjectWatch w={watch} when={watchWhen} gate={canAct.ok ? allowed(actor, "company.edit", null) : canAct} /></Fold></div>}
             {rules && <div id="rules" className="scroll-mt-4"><Fold title="Rules" hash="rules" line={rulesLine(rules)} short={String(rules.rules.filter((r) => r.active).length)}><Rules projectId={p.id} read={rules} canSet={canEdit} isOwner={actor.role === "owner"} gate={gate} tz={tz} fields={fields} restPot={pots?.pots.find((x) => x.planId === null) ?? null}

@@ -134,7 +134,7 @@ export function Mutuals({ m, name, peek }: { m: { named: { handle: string; name:
  *  people's social cards a tab away. Two tiles of one shape (2026-11-26: a line beside a box read as "not consistent shapes"). The Life
  *  figure counts only the items this viewer may read (profilesFor). */
 export function Sides({ r }: { r: RecordView }) {
-  // Pantara Life is coming soon (Kirill 2026-12-03: "social card is Pantara Life, put it as coming soon"): its side says so to everyone
+  // Pantara Life has its own page (Checklist 78, design/58): its side leads there
   const fig = "font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums";
   const tile = "rec-tile flex-1 min-w-0 flex items-center justify-between gap-3 rounded-[18px] px-4 py-3";
   return (
@@ -145,7 +145,7 @@ export function Sides({ r }: { r: RecordView }) {
       </span>
       <span className={tile} style={{ "--tint": SOCIAL_HUE.solid, boxShadow: "inset 0 0 0 1px var(--color-line)" } as React.CSSProperties}>
         <b className="text-[14.5px] font-[650]">Social profile <span className="font-semibold text-ink-2">(Pantara Life)</span></b>
-        <span className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--house-room)", color: "var(--house-ink)" }}>Coming soon</span>
+        <Link href="/life" className="rounded-full px-2.5 py-1 text-[12px] font-bold hover:underline" style={{ background: "var(--house-room)", color: "var(--house-ink)" }}>Open Pantara Life</Link>
       </span>
     </nav>
   );

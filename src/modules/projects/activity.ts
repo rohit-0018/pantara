@@ -7,6 +7,8 @@ type Words = string | ((d: Data) => string);
 
 const CHANGED: [string, string][] = [["brief", "Brief edited"], ["added", "Job added"], ["removed", "Job taken out"], ["order", "Order changed"], ["dependency", "Order changed"], ["undepend", "Order changed"]];
 
+const SECTION_WORDS: Record<string, string> = { plans: "plans", memory: "business memory", money: "money", activity: "activity", files: "documents" };
+
 export const ACTIVITY: Record<string, Words> = {
   "project.created": "Project started",
   "project.changed": (d) => CHANGED.find(([k]) => k in d)?.[1] ?? "Project edited",
@@ -15,6 +17,14 @@ export const ACTIVITY: Record<string, Words> = {
   "project.venture_brief_edited": "Venture brief edited", "project.instructions_set": "Instructions for Pantara AI changed", "project.venture_brief_filled": "Venture brief suggestions made from the project", "project.venture_brief_proposed": "Change to the venture brief proposed",
   "project.venture_brief_accepted": "Proposed brief change accepted", "project.venture_brief_dismissed": "Proposed brief change dismissed",
   "project.sold_added": "Sale added", "project.sold_removed": "Sale taken out",
+  // project roles (Checklist 96-97): who joined in what part, and what each person did
+  "project.person_added": (d) => (d.before ? `${String(d.name ?? "Someone")} is now a ${String(d.role ?? "")}` : `${String(d.name ?? "Someone")} added as a ${String(d.role ?? "")}`),
+  "project.person_removed": (d) => `${String(d.name ?? "Someone")} taken off the project`, "project.shared": (d) => `Shared with ${String(d.name ?? "")}: ${Array.isArray(d.sections) && d.sections.length ? d.sections.map((x) => SECTION_WORDS[String(x)] ?? String(x)).join(", ") : "nothing beyond their bricks"}`,
+  "project.handed_over": (d) => `Handed over to ${String(d.name ?? "")}`, "project.closed": "Project closed", "project.reopened": "Project opened again",
+  "project.brick_handed": (d) => `"${String(d.title ?? "")}" given to ${String(d.name ?? "")}`, "project.brick_unhanded": (d) => `"${String(d.title ?? "")}" taken back`,
+  "project.brick_edited": (d) => `"${String(d.title ?? "")}" edited${Array.isArray(d.changed) && d.changed.length ? `: ${d.changed.join(", ")}` : ""}`,
+  "project.job_suggested": (d) => `Job suggested: ${String(d.title ?? "")}`, "project.suggestion_decided": (d) => (d.decision === "take" ? `Suggestion added as a brick: ${String(d.title ?? "")}` : `Suggestion set aside: ${String(d.title ?? "")}`),
+  "project.commented": "Commented",
   "pot.set": (d) => (d.before ? `Pot changed: ${String(d.name ?? "")}` : `Pot set up: ${String(d.name ?? "")}`), "pot.removed": (d) => `Pot removed: ${String(d.name ?? "")}`, "pot.undone": (d) => `Pot change undone: ${String(d.name ?? "")}`,
   "estimates.set": "Money estimates changed", "plan_result.set": (d) => `Result recorded: ${String(d.plan ?? "")}, ${String(d.count ?? "")} ${String(d.unit ?? "")}`,
   "rule.set": (d) => (d.switched ? `Rule switched ${d.switched === "on" ? "on" : "off"}: ${String(d.name ?? "")}` : d.before ? `Rule changed: ${String(d.name ?? "")}` : `Rule set: ${String(d.name ?? "")}`), "rule.removed": (d) => `Rule removed: ${String(d.name ?? "")}`, "rule.undone": (d) => `Rule change undone: ${String(d.name ?? "")}`,

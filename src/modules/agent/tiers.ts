@@ -21,6 +21,9 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.addSocialLink": "commit", "accounts.removeSocialLink": "commit",
   "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit", "accounts.setBestQuality": "commit",
   "accounts.saveSocialCard": "draft", "accounts.postSocialCard": "commit",
+  // Pantara Life (Checklist 82-83): the person's own card; asking someone for an introduction is theirs to send, on the card itself
+  "accounts.answerLife": "draft", "accounts.saveLife": "commit", "accounts.draftLife": "draft", "accounts.setCofounding": "commit",
+  "accounts.askIntro": { never: "An introduction request is sent by the person from the other person's card, never by the AI." },
   "accounts.requestExport": "commit",
   "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },
   "accounts.cancelDeletion": { never: AUTH },
@@ -121,6 +124,13 @@ export const TIERS: Record<string, Tier | Never> = {
   "agent.undoAiAction": { never: "Undo is the owner's own press on Pantara AI's log, on the project page." }, // Checklist Part 5 item 62
   "projects.setRepeatPosting": { never: "Whether a repeating plan posts its jobs on its own is the owner's own switch, on the plan's page (Checklist Part 5 item 58.2)." },
   "projects.setRule": "commit", "projects.switchRule": "commit", "projects.removeRule": "commit", "projects.putOffRuleWork": "commit", "projects.undoRuleChange": "commit", // Rules (Checklist 7-10): a proposal the owner confirms
+  // project roles (Checklist 96-97): who is on a project and in what part is the owner's and managers' to say; closing, handing over and
+  // sharing are the owner's own, on the project page
+  "projects.addPerson": "commit", "projects.removePerson": "commit", "projects.handBrick": "commit", "projects.unhandBrick": "commit", "projects.editBrick": "commit",
+  "projects.suggestJob": "commit", "projects.decideSuggestion": "commit", "projects.comment": "commit",
+  "projects.share": { never: "What a viewer or an invited company may read is the owner's own choice, made on the project page." },
+  "projects.handOver": { never: "Handing a project over is the owner's own decision, made on the project page." },
+  "projects.close": { never: "Closing a project is the owner's own decision, made on the project page." }, "projects.reopen": { never: "Opening a closed project again is the owner's own decision, made on the project page." },
   "projects.setManagerLimit": { never: "How far managers may set pots is the owner's own choice, made on the project page." }, // a proposal changes nothing until the owner says yes (design/39)
 
   "race.optIn": "commit", "race.optOut": "commit",
@@ -129,6 +139,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "records.setHeadline": "commit", "records.setSections": "commit", "records.setVisibility": "commit", "records.setScoreAudience": "commit",
   "records.setScoreDetail": "commit", "records.toggleViewers": "commit", "records.pinJob": "commit", "records.unpinJob": "commit",
   "records.hideJob": "commit", "records.unhideJob": "commit", "records.attachPersonalProfile": "commit",
+  "records.setWorkCard": "commit", "records.addOffer": "commit", "records.removeOffer": "commit", // the work card (Checklist 78-79)
   "records.declareLicence": "commit", "records.confirmLicence": "commit", "records.makeCredential": "commit",
   "records.revokeCredential": "money", "records.removeDocument": "money", "records.removeImage": "money",
   "records.uploadDocument": { never: FILES }, "records.uploadImage": { never: FILES }, "jobs.attachRaiseDocument": { never: FILES }, "jobs.removeRaiseDocument": "commit",

@@ -53,11 +53,12 @@ describe("two cards side by side (\"One for work profile, one for Pantara Life\"
     for (const html of [given, blankName]) { expect(html).not.toContain(">·<"); expect(avatars(html).every((a) => a && a.trim().length > 0)).toBe(true); }
   });
 
-  it("while Pantara Life is coming soon, its card says so with nothing to write: no form, no post, nothing of the old card shown", () => {
-    // @spec Kirill 2026-12-03 · "social card is Pantara Life, put it as coming soon"
+  it("Pantara Life lives on its own page: its card here leads there, with no form, no post, nothing of the old card shown", () => {
+    // @spec Kirill 2026-12-03 · "social card is Pantara Life"; Checklist 82 · the questions are asked the first time someone opens Pantara Life
     const html = renderToStaticMarkup(<CardsEditor me={me} role="owner" saved={{ ...blank, line: "Weekend sailor" }} shown={{ line: "anyone" }} postedOn="1 Dec 2026" workShown company="Osei Studio" house soon />);
     expect(html).toContain('<article aria-label="Pantara Life"');
-    expect(html).toContain("Coming soon");
+    expect(html).toContain('href="/life"');
+    expect(html).toContain('href="/settings/work-card"'); // the work card's own who-sees-each-line (Checklist 79)
     expect(html).not.toContain("Save the social card");
     expect(html).not.toContain("Take it down");
     expect(html).not.toContain("Weekend sailor"); // what was written before stays saved, unshown

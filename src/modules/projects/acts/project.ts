@@ -12,11 +12,14 @@ import { CreateProjectInput, UpdateBriefInput, FromPlanInput, FromPiecesInput, P
 import { headline } from "@/core/text";
 import { plainWords } from "@/core/plain";
 import type { BusinessProfile } from "../profile";
+import { roleIn } from "../role-queries";
 
 async function own(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").selectAll().where("id", "=", projectId).forUpdate().executeTakeFirst();
   if (!p) throw new Refused("No such project.", "not-found");
   may(actor, "job.poster", { companyId: p.company_id });
+  const r = await roleIn(p.id, actor, tx); // a member or a viewer named on the project does not run it, whatever their company role (Checklist 96)
+  may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
   return p;
 }
 

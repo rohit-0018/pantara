@@ -7,7 +7,7 @@ import type { Actor } from "@/core/session";
 import { fmt, takeRate } from "@/core/money";
 import type { Workspace } from "./workspace-queries";
 
-export type TodoKind = "decide" | "sign_off" | "yours" | "rule" | "repeat" | "idea" | "failed" | "price";
+export type TodoKind = "decide" | "sign_off" | "yours" | "rule" | "repeat" | "idea" | "suggested" | "failed" | "price";
 export type TodoAnswer = { label: string; href: string; /** the one Pantara AI recommends */ recommended?: true };
 export type Todo = {
   key: string; kind: TodoKind; title: string; about: string;
@@ -19,13 +19,13 @@ export type Todo = {
 const DAY = 86_400_000;
 const AUTO_APPROVE_DAYS = 3; // delivered work not answered in 3 days is approved (the fee rules)
 const withFee = (minor: bigint, currency: string) => fmt(minor + takeRate(minor), currency);
-const KIND_ORDER: Record<TodoKind, number> = { sign_off: 0, decide: 1, rule: 2, repeat: 3, idea: 4, yours: 5, failed: 6, price: 7 };
+const KIND_ORDER: Record<TodoKind, number> = { sign_off: 0, decide: 1, rule: 2, repeat: 3, idea: 4, suggested: 5, yours: 6, failed: 7, price: 8 };
 
 /** One project's to-do list. `ws` is the project's workspace (the plans and their bricks) as the page already read it. */
 export async function todoOf(project: { id: string; code: string; title: string; company_id: string }, actor: Actor, ws: Workspace[], now = new Date()): Promise<Todo[]> {
   if (actor.companyId !== project.company_id) return [];
   const p = { projectCode: project.code, projectTitle: project.title };
-  const [jobs, asks, rules, ideas, repeats] = await Promise.all([
+  const [jobs, asks, rules, ideas, repeats, suggested] = await Promise.all([
     db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id")
       .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.delivered_at"])
       .where("pj.project_id", "=", project.id).where("j.company_id", "=", project.company_id).where("j.state", "in", ["open", "delivered"]).execute(),
@@ -35,6 +35,8 @@ export async function todoOf(project: { id: string; code: string; title: string;
     db().selectFrom("project_ideas").select(["id", "move", "noticed", "cost_minor", "cost_credits", "currency", "expected", "who", "created_at"]).where("project_id", "=", project.id).where("state", "=", "waiting").execute(),
     // a repeating plan's new period waits for a yes: switched to post on its own and held back by a limit, or never switched on (Part 5 item 58.2)
     db().selectFrom("studio_plans").select(["id", "title", "objective", "rows", "auto_post", "auto_held_why"]).where("project_id", "=", project.id).where("company_id", "=", project.company_id).where("cadence", "in", ["weekly", "monthly"]).execute(),
+    // jobs the project's members suggested (Checklist 96): the owner or a manager adds them as bricks or sets them aside
+    db().selectFrom("project_job_suggestions as s").innerJoin("persons as p", "p.id", "s.by_person_id").select(["s.id", "s.title", "s.why", "p.name", "p.email"]).where("s.project_id", "=", project.id).where("s.state", "=", "waiting").orderBy("s.created_at").execute(),
   ]);
   const out: Todo[] = [];
   for (const j of jobs) {
@@ -74,6 +76,8 @@ export async function todoOf(project: { id: string; code: string; title: string;
   for (const i of ideas) out.push({ ...p, key: `idea:${i.id}`, kind: "idea", title: i.move, about: `${i.noticed} It is over your limits, so it waits for you.`, options: ["Do it", "Not now"],
     recommendation: i.expected, cost: i.cost_minor != null ? withFee(BigInt(i.cost_minor), i.currency) : i.cost_credits != null ? `${i.cost_credits} credits` : null, deadline: null,
     answers: [{ label: "Do it", href: `/projects/${project.code}?idea=${i.id}#ideas`, recommended: true }, { label: "Not now", href: `/projects/${project.code}?idea=${i.id}#ideas` }] });
+  for (const s of suggested) out.push({ ...p, key: `suggested:${s.id}`, kind: "suggested", title: s.title, about: `${s.name ?? s.email.split("@")[0]} suggests this job${s.why ? `: ${s.why}` : "."}`, options: ["Add it as a brick", "Not now"],
+    recommendation: null, cost: null, deadline: null, answers: [{ label: "Decide", href: `/projects/${project.code}#people`, recommended: true }] });
   return out.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.deadline?.getTime() ?? Infinity) - (b.deadline?.getTime() ?? Infinity));
 }
 

@@ -12,7 +12,7 @@ const ENDED = new Set(["withdrawn", "expired", "handed_back"]);
 export function mapOf(p: ProjectView, ws: Workspace[], tz: Fmt, opts: { samples: boolean }): MapNode[] {
   const jobs = p.jobs.map((j) => ({
     id: j.id, code: j.code, title: j.title, state: j.state, label: stateHue(j.state).label, derived: j.derived, mine: j.mine,
-    field_name: j.field_name, hue_solid: j.hue_solid, hue_deep: j.hue_deep, price: fmt(j.price, j.currency), holder_name: j.holder_name,
+    field_name: j.field_name, hue_solid: j.hue_solid, hue_deep: j.hue_deep, price: j.priceHidden ? "Price not shared" : fmt(j.price, j.currency), holder_name: j.holder_name,
     due: j.deadline && !DONE.has(j.state) && !ENDED.has(j.state) ? fmtDate(j.deadline, tz) : null, waitsOn: j.waitsOn, blockedBy: j.blockedBy, unseenBlockers: j.unseenBlockers, frees: j.frees,
   }));
   const bricks = ws.flatMap((w) => [...w.done, ...w.market]).map((b) => ({

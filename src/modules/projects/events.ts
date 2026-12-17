@@ -137,3 +137,14 @@ onEvent("seo.site_checked", "projects.siteDown", async (e, tx) => {
   const d = (e.data ?? {}) as { companyId?: string; host?: string; problems?: number | null; blocked?: boolean };
   if (d.companyId && d.host && d.problems === null && !d.blocked) await siteDown(tx, d.companyId, d.host); // a site that blocked the check is not down: "couldn't read"
 });
+
+// every project has one owner (Checklist 96): the person who started it when they own the company, else the company's first owner; whoever
+// else started it runs it as a manager through their company role
+onEvent("project.created", "projects.owner", async (e, tx) => {
+  if (await tx.selectFrom("project_roles").select("person_id").where("project_id", "=", e.subjectId).where("role", "=", "owner").executeTakeFirst()) return;
+  const p = await tx.selectFrom("projects").select("company_id").where("id", "=", e.subjectId).executeTakeFirst();
+  if (!p) return;
+  const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", p.company_id).where("role", "=", "owner").where("removed_at", "is", null).orderBy("created_at").execute();
+  const who = owners.find((o) => o.person_id === e.actorPersonId)?.person_id ?? owners[0]?.person_id;
+  if (who) await tx.insertInto("project_roles").values({ project_id: e.subjectId, person_id: who, role: "owner", added_by: e.actorPersonId }).onConflict((oc) => oc.doNothing()).execute();
+});
