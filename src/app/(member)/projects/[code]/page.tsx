@@ -62,6 +62,8 @@ import { pickerChoices } from "@/core/engine/efforts";
 import { ownKeyInUse } from "@/modules/companies/queries";
 import { quote } from "@/modules/assistant/queries";
 import { jobCards } from "./cards";
+import { moneyProfitOf } from "@/modules/projects/money-profit-queries";
+import { MoneyProfit, moneyLine } from "@/modules/projects/ui/MoneyProfit";
 import { headline } from "@/core/text";
 import { plansMetaOf } from "@/modules/projects/plans-queries";
 import { planCard, basicsCard, orderCards, brickDone, arrowsOf } from "@/modules/projects/plans-map";
@@ -136,6 +138,9 @@ export default async function Project({ params, searchParams }: { params: Promis
     ...metas.flatMap((m) => { const w = ws.find((x) => x.planId === m.id); if (!w) return []; const pot = pots?.pots.find((x) => x.planId === m.id); return [planCard(m, w.bricks ?? [...w.done, ...w.market], { dues: w.dues ?? {}, takers, pot: pot && { name: pot.name, currency: pot.currency, figures: pot.figures }, titleOf: (o) => headline(o, 120), plansDone, now: new Date(now) })]; }),
   ]);
   void arrowsOf;
+  // Money & profit (Checklist 42): one model for every figure, the cost to start from the page's own plan total
+  const money = p.isOwner ? await moneyProfitOf(actor, p.id, { work: planNowAll.money, weeks: planNowAll.weeks }) : null;
+  void moneyLine;
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   const planNowAll = planFigures(ws, p.jobs, p.isOwner ? p.jobs.filter((j) => j.state === "delivered") : []); // the whole work for the head's ring and the Summary (design/35)
@@ -167,7 +172,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
         {p.isOwner && <section id="todo" aria-labelledby="todo-h" className="scroll-mt-4 grid gap-3 min-w-0"><div className="flex items-baseline justify-between gap-3 flex-wrap"><h2 id="todo-h" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">To do</h2><span className="text-[12.5px] text-ink-3">{todoLine(todos)}</span></div><TodoList items={todos} tz={tz} /></section>}
         {p.isOwner && <PlansMap cards={planCards} code={p.code} projectId={p.id} canEdit={canEdit} gate={gate()} dueSays={(d) => fmtDate(new Date(`${d}T12:00:00Z`), tz)} />}
-        {p.isOwner && planNowAll.start && planNowAll.startPlan && <div id="money" className="scroll-mt-4"><StartMoney s={planNowAll.start} planId={planNowAll.startPlan} paysBack={paybackDate(planNowAll.start, planNowAll.weeks, new Date(now))} canEdit={canEdit} /></div>}
+        {money && <MoneyProfit read={money} gate={canEdit ? allowed(actor, "job.poster", { companyId: p.company_id }) : canAct} />}
         <div className="grid gap-5 min-w-0">
           <section aria-label="More about this project" className="border-t border-line min-w-0">
             {p.isOwner && <div id="ideas" className="scroll-mt-4"><Fold title="Ideas from Pantara AI" hash="ideas" line={aiIdeasLine(ideaRows)} short={String(ideaRows.length)} open={typeof sp.idea === "string"}><Ideas ideas={ideaRows} plans={planCards.filter((c) => !c.basics).map((c) => ({ id: c.planId, goal: c.goal }))} canEdit={canEdit} gate={gate()} open={typeof sp.idea === "string" ? sp.idea : undefined} /></Fold></div>}
