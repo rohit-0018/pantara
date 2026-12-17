@@ -40,8 +40,7 @@ export function MarketRow({ j, solids, typical, facts, tz, canSave }: {
               <CompanyMark handle={j.poster_handle} logo={j.poster_logo} size={16} /><span className="truncate max-w-[22ch]"><Faced face={j.poster_face}>{j.poster_name}</Faced></span>
               {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-gold-deep)" }} title="Their Trust Score">{j.poster_score}</span>}
             </Link>
-            <span className="font-mono">{j.code}</span>
-            {step ? <span className="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[1px] font-semibold text-ink-2" title={`Step ${step.step} of ${step.of} in project ${step.code}`}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: hue.solid }} />Step <span className="font-mono">{step.step}/{step.of}</span></span> : <span>Stands alone</span>}
+            {step ? <span className="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[1px] font-semibold text-ink-2" title={`Step ${step.step} of ${step.of} in a project`}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: hue.solid }} />Step {step.step} of {step.of}</span> : <span>Stands alone</span>}
             {j.visibility === "society" && <span className="font-semibold" title="Posted to a room: only its members see it">Room members only</span>}
             {cut && <span className="font-semibold" style={{ color: "var(--color-disputed)" }} title="Posted again after nobody took it">Re-cut {fmtDate(cut.at, tz)}{off !== null && <> · was <s>{fmt(cut.from, cut.currency)}</s></>}</span>}
             {looks > 0 && <span>{looks} {looks === 1 ? "look" : "looks"}</span>}
@@ -50,13 +49,13 @@ export function MarketRow({ j, solids, typical, facts, tz, canSave }: {
           {waits && (
             <span className="flex items-center gap-1.5 flex-wrap text-[11.5px] text-ink-3">
               <span aria-hidden className="w-1.5 h-1.5 rounded-[2px] bg-ink-4" />
-              {/* said plainly when the thing it waits for is a numbered step of the same project; a bare code only for a job elsewhere */}
+              {/* said plainly when the thing it waits for is a numbered step of the same project; "another job" for one elsewhere (Checklist 35: no ids on a card) */}
               Cannot start yet: it waits for
               {[...waits.codes].sort((a, z) => (a.step ?? 999) - (z.step ?? 999)).slice(0, 2).flatMap((c, i) => [
                 i > 0 && <span key={`and-${c.code}`}>and</span>,
-                <Link key={c.code} href={`/jobs/${c.code}`} className={`relative z-[1] font-semibold text-ink-2 hover:underline ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</Link>,
+                <Link key={c.code} href={`/jobs/${c.code}`} className="relative z-[1] font-semibold text-ink-2 hover:underline">{c.step ? `Step ${c.step}` : "another job"}</Link>,
               ])}
-              {waits.codes.length > 2 && <span className="font-mono">+{waits.codes.length - 2}</span>}
+              {waits.codes.length > 2 && <span>+{waits.codes.length - 2}</span>}
               {waits.unseen > 0 && <span>{waits.codes.length ? `and ${waits.unseen} you cannot see` : `${waits.unseen} ${waits.unseen === 1 ? "job" : "jobs"} you cannot see`}</span>}
               {waits.depth > 1 && <span>· {waits.depth} in line before it</span>}
               to finish first

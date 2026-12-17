@@ -192,7 +192,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
     CONSISTENT_LINE,
-    BRIEF_LINE, style === "operator" ? OPERATOR_LINE : PLAIN_LINE, SHAPE_LINE, INPUTS_FIRST, SHOW_LINE, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
+    BRIEF_LINE, style === "operator" ? OPERATOR_LINE : PLAIN_LINE, VOICE_LINE, SHAPE_LINE, INPUTS_FIRST, SHOW_LINE, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
     // a one-line opinion or broad question gets the view, not a report (client call 2026-11-26, 17:22: "Way too much text. Look at Claude";
     // live Studio test, 2026-11-30: 1,484 characters for "what do you think about the crypto market?")
@@ -214,7 +214,7 @@ export async function offerPost(input: Record<string, unknown>, shows: unknown, 
   if (ctx.postOffered) return null;
   const pending = await db().selectFrom("agent_proposals").select("input").where("thread_id", "=", ctx.threadId).where("act", "=", "studio.postPlan").where("state", "=", "pending").where("expires_at", ">", new Date()).execute();
   const waiting = pending.flatMap((x) => { const i = x.input as { planId?: string; seqs?: number[] }; return i.planId === p.id ? i.seqs ?? p.rows.map((r) => r.seq) : []; });
-  const ready = p.rows.filter((r) => seqs.has(r.seq) && !waiting.includes(r.seq) && !r.postedJobId && r.price !== null && JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price.toString(), currency: r.currency, criteria: r.criteria.map((text) => ({ text })) }).success).map((r) => r.seq);
+  const ready = p.rows.filter((r) => seqs.has(r.seq) && !waiting.includes(r.seq) && !r.postedJobId && r.price !== null && JobBody.safeParse({ title: r.title, description: r.scope || r.title, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price.toString(), currency: r.currency, criteria: r.criteria.map((text) => ({ text })) }).success).map((r) => r.seq);
   if (!ready.length) return null;
   const c = await callTool("studio_postPlan", { planId: p.id, seqs: ready, intent: said }, { ...ctx, projectId: null });
   if (c.kind === "proposed") ctx.postOffered = true;
@@ -413,6 +413,8 @@ export function cantLast(parts: Part[]): void {
 }
 
 /** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
+/** Who is spoken to, and what never shows (Checklist 35). Read with every turn, in either style. */
+export const VOICE_LINE = "Speak to the person as you: never write about them in the third person (not \"the member\", \"the user\", \"the owner\", \"the client\"), in a reply, an objective, a title, a job, an assumption or a piece. Everything you write is read by them or, for a job, by the person who does it, so it never carries notes about this conversation (that questions were skipped or not answered), project, plan or row ids, tool names, or words like model, prompt, tokens or LLM: say Pantara AI. A job's title and scope say only the work; the owner's own money and private facts stay out of them.";
 /** The member chose operator answers in Settings: dense and exact, the reverse of PLAIN_LINE (client feedback 2026-11-29). */
 export const OPERATOR_LINE = "This member chose operator answers: write for someone who knows business and their field. Dense and exact; use the field's terms without explaining them; skip the basics and the reassurance; tables and figures over prose where they are clearer. When you ask them something, give the choices in a line each, the one that fits them best marked recommended.";
 /** Every answer to the point, in pointers, its key words picked out (owner 2026-12-05: "one-liners like other platforms… bold, italics"). */

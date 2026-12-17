@@ -36,8 +36,9 @@ the client's own screenshots in SCOPE Figures 5–9.
   a `hidden` option is a placeholder and is not listed. Hover is a soft fill; the keyboard adds a
   persimmon bar; resting the mouse at the list's edge scrolls it. A scroll closes the list only
   when it moves the select (a smooth scroll's last frame or another box scrolling leaves it open).
-- **Three faces**: Archivo for display (≥28px, weight ≤900, line-height 0.88, tracking
-  −0.04em), Inter for UI, JetBrains Mono for figures, codes and ids. Nine-rung scale:
+- **One face** (Checklist 35, 2026-12-17; was Archivo, Inter and JetBrains Mono): Inter for everything. `font-display`
+  (≥28px, weight ≤900, line-height 0.88, tracking −0.04em) and `font-mono` (tabular figures) are still the class names, both
+  Inter; only code shown as code (`code`, `pre`) uses the system monospace, which no page loads. Nine-rung scale:
   10 / 11.5 / 13 / 15 / 17.5 / 20 / 24 / 32 / 44.
 - **Figures are drawn, not written**: Dial, Deplete, StackBar, Area, Columns, SpringNum
   from `draw.tsx`; every number springs to its value and never sits at zero when settled.
