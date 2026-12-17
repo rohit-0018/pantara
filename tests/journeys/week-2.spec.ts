@@ -210,6 +210,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.getByRole("tab", { name: "Post" }).click(); // the rail's "Open project" opens the project; posting rows is the Post tab
   await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)
   await page.locator('input[name="seqs"][value="4"]').uncheck();
+  await page.getByLabel(/^I've checked these/).check(); // the owner's tick before work goes out (Checklist 54, design/53)
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
   const project = page.url();
