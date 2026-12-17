@@ -29,6 +29,8 @@ import { JobBody } from "@/modules/jobs/schema";
 import { enqueue } from "@/core/jobs";
 import { heldNow, type HeldRow } from "../held";
 import { cutEconomics } from "../startup";
+import { learnedOf, withLearned, isLearned } from "../template-learning";
+import type { TemplateRow } from "../template-row";
 import { locksOf } from "../locks";
 import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview, withOwnerActs, renumberText } from "@/core/engine/cut";
@@ -44,7 +46,8 @@ export type Estimate = { cost: Record<string, string>; weeks: number | null; thi
 
 /** A row's price from settled work where it has none, or only a model's estimate (user decision 2026-11-08); a member's or an earlier settled price stands. */
 export function settledPrice(r: PlanRow, p50: bigint | null, n: number, settle: boolean): PlanRow {
-  if (p50 === null || (r.price != null && (r.priceFrom !== "estimate" || !settle || isFixedFee(r.priceSource)))) return { ...r, price: r.price ?? null };
+  // a price learned from this template's own finished projects stands like an official fee: it is the same job, not just the same type (Checklist 32)
+  if (p50 === null || (r.price != null && (r.priceFrom !== "estimate" || !settle || isFixedFee(r.priceSource) || isLearned(r.priceSource)))) return { ...r, price: r.price ?? null };
   return { ...r, price: p50, priceFrom: "settled", priceSource: `settled work, ${n} job${n === 1 ? "" : "s"}` };
 }
 
@@ -115,7 +118,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
   return { rows: out, estimate: { cost: Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, v.toString()])), weeks: weeks === null ? null : Math.round(weeks * 10) / 10, thinRows: out.filter((r) => priced[r.seq]?.thin).map((r) => r.seq), priced } };
 }
 
-async function registryAndTemplates(tx: Db, companyId: string): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
+async function registryAndTemplates(tx: Db, companyId: string, currency: string): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
   // only types in open fields: a cut must never land a row where nothing can be posted (QA row 36)
   const types = await tx.selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name", "job_types.active"]).where("f.open", "=", true).execute();
   // a trade written up in a field that is not open yet is not offered either: its rows would all be dropped, and its words would still
@@ -124,10 +127,13 @@ async function registryAndTemplates(tx: Db, companyId: string): Promise<{ regist
     // the platform's trades and this company's own: another company's kept trade is its own, never offered here (item 34)
     .where((eb) => eb.or([eb("cut_templates.source", "=", "platform"), eb("cut_templates.company_id", "=", companyId)])).orderBy("confidence", "desc").execute();
   const fields = await tx.selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
+  // what each template's jobs really cost on finished projects, in this company's currency: a job three projects finished prices from them (Checklist 32)
+  const outcomes = temps.length ? await tx.selectFrom("cut_template_outcomes").select(["label", "row_title", "currency", "price", "days"]).where("label", "in", temps.map((t) => t.label)).where("currency", "=", currency).execute() : [];
+  const learned = new Map([...new Set(outcomes.map((o) => o.label))].map((l) => [l, learnedOf(outcomes.filter((o) => o.label === l))]));
   return {
     fields,
     registry: types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: t.active })),
-    templates: temps.map((t) => ({ label: t.label, title: t.title, field: t.field_id, matches: t.matches, rows: t.rows as CutTemplate["rows"], source: t.source, confidence: Number(t.confidence), questions: questionsOf(t.questions) })),
+    templates: temps.map((t) => ({ label: t.label, title: t.title, field: t.field_id, matches: t.matches, rows: (learned.has(t.label) ? withLearned(t.rows as TemplateRow[], learned.get(t.label)!, currency) : t.rows) as CutTemplate["rows"], /* stored loose, read by normaliseCut */ source: t.source, confidence: Number(t.confidence), questions: questionsOf(t.questions) })),
   };
 }
 
@@ -174,7 +180,7 @@ export const decompose = defineAct({
       const pr = await db().selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
       if (!pr || pr.company_id !== actor.companyId) throw new Refused("No such project.", "not-found");
     }
-    const { registry, templates, fields } = await registryAndTemplates(db(), actor.companyId!);
+    const { registry, templates, fields } = await registryAndTemplates(db(), actor.companyId!, ownCurrency(actor));
     const eng = await engine(); const currency = ownCurrency(actor); const pick = input.template ? null : pickModel(input.__model); // a trade picked from the list is cut by the rules, so no model is weighed
     // metering runs in its own transactions: a refusal later rolls the act back, the engine_calls row and the refund stay
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => {
@@ -282,7 +288,7 @@ export const tailorPlan = defineAct({
   async run({ input, actor, tx, emit }) {
     const p = await ownPlan(tx, actor, input.planId);
     if (p.state === "posted" || (p.rows as { postedJobId?: string | null }[]).some((r) => r.postedJobId)) throw new Refused("Rows of this plan are posted already, so it is not remade; edit the rows by hand instead.", "posted");
-    const { registry, templates } = await registryAndTemplates(tx, actor.companyId!);
+    const { registry, templates } = await registryAndTemplates(tx, actor.companyId!, ownCurrency(actor));
     const t = templates.find((x) => x.label === p.template_label);
     if (!t || !t.questions?.length) throw new Refused("This plan was not cut from a template that asks questions.", "no-questions");
     const answers = answersFor(t.questions, input.answers);

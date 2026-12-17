@@ -23,7 +23,7 @@ for (const [i, j] of JOB_TYPES.entries()) {
 for (const c of [...CUT_TEMPLATES.map((t) => ({ ...t, questions: CUT_QUESTIONS[t.label] ?? [] })), ...BASE_TEMPLATES, ...STARTER_TEMPLATES]) { // the Studio's Templates row (client call 2026-11-13)
   const questions = JSON.stringify(c.questions); // what the template asks before it fits (0050)
   await d.insertInto("cut_templates").values({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence, questions })
-    .onConflict((oc) => oc.column("label").doUpdateSet({ title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence, questions }).where("cut_templates.source", "=", "platform")).execute();
+    .onConflict((oc) => oc.column("label").doUpdateSet({ title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence, questions }).where("cut_templates.source", "=", "platform").where("cut_templates.edited_at", "is", null)).execute(); // a template an operator changed on /ops/templates is theirs from then on (Checklist 32)
 }
 for (const t of [TERMS_V1, DATA_POLICY_V1]) {
   await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material, announced_at: new Date() /* the first version is accepted at Join, never announced (26 N-7) */ })
