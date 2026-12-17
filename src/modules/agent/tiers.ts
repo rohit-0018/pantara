@@ -115,6 +115,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "projects.setPlan": "commit", "projects.newPlan": "commit", "studio.doIdea": "commit", "studio.dismissIdea": "commit",
   "projects.setPot": "commit", "projects.removePot": "money", "projects.undoPotChange": "commit", "projects.keepPot": "commit", "projects.dismissSwitchIdea": "commit",
   "projects.setEstimates": "commit", "projects.setPlanResult": "commit", // Money & profit (Checklist 42, 66): the owner's estimates and what a plan brought in
+  "projects.setBriefs": "commit", "projects.setAlert": "commit", // briefs and alerts (Checklist 38): the owner's switches, a proposal the owner confirms
   "projects.setRule": "commit", "projects.switchRule": "commit", "projects.removeRule": "commit", "projects.putOffRuleWork": "commit", "projects.undoRuleChange": "commit", // Rules (Checklist 7-10): a proposal the owner confirms
   "projects.setManagerLimit": { never: "How far managers may set pots is the owner's own choice, made on the project page." }, // a proposal changes nothing until the owner says yes (design/39)
 

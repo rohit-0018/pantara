@@ -70,6 +70,8 @@ import { planCard, basicsCard, orderCards, brickDone, arrowsOf } from "@/modules
 import { PlansMap } from "@/modules/projects/ui/PlansMap";
 import { todoOf, todoLine } from "@/modules/projects/todo-queries";
 import { TodoList } from "@/modules/projects/ui/TodoList";
+import { Briefs } from "@/modules/projects/ui/Briefs";
+import { briefsOf } from "@/modules/projects/brief-queries";
 import { ideasOf } from "@/modules/projects/ideas-queries";
 import { Ideas, ideasLine as aiIdeasLine } from "@/modules/projects/ui/Ideas";
 import { whoOf } from "@/modules/projects/who-queries";
@@ -170,6 +172,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         {!lead.ok && <WhyNot why={lead.why} />}
         <Invitation p={p} gate={gate} />
         {sharedBrief && <section aria-labelledby="sb-h" className="grid gap-3 rounded-[20px] border border-line bg-surface p-4 md:p-5"><h2 id="sb-h" className="text-[15px] font-semibold text-ink">About {sharedBrief.project}</h2><SharedBrief brief={sharedBrief} /></section>}
+        {p.isOwner && <Briefs read={await briefsOf(actor, p.id)} tz={tz} />}
         {p.isOwner && <section id="todo" aria-labelledby="todo-h" className="scroll-mt-4 grid gap-3 min-w-0"><div className="flex items-baseline justify-between gap-3 flex-wrap"><h2 id="todo-h" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">To do</h2><span className="text-[12.5px] text-ink-3">{todoLine(todos)}</span></div><TodoList items={todos} tz={tz} /></section>}
         {p.isOwner && <PlansMap cards={planCards} code={p.code} projectId={p.id} canEdit={canEdit} gate={gate()} dueSays={(d) => fmtDate(new Date(`${d}T12:00:00Z`), tz)} />}
         {money && <MoneyProfit read={money} gate={canEdit ? allowed(actor, "job.poster", { companyId: p.company_id }) : canAct} />}

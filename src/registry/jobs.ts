@@ -6,6 +6,7 @@ import "@/modules/accounts/mail";
 import "@/modules/notifications/mail";
 import "@/modules/seo/mail";
 import "@/modules/support/mail";
+import "@/modules/projects/mail";
 import "@/modules/accounts/jobs";
 import "@/modules/notifications/jobs";
 import "@/modules/jobs/jobs";
