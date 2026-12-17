@@ -90,6 +90,34 @@ what-you-have question (`db/seed/system/cut-have.ts`, 2–4 answers each: the co
 security team on call, the permit…) gathers the yes/no questions they asked one at a time ("Is the company already formed?"), which it
 replaces (`folds`). The swimming pool gained heating and a safety cover, the front end designed screens and a phone app.
 
+## Templates as data an operator keeps (Checklist 32, built 2026-12-17)
+
+"Templates are stored as data, not code. Each template shows what the founder's answers changed. Templates get better as real projects
+finish." Why: adding a new industry should need no developer time.
+
+- **Kept on /ops/templates, not in code.** The release still writes the shipped templates (`scripts/seed-system.ts`), but never one an
+  operator has changed (`cut_templates.edited_at`, 0155). The list shows every platform template: its field, jobs, questions, how many plans
+  were cut from it and how many of their jobs finished. **A new industry**: the operator cuts the business in their own Studio (asking it to
+  research the costs), checks the jobs, and pastes the plan's link with the name a founder would say (`studio.templateFromPlan`). It becomes
+  `starter-<name>`, on the Studio's Templates row at once with its drawn picture, its jobs as cut and their prices as the template's
+  estimate. Only the operator's own company's plans can be used. **Changing one** (`studio.editTemplate`, `/ops/templates/<label>`): the
+  name, the words that find it, each job's title, phase, price and what is in and out, a job removed or added, and the questions.
+- **Questions as plain lines** (`studio/template-text.ts`), not JSON: a question on its own line ("(several)" for ticks), "Why: …" and each
+  answer as "- [short-name] Label", then "· drops 2, 3" or "· adds Title (FIELD/TYPE)". It reads back exactly what it writes (all 19 starters
+  are checked), so changing one word changes only that word; a line it cannot read is refused with its number and why ("Questions, line 5:
+  "drops 3": the template has no job 3.").
+- **Stored as the cut reads it** (`studio/template-row.ts`): a price in whole units with the page it rests on, Pantara AI's marking as its
+  kind and hours, the same loose shape the seed writes and `normaliseCut` reads.
+- **What the answers changed, kept where the plan is.** The plan's Jobs tab and the project page have a "From a template" fold
+  (`TemplateChanges`, from `templateChanges`): the template, each answer, and the jobs it left out or added; "as written" when nothing was
+  answered. The conversation's opening summary says the same.
+- **Better as projects finish** (`studio/template-learning.ts`). When a job posted from a plan cut from a template is confirmed
+  (`studio.templateOutcome` on `job.confirmed`), its price and the days from taken to confirmed are kept against the template's job of that
+  title (`cut_template_outcomes`; a job the template never had, such as one renamed by hand, is not). From the third, the next plan cut from
+  the template prices that job at their middle, in the member's currency, and says where it came from ("Estimate, from 3 finished projects on
+  this template"); settled work of the job type no longer replaces it, as with an official fee, which a learned price never replaces. The
+  template's page shows each job's count, middle price and days. The wider outcomes library (who did it best, what result it got) is item 72.
+
 ## Tests
 
 - `studio/__tests__/template-questions.test.ts`: every starter's questions are whole (4–6, what-you-have first and multi, a why on each,
@@ -101,6 +129,9 @@ replaces (`folds`). The swimming pool gained heating and a safety cover, the fro
 - `agent/__tests__/call-nov24-engine.test.ts`: the offer is drawn as a card with the template's counts, never one find_template would not
   give, never in a project, no chips beside it, kept in the turn's words.
 - `studio/__tests__/tailor.test.ts`: the plan page's ticks read as a list and fit the plan.
+- `studio/__tests__/templates-as-data.test.tsx` (Checklist 32): the question lines read back what they write for every starter and name a
+  bad line; an operator makes a template from their own plan (not another company's; not a member) and changes its jobs and questions; the
+  answers' changes on the plan and project; outcomes kept once per confirmed job, and the third prices the next cut; an official fee stands.
 
 ## Not yet
 

@@ -296,10 +296,14 @@ function gateOf(raw: Loose): { measure: string; pass: string } | null {
   return measure && pass ? { measure, pass } : null;
 }
 
+/** A template job's price learned from the projects that finished it (studio/template-learning, Checklist 32): its source in words. */
+export const LEARNED_SOURCE = /^\d+ finished projects on this template$/;
 /** A model's estimate in whole units, as minor units, with the url it rests on or null (user decision 2026-11-08). */
 function estimateOf(raw: Loose): { estimate?: CutRow["estimate"] } {
   if (typeof raw.estimate !== "number" || !Number.isFinite(raw.estimate) || raw.estimate <= 0) return {};
-  const source = typeof raw.estimateSource === "string" && /^https?:\/\/\S+$/i.test(raw.estimateSource.trim()) ? raw.estimateSource.trim().slice(0, 300) : null;
+  const said = typeof raw.estimateSource === "string" ? raw.estimateSource.trim() : "";
+  // a url, or a template's price learned from its own finished projects (Checklist 32), which says so in words
+  const source = /^https?:\/\/\S+$/i.test(said) || LEARNED_SOURCE.test(said) ? said.slice(0, 300) : null;
   return { estimate: { minor: String(Math.min(Math.round(raw.estimate * 100), 1_000_000_000)), source } };
 }
 /** Official fees, the same wherever the member is (client call 2026-11-21, 01:14:29): a row that is only the filing costs the fee, sourced. */

@@ -2,12 +2,14 @@
 // plan suggests: a budget pot sized to the plan's jobs with Pantara's fee, kept only when the owner says so; the switches the plan suggests,
 // each switched on only by the owner; and the business memory the plan's own words and budget give, where the memory has nothing yet.
 // Nothing is posted, held or spent here.
+import { sql } from "kysely";
 import { onEvent } from "@/core/events";
 import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
 import { founderFacts, FACT_KINDS } from "@/modules/agent/founder";
 import { economicsOf } from "./startup";
 import { switchIdeas, suggestedPot } from "./make-project";
+import { questionsOf } from "@/core/engine/tailor";
 import type { PlanRow } from "./schema";
 
 onEvent("project.created", "studio.makeProject", async (e, tx) => {
@@ -41,4 +43,26 @@ onEvent("project.created", "studio.makeProject", async (e, tx) => {
     if (f) await tx.insertInto("business_memory").values({ company_id: p.company_id, kind, value: f.value.slice(0, 120), said: f.said.slice(0, 220), person_id: e.actorPersonId, thread_id: null })
       .onConflict((c) => c.columns(["company_id", "kind"]).doNothing()).execute();
   }
+});
+
+// Templates get better as real projects finish (Checklist 32): a confirmed job posted from a plan cut from a template is one outcome of the
+// template's job of that title, what it really cost and the days from taken to confirmed. Once three have finished, the next plan cut from
+// the template prices that job from them (template-learning). Kept once per job; a plan renamed by hand keeps the template job's title only
+// while the row still has it.
+onEvent("job.confirmed", "studio.templateOutcome", async (e, tx) => {
+  const job = await tx.selectFrom("jobs").select(["id", "price", "currency", "accepted_at", "confirmed_at"]).where("id", "=", e.subjectId).executeTakeFirst();
+  if (!job) return;
+  const plan = await tx.selectFrom("studio_plans").select(["template_label", "rows"]).where("template_label", "is not", null)
+    .where(sql<boolean>`rows @> ${JSON.stringify([{ postedJobId: job.id }])}::jsonb`).executeTakeFirst();
+  if (!plan?.template_label) return;
+  const t = await tx.selectFrom("cut_templates").select(["rows", "questions"]).where("label", "=", plan.template_label).executeTakeFirst();
+  const row = ((plan.rows ?? []) as PlanRow[]).find((r) => r.postedJobId === job.id);
+  if (!t || !row) return;
+  // the template's own jobs and the ones its answers add: a title the template never had is the member's own job, not the template's
+  const titles = new Set([...((t.rows ?? []) as { title: string }[]), ...questionsOf(t.questions).flatMap((q) => q.options.flatMap((o) => o.add ?? []))].map((r) => r.title.trim().toLowerCase()));
+  if (!titles.has(row.title.trim().toLowerCase())) return;
+  const at = job.confirmed_at ?? new Date();
+  const days = job.accepted_at ? Math.max(0, Math.round(((+at - +job.accepted_at) / 86_400_000) * 100) / 100) : null;
+  await tx.insertInto("cut_template_outcomes").values({ job_id: job.id, label: plan.template_label, row_title: row.title.trim().slice(0, 300), currency: job.currency, price: job.price.toString(), days: days === null ? null : String(days), confirmed_at: at })
+    .onConflict((c) => c.column("job_id").doNothing()).execute();
 });

@@ -13,6 +13,9 @@ import { typicalPrices } from "@/modules/prices/queries";
 import { fieldHues } from "./studio-queries";
 import { chainWeeks, sizedWeeks } from "./board";
 import { toCard, byOrder, compact, type TemplateCard, type Typical } from "./ui/templates/shape";
+import { learnedOf, LEARN_AFTER } from "./template-learning";
+import { questionsToText } from "./template-text";
+import { minorOf, type TemplateRow } from "./template-row";
 
 /** Platform templates only: a company's own trades are offered among the suggestions, by their own short titles. */
 export async function templateCards(currency = "GBP", companyId?: string | null): Promise<TemplateCard[]> {
@@ -126,4 +129,50 @@ export async function templateSummary(planId: string, companyId: string): Promis
     ai ? `Pantara AI can make ${ai} of these here; the rest go to companies on the Market when you post them.` : "Each job goes to companies on the Market when you post it.",
     "Check the prices on the map, then post the jobs you are ready for. Ask me to change anything.",
   ].filter(Boolean).join("\n\n");
+}
+
+/** Every platform template for the operator's Templates page (Checklist 32): its jobs and questions, how many plans were cut from it, how
+ *  many of their jobs have finished, and whether an operator has changed it (then the system seed leaves it alone). */
+export async function opsTemplates() {
+  const [rows, plans, done] = await Promise.all([
+    db().selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id")
+      .select(["cut_templates.label", "cut_templates.title", "cut_templates.rows", "cut_templates.questions", "cut_templates.edited_at", "f.name as field", "f.open"])
+      .where("cut_templates.source", "=", "platform").where("cut_templates.company_id", "is", null).orderBy("cut_templates.title").execute(),
+    db().selectFrom("studio_plans").select(["template_label", (eb) => eb.fn.countAll<string>().as("n")]).where("template_label", "is not", null).groupBy("template_label").execute(),
+    db().selectFrom("cut_template_outcomes").select(["label", (eb) => eb.fn.countAll<string>().as("n")]).groupBy("label").execute(),
+  ]);
+  const cut = new Map(plans.map((p) => [p.template_label!, Number(p.n)])), fin = new Map(done.map((d) => [d.label, Number(d.n)]));
+  return rows.map((t) => ({ label: t.label, title: t.title, field: t.field, open: t.open, jobs: Array.isArray(t.rows) ? t.rows.length : 0, questions: questionsOf(t.questions).length,
+    starter: t.label.startsWith("starter-"), plans: cut.get(t.label) ?? 0, finished: fin.get(t.label) ?? 0, editedAt: t.edited_at }));
+}
+
+/** One platform template as its operator page edits it: the jobs, the questions as plain lines, the open fields and job types for an added
+ *  job, and each job's finished figures (template-learning: three finished set its price). */
+export async function opsTemplate(label: string) {
+  const t = await db().selectFrom("cut_templates").select(["label", "title", "field_id", "matches", "rows", "questions", "edited_at"]).where("label", "=", label).where("source", "=", "platform").where("company_id", "is", null).executeTakeFirst();
+  if (!t) return null;
+  const [fields, types, outcomes, plans] = await Promise.all([
+    db().selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute(),
+    db().selectFrom("job_types").select(["code", "field_id", "name"]).where("active", "=", true).orderBy("code").execute(),
+    db().selectFrom("cut_template_outcomes").select(["row_title", "currency", "price", "days"]).where("label", "=", label).execute(),
+    db().selectFrom("studio_plans").select((eb) => eb.fn.countAll<string>().as("n")).where("template_label", "=", label).executeTakeFirstOrThrow(),
+  ]);
+  const learned = learnedOf(outcomes);
+  const rows = ((t.rows ?? []) as TemplateRow[]).map((r) => {
+    const all = [...learned].filter(([k]) => k.startsWith(`${r.title.trim().toLowerCase()}|`)).map(([, l]) => l);
+    return { ...r, minor: minorOf(r), finished: all.map((l) => ({ n: l.n, p50: l.p50.toString(), currency: l.currency, days: l.days, counts: l.n >= LEARN_AFTER })) };
+  });
+  const questions = questionsOf(t.questions);
+  return { label: t.label, title: t.title, field: t.field_id, matches: t.matches, rows, questions, questionsText: questionsToText(questions), editedAt: t.edited_at, fields, types, plans: Number(plans.n), learnAfter: LEARN_AFTER };
+}
+
+/** What a member's answers changed in a plan cut from a template (Checklist 32), for the plan and project pages: the template, each answer, and
+ *  the jobs it left out or added. Null for a plan not cut from a template's questions. Read only. */
+export async function templateChanges(planId: string, companyId: string): Promise<{ label: string; title: string; answers: { ask: string; said: string; dropped: string[]; added: string[] }[] } | null> {
+  const p = await db().selectFrom("studio_plans").select(["template_label", "template_answers"]).where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst();
+  if (!p?.template_label) return null;
+  const t = await db().selectFrom("cut_templates").select(["label", "title", "rows", "questions"]).where("label", "=", p.template_label).executeTakeFirst();
+  if (!t) return null;
+  const questions = questionsOf(t.questions);
+  return { label: t.label, title: t.title, answers: p.template_answers && questions.length ? tailorNotes(t.rows as CutRow[], questions, p.template_answers as Record<string, unknown>) : [] };
 }

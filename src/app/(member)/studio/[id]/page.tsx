@@ -25,6 +25,9 @@ import { HowCut } from "@/modules/studio/ui/HowCut";
 import { OpenHashTab } from "@/modules/studio/ui/PlanClient";
 import { PlanPost } from "@/modules/studio/ui/PlanPost";
 import { TailorPlan } from "@/modules/studio/ui/TailorPlan";
+import { TemplateChanges, fittedLine } from "@/modules/studio/ui/TemplateChanges";
+import { templateChanges } from "@/modules/studio/template-queries";
+import { Fold } from "@/ui/PageTabs";
 import { KeepTrade } from "@/modules/studio/ui/KeepTrade";
 import { projectHomeOf } from "@/modules/projects/ui/map-model";
 
@@ -46,6 +49,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   if (home) redirect(home);
   // asked only while nothing of the plan is posted: after that the plan is the record of what went out
   const asks = plan.state !== "posted" && !plan.rows.some((r) => r.postedJobId) ? await templateQuestions(plan.template_label) : null;
+  const fitted = await templateChanges(plan.id, actor.companyId); // what the founder's answers changed (Checklist 32)
   const shape = shapeOf(plan.rows);
   // the plan's Insights panel, as the Studio canvas draws it: the rail's Insights link lands here (#plan-insights)
   const board = boardOf(plan, hues, Object.fromEntries(types.map((t) => [t.code, t.name])), await boardExtras(plan));
@@ -76,6 +80,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
         <div id="plan-tabs" className="arrive min-w-0 scroll-mt-14" style={{ "--delay": "60ms" } as React.CSSProperties}>
           <PageTabs key={plan.id} label="The plan" tabs={[{ id: "jobs", label: "Jobs", count: plan.rows.length }, { id: "map", label: "Map" }, { id: "insights", label: "Insights" }, { id: "post", label: "Post" }]} panels={{
             jobs: <>
+              {fitted && <section aria-label="From a template" className="arrive"><Fold title="From a template" meta={fittedLine([fitted])}><TemplateChanges items={[fitted]} /></Fold></section>}
               {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string | string[]>} actor={actor} />}
               <PlanBoard plan={plan} fields={fields} types={types} hues={hues} actor={actor} aiSeqs={aiSeqs} doers={Object.fromEntries(board.bricks.map((b) => [b.seq, b.doer]))} />
             </>,

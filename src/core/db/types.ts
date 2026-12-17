@@ -662,10 +662,22 @@ export interface CrmWatches {
   target_company_id: string | null;
 }
 
+export interface CutTemplateOutcomes {
+  confirmed_at: Generated<Timestamp>;
+  currency: string;
+  days: Numeric | null;
+  job_id: string;
+  label: string;
+  price: Int8;
+  row_title: string;
+}
+
 export interface CutTemplates {
   company_id: string | null;
   confidence: Generated<Numeric>;
   created_at: Generated<Timestamp>;
+  edited_at: Timestamp | null;
+  edited_by: string | null;
   field_id: string;
   label: string;
   matches: Generated<string[]>;
@@ -2302,6 +2314,7 @@ export interface DB {
   crm_marks: CrmMarks;
   crm_topics: CrmTopics;
   crm_watches: CrmWatches;
+  cut_template_outcomes: CutTemplateOutcomes;
   cut_templates: CutTemplates;
   data_exports: DataExports;
   deletion_requests: DeletionRequests;
