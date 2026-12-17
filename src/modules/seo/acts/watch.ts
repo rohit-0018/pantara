@@ -5,6 +5,7 @@ import { may } from "@/core/authz";
 import { planFor } from "@/core/plans";
 import { fmtDate } from "@/core/when";
 import { sql } from "kysely";
+import { markSwitchedOn } from "@/core/switch-credits";
 import { WatchSiteInput } from "../schema";
 import { hostOf } from "../report";
 import { MAX_WATCHED, WATCH_MS } from "../watch";
@@ -31,6 +32,7 @@ export const watchSite = defineAct({
     if (others.length >= MAX_WATCHED) throw new Refused(`Up to ${MAX_WATCHED} sites are checked every week. Stop one first.`, "limit");
     const next = new Date(Date.now() + WATCH_MS), row = { person_id: actor.personId, markets: JSON.stringify(last.markets), next_at: next };
     await tx.insertInto("site_watches").values({ company_id: co, site: input.site, ...row }).onConflict((oc) => oc.columns(["company_id", "site"]).doUpdateSet(row)).execute();
+    await markSwitchedOn(tx, co, "site_watch", actor.personId); // its credits line was shown once, before (Checklist 43.1)
     await emit({ name: "seo.site_watch_set", subjectType: "company", subjectId: co, data: { site: input.site, on: true } });
     return did(`${host} is checked every week, next on ${fmtDate(next, actor.settings)}. You are told when something changes.`, { href: "/seo/site" });
   },

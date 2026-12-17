@@ -57,6 +57,7 @@ const schedules = [
   { name: "wire.news", cron: "*/10 * * * *", kind: "feed.news" }, // the Wire's breaking news from public feeds (client call 2026-11-26, 35:08)
   { name: "seo.weekly", cron: "45 * * * *", kind: "seo.weekly" }, // AI answers asked again every week, for the companies that switched it on (seo.setWeekly)
   { name: "seo.watch", cron: "50 * * * *", kind: "seo.watch" }, // a site checked again every week, for the companies that switched it on (seo.watchSite)
+  { name: "projects.creditWatch", cron: "*/10 * * * *", kind: "projects.creditWatch" }, // 80% of the month's credits: warned once, a top-up asked for or background AI work paused (core/switch-credits)
   { name: "network.watch", cron: "55 * * * *", kind: "network.watch" },
   { name: "whatsapp.sweep", cron: "45 3 * * *", kind: "whatsapp.sweep" }, // WhatsApp messages kept 30 days, then gone (connectors/jobs.ts)
   { name: "seo.firstPartyDaily", cron: "20 5 * * *", kind: "seo.firstPartyDaily" }, // the companies' Search Console and GA4 read again (GEO first-party data, seo/jobs.ts); nothing while the feature is hidden

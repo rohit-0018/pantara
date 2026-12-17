@@ -7,6 +7,7 @@ import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { ruleWords, valueWords, type RuleAction, type RuleWatch } from "./rules";
 import type { PotChange } from "./pot-queries";
+import { creditsLineOf, type CreditsLineData } from "@/core/switch-credits";
 
 export type RuleView = {
   id: string; watch: RuleWatch; host: string; line: number; action: RuleAction; active: boolean; says: string;
@@ -14,7 +15,7 @@ export type RuleView = {
   work: { title: string | null; brief: string | null; fieldId: string | null; criteria: string[]; priceMinor: bigint | null; currency: string; days: number | null };
 };
 
-export async function rulesOf(projectId: string, actor: Actor | null): Promise<{ rules: RuleView[]; changes: PotChange[] } | null> {
+export async function rulesOf(projectId: string, actor: Actor | null): Promise<{ rules: RuleView[]; changes: PotChange[]; credits: CreditsLineData } | null> {
   const co = actor?.companyId;
   if (!co) return null;
   const own = await db().selectFrom("projects").select("id").where("id", "=", projectId).where("company_id", "=", co).executeTakeFirst();
@@ -26,7 +27,8 @@ export async function rulesOf(projectId: string, actor: Actor | null): Promise<{
     state: r.state as RuleView["state"], found: r.checked_at && r.state !== "unknown" ? valueWords(r.watch, r.last_value) : null, checkedAt: r.checked_at, waiting: r.waiting, heldWhy: r.held_why, job: r.job_code,
     work: { title: r.work_title, brief: r.work_brief, fieldId: r.work_field_id, criteria: Array.isArray(r.work_criteria) ? (r.work_criteria as string[]) : [], priceMinor: r.work_price_minor === null ? null : BigInt(r.work_price_minor), currency: r.currency, days: r.work_days },
   }));
-  return { rules, changes: await ruleChanges(projectId) };
+  const [changes, credits] = await Promise.all([ruleChanges(projectId), creditsLineOf(co, "rule")]);
+  return { rules, changes, credits };
 }
 
 const CHANGE_NAMES = ["rule.set", "rule.removed", "rule.undone"];

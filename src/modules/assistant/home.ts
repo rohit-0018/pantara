@@ -8,7 +8,7 @@ export type WorkLike = {
   move: string | null; waitsOn: string | null; overdue: boolean; demo?: boolean | null; hue_solid?: string | null;
 };
 export type Need = {
-  key: string; kind: "late" | "move" | "rule" | "yours" | "soon" | "messages" | "notices" | "money"; href: string; title: string; what: string;
+  key: string; kind: "late" | "move" | "rule" | "yours" | "topup" | "soon" | "messages" | "notices" | "money"; href: string; title: string; what: string;
   /** "2 days late", "due in 5 hours"; null when the row has no clock */ when: string | null;
   code?: string; state?: string; demo?: boolean; hue?: string; money?: { minor: bigint; currency: string };
 };
@@ -28,7 +28,7 @@ const soonest = (a: WorkLike, z: WorkLike) => (at(a.deadline) ?? Infinity) - (at
 
 export function needsNow(
   work: { overdue: WorkLike[]; toMove: WorkLike[]; next: WorkLike[] },
-  extra: { messages: number; notices: number; owed: { minor: bigint; currency: string }[]; /** the owner's own jobs in their projects (studio ownerToDos) */ yours?: { planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[]; /** work a Rule suggested, or held back from starting (projects ruleToDos) */ rules?: { ruleId: string; title: string; heldWhy: string | null; projectCode: string; projectTitle: string }[] },
+  extra: { messages: number; notices: number; owed: { minor: bigint; currency: string }[]; /** the owner's own jobs in their projects (studio ownerToDos) */ yours?: { planId: string; seq: number; title: string; projectCode: string; projectTitle: string }[]; /** work a Rule suggested, or held back from starting (projects ruleToDos) */ rules?: { ruleId: string; title: string; heldWhy: string | null; projectCode: string; projectTitle: string }[]; /** a top-up asked for at 80% of the month's credits (projects topUpToDo, Checklist 43.3) */ topUp?: { credits: number } | null },
   now = new Date(), max = 8,
 ): { rows: Need[]; more: number } {
   const t = +now, seen = new Set<string>(), rows: Need[] = [];
@@ -46,6 +46,8 @@ export function needsNow(
   for (const r of extra.rules ?? []) rows.push({ key: `rule-${r.ruleId}`, kind: "rule", href: `/projects/${r.projectCode}#rules`, title: r.title, what: `${r.heldWhy ? "Pantara asks first" : "A Rule suggests it"} · ${r.projectTitle}`, when: null, code: r.projectCode });
   // then the owner's own jobs in their projects, the work only they can do (Checklist 23, 46): the same rows the project counts as waiting on them
   for (const y of extra.yours ?? []) rows.push({ key: `yours-${y.planId}-${y.seq}`, kind: "yours", href: `/projects/${y.projectCode}#run`, title: y.title, what: `Yours to do · ${y.projectTitle}`, when: null, code: y.projectCode });
+  // then the top-up asked for at 80% of the month's credits: credits cannot be bought in the app yet, so it waits on the owner (Checklist 43.3)
+  if (extra.topUp) rows.push({ key: "topup", kind: "topup", href: "/premium#top-up", title: `Top up ${extra.topUp.credits.toLocaleString("en-GB")} credits`, what: "Asked for at 80% of this month's credits; nothing was charged", when: null });
   // then what falls due within a week and waits on somebody else
   for (const r of [...work.next].sort(soonest)) { const d = at(r.deadline); if (d !== null && d >= t && d - t <= WEEK) job(r, "soon", r.waitsOn ? `Waiting on ${r.waitsOn}` : "Due soon", due(r)); }
 
@@ -65,7 +67,7 @@ export function needsNow(
 }
 
 /** My Work's "Yours to do": the owner's own jobs and Rule work, the same rows Home's list carries (QA 15 Dec Q15-7). */
-export function toDoOf(extra: Pick<Parameters<typeof needsNow>[1], "yours" | "rules">, max = 30): Need[] {
+export function toDoOf(extra: Pick<Parameters<typeof needsNow>[1], "yours" | "rules" | "topUp">, max = 30): Need[] {
   return needsNow({ overdue: [], toMove: [], next: [] }, { messages: 0, notices: 0, owed: [], ...extra }, new Date(), max).rows;
 }
 

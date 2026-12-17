@@ -9,6 +9,7 @@ import { engine, metered, creditPrice } from "@/core/ports/engine";
 import { Refused } from "@/core/errors";
 import { notify } from "@/core/notify";
 import { log } from "@/core/log";
+import { checkAllowance, companiesToCheck } from "@/core/switch-credits";
 import { READ_KIND } from "./acts/documents";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 
@@ -58,3 +59,12 @@ export async function proposeBrandName(t: Tx, w: { planId: string; companyId: st
   await t.insertInto("venture_brief_proposals").values({ id: uuidv7(), project_id: plan.project_id, company_id: w.companyId, section: "brand_name", body: name, why: "The brand Pantara AI made for this project uses this name.", source: "ai_work", source_id: w.workId, proposed_by: w.personId })
     .onConflict((oc) => oc.doNothing()).execute();
 }
+
+// Switches, not paywalls (Checklist 43): every few minutes the companies that spent credits this month and were not yet warned are checked
+// against 80% of their allowance: warned once a month, and the top-up asked for when the owner allowed it (core/switch-credits).
+export async function creditWatch(now = new Date()): Promise<number> {
+  const due = await companiesToCheck(now);
+  for (const co of due) await checkAllowance(co, now).catch((err) => log.warn({ company: co, err: String(err) }, "credit allowance not checked"));
+  return due.length;
+}
+registerJob("projects.creditWatch", async () => { await creditWatch(); });

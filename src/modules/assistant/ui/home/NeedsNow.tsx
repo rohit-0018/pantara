@@ -12,6 +12,7 @@ const KIND: Record<Need["kind"], { label: string; ink: string }> = {
   move: { label: "Your move", ink: "var(--color-brand-ink)" },
   rule: { label: "Rule crossed", ink: "var(--color-held-deep)" },
   yours: { label: "Yours to do", ink: "var(--color-brand-ink)" },
+  topup: { label: "Credits", ink: "var(--color-held-deep)" },
   soon: { label: "Due soon", ink: "var(--color-held-deep)" },
   messages: { label: "Messages", ink: "var(--color-verified-deep)" },
   notices: { label: "Notices", ink: "var(--color-ink-3)" },

@@ -4,6 +4,7 @@ import { ttlCache } from "@/core/ttl-cache";
 import { isHouse } from "@/core/plan-shape";
 import { planFor, openProjectsOf } from "@/core/plans";
 import { investorTier } from "@/core/trust";
+import { creditStanding } from "@/core/switch-credits";
 
 export async function plans() {
   return (await db().selectFrom("plans").selectAll().orderBy("monthly_minor").execute()).map((p) => ({ ...p, monthly_minor: BigInt(p.monthly_minor), six_months_minor: p.six_months_minor === null ? null : BigInt(p.six_months_minor) }));
@@ -94,4 +95,13 @@ export async function creditUse(companyId: string, now = new Date()) {
 /** What Pantara AI's work costs in credits, for a reader with no company: the Plans page signed out. */
 export async function creditPrices() {
   return (await db().selectFrom("credit_prices").select(["kind", "credits"]).orderBy("credits").execute()).map((p) => ({ ...p, label: SPEND_WORDS[p.kind] ?? p.kind }));
+}
+
+/** What happens at 80% of the month's credits (Checklist 43.3): the owner's top-up setting, and where the company stands this month. */
+export async function topUpOf(companyId: string, now = new Date()) {
+  const [r, s] = await Promise.all([
+    db().selectFrom("company_credit_settings").select(["auto_top_up", "top_up_cap"]).where("company_id", "=", companyId).executeTakeFirst(),
+    creditStanding(db(), companyId, now),
+  ]);
+  return { on: !!r?.auto_top_up, cap: r?.top_up_cap ?? 0, share: s.share, over: s.over, paused: s.paused, requested: s.topUpRequested, resumes: s.resumes, allowance: s.allowance };
 }

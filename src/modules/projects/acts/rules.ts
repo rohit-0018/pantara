@@ -11,6 +11,7 @@ import { CURRENCIES } from "@/core/money";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { withinManagerLimit } from "./pots";
+import { markSwitchedOn } from "@/core/switch-credits";
 import { bareHost, listWords, missingForWork, ruleWords, workCost, WATCHES, ACTIONS } from "../rules";
 
 const Minor = z.union([z.bigint(), z.string().regex(/^\d{1,15}$/), z.number().int().nonnegative()]).transform((v) => BigInt(v));
@@ -82,6 +83,7 @@ export const setRule = defineAct({
     // a changed line is judged afresh on the next check
     if (before) await tx.updateTable("project_rules").set({ ...values, ...(before.line !== input.line || before.watch !== input.watch || before.host !== host ? { state: "unknown" } : {}) }).where("id", "=", id).execute();
     else await tx.insertInto("project_rules").values({ id, project_id: p.id, company_id: p.company_id, created_by: actor.personId, ...values }).execute();
+    if (!before) await markSwitchedOn(tx, p.company_id, "rule", actor.personId); // its credits line was shown once, before (Checklist 43.1)
     const after = snap({ id, active: before?.active ?? true, ...values, work_criteria: criteria });
     const says = ruleWords(after);
     await emit({ name: "rule.set", subjectType: "project", subjectId: p.id, data: { ruleId: id, name: says, before: before ? snap(before) : null, after } });
@@ -101,6 +103,7 @@ export const switchRule = defineAct({
     await managerMay(tx, actor, p.company_id, r);
     if (r.active === input.on) return did(input.on ? "That Rule is on already." : "That Rule is off already.", { href: `/projects/${p.code}#rules` });
     await tx.updateTable("project_rules").set({ active: input.on, updated_at: new Date(), ...(input.on && { state: "unknown" }) }).where("id", "=", r.id).execute();
+    if (input.on) await markSwitchedOn(tx, p.company_id, "rule", actor.personId);
     const says = ruleWords(r);
     await emit({ name: "rule.set", subjectType: "project", subjectId: p.id, data: { ruleId: r.id, name: says, switched: input.on ? "on" : "off", before: snap(r), after: snap({ ...r, active: input.on }) } });
     return did(input.on ? `Rule on: ${says}. It is read on the next weekly check.` : `Rule off: ${says}. It is not read until you switch it on.`, { href: `/projects/${p.code}#rules` });

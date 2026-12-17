@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
+import { CreditsLine, type CreditsLineProps } from "@/ui/CreditsLine";
 import { fmt, toInputString, CURRENCIES } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { setRuleAction, switchRuleAction, removeRuleAction, putOffRuleWorkAction, undoRuleChangeAction, postRuleWorkAction, setPotAction } from "@/app/_actions/projects";
@@ -13,7 +14,7 @@ import type { RuleView } from "../rule-queries";
 import type { PotChange, PotView } from "../pot-queries";
 
 type Gate = { ok: true } | { ok: false; why: string };
-type Read = { rules: RuleView[]; changes: PotChange[] };
+type Read = { rules: RuleView[]; changes: PotChange[]; /** a Rule's credits line, shown before the company's first Rule (Checklist 43.1) */ credits?: CreditsLineProps["line"] };
 /** What the weekly checks of this project's website are: on or off, and the credits the AI answers take each week. */
 export type RuleChecks = { host: string | null; ai: { on: boolean; credits: number } | null; site: { on: boolean } | null };
 
@@ -117,6 +118,7 @@ export function Rules({ projectId, read, canSet, isOwner, gate, tz, checks, fiel
         {(["ai_mentions", "site_problems"] as const).map((w) => (
           <details key={w} className="rounded-[14px] bg-paper p-3.5 text-[13px]"><summary className="cursor-pointer font-semibold">{w === "ai_mentions" ? "Add a Rule: keep AI mentions above a line" : "Add a Rule: keep the website's checks passing"}</summary>
             <p className="text-[12px] text-ink-3 mt-1.5">{creditWords(w, checks)}</p>
+            <CreditsLine kind="rule" line={read.credits ?? null} className="mt-1" />
             <ActForm gate={gate()} action={setRuleAction} submit="Add Rule" tone="line" follow={false} className="grid gap-2 mt-2"><RuleFields projectId={projectId} watch={w} host={host} fields={fields} isOwner={isOwner} /></ActForm>
           </details>))}
       </div>}

@@ -440,6 +440,16 @@ export interface Companies {
   website: string | null;
 }
 
+export interface CompanyCreditSettings {
+  auto_top_up: Generated<boolean>;
+  company_id: string;
+  top_up_cap: Generated<number>;
+  top_up_credits: Generated<number>;
+  top_up_month: string | null;
+  updated_at: Generated<Timestamp>;
+  warned_month: string | null;
+}
+
 export interface CompanyFields {
   company_id: string;
   field_id: string;
@@ -2099,6 +2109,13 @@ export interface SupportTickets {
   updated_at: Generated<Timestamp>;
 }
 
+export interface SwitchFirsts {
+  company_id: string;
+  first_on_at: Generated<Timestamp>;
+  first_on_by: string | null;
+  kind: string;
+}
+
 export interface TelegramBusiness {
   can_reply: Generated<boolean>;
   connection_id: string;
@@ -2291,6 +2308,7 @@ export interface DB {
   capital_raises: CapitalRaises;
   check_documents: CheckDocuments;
   companies: Companies;
+  company_credit_settings: CompanyCreditSettings;
   company_fields: CompanyFields;
   company_limits: CompanyLimits;
   company_model_keys: CompanyModelKeys;
@@ -2433,6 +2451,7 @@ export interface DB {
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
   support_tickets: SupportTickets;
+  switch_firsts: SwitchFirsts;
   telegram_business: TelegramBusiness;
   telegram_links: TelegramLinks;
   telegram_messages: TelegramMessages;
