@@ -12,6 +12,8 @@ import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
 import { potsFor } from "@/modules/projects/pot-queries";
 import { fitsPot } from "@/modules/projects/pots";
 import { listWords, missingForWork, ruleWords } from "@/modules/projects/rules";
+import { guard } from "@/core/agent/guard";
+import { logAiAction, undoOf } from "@/core/agent/ai-log";
 
 export const PostRuleWorkInput = z.object({
   ruleId: z.string().uuid(),
@@ -49,6 +51,10 @@ export const postRuleWork = defineAct({
     if (input.__auto) {
       const why = limitsWhy(await potsFor(tx, r.project_id, r.company_id), work.priceMinor!, work.currency);
       if (why) throw new Refused(why, "over-limit");
+      // the one server check every AI action passes (Checklist Part 5 item 62): on the allowed list (the owner switched this Rule to start
+      // the work), within the limits (just checked), and sure: the crossing was read from a finished check, never from a site it could not read
+      const v = guard("studio.postRuleWork", { by: "ai", listed: r.active && r.action === "start", within: true, sure: r.last_value === null ? "low" : "high" });
+      if (!v.ok) throw new Refused(v.says, `never-${v.kind}`);
     }
     const body = bodyOf({ title: work.title, description: `${work.brief}\n\nFrom the Rule: ${ruleWords(r)}.`, fieldId: work.fieldId, price: work.priceMinor!.toString(), currency: work.currency,
       deadline: new Date(Date.now() + work.days! * 86400_000), criteria: criteria.map((text) => ({ text })) });
@@ -59,6 +65,9 @@ export const postRuleWork = defineAct({
     await tx.updateTable("project_rules").set({ waiting: false, held_why: null, job_id: out.jobId, updated_at: new Date() }).where("id", "=", r.id).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, ruleId: r.id } });
     await emit({ name: "rule.worked", subjectType: "project", subjectId: r.project_id, data: { ruleId: r.id, name: ruleWords(r), code: out.code, auto: !!input.__auto, crossedAt: r.crossed_at ? new Date(r.crossed_at).getTime() : null } });
+    // Pantara AI's own action, in its log with the Rule that allowed it and its undo (withdraw the job while nobody holds it)
+    if (input.__auto) await logAiAction(tx, { companyId: r.company_id, projectId: r.project_id, act: "studio.postRuleWork", says: `Posted ${out.code}: "${body.title}", within your limits.`, href: `/jobs/${out.code}`,
+      allowed: { by: "rule", rule: ruleWords(r), ruleId: r.id }, undo: undoOf("studio.postRuleWork", input, out) });
     return did(`Posted as ${out.code}: "${body.title}". It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });

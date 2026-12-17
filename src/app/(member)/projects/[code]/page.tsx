@@ -76,6 +76,8 @@ import { ideasOf } from "@/modules/projects/ideas-queries";
 import { Ideas, ideasLine as aiIdeasLine } from "@/modules/projects/ui/Ideas";
 import { whoOf } from "@/modules/projects/who-queries";
 import { WhoOnIt, whoLine } from "@/modules/projects/ui/WhoOnIt";
+import { aiLogOf, aiWatchOf, aiLogLine, watchLine as aiWatchLine } from "@/modules/agent/ai-log-queries";
+import { AiLog, AiWatch } from "@/modules/agent/ui/AiLog";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -133,6 +135,8 @@ export default async function Project({ params, searchParams }: { params: Promis
   const rooms = canEdit && actor.companyId ? (await mySocieties(actor.companyId)).map((r) => ({ id: r.id, name: r.name })) : []; // a job may be sent to one of them from the confirm sheet
   // the plans map (Checklist 40-41): one card per plan, with the business checks as "Set up the basics" (37.2)
   const [metas, todos, ideaRows, who] = p.isOwner ? await Promise.all([plansMetaOf(p.id, actor), todoOf(p, actor, ws), ideasOf(p.id, actor), whoOf(p, actor)]) : [[], [], [], await whoOf(p, actor)];
+  // Pantara AI's log and its daily watch (Checklist Part 5 items 54-56, 62): the project's own company only
+  const [aiLog, aiWatch] = p.isOwner ? await Promise.all([aiLogOf(p.id, actor), aiWatchOf(p.id, actor)]) : [null, null];
   const takers = new Map(p.jobs.flatMap((j) => (j.holder_name ? [[j.id, j.holder_name] as [string, string]] : [])));
   const plansDone = new Set(ws.filter((w) => { const b = w.bricks ?? [...w.done, ...w.market]; return b.length > 0 && b.every(brickDone); }).map((w) => w.planId));
   const planCards = orderCards([
@@ -190,6 +194,8 @@ export default async function Project({ params, searchParams }: { params: Promis
             {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK} open={typeof sp.open === "string"}><AiResults ws={ws} canEdit={canEdit} initial={typeof sp.open === "string" ? sp.open : undefined} /></Fold>}
             {fitted.length > 0 && <div id="template" className="scroll-mt-4"><Fold title="From a template" hash="template" line={fittedLine(fitted)} short={String(fitted.length)}><TemplateChanges items={fitted} /></Fold></div>}
             {activity && <div id="activity" className="scroll-mt-4"><Fold title="Activity" line={activity.rows[0] ? `${activity.rows[0].says}${activity.rows[0].about ? ` · ${activity.rows[0].about}` : ""} · ${fmtDate(activity.rows[0].at, tz)}` : "Nothing yet"} open={!!logAfter}><Activity code={p.code} rows={activity.rows} older={activity.older} paged={!!logAfter} tz={tz} /></Fold></div>}
+            {aiLog && <div id="ai-log" className="scroll-mt-4"><Fold title="What Pantara AI did" hash="ai-log" line={aiLogLine(aiLog)} short={String(aiLog.length)}><AiLog rows={aiLog} canUndo={canEdit} gate={gate()} tz={tz} /></Fold></div>}
+            {p.isOwner && <div id="ai-watch" className="scroll-mt-4"><Fold title="What Pantara AI watched" hash="ai-watch" line={aiWatchLine(aiWatch)} short={aiWatch ? String(aiWatch.thoughts.length) : "0"}><AiWatch w={aiWatch} tz={tz} /></Fold></div>}
             <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} now={counts} offers={market.offers} />
           </section>
         </div>

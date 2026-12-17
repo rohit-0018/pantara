@@ -78,3 +78,23 @@ export const newPlan = defineAct({
     return did(`New plan: ${goal}. Add its jobs from the Studio or the plan's page.`, { href: `/projects/${pr.code}/plans/${id}`, shows: { planId: id } });
   },
 });
+
+// projects.setRepeatPosting (Checklist Part 5 item 58.2): a repeating plan's new period is added unposted, waiting for the owner; only when an
+// owner switches this on does Pantara post its jobs on its own (studio.repeatPost), as that owner, and only within the limits: under the
+// pot's per-item limit and inside what is left of the plan's pot. Off is the start; an owner alone switches it.
+export const SetRepeatPostingInput = z.object({ planId: z.string().uuid(), on: z.boolean() });
+export const setRepeatPosting = defineAct({
+  name: "projects.setRepeatPosting",
+  input: SetRepeatPostingInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await tx.selectFrom("studio_plans").select(["id", "company_id", "project_id", "cadence", "auto_post"]).where("id", "=", input.planId).forUpdate().executeTakeFirst();
+    if (!p || !p.project_id) throw new Refused("No such plan in a project.", "not-found");
+    may(actor, "plan.autoPost", { companyId: p.company_id });
+    if (input.on && p.cadence === "once") throw new Refused("Only a plan that repeats posts its new jobs on its own. Set it to repeat first.", "not-repeating");
+    if (p.auto_post === input.on) return did(input.on ? "It already posts its new jobs on its own, within your limits." : "It already waits for you.", { shows: { planId: p.id, on: input.on } });
+    await tx.updateTable("studio_plans").set({ auto_post: input.on, auto_post_by: input.on ? actor.personId : null, auto_held_why: null, updated_at: sql`now()` }).where("id", "=", p.id).execute();
+    await emit({ name: "plan.auto_post_set", subjectType: "project", subjectId: p.project_id, data: { planId: p.id, on: input.on } });
+    return did(input.on ? "Each new period's jobs are posted on their own, within your limits; anything over them waits on your to-do list." : "Each new period's jobs wait for you to post them.", { shows: { planId: p.id, on: input.on } });
+  },
+});

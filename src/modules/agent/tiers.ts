@@ -13,6 +13,7 @@ const FILES = "A file is picked on its own screen (attachments in the conversati
 const SELF = "The conversation is this agent; it does not call itself.";
 const IDENTITY = "Identity documents are added and checked on their own screen.";
 const CONSENT = "Terms and consent are the person's own choice, made on their own screen.";
+const STAFF = "Pantara AI never takes on, lets go of or changes the role of anyone on the team; that is the owner's own, on Team.";
 
 export const TIERS: Record<string, Tier | Never> = {
   // accounts: the person, not the company. The profile and display settings may be changed; credentials never.
@@ -62,9 +63,10 @@ export const TIERS: Record<string, Tier | Never> = {
 
   // companies
   "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.changeHandle": "commit",
-  "companies.inviteMember": "commit", "companies.withdrawInvite": "commit", "companies.acceptInvite": "commit",
-  "companies.requestToJoin": "commit", "companies.decideJoinRequest": "commit",
-  "companies.changeRole": "money", "companies.removeMember": "money", "companies.transferOwnership": "money", "companies.leave": "money",
+  // Pantara AI never takes on or lets go of staff (Checklist Part 5 item 62.4; core/agent/guard.ts STAFF): Team is the owner's own screen
+  "companies.inviteMember": { never: STAFF }, "companies.withdrawInvite": "commit", "companies.acceptInvite": "commit",
+  "companies.requestToJoin": "commit", "companies.decideJoinRequest": { never: STAFF },
+  "companies.changeRole": { never: STAFF }, "companies.removeMember": { never: STAFF }, "companies.transferOwnership": "money", "companies.leave": "money",
 
   "directory.shortlist": "draft", "directory.unshortlist": "draft",
 
@@ -111,11 +113,13 @@ export const TIERS: Record<string, Tier | Never> = {
   "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.addSold": "commit", "projects.removeSold": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit", "projects.addDocument": "commit", "projects.removeDocument": "money",
   "projects.proposeVentureBrief": "draft", "projects.setInstructions": { never: "The instructions Pantara AI follows in a project are written by its owner on the project page, never by the AI itself." }, "projects.fillVentureBrief": { never: "Filling the brief from the project is a button on the project page, with its price on it; in a conversation a change is proposed with projects_proposeVentureBrief." }, "projects.editVentureBrief": "commit", "projects.decideVentureBrief": "commit", "projects.delete": "money",
   // budget pots (Checklist 45): a pot is the owner's limit, confirmed on a card; how far managers may go is the owner's own, on the project page
-  "agent.keepNotes": { never: "The Studio keeps the owner's own words in the business memory on each message (Checklist 51), never the model." }, "agent.correctNote": "commit", "agent.deleteNote": "commit", "agent.correctFact": "commit", "agent.deleteFact": "commit",
+  "agent.keepNotes": { never: "The Studio keeps the owner's own words in the business memory on each message (Checklist 51), never the model." }, "agent.correctNote": "commit", "agent.deleteNote": "money", "agent.correctFact": "commit", "agent.deleteFact": "money",
   "projects.setPlan": "commit", "projects.newPlan": "commit", "studio.doIdea": "commit", "studio.dismissIdea": "commit",
   "projects.setPot": "commit", "projects.removePot": "money", "projects.undoPotChange": "commit", "projects.keepPot": "commit", "projects.dismissSwitchIdea": "commit",
   "projects.setEstimates": "commit", "projects.setPlanResult": "commit", // Money & profit (Checklist 42, 66): the owner's estimates and what a plan brought in
   "projects.setBriefs": "commit", "projects.setAlert": "commit", // briefs and alerts (Checklist 38): the owner's switches, a proposal the owner confirms
+  "agent.undoAiAction": { never: "Undo is the owner's own press on Pantara AI's log, on the project page." }, // Checklist Part 5 item 62
+  "projects.setRepeatPosting": { never: "Whether a repeating plan posts its jobs on its own is the owner's own switch, on the plan's page (Checklist Part 5 item 58.2)." },
   "projects.setRule": "commit", "projects.switchRule": "commit", "projects.removeRule": "commit", "projects.putOffRuleWork": "commit", "projects.undoRuleChange": "commit", // Rules (Checklist 7-10): a proposal the owner confirms
   "projects.setManagerLimit": { never: "How far managers may set pots is the owner's own choice, made on the project page." }, // a proposal changes nothing until the owner says yes (design/39)
 

@@ -2,6 +2,7 @@
 // calls go to the agent's catalogue, rounds are capped. The system prompt and the tool list are cached: both are large and the same for
 // every turn, and so is the conversation so far, which each round of the tool loop sends again. With no key it says so, and the agent
 // answers through its floor instead.
+import { modelFor } from "./routing";
 import { TAKE_RATE_RULE } from "@/core/money";
 import { providerOf, modelChoices } from "./models";
 import { env } from "../env";
@@ -137,7 +138,7 @@ const label = (model: string) => modelChoices().find((c) => c.id === model)?.lab
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
   const key = modelKey()?.key;
   if (!key) return { outcome: "error", reason: "no-model" };
-  let model = req.model ?? env().ENGINE_MODEL_CHAT; let fellBack = false; let privateTries = 0;
+  let model = req.model ?? modelFor("chat"); let fellBack = false; let privateTries = 0;
   const toolsWith = (search: boolean) => { const all = search && !viaOpenRouter() ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
   // a private model (models.ts providerOf) never searches: OpenRouter's web plugin would send the member's words to its search provider
   const sealed = "provider" in providerOf(model);
@@ -181,8 +182,8 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
       // a picked model rate-limited at its provider (prod 2026-12-01: GLM 5.3 Flash 429 after a tool round, read as "No answer came back"):
       // a public model hands the turn to the default chat model once; a private one never leaves its provider, so the member is told
-      if (isUnavailable(e) && e.status === 429 && !ownKey() && !fellBack && model !== env().ENGINE_MODEL_CHAT && !/daily_budget_spent/.test(e.why)) {
-        if (!sealed) { fellBack = true; log.warn({ from: model, to: env().ENGINE_MODEL_CHAT }, "picked model rate-limited; answering on the default model"); model = env().ENGINE_MODEL_CHAT; usage = { ...usage, model }; round--; continue; }
+      if (isUnavailable(e) && e.status === 429 && !ownKey() && !fellBack && model !== modelFor("chat") && !/daily_budget_spent/.test(e.why)) {
+        if (!sealed) { fellBack = true; log.warn({ from: model, to: modelFor("chat") }, "picked model rate-limited; answering on the default model"); model = modelFor("chat"); usage = { ...usage, model }; round--; continue; }
         // stays on its own provider: a short spike at OpenRouter's shared allowance usually clears in seconds (prod 2026-12-01)
         if (privateTries < PRIVATE_RETRY_MS.length) { await new Promise((r) => setTimeout(r, PRIVATE_RETRY_MS[privateTries++])); round--; continue; }
         return busy(req, said, usage, label(model));

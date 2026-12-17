@@ -7,7 +7,7 @@ import type { Actor } from "@/core/session";
 import { fmt, takeRate } from "@/core/money";
 import type { Workspace } from "./workspace-queries";
 
-export type TodoKind = "decide" | "sign_off" | "yours" | "rule" | "idea" | "failed" | "price";
+export type TodoKind = "decide" | "sign_off" | "yours" | "rule" | "repeat" | "idea" | "failed" | "price";
 export type TodoAnswer = { label: string; href: string; /** the one Pantara AI recommends */ recommended?: true };
 export type Todo = {
   key: string; kind: TodoKind; title: string; about: string;
@@ -19,14 +19,14 @@ export type Todo = {
 const DAY = 86_400_000;
 const AUTO_APPROVE_DAYS = 3; // delivered work not answered in 3 days is approved (the fee rules)
 const withFee = (minor: bigint, currency: string) => fmt(minor + takeRate(minor), currency);
-const KIND_ORDER: Record<TodoKind, number> = { sign_off: 0, decide: 1, rule: 2, idea: 3, yours: 4, failed: 5, price: 6 };
+const KIND_ORDER: Record<TodoKind, number> = { sign_off: 0, decide: 1, rule: 2, repeat: 3, idea: 4, yours: 5, failed: 6, price: 7 };
 
 /** One project's to-do list. `ws` is the project's workspace (the plans and their bricks) as the page already read it. */
 export async function todoOf(project: { id: string; code: string; title: string; company_id: string }, actor: Actor, ws: Workspace[], now = new Date()): Promise<Todo[]> {
   if (actor.companyId !== project.company_id) return [];
   const p = { projectCode: project.code, projectTitle: project.title };
   const base = `/projects/${project.code}`;
-  const [jobs, asks, rules, ideas] = await Promise.all([
+  const [jobs, asks, rules, ideas, repeats] = await Promise.all([
     db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id")
       .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.delivered_at"])
       .where("pj.project_id", "=", project.id).where("j.company_id", "=", project.company_id).where("j.state", "in", ["open", "delivered"]).execute(),
@@ -34,6 +34,8 @@ export async function todoOf(project: { id: string; code: string; title: string;
       .select(["o.job_id", "o.price", "o.currency", "c.name", "c.score"]).where("pj.project_id", "=", project.id).where("o.state", "=", "proposed").execute(),
     db().selectFrom("project_rules").select(["id", "watch", "work_title", "held_why"]).where("project_id", "=", project.id).where("active", "=", true).where("waiting", "=", true).execute(),
     db().selectFrom("project_ideas").select(["id", "move", "noticed", "cost_minor", "cost_credits", "currency", "expected", "who", "created_at"]).where("project_id", "=", project.id).where("state", "=", "waiting").execute(),
+    // a repeating plan's new period waits for a yes: switched to post on its own and held back by a limit, or never switched on (Part 5 item 58.2)
+    db().selectFrom("studio_plans").select(["id", "title", "objective", "rows", "auto_post", "auto_held_why"]).where("project_id", "=", project.id).where("company_id", "=", project.company_id).where("cadence", "in", ["weekly", "monthly"]).execute(),
   ]);
   const out: Todo[] = [];
   for (const j of jobs) {
@@ -62,6 +64,14 @@ export async function todoOf(project: { id: string; code: string; title: string;
     else if (!b.postedJobId && !b.yours && b.ai?.by !== "ai" && b.price === null && !b.capital) out.push({ ...p, key: `price:${w.planId}:${b.seq}`, kind: "price", title: `Price "${b.title}"`, about: "It cannot be posted without a price.", options: ["Use the suggested price", "Set my own"], recommendation: b.suggested ? `${fmt(BigInt(b.suggested.price), b.suggested.currency)}, from ${b.suggested.n} settled jobs like it.` : null, cost: null, deadline: null, answers: [{ label: "Set a price", href: `${base}/plans/${w.planId}#brick-${b.seq}`, recommended: true }] });
   }
   for (const r of rules) out.push({ ...p, key: `rule:${r.id}`, kind: "rule", title: r.work_title ? `Rule: "${r.work_title}" waits for your yes` : `Your Rule on ${r.watch === "ai_mentions" ? "AI answers" : "the website checks"} waits for your yes`, about: r.held_why ?? "It found something and waits for your yes before acting.", options: ["Let it act", "Not this time"], recommendation: null, cost: null, deadline: null, answers: [{ label: "Review", href: `${base}#rules`, recommended: true }] });
+  for (const r of repeats) {
+    const waiting = (Array.isArray(r.rows) ? r.rows as { seq: number; repeatOf?: number; postedJobId?: string | null; by?: string; yours?: unknown }[] : []).filter((x) => x.repeatOf && !x.postedJobId && x.by !== "ai" && x.by !== "you" && !x.yours);
+    if (!waiting.length || (r.auto_post && !r.auto_held_why)) continue; // posting on its own, nothing held: it is on its way
+    const name = r.title ?? r.objective.slice(0, 80), n = waiting.length;
+    out.push({ ...p, key: `repeat:${r.id}`, kind: "repeat", title: `"${name}" came round again: ${n === 1 ? "a job waits" : `${n} jobs wait`} for your yes`,
+      about: r.auto_held_why ? `Pantara asks first: ${r.auto_held_why}` : "This plan repeats, and its new jobs wait for you to post them. You can let Pantara post them on their own, within your limits.",
+      options: ["Post them", "Change the plan"], recommendation: null, cost: null, deadline: null, answers: [{ label: "Post them", href: `${base}/plans/${r.id}#run`, recommended: true }] });
+  }
   for (const i of ideas) out.push({ ...p, key: `idea:${i.id}`, kind: "idea", title: i.move, about: `${i.noticed} It is over your limits, so it waits for you.`, options: ["Do it", "Not now"],
     recommendation: i.expected, cost: i.cost_minor != null ? withFee(BigInt(i.cost_minor), i.currency) : i.cost_credits != null ? `${i.cost_credits} credits` : null, deadline: null,
     answers: [{ label: "Do it", href: `${base}?idea=${i.id}#ideas`, recommended: true }, { label: "Not now", href: `${base}?idea=${i.id}#ideas` }] });

@@ -62,7 +62,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const others = metas.filter((m) => m.id !== id).map((m) => ({ id: m.id, goal: m.title ?? headline(m.objective, 120) }));
   return (
     <div className="grid gap-5 pt-2 w-full min-w-0">
-      <PlanHead meta={meta} card={card} code={p.code} plans={others} canEdit={canEdit} gate={gate()} tz={tz} />
+      <PlanHead meta={meta} card={card} code={p.code} plans={others} canEdit={canEdit} gate={gate()} tz={tz} isOwner={actor.role === "owner"} />
       {!canAct.ok && <WhyNot why={canAct.why} />}
       <MadeHere ws={ws} canEdit={canEdit} />
       <div id="run" className="scroll-mt-4"><RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} /></div>

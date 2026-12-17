@@ -5,7 +5,7 @@ import type { Brick } from "./workspace-queries";
 import type { PotFigures } from "./pots";
 
 export type Cadence = "once" | "weekly" | "monthly";
-export type PlanMeta = { id: string; title: string | null; objective: string; cadence: Cadence; successMeasure: string | null; dueOn: string | null; waitsOn: string[] };
+export type PlanMeta = { id: string; title: string | null; objective: string; cadence: Cadence; successMeasure: string | null; dueOn: string | null; waitsOn: string[]; /** a repeating plan posts its new jobs on its own, within the limits (Part 5 item 58.2) */ autoPost?: boolean; /** why the last ones waited */ autoHeldWhy?: string | null };
 export type PlanStatus = "done" | "on_track" | "at_risk" | "stuck";
 export type PlanCardView = {
   planId: string; goal: string; cadence: Cadence; successMeasure: string | null;

@@ -414,6 +414,33 @@ export interface CheckDocuments {
   label: string;
 }
 
+export interface Claims {
+  card: Generated<string>;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by_person_id: string | null;
+  false_at: Timestamp | null;
+  false_report_id: string | null;
+  from_year: number | null;
+  id: string;
+  imported_from: string | null;
+  kind: Generated<string>;
+  line: string;
+  official_at: Timestamp | null;
+  official_by: string | null;
+  official_person_id: string | null;
+  official_ref: string | null;
+  org_company_id: string | null;
+  org_domain: string | null;
+  org_name: string | null;
+  person_id: string | null;
+  receipt_job_id: string | null;
+  source: Generated<string>;
+  state: Generated<string>;
+  to_year: number | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Companies {
   availability: string | null;
   availability_note: string | null;
@@ -438,6 +465,9 @@ export interface Companies {
   registered_in: string | null;
   registration_number: string | null;
   registration_pending: Generated<boolean>;
+  route_known_first: Generated<boolean>;
+  route_moves_on: Generated<boolean>;
+  route_team_first: Generated<boolean>;
   score: Generated<number>;
   score_audience: Generated<string>;
   score_components: Generated<Json>;
@@ -1121,9 +1151,17 @@ export interface Jobs {
   price: Int8;
   project_id: string | null;
   reposted_from: string | null;
+  route: string | null;
+  route_held: Generated<boolean>;
+  route_moves_on: Generated<boolean>;
+  route_next: Generated<string[]>;
+  route_until: Timestamp | null;
+  route_waiting_at: Timestamp | null;
   search: Generated<string | null>;
   society_id: string | null;
   state: Generated<string>;
+  team_person_id: string | null;
+  team_taken_at: Timestamp | null;
   template_id: string | null;
   title: string;
   updated_at: Generated<Timestamp>;
@@ -1260,6 +1298,7 @@ export interface Memberships {
   person_id: string;
   removed_at: Timestamp | null;
   role: string;
+  works_in: Generated<string[]>;
 }
 
 export interface Messages {
@@ -1555,6 +1594,18 @@ export interface ProjectAlertSettings {
   updated_by: string | null;
 }
 
+export interface ProjectBrickHands {
+  added_by: string;
+  company_id: string | null;
+  created_at: Generated<Timestamp>;
+  id: string;
+  job_id: string | null;
+  person_id: string | null;
+  plan_id: string | null;
+  project_id: string;
+  seq: number | null;
+}
+
 export interface ProjectBrickLooks {
   brick: string;
   company_id: string;
@@ -1585,6 +1636,14 @@ export interface ProjectBriefSettings {
 export interface ProjectCollaborators {
   added_at: Generated<Timestamp>;
   person_id: string;
+  project_id: string;
+}
+
+export interface ProjectComments {
+  body: string;
+  by_person_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
   project_id: string;
 }
 
@@ -1654,12 +1713,24 @@ export interface ProjectJobs {
   project_id: string;
 }
 
+export interface ProjectJobSuggestions {
+  by_person_id: string;
+  created_at: Generated<Timestamp>;
+  decided_by: string | null;
+  id: string;
+  project_id: string;
+  state: Generated<string>;
+  title: string;
+  why: string | null;
+}
+
 export interface ProjectMembers {
   company_id: string;
   created_at: Generated<Timestamp>;
   invited_by: string;
   part: Generated<string>;
   project_id: string;
+  sections: Generated<string[]>;
   state: Generated<string>;
 }
 
@@ -1678,6 +1749,15 @@ export interface ProjectPots {
   suggested: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   warned_for: string | null;
+}
+
+export interface ProjectRoles {
+  added_by: string | null;
+  created_at: Generated<Timestamp>;
+  person_id: string;
+  project_id: string;
+  role: string;
+  sections: Generated<string[]>;
 }
 
 export interface ProjectRules {
@@ -1711,6 +1791,8 @@ export interface ProjectRules {
 export interface Projects {
   business_context: string | null;
   business_profile: Json | null;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
   code: string;
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -2024,16 +2106,37 @@ export interface SiteWatches {
 }
 
 export interface SocialCards {
+  answered: Generated<string[]>;
+  asked_at: Timestamp | null;
+  building: string | null;
   causes: Generated<string[]>;
   charities: Generated<string[]>;
+  cofounding: Generated<boolean>;
+  commit_currency: string | null;
+  commit_from: Timestamp | null;
+  commit_hours: number | null;
+  commit_money_minor: Int8 | null;
+  drafted_at: Timestamp | null;
   goals: Generated<string[]>;
   hobbies: Generated<string[]>;
+  intro_to: string | null;
+  investments: Generated<Json>;
+  join_something: Generated<boolean>;
   line: string | null;
+  looking_for: Generated<string[]>;
+  offer: string | null;
+  pace: string | null;
   person_id: string;
   place: string | null;
+  places: Generated<string[]>;
   posted_at: Timestamp | null;
+  risk: string | null;
+  setting: string | null;
   shown: Generated<Json>;
+  sports: Generated<string[]>;
   updated_at: Generated<Timestamp>;
+  work_roles: Generated<string[]>;
+  would_move: boolean | null;
 }
 
 export interface SocialLinks {
@@ -2165,6 +2268,9 @@ export interface StudioPins {
 export interface StudioPlans {
   answers: Generated<Json>;
   assumed: string | null;
+  auto_held_why: string | null;
+  auto_post: Generated<boolean>;
+  auto_post_by: string | null;
   basis: Json | null;
   budget_currency: string | null;
   budget_minor: Int8 | null;
@@ -2212,6 +2318,21 @@ export interface Subscriptions {
   rail: string;
   rail_ref: string | null;
   state: Generated<string>;
+}
+
+export interface SupplierInvites {
+  claimed_at: Timestamp | null;
+  claimed_company_id: string | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  email: string;
+  expires_at: Timestamp;
+  id: string;
+  invited_by: string;
+  job_id: string;
+  name: string | null;
+  token_hash: string;
+  withdrawn_at: Timestamp | null;
 }
 
 export interface SupportTickets {
@@ -2338,20 +2459,44 @@ export interface VisibilityScans {
   weekly: Generated<boolean>;
 }
 
+export interface VouchAsks {
+  asker_company_id: string;
+  asker_person_id: string;
+  claim_id: string;
+  correction: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  how_known: string | null;
+  id: string;
+  note: string | null;
+  state: Generated<string>;
+  to_company_id: string;
+  to_person_id: string;
+  vouch_id: string | null;
+}
+
 export interface Vouches {
+  body: string | null;
+  claim_id: string | null;
   confirmed_at: Timestamp | null;
   confirmed_by_offer: Generated<boolean>;
   confirmed_by_person_id: string | null;
   created_at: Generated<Timestamp>;
   ended_at: Timestamp | null;
-  field_id: string;
+  field_id: string | null;
   from_company_id: string;
+  how_known: string | null;
   id: string;
+  kind: Generated<string>;
+  link: string | null;
   offered_at: Generated<Timestamp>;
   offered_by_person_id: string;
+  points_lost: Numeric | null;
+  proven_false_at: Timestamp | null;
   state: Generated<string>;
   to_company_id: string;
-  year: number;
+  to_person_id: string | null;
+  year: number | null;
 }
 
 export interface WhatsappConnections {
@@ -2376,6 +2521,23 @@ export interface WhatsappMessages {
   message_id: string;
   person_id: string;
   text_enc: string;
+}
+
+export interface WorkCards {
+  person_id: string;
+  shown: Generated<Json>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface WorkOffers {
+  created_at: Generated<Timestamp>;
+  currency: string;
+  id: string;
+  person_id: string;
+  position: Generated<number>;
+  price_minor: Int8;
+  title: string;
+  unit: Generated<string>;
 }
 
 export interface XConnections {
@@ -2426,6 +2588,7 @@ export interface DB {
   calls: Calls;
   capital_raises: CapitalRaises;
   check_documents: CheckDocuments;
+  claims: Claims;
   companies: Companies;
   company_credit_settings: CompanyCreditSettings;
   company_fields: CompanyFields;
@@ -2518,17 +2681,21 @@ export interface DB {
   price_views: PriceViews;
   project_alert_settings: ProjectAlertSettings;
   project_alerts: ProjectAlerts;
+  project_brick_hands: ProjectBrickHands;
   project_brick_looks: ProjectBrickLooks;
   project_brief_settings: ProjectBriefSettings;
   project_briefs: ProjectBriefs;
   project_collaborators: ProjectCollaborators;
+  project_comments: ProjectComments;
   project_dependencies: ProjectDependencies;
   project_documents: ProjectDocuments;
   project_estimates: ProjectEstimates;
   project_ideas: ProjectIdeas;
+  project_job_suggestions: ProjectJobSuggestions;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   project_pots: ProjectPots;
+  project_roles: ProjectRoles;
   project_rules: ProjectRules;
   project_sold_jobs: ProjectSoldJobs;
   project_switch_ideas: ProjectSwitchIdeas;
@@ -2577,6 +2744,7 @@ export interface DB {
   studio_plan_waits: StudioPlanWaits;
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
+  supplier_invites: SupplierInvites;
   support_tickets: SupportTickets;
   switch_firsts: SwitchFirsts;
   telegram_business: TelegramBusiness;
@@ -2588,8 +2756,11 @@ export interface DB {
   venture_brief_proposals: VentureBriefProposals;
   venture_briefs: VentureBriefs;
   visibility_scans: VisibilityScans;
+  vouch_asks: VouchAsks;
   vouches: Vouches;
   whatsapp_connections: WhatsappConnections;
   whatsapp_messages: WhatsappMessages;
+  work_cards: WorkCards;
+  work_offers: WorkOffers;
   x_connections: XConnections;
 }

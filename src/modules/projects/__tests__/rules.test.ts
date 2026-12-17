@@ -17,14 +17,14 @@ import "../events";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 describe("a Rule's line", () => {
-  it("is crossed below the share of AI answers, above the problems allowed, and by a site that cannot be read", () => {
+  it("is crossed below the share of AI answers and above the problems allowed; a site that cannot be read crosses nothing", () => {
     // @spec Checklist 7 · a Rule is a line the owner wants kept, such as "AI mentions above 60%"
     expect(crossedOf("ai_mentions", 60, 42)).toBe(true);
     expect(crossedOf("ai_mentions", 60, 60)).toBe(false);
     expect(crossedOf("ai_mentions", 60, null)).toBeNull(); // no answers came back: nothing to judge
     expect(crossedOf("site_problems", 0, 2)).toBe(true);
     expect(crossedOf("site_problems", 3, 2)).toBe(false);
-    expect(crossedOf("site_problems", 3, null)).toBe(true); // the website is down
+    expect(crossedOf("site_problems", 3, null)).toBeNull(); // couldn't read: nothing is judged or done on it (Checklist Part 5 item 55.5)
     expect(ruleWords({ watch: "ai_mentions", host: "cafe.co.uk", line: 60 })).toBe("AI assistants name cafe.co.uk in at least 60% of answers");
     expect(ruleWords({ watch: "site_problems", host: "cafe.co.uk", line: 0 })).toBe("cafe.co.uk passes every website check");
     expect(bareHost("https://www.Cafe.co.uk/menu?x=1")).toBe("cafe.co.uk");
@@ -74,7 +74,10 @@ describe("projects.setRule, and a weekly check read against it", () => {
     expect(crossed).toHaveLength(1);
     await siteCheck(me.co.id, 0);
     expect((await ruleRow(id)).state).toBe("kept");
-    await siteCheck(me.co.id, null); // the site is down: crossed again, told again
+    await siteCheck(me.co.id, null); // couldn't read the site: nothing judged, nothing told as a crossing (Checklist Part 5 item 55.5)
+    expect(await notices(me.p.id)).toEqual(["rule.crossed"]);
+    expect((await ruleRow(id)).state).toBe("kept");
+    await siteCheck(me.co.id, 5); // crossed again, told again
     expect(await notices(me.p.id)).toEqual(["rule.crossed", "rule.crossed"]);
     // a Rule is a switch: off, it is not read
     await switchRule({ ruleId: id, on: false }, { actor: me.actor });

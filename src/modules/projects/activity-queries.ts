@@ -42,10 +42,13 @@ export async function projectActivityOf(projectId: string, actor: Actor | null, 
   return {
     rows: page.map((x) => ({
       id: x.id, at: x.at, says: activityWords(x.name, x.data), about: x.about,
-      href: x.job_code ? `/jobs/${x.job_code}` : x.work_id ? `/projects/${own.code}?open=${x.work_id}` : null,
+      href: x.job_code ? `/jobs/${x.job_code}` : x.work_id ? `/projects/${own.code}?open=${x.work_id}` : x.name === "ai.acted" ? aiHref(x.data) : null,
       // your own people by name, another company as the company, everything else Pantara's
-      who: x.name.startsWith("work.") ? "Pantara AI" : (x.by_company === co ? x.person_name ?? x.company_name : x.company_name) ?? "Pantara",
+      who: x.name.startsWith("work.") || x.name === "ai.acted" ? "Pantara AI" : (x.by_company === co ? x.person_name ?? x.company_name : x.company_name) ?? "Pantara",
     })),
     older: r.rows.length > PAGE && last ? cursorText({ at: last.at_text, id: last.id }) : null,
   };
 }
+
+/** Where Pantara AI's action landed, when it named a page of Pantara's own. */
+const aiHref = (d: unknown): string | null => { const h = (d as { href?: unknown } | null)?.href; return typeof h === "string" && /^\/[a-z]/.test(h) ? h : null; };

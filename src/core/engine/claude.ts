@@ -1,10 +1,10 @@
 // Claude adapter over the Messages API (design/09 §claude). Templates are consulted first (the prototype's ruling); the model is the fallback.
 // Structured output through one tool; rows whose job type is not in the registry are dropped; nothing invented survives.
+import { modelFor } from "./routing";
 import { assessWithClaude } from "./assess";
 import { suggestPromptsWithClaude } from "./suggest-prompts";
 import { draftOutreachWithClaude } from "./draft-outreach";
 import { z } from "zod";
-import { env } from "../env";
 import { forModel } from "../ports/engine";
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult, CutBasis, CutReason, BriefItem, CutStartUp } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
@@ -240,7 +240,7 @@ const tools = (list: AnswerRequest["tools"]) => list.map((t, i) => (i === list.l
 async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   const key = modelKey()?.key;
   if (!key) return { ...(await answerByRules(req)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; // no key: the rules answered, and the call record says so
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("answer");
   const messages: unknown[] = [...historyMessages(req.history), { role: "user", content: req.question.slice(0, 2000) }];
   const sources: Source[] = [];
   let usage = { inputTokens: 0, outputTokens: 0, model }, nudged = false;
@@ -293,7 +293,7 @@ const DRAFT_SCHEMA = {
 async function draftWithClaude(req: DraftRequest): Promise<DraftResult> {
   const key = modelKey()?.key;
   if (!key) return draftByRules(req);
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("draft");
   const fields = req.fields.map((f) => `${f.id} — ${f.name}${f.gloss ? ` (${f.gloss})` : ""}`).join("\n");
   const types = req.types.map((t) => `${t.code} — ${t.field} — ${t.name}`).join("\n");
   const res = await anthropic({
@@ -351,7 +351,7 @@ export const claudeEngine: DecisionEngine = {
       return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), undefined, req.fields), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
     };
     if (!key) return noModel();
-    const model = req.model ?? env().ENGINE_MODEL;
+    const model = req.model ?? modelFor("plan");
     const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} — ${r.field} — ${r.name}`).join("\n");
     const fieldList = (req.fields ?? [...new Set(req.registry.map((r) => r.field))].map((id) => ({ id, name: id }))).map((f) => `${f.id} — ${f.name}`).join("\n");
     // a written-up trade that fits is the model's starting point, never a shortcut past the member's answers (QA 2026-11-14)
