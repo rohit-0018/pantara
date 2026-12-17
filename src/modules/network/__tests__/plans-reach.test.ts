@@ -8,12 +8,12 @@ import { askIntroduction } from "../acts/network";
 import { reachWords } from "@/core/plan-shape";
 import { requestsFor } from "@/modules/messages/queries";
 import { respondToRequest } from "@/modules/messages/acts/conversations";
-import { offer, confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
+import { confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
 import { updateCompany } from "@/modules/companies/acts/company";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows, makeRoom, acceptNow } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, makeRoom, acceptNow, legacyVouch } from "../../../../tests/setup/helpers";
 
 type Co = Awaited<ReturnType<typeof company>>;
 async function company(name: string, plan = "standard") {
@@ -30,7 +30,7 @@ async function job(poster: Co, holder: Co, o: { price?: string; currency?: "GBP"
   return j;
 }
 async function vouch(from: Co, to: Co) {
-  shows(await offer({ toCompanyId: to.co.id, fieldId: "PR", year: 2026 }, { actor: from.actor }));
+  await legacyVouch(from.actor, to.co.id);
   const id = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", from.co.id).where("to_company_id", "=", to.co.id).executeTakeFirstOrThrow()).id;
   shows(await confirmVouch({ vouchId: id }, { actor: to.actor }));
 }

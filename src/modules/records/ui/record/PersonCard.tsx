@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { stateWord } from "@/ui/labels";
+import { MARK_WORDS } from "@/core/claims";
 import { Mark } from "@/ui/Mark";
 import { PictureArt } from "@/modules/accounts/ui/settings/PicturePicker";
 import { personLook, BRICKS } from "../person/look";
@@ -30,7 +31,8 @@ export function PersonCard({ p, showRole, href, handle }: { p: Person; showRole:
             <b className="text-[17px] tracking-[-0.02em] leading-snug [overflow-wrap:anywhere]">{name}</b>
             {showRole && <span className="text-[13px] text-ink-2">{stateWord("role", p.role)}</span>}
           </div>
-          {p.headline && <p className="text-[14px] font-semibold leading-[1.35] line-clamp-2">{p.headline}</p>}
+          {/* their own words: a claim nothing checks, so it says so in grey (Checklist 84) */}
+          {p.headline && <p className="text-[14px] font-semibold leading-[1.35] line-clamp-2">{p.headline} <span className="align-middle inline-flex rounded-full px-2 py-[1px] text-[11px] font-semibold bg-[color:var(--color-mute-room)] text-[color:var(--color-mute-deep)] whitespace-nowrap">{MARK_WORDS.said}</span></p>}
           {p.bio && <p className="text-[13.5px] text-ink-2 leading-[1.45] line-clamp-2 whitespace-pre-wrap">{p.bio}</p>}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Link href={href} className="pf-cta !h-10 !px-4 !text-[13.5px]">View profile</Link>

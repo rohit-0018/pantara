@@ -41,7 +41,7 @@ export function TrustRoom({ r, live, tz, canEdit }: { r: RecordView; live?: Comp
                   <span><b className="font-semibold text-ink tabular-nums">{last!.score}</b> on {fmtDate(last!.at, tz)}</span>
                 </div>
               </div>
-            ) : <p className="text-[13px] text-ink-2">{trend.length === 1 ? "It has been worked out once so far. The chart starts with its next change." : "It has not moved yet. The first confirmed job, check or profile fact writes the first change."}</p>}
+            ) : <p className="text-[13px] text-ink-2">{trend.length === 1 ? "It has been worked out once so far. The chart starts with its next change." : "It has not moved yet. The first confirmed job, official check or confirmed line writes the first change."}</p>}
             <Link href={`/record/${r.company.handle}/history`} className="justify-self-start inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink hover:underline">Every change, with what caused it<Icon name="arrow" size={14} /></Link>
           </div>
         </div>

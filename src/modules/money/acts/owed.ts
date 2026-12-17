@@ -84,7 +84,7 @@ export const recordOwedPaid = defineAct({
   name: "money.recordOwedPaid",
   input: OwedPaidInput,
   requires: "operator",
-  async run({ input, actor, tx }) {
+  async run({ input, actor, tx, emit }) {
     may(actor, "operator", null);
     await lockOwed(tx, input.invoiceId); // QA 15 Dec R-20: one at a time with a reprice
     const quoted = await owedInvoice(tx, input.invoiceId);
@@ -108,6 +108,7 @@ export const recordOwedPaid = defineAct({
     }
     await tx.updateTable("invoices").set({ state: "paid", paid_at: new Date(), paid_ref: via ? `${input.reference} (quoting ${quoted.number})` : input.reference }).where("id", "=", inv.id).execute();
     await audit(tx, actor, "money.recordOwedPaid", "invoice", inv.id, input.reference, { amount: inv.amount.toString(), received: got.toString(), currency: inv.currency, quoted: quoted.number });
+    await emit({ name: "invoice.paid", subjectType: "invoice", subjectId: inv.id, data: { toCompanyId: inv.to_company_id, number: inv.number } }); // an unpaid invoice stops taking points off (Checklist 70)
     if (got > owed) afterCommit(tx, async () => { await recordFault({ route: "money.recordOwedPaid", message: `${money(got)} quoting ${quoted.number} arrived for ${inv.number} (${inv.code}), which asks ${money(owed)}: return the ${money(got - owed)} paid over` }); });
     // nothing else overdue: the account's work acts are open again, and the company is told so (Take-Rate §5.5)
     const still = await overdueOwed(tx, inv.to_company_id);
@@ -120,13 +121,14 @@ export const voidOwed = defineAct({
   name: "money.voidOwed",
   input: OwedVoidInput,
   requires: "operator",
-  async run({ input, actor, tx }) {
+  async run({ input, actor, tx, emit }) {
     may(actor, "operator", null);
     await lockOwed(tx, input.invoiceId); // QA 15 Dec R-20: a reprice never issues again over an operator's void
     const inv = await owedInvoice(tx, input.invoiceId);
     if (inv.state !== "issued") throw new Refused(`${inv.number} is ${inv.state}; only an unpaid invoice is voided.`, "not-owed");
     await tx.updateTable("invoices").set({ state: "void", void_reason: input.reason }).where("id", "=", inv.id).execute();
     await audit(tx, actor, "money.voidOwed", "invoice", inv.id, input.reason, { amount: inv.amount.toString(), currency: inv.currency });
+    await emit({ name: "invoice.voided", subjectType: "invoice", subjectId: inv.id, data: { toCompanyId: inv.to_company_id, number: inv.number } });
     await notifyCompany(tx, inv.to_company_id, { category: "money", kind: "invoice.void", title: `${inv.number} cancelled`, body: `You owe nothing for ${inv.code}: ${input.reason}`, href: "/money#owed" });
     return did(`${inv.number} voided.`, { href: "/ops/money#owed" });
   },

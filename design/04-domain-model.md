@@ -120,12 +120,15 @@ depends_on_job_id)`; inserting one runs a cycle check in SQL (recursive CTE) and
 A step is **unblocked** when all its dependencies are `confirmed|paid`; the transition
 raises `project.step_unblocked` → notification to the holder (SPEC §Projects · U2).
 
-### Vouch
-`offered → confirmed | ignored | withdrawn | superseded`. Invisible to everyone while
-`offered` (SPEC §Vouches · 2). `ignored` is never surfaced to the offerer. `superseded` when
-the pair later confirms a real job. One vouch per ordered pair, monthly ceiling per company
-(both enforced by unique index + act check). The score never reads vouches, and a test
-proves it (SPEC §Vouches · U5).
+### Vouch and claim (rules 6, 0165; design/56)
+A **claim** is one line on a work card, a social card or a company page, with a mark: Said by them (grey, never scored),
+Confirmed by people, Proven on Pantara (a job both sides confirmed), Checked officially (a register, a work email, a
+closed raise). A licence or a directorship is marked only by the register. A **vouch** is either a `confirmation`
+(one claim, how the voucher knows it, and the link that makes them someone who can know: `receipt`, `same_company`,
+`at_company`, or none, "a contact says") or a `recommendation` (praise in a field, only with a link, at most 3 live a
+field, the oldest `superseded` and read as Replaced). A voucher is always named; self and own-company vouches are
+refused by the act and by `vouches_not_self`. `vouch_asks`: `open → confirmed | corrected → used | declined | withdrawn`;
+a declined ask reads as open to its asker. An `offered` vouch from before 0165 is still answered by confirm or ignore.
 
 ### Society application
 `waiting → admitted | refused` (decision names who). Automatic doors admit in the same act.
@@ -156,30 +159,22 @@ See 08.
 ### Identity check
 `started → passed | failed | expired`, with `checked_by` (provider id or operator person) and `checked_at`.
 
-## The score (0–100, public; SCOPE p4 "designed to resist gaming")
+## The score (0–100, public; SCOPE p4 "designed to resist gaming"; rules 6, Checklist 69-71)
 
-Ported from the prototype's founder-approved shape (`legacy:src/lib/trust.ts`,
-`legacy/BRIEF-28.md`), with the fourth component now real:
+Four parts, then points off; nothing a company says about itself counts (design/56 has the full rules):
 
-| Component | Max | Earned by | Source rows |
-|-----------|-----|-----------|-------------|
-| identity | 20 | email proven 8; identity check passed 12 (person) or 6 + 6 entity check (company) | `persons.verified_at`, `identity_checks` |
-| profile | 30 | six grounds × 5: description, location, fields, licence confirmed by another, a document, a personal profile | `companies.*`, `licences`, `files` |
-| delivery | 50 | `round(50 × max(0, (q05(α,β) − q05(2,2)) / (1 − q05(2,2))))` where α = 2 + Σ(1/k per confirmed job, k = nth job with same counterparty), β = 2 + failures (handed back after start, disputes decided against) | `jobs`, `confirmations`, `events` |
-| paying | 25 | on-time release of held funds after confirmation: 25 × (paid within 3 days / confirmed jobs posted), min 3 jobs else 0 | `holds`, `jobs` |
+| Part | Max | Earned by | Source rows |
+|------|-----|-----------|-------------|
+| checked officially | 25 | email 5; identity 10 (individual) or 6 + company register 4; a work email at the company's own domain 4; a licence the register shows 3; a closed raise 3 | `persons`, `identity_checks`, `companies.website`, `claims.official_by` |
+| confirmed by clients | 40, or 60 for a member who posted fewer than 3 confirmed jobs | `round(cap × max(0, (q05(α,β) − q05(2,2)) / (1 − q05(2,2))))`, α = 2 + Σ 1/k per confirmed job by a verified client (k = nth job with that client), β = 2 + failures | `jobs`, `events` |
+| confirmed by people | 15 | each live claim confirmed with a link counts once, 3 × the strongest voucher's weight (0 unchecked; 0.25 + 0.75 × score/100) | `claims`, `vouches` |
+| paying on time | 20 | share of confirmed jobs posted paid within 3 days, from the third | `holds`, `jobs` |
 
-`score = min(100, identity + profile + delivery + paying)`. Starts at 0. Self-supplied
-facts cap at 50. Vouches never enter it. Every recompute that changes the value writes
-`score_history(company_id, at, score, components jsonb, cause_event_id)` (SPEC §Company
-record · U6) so "what moved it" is a query, not a guess. Recompute is triggered by the
-events that can move it (job.confirmed, job.handed_back, dispute.decided, identity.passed,
-profile.changed, licence.confirmed, hold.released), inside the act's transaction.
-
-"Resist gaming": repeat counterparty weight 1/k, failures count fully, a company cannot
-confirm its own work (DB check: `confirmations.by_company_id <> jobs.company_id` for the
-holder's row and `<> holder` for the poster's row), concentration shown on pair pages
-(SPEC §Two companies · 5), vouches outside the score, and a minimum of 3 paid jobs before
-the paying component counts.
+Points off, for a year: upheld reports 5 each (20 most), a job withdrawn after another company asked to take it 3
+(15), cancelling alone after approving a worker 5 (15), a raise taken down 10 (20), vouching for a line proven false
+(the points it gave); an invoice past due counts 5 (15) while it stays unpaid. Every recompute that changes the value
+writes `score_history` with the event that caused it; `SCORE_RULES` = 6, and the first recount under it writes a
+"rules changed" row. One score everywhere: every screen reads `companies.score` (`core/score-read.ts`).
 
 ## Fields and job types
 

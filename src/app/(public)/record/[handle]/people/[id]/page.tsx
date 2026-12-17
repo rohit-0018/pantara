@@ -21,6 +21,10 @@ import { ActForm } from "@/ui/ActForm";
 import { addContactAction } from "@/app/_actions/crm";
 import { isHidden } from "@/ui/nav-places";
 import { Gallery } from "@/modules/records/ui/record/Gallery";
+import { claimsOn, claimsOf, canRecommend } from "@/modules/vouches/queries";
+import { ClaimList, ClaimMark, ConfirmClaim, ReportClaim, Recommend, AskPerson } from "@/modules/vouches/ui/Claims";
+import { fieldCatalogue } from "@/modules/public/queries";
+import { PRoom as Box } from "@/ui/proto";
 
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... clean and animated with info displayed in consumable manners ...
 // past track record like LinkedIn ... images and bio and trust score ... a work card and a social card; social card is Pantara Life, put it
@@ -64,10 +68,14 @@ export default async function PersonProfile({ params }: P) {
   if (counted && !actor) void noteRecordView(c.id, r.viewerKind, country);
   // another company's viewer: what both of you worked with, and your own fields to match theirs against
   const other = !!actor?.companyId && actor.companyId !== c.id;
-  const [mutuals, mine, fit] = await Promise.all([
+  const [mutuals, mine, fit, claims, link, myLines, fields] = await Promise.all([
     other ? mutualsWith(actor!.companyId!, c.id) : null,
     other && actor!.companyHandle ? recordFor(actor!.companyHandle, actor) : null,
     other && !isHidden("/contacts") ? fitsWith(actor!.companyId, c.id, c.name) : null, // where you fit (design/42 C9): read from both companies and who they worked with
+    claimsOn(c.id, p.id, actor?.personId ?? null), // every line on their card, with how it is known (Checklist 84)
+    other ? canRecommend(actor!.personId, actor!.companyId!, c.id) : null, // a recommendation needs a confirmed link (Checklist 86)
+    other && actor?.personId !== p.id ? claimsOf(actor!.personId, actor!.companyId!) : null, // your own lines, to ask them to confirm one (Checklist 87)
+    other ? fieldCatalogue() : [],
   ]);
   const tz = actor?.settings ?? DEFAULT_FMT;
   const name = p.name ?? "A member";
@@ -75,7 +83,13 @@ export default async function PersonProfile({ params }: P) {
   const companyHref = `/record/${c.handle}`;
   const role = c.kind === "individual" ? null : stateWord("role", p.role);
   const mineToo = actor?.personId === p.id; // the person reading their own profile: the way to edit it, and where a missing bio goes
-  const syn = synergiesOf(r.fields, mine ? mine.fields : null);
+  // their recommendations: to this person, or to the company as a whole; they count in Synergy, never in the score (Checklist 86)
+  const recs = r.vouches.filter((v) => !v.to_person_id || v.to_person_id === p.id);
+  const recommended = new Map<string, number>(); for (const v of recs) recommended.set(v.field_name, (recommended.get(v.field_name) ?? 0) + 1);
+  const syn = synergiesOf(r.fields, mine ? mine.fields : null, 4, recommended);
+  const doors = (cl: (typeof claims)[number]) => (mineToo ? null : actor && other ? <><ConfirmClaim c={cl} /><ReportClaim c={cl} /></> : null);
+  const track = claims.filter((cl) => cl.kind === "role" || cl.kind === "education");
+  const others = claims.filter((cl) => cl.kind !== "role" && cl.kind !== "education");
   const clients = clientsOf(r.deliveries);
   // the jobs the reader can see, never fewer than the record counts (a demo job shows on the wall but is not counted)
   const jobs = Math.max(r.deliveriesTotal, r.deliveries.length);
@@ -101,14 +115,26 @@ export default async function PersonProfile({ params }: P) {
             <Link href="/settings#account" className="pf-block flex items-center justify-between gap-3 text-[14.5px] font-semibold hover:bg-[color:var(--tint-brand)]">Add a bio<span aria-hidden>→</span></Link>
           )}
           <PastWork rows={rows} mix={fieldMix(r.deliveries)} sample={rows.length ? null : SAMPLE_WORK} total={jobs} company={{ name: c.name, href: companyHref }} />
-          <TrackRecord now={{ role, company: c.name, href: companyHref, since: String(new Date(c.created_at).getFullYear()), hue: look.hue, line: c.headline ?? null }} past={SAMPLE_PAST} />
+          {/* their roles before Pantara are claims, each marked with how it is known; with none written, the samples, said to be samples */}
+          <TrackRecord now={{ role, company: c.name, href: companyHref, since: String(new Date(c.created_at).getFullYear()), hue: look.hue, line: c.headline ?? null }} past={claims.length ? [] : SAMPLE_PAST}
+            lines={track.map((cl) => ({ id: cl.id, line: cl.line, org: cl.orgName, years: cl.fromYear || cl.toYear ? `${cl.fromYear ?? "?"} to ${cl.toYear ?? "now"}` : null, said: cl.mark === "said", mark: <ClaimMark mark={cl.mark} />, by: cl.mark === "said" ? (cl.source === "imported" ? cl.by : null) : cl.by, doors: doors(cl) }))} />
+          {(others.length > 0 || mineToo) && (
+            <Box className="grid gap-3" id="lines">
+              <h2 className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">What they say, and how it&apos;s known</h2>
+              <ClaimList claims={others} actions={doors} empty={mineToo ? <p className="text-[13.5px] text-ink-2">No other lines yet.</p> : null} />
+              {mineToo && <Link href="/vouches#lines" className="text-[13.5px] font-semibold underline w-fit">Add or manage your lines</Link>}
+            </Box>
+          )}
           {/* PLACEHOLDER (backend): a person's pictures are not stored; the gallery shows the house's own photographs with a Sample chip */}
           <Gallery title="Gallery" />
         </div>
         <div className="grid gap-5 min-w-0">
           <Skills fields={r.fields} skills={SAMPLE_SKILLS} />
           <WorkedWith clients={clients} />
-          <Vouches vouches={r.vouches} />
+          <Vouches vouches={recs}>
+            {link && <details className="pt-1"><summary className="cursor-pointer text-[13.5px] font-semibold">Recommend {name}</summary><div className="pt-2"><Recommend toCompanyId={c.id} toPersonId={p.id} name={name} fields={fields} /></div></details>}
+          </Vouches>
+          {myLines && <AskPerson toPersonId={p.id} name={name} claims={myLines.mine.filter((l) => !l.registerOnly)} />}
           {/* what you could do together and who you both know: only for another company's reader; where you fit (design/42 C9) when it is found */}
           {other && (fit && fit.fits.length > 0 ? <Fits fits={fit.fits} name={c.name} empty="" /> : <Synergies items={syn.items} sample={syn.sample} />)}
           {other && p.name && !isHidden("/contacts") && ( // a member with no name is not saved as "A member"

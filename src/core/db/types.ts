@@ -400,6 +400,33 @@ export interface CheckDocuments {
   label: string;
 }
 
+export interface Claims {
+  card: Generated<string>;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by_person_id: string | null;
+  false_at: Timestamp | null;
+  false_report_id: string | null;
+  from_year: number | null;
+  id: string;
+  imported_from: string | null;
+  kind: Generated<string>;
+  line: string;
+  official_at: Timestamp | null;
+  official_by: string | null;
+  official_person_id: string | null;
+  official_ref: string | null;
+  org_company_id: string | null;
+  org_domain: string | null;
+  org_name: string | null;
+  person_id: string | null;
+  receipt_job_id: string | null;
+  source: Generated<string>;
+  state: Generated<string>;
+  to_year: number | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Companies {
   availability: string | null;
   availability_note: string | null;
@@ -2203,20 +2230,44 @@ export interface VisibilityScans {
   weekly: Generated<boolean>;
 }
 
+export interface VouchAsks {
+  asker_company_id: string;
+  asker_person_id: string;
+  claim_id: string;
+  correction: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  how_known: string | null;
+  id: string;
+  note: string | null;
+  state: Generated<string>;
+  to_company_id: string;
+  to_person_id: string;
+  vouch_id: string | null;
+}
+
 export interface Vouches {
+  body: string | null;
+  claim_id: string | null;
   confirmed_at: Timestamp | null;
   confirmed_by_offer: Generated<boolean>;
   confirmed_by_person_id: string | null;
   created_at: Generated<Timestamp>;
   ended_at: Timestamp | null;
-  field_id: string;
+  field_id: string | null;
   from_company_id: string;
+  how_known: string | null;
   id: string;
+  kind: Generated<string>;
+  link: string | null;
   offered_at: Generated<Timestamp>;
   offered_by_person_id: string;
+  points_lost: Numeric | null;
+  proven_false_at: Timestamp | null;
   state: Generated<string>;
   to_company_id: string;
-  year: number;
+  to_person_id: string | null;
+  year: number | null;
 }
 
 export interface WhatsappConnections {
@@ -2290,6 +2341,7 @@ export interface DB {
   calls: Calls;
   capital_raises: CapitalRaises;
   check_documents: CheckDocuments;
+  claims: Claims;
   companies: Companies;
   company_fields: CompanyFields;
   company_limits: CompanyLimits;
@@ -2442,6 +2494,7 @@ export interface DB {
   venture_brief_proposals: VentureBriefProposals;
   venture_briefs: VentureBriefs;
   visibility_scans: VisibilityScans;
+  vouch_asks: VouchAsks;
   vouches: Vouches;
   whatsapp_connections: WhatsappConnections;
   whatsapp_messages: WhatsappMessages;

@@ -108,3 +108,11 @@ export async function acceptNow(input: { jobId: string; note?: string }, ctx: { 
   const d = await decideCounterOffer({ offerId: offer.id, decision: "accept" }, { actor: await actorFor(owner.person_id, job.company_id, owner.role as Role) });
   return d.ok ? { ...d, shows: { code: job.code } } : d;
 }
+
+/** A vouch offered before 0165 (a field and a year, waiting on the receiving company), as the old flow left it: answered with
+ *  vouches.confirm / ignore. New vouches are confirmations and recommendations (design/56). */
+export async function legacyVouch(from: Actor, toCompanyId: string, fieldId = "PR", year = 2026) {
+  const id = uuidv7();
+  await db().insertInto("vouches").values({ id, from_company_id: from.companyId!, to_company_id: toCompanyId, field_id: fieldId, year, offered_by_person_id: from.personId }).execute();
+  return { vouchId: id };
+}

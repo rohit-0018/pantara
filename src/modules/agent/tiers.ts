@@ -152,7 +152,14 @@ export const TIERS: Record<string, Tier | Never> = {
 
   "support.openTicket": "commit",
   "verification.start": { never: IDENTITY }, "verification.attachDocument": { never: IDENTITY }, "verification.removeDocument": { never: IDENTITY },
-  "vouches.offer": "commit", "vouches.confirm": "commit", "vouches.ignore": "commit", "vouches.withdraw": "commit",
+  "vouches.confirm": "commit", "vouches.ignore": "commit", "vouches.withdraw": "commit",
+  // claims and vouches (design/56): a line said about yourself is a draft only you see the mark of; a vouch carries the person's name and score
+  "vouches.addClaim": "commit", "vouches.removeClaim": "money", "vouches.proveClaim": "commit", "vouches.reportClaim": "commit",
+  "vouches.checkClaim": { never: OPERATOR },
+  "vouches.confirmClaim": { never: "A vouch puts your own name and score behind a fact; you give it yourself, on the person's card." },
+  "vouches.recommend": { never: "A recommendation is your own words with your name on it; you write it yourself, on the person's card." },
+  "vouches.ask": "commit", "vouches.answerAsk": { never: "Answering an ask puts your name to a fact, or declines privately; you do it yourself, on the Vouches page." },
+  "vouches.takeCorrection": "commit", "vouches.withdrawAsk": "commit",
 };
 
 export const tierOf = (act: string): Tier | Never | undefined => TIERS[act];

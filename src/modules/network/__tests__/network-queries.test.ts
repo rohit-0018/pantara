@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { networkEdges, capabilityOfNetwork, platformLines, layoutMap, concentration } from "../network-queries";
-import { offer, confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
+import { confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
 import { post } from "@/modules/jobs/acts/post";
 
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { consensusDoor, priceBoard, settledPrices } from "@/modules/prices/consensus-queries";
 import { pulse } from "@/modules/jobs/queries";
 import { dayEdge } from "@/core/params";
-import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow, legacyVouch } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -27,7 +27,7 @@ describe("the network screen's reads", () => {
     await fields();
     const me = await company("Me"); const a = await company("A"); const b = await company("B"); const w = await company("W");
     await job(me, a, "4000"); await job(a, b); await job(me, b, "1000");
-    shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: w.actor }));
+    await legacyVouch(w.actor, me.co.id);
     const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", w.co.id).executeTakeFirstOrThrow()).id;
     await confirmVouch({ vouchId: vid }, { actor: me.actor });
     expect((await networkEdges(me.co.id)).map((e) => [e.name, e.kind])).toEqual([["A", "solid"], ["B", "solid"], ["W", "dotted"]]);

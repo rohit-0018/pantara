@@ -108,42 +108,44 @@ export function Attached({ r, tz, own }: { r: RecordView; tz: Fmt | string; /** 
 }
 
 type Given = Awaited<ReturnType<typeof import("@/modules/vouches/queries").vouchesBy>>;
-/** One vouch as a row: the company's letters, its name (its card on a resting pointer), the field and the year, and Withdraw for the owner. */
-function VouchRow({ name, handle, face, field, year, note, peek, children }: { name: string; handle: string; face?: string | null; field: string; year: number; note?: React.ReactNode; peek?: Peeks; children?: React.ReactNode }) {
+/** One vouch as a row: the company's letters, its name (its card on a resting pointer), what it says, and Withdraw where it is yours. */
+function VouchRow({ name, handle, face, what, note, peek, children, words }: { name: string; handle: string; face?: string | null; what: string; note?: React.ReactNode; peek?: Peeks; children?: React.ReactNode; words?: string | null }) {
   return (
-    <li className="flex items-center gap-3 min-w-0">
+    <li className="flex items-start gap-3 min-w-0">
       <span aria-hidden className={`${TILE} bg-sunk text-ink`}>{initialsFor(name, handle)}</span>
       <div className="grid gap-0.5 min-w-0 flex-1">
         <NamePeek name={name} handle={handle} face={face} className="font-semibold text-[14px] text-ink truncate" {...peekOf(peek, handle)} />
-        <span className="flex items-center gap-1.5 flex-wrap text-[12.5px] text-ink-2">{field} · {year}{note}</span>
+        <span className="flex items-center gap-1.5 flex-wrap text-[12.5px] text-ink-2">{what}{note}</span>
+        {words && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">“{words}”</p>}
       </div>
       {children}
     </li>
   );
 }
 
-/** The vouches, as rows in the right column: who vouched for this company, and, once confirmed, whom it vouched for. */
+/** The vouches, as rows in the right column (Checklist 86): who recommends this company, each named, in which field and in their words (at
+ *  most 3 live a field; they add no points), and what its people vouched for. Confirmations of single facts show on the lines they confirm. */
 export function Vouches({ r, given = [], gate, own, peek }: { r: RecordView; given?: Given; gate?: Gate; /** the viewer acts as this company: Withdraw is theirs */ own?: boolean; peek?: Peeks }) {
   const self = own ?? r.viewerKind === "self";
-  // the open offers it made are its own business: shown to its people, whichever company they act as now
+  // what it gave that still stands is public; replaced ones and old offers waiting are its own business
   const shown = given.filter((g) => g.state === "confirmed" || r.viewerKind === "self");
   return (
     <section className="grid gap-2.5">
-      {/* a vouch is both sides saying they worked together: who offered it, and that this company confirmed it (26 C-18) */}
-      <Label className="text-[12.5px]">Vouched for by</Label>
-      {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2">None confirmed.</p> : (
+      <Label className="text-[12.5px]">Recommended by</Label>
+      {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2">No recommendations yet.</p> : (
         <ul className="grid gap-3">{r.vouches.map((v) => (
-          <VouchRow key={v.id} name={v.from_name} handle={v.from_handle} face={v.from_face} field={v.field_name} year={v.year} peek={peek}>
-            {/* the confirming side may take it back too (gap P1-6) */}
-            {self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw this vouch? It comes off both records. ${v.from_name} can offer you a new one after 30 days; you can offer them one at once.`}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}
+          <VouchRow key={v.id} name={v.from_person ? `${v.from_person}, ${v.from_name}` : v.from_name} handle={v.from_handle} face={v.from_face} what={`${v.field_name}${v.year ? ` · ${v.year}` : ""}`} words={v.body} peek={peek}>
+            {/* the record may keep praise off its own card (gap P1-6) */}
+            {self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Take off" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Take ${v.from_name}'s recommendation off your record?`}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}
           </VouchRow>
         ))}</ul>
       )}
       {shown.length > 0 && (<>
-        <Label className="text-[12.5px] pt-1">Vouches for</Label>
+        <Label className="text-[12.5px] pt-1">Vouched for</Label>
         <ul className="grid gap-3">{shown.map((g) => (
-          <VouchRow key={g.id} name={g.to_name} handle={g.to_handle} face={g.to_face} field={g.field_name} year={g.year} peek={peek} note={g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}>
-            {self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw this vouch? It comes off both records. You can offer ${g.to_name} a new one after 30 days; they can offer you one at once.`}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}
+          <VouchRow key={g.id} name={g.to_name} handle={g.to_handle} face={g.to_face} peek={peek} what={g.kind === "confirmation" ? `Confirmed “${(g.claim_line ?? "a line").slice(0, 80)}”` : `Recommended in ${g.field_name ?? "a field"}`}
+            note={g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}>
+            {self && (g.state === "confirmed" || g.state === "offered") && !g.proven_false_at && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} className="[&>div]:mt-0" confirm="Take this vouch back? It stops showing and stops counting."><input type="hidden" name="vouchId" value={g.id} /></ActForm>}
           </VouchRow>
         ))}</ul>
       </>)}
