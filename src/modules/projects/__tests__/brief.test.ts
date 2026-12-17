@@ -143,6 +143,6 @@ describe("project brief", () => {
     const id = uuidv7(); const objective = 'Open a small cafe in central London, founding the business from nothing. Assumptions where the member said "I don\'t know": a leased unit.';
     await db().insertInto("studio_plans").values({ id, company_id: me.co.id, person_id: me.p.id, objective, state: "draft", rows: JSON.stringify([]) } as never).execute();
     const made = shows(await fromPlan({ planId: id }, { actor: me.actor })) as { id: string };
-    expect(await db().selectFrom("projects").select(["title", "objective"]).where("id", "=", made.id).executeTakeFirstOrThrow()).toEqual({ title: "Open a small cafe in central London, founding the business from nothing", objective });
+    expect(await db().selectFrom("projects").select(["title", "objective"]).where("id", "=", made.id).executeTakeFirstOrThrow()).toEqual({ title: "Open a small cafe in central London, founding the business from nothing", objective: objective.replace("the member said", "you said") }); // said to the owner, not about them (Checklist 35)
   });
 });
