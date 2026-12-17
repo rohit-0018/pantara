@@ -57,6 +57,7 @@ const schedules = [
   { name: "wire.news", cron: "*/10 * * * *", kind: "feed.news" }, // the Wire's breaking news from public feeds (client call 2026-11-26, 35:08)
   { name: "seo.weekly", cron: "45 * * * *", kind: "seo.weekly" }, // AI answers asked again every week, for the companies that switched it on (seo.setWeekly)
   { name: "seo.watch", cron: "50 * * * *", kind: "seo.watch" }, // a site checked again every week, for the companies that switched it on (seo.watchSite)
+  { name: "projects.creditWatch", cron: "*/10 * * * *", kind: "projects.creditWatch" }, // 80% of the month's credits: warned once, a top-up asked for or background AI work paused (core/switch-credits)
   { name: "network.watch", cron: "55 * * * *", kind: "network.watch" },
   { name: "projects.ideas", cron: "30 6 * * *", kind: "projects.readIdeas" }, // Ideas from Pantara AI, read again each morning (Checklist 47)
   { name: "projects.repeat", cron: "20 0 * * *", kind: "projects.repeatPlans" }, // repeating plans come round (Checklist 53)

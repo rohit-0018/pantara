@@ -18,6 +18,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { readParams, fieldCode, dayEdge, num } from "@/core/params";
 import { ownerToDos } from "@/modules/studio/queries";
 import { ruleToDos, seesRuleWork } from "@/modules/projects/rule-queries";
+import { topUpToDo } from "@/modules/projects/switches";
 import { toDoOf } from "@/modules/assistant/home";
 import { NeedsNow } from "@/modules/assistant/ui/home/NeedsNow";
 
@@ -31,14 +32,15 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
   if (!actor) redirect("/enter?to=/work");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="My Work" />;
   const narrow = { field: sp.field, counterparty: sp.with, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end") };
-  const [b, fields, all, yours, ruleWork] = await Promise.all([
+  const [b, fields, all, yours, ruleWork, topUp] = await Promise.all([
     workBoard(actor.companyId, { state: sp.state, ...narrow }, { side: sp.side, band: sp.band, page: pageNo }),
     fieldCatalogue(),
     // the map at the top reads every state under the other filters: its lanes are the state filter, so it never narrows itself to one
     workList(actor.companyId, narrow),
     ownerToDos(actor.companyId), seesRuleWork(actor) ? ruleToDos(actor.companyId) : [],
+    actor.role === "owner" ? topUpToDo(actor.companyId) : null, // a top-up asked for at 80% of the month's credits (Checklist 43.3)
   ]);
-  const toDo = toDoOf({ yours, rules: ruleWork }); // Home's own rows for the owner's jobs and Rule work (QA 15 Dec Q15-7)
+  const toDo = toDoOf({ yours, rules: ruleWork, topUp }); // Home's own rows for the owner's jobs and Rule work (QA 15 Dec Q15-7)
   const moves = await cardMoves(b.groups.flatMap((g) => g.rows)); // a card's fund, answer or decision is made on the card (W2)
   const filtered = !!(sp.state || sp.field || sp.with || sp.from || sp.to);
   const nothing = b.heldCount + b.issuedCount === 0;

@@ -23,6 +23,7 @@ import { AI_VIS_CALL, AI_ASSESS_CALL } from "./ai-surfaces";
 import { startRun, WEEK_MS } from "./acts/ai";
 import { changeOf, changeNotice, WATCH_MS } from "./watch";
 import { planFor } from "@/core/plans";
+import { switchGate } from "@/core/switch-credits";
 import type { Finding } from "./analyse";
 import { googleDataPort, GoogleAuthLost, GoogleDataRefused, GSC_MAX_ROWS } from "@/core/ports/google-data";
 import { googleDataAccess, markDataReconnect } from "@/core/google-data-access";
@@ -321,12 +322,18 @@ export async function runWeekly(now = new Date()) {
   const due = await db().selectFrom("ai_vis_schedules").select(["company_id", "project_id", "person_id", "repeats"]).where("next_at", "<=", now).orderBy("next_at").limit(50).execute();
   for (const s of due) {
     const next = new Date(now.getTime() + WEEK_MS);
+    // asked before the run starts, never during one (Checklist 43.4): past 80% of the month's credits with no top-up allowed, this week waits
+    const gate = await switchGate(s.company_id, "ai_answers", now);
     await tx(async (t) => {
       const row = await t.selectFrom("ai_vis_schedules").select("next_at").where("project_id", "=", s.project_id).where("next_at", "<=", now).forUpdate().skipLocked().executeTakeFirst();
       if (!row) return; // another runner has it, or it was moved
       const member = await t.selectFrom("memberships").select("id").where("company_id", "=", s.company_id).where("person_id", "=", s.person_id).where("removed_at", "is", null).executeTakeFirst();
       if (!member) { await t.deleteFrom("ai_vis_schedules").where("project_id", "=", s.project_id).execute(); return; }
       await t.updateTable("ai_vis_schedules").set({ next_at: next }).where("project_id", "=", s.project_id).execute();
+      if (!gate.ok) {
+        await notify(t, { personId: s.person_id, companyId: s.company_id, category: "system", kind: "seo.weekly_skipped", title: "This week's AI answers did not run", body: `${gate.why} Nothing was charged; it tries again next week.`, href: `/seo/ai?p=${s.project_id}` });
+        return;
+      }
       try {
         await sql`savepoint weekly`.execute(t);
         const r = await startRun(t, s.company_id, s.person_id, s.repeats, s.project_id);

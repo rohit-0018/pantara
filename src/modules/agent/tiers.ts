@@ -104,7 +104,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "notifications.read": "draft", "notifications.readAll": "draft", "notifications.setPref": "commit", "notifications.setPrefAll": "commit",
   "pairs.openTo": "commit",
   "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
-  "premium.subscribeInvestor": { never: PAYING }, "premium.cancelInvestor": { never: PAYING }, "premium.showInvestorBadge": "commit", "premium.setBadgeShown": "commit",
+  "premium.subscribeInvestor": { never: PAYING }, "premium.cancelInvestor": { never: PAYING }, "premium.showInvestorBadge": "commit", "premium.setBadgeShown": "commit", "premium.setAutoTopUp": { never: "Whether credits are topped up automatically is the owner's own choice, under Credits on the Plans page." },
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
   "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.fromPieces": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",

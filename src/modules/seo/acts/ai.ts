@@ -8,6 +8,7 @@ import { uuidv7 } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
 import { planFor } from "@/core/plans";
 import { engine, creditBalance, priceFor } from "@/core/ports/engine";
+import { markSwitchedOn } from "@/core/switch-credits";
 import type { Tx } from "@/core/db/client";
 import { SetBrandsInput, AddPromptInput, EditPromptInput, RetirePromptInput, RunAnswersInput, SetWeeklyInput, CreateBrandProjectInput, MarkDoneInput, ShareRunInput, TrackCompetitorInput, SetFactsInput } from "../schema";
 import { brandClassOf, domainOf, CLASSIFIER_VERSION, type BrandRef } from "../ai-classify";
@@ -209,6 +210,7 @@ export const setWeekly = defineAct({
     const next = new Date(Date.now() + WEEK_MS);
     await tx.insertInto("ai_vis_schedules").values({ company_id: co, project_id: pr, person_id: actor.personId, repeats: input.repeats, next_at: next })
       .onConflict((oc) => oc.column("project_id").doUpdateSet({ person_id: actor.personId, repeats: input.repeats, next_at: next })).execute();
+    await markSwitchedOn(tx, co, "ai_answers", actor.personId); // its credits line was shown once, before (Checklist 43.1)
     await emit({ name: "seo.weekly_set", subjectType: "company", subjectId: co, data: { on: true, repeats: input.repeats } });
     return did(`Asked again every week, next on ${next.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}, charged as a run each time.`, {});
   },
