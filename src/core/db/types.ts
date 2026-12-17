@@ -1419,6 +1419,16 @@ export interface Persons {
   verified_at: Timestamp | null;
 }
 
+export interface PlanResults {
+  company_id: string;
+  count: Numeric;
+  plan_id: string;
+  project_id: string;
+  unit: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface Plans {
   caps: Generated<Json>;
   code: string;
@@ -1529,6 +1539,21 @@ export interface ProjectDocuments {
   project_id: string;
   says: string | null;
   state: Generated<string>;
+}
+
+export interface ProjectEstimates {
+  cash_minor: Int8 | null;
+  company_id: string;
+  currency: string;
+  fee_bp: number | null;
+  fixed_monthly_minor: Int8 | null;
+  item: string | null;
+  price_minor: Int8 | null;
+  project_id: string;
+  sales_per_month: Numeric | null;
+  unit_cost_minor: Int8 | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface ProjectJobs {
@@ -2371,6 +2396,7 @@ export interface DB {
   payout_destinations: PayoutDestinations;
   payouts: Payouts;
   persons: Persons;
+  plan_results: PlanResults;
   plans: Plans;
   post_edits: PostEdits;
   post_likes: PostLikes;
@@ -2382,6 +2408,7 @@ export interface DB {
   project_collaborators: ProjectCollaborators;
   project_dependencies: ProjectDependencies;
   project_documents: ProjectDocuments;
+  project_estimates: ProjectEstimates;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   project_pots: ProjectPots;
