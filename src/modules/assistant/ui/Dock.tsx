@@ -65,11 +65,22 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const record = inCompany && canAct.ok; // a record question needs a company the person may act for; otherwise help only
   // in the Studio it is the Studio Assistant, and its box asks anything (client call 2026-11-07, 20:25); elsewhere it is plain Ask
   const title = record ? "Studio" : studio ? "Studio Assistant" : "Assistant"; // the Studio itself for one who may act (design/34 cycle 3)
-  const name = place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
+  // a page with its own conversation names it (a plan: DockThread, Checklist 33): the Dock opens on it, so the plan's chat goes on there
+  const [bound, setBound] = useState<{ id: string; name: string } | null>(null);
+  const name = bound?.name ?? place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
   // one who may act for a company asks the Studio itself here (design/34 cycle 3); anyone else keeps the free help about the page
   const [studioOf, setStudioOf] = useState<Awaited<ReturnType<typeof dockStudioAction>>>(null);
   const [session, setSession] = useState(0);
-  useEffect(() => { if (open && record && !studioOf) void dockStudioAction().then(setStudioOf); }, [open, record, studioOf]);
+  useEffect(() => { // the page's own conversation, read each time the Dock opens on a page
+    if (!open) return;
+    const t = setTimeout(() => { const el = document.querySelector<HTMLElement>("[data-dock-thread]"); const id = el?.dataset.dockThread; setBound(id ? { id, name: el?.dataset.dockName || "this page" } : null); }, 0);
+    return () => clearTimeout(t);
+  }, [open, path]);
+  const [studioFor, setStudioFor] = useState<string | null | undefined>(undefined); // which conversation studioOf was read for
+  useEffect(() => {
+    const want = bound?.id ?? null;
+    if (open && record && (!studioOf || studioFor !== want)) void dockStudioAction(want).then((s) => { setStudioOf(s); setStudioFor(want); });
+  }, [open, record, studioOf, studioFor, bound]);
 
   // the event may carry a question (the inbox's @pantara, Kirill 2026-11-27): the panel opens and asks it about this page, through the
   // newest send (kept in a ref, so the listener added once always reaches it)
@@ -156,7 +167,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
           </header>
           {record ? (
             <div className="flex-1 min-h-0 flex flex-col px-3 pb-3">
-              {studioOf ? <StudioDock key={session} page={{ path, name }} models={studioOf.models} cost={studioOf.cost} gate={canAct} />
+              {studioOf ? <StudioDock key={`${session}-${studioFor ?? ""}`} page={{ path, name }} models={studioOf.models} cost={studioOf.cost} gate={canAct} thread={(studioOf.thread as Parameters<typeof StudioDock>[0]["thread"]) ?? null} meter={studioOf.meter ?? null} />
                 : <div className="flex-1 grid place-items-center"><MarkThinking size={24}><span className="text-[13px] font-normal text-ink-3">Opening the Studio…</span></MarkThinking></div>}
             </div>
           ) : (<>

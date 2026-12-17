@@ -22,7 +22,9 @@ import { switchBranch } from "@/modules/agent/acts/branch";
 import { forgetMemory, setMemory } from "@/modules/agent/acts/memory";
 import { setStyle } from "@/modules/agent/acts/style";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
-import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
+import { proposalThread, memberSaid, searchStudio, conversation } from "@/modules/agent/queries";
+import { contextFor } from "@/modules/agent/loop";
+import { env } from "@/core/env";
 import { nextSteps, afterDecline } from "@/modules/agent/next";
 import { appendChips, keepDeclined, keepAnswer } from "@/core/agent/turns";
 import { templateSummary, templateCards } from "@/modules/studio/template-queries";
@@ -67,12 +69,19 @@ export async function openJobAction(jobId: string): Promise<Outcome> { return op
 export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
 export async function deleteThreadAction(threadId: string): Promise<Outcome> { return deleteThread({ threadId }); }
 export async function bestQualityAction(on: boolean): Promise<Outcome> { return setBestQuality({ on }); }
-/** What the Dock needs to be the Studio on any page (design/34 cycle 3): the models to pick and the prices, as the Studio's own page reads them. */
-export async function dockStudioAction(): Promise<{ models?: { choices: ReturnType<typeof modelChoices>; picked: string; best?: boolean }; cost: { turn: number; doc: number; cut: number } } | null> {
+export type DockThread = { id: string; turns: { id: string; role: "member" | "assistant"; body: string; parts?: unknown; versions?: unknown }[]; proposals: Record<string, { state: string; says?: string | null; href?: string | null }> };
+/** What the Dock needs to be the Studio on any page (design/34 cycle 3): the models to pick and the prices, as the Studio's own page reads them,
+ *  the credits left for its meter, and, on a page that has its own conversation (a plan, Checklist 33), that conversation and its meter. */
+export async function dockStudioAction(threadId?: string | null): Promise<{ models?: { choices: ReturnType<typeof modelChoices>; picked: string; best?: boolean }; cost: { turn: number; doc: number; cut: number; balance: number }; thread?: DockThread; meter?: Awaited<ReturnType<typeof contextFor>> } | null> {
   const actor = await viewer();
   if (!actor?.companyId) return null;
   const [jar, q, ownPays] = await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]);
-  return { models: ownPays ? undefined : { choices: await pickerChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "", best: bestSwitch(actor.settings.bestQuality) }, cost: { turn: q.credits, doc: q.doc, cut: q.cut } };
+  const picked = pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "";
+  // the page's own conversation, read as the member may read it: another's thread is not found
+  const c = typeof threadId === "string" && /^[0-9a-f-]{36}$/.test(threadId) ? await conversation(threadId, actor) : null;
+  const thread = c ? { id: c.id, turns: c.turns.map((u) => ({ id: u.id, role: u.role as "member" | "assistant", body: u.body, parts: u.parts ?? [], ...(u.versions && { versions: u.versions }) })), proposals: Object.fromEntries(Object.entries(c.proposals).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }])) } : undefined;
+  const meter = c ? await contextFor(c.id, actor, picked || env().ENGINE_MODEL_CHAT).catch(() => null) : undefined;
+  return { models: ownPays ? undefined : { choices: await pickerChoices(), picked, best: bestSwitch(actor.settings.bestQuality) }, cost: { turn: q.credits, doc: q.doc, cut: q.cut, balance: q.balance }, ...(thread && { thread, meter }) };
 }
 /** Another version of a message, from its ‹ › (design/31 G9, branching). */
 export async function switchBranchAction(threadId: string, branchId: string): Promise<Outcome> { return switchBranch({ threadId: String(threadId), branchId: String(branchId) }); }

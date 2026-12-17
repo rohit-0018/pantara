@@ -161,7 +161,7 @@ const uid = () => crypto.randomUUID();
 export function StudioChat(p: { /** words to start the box with, from a link (an AI-answers opportunity, G5): filled, never sent */ ask?: string;
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
   /** a turn of this conversation is still being answered on the server, from a tab since closed (design/31 G8) */ running?: boolean;
-  starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; /** a turn with files attached */ doc?: number; balance: number }; gate: Gate;
+  starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; /** a turn with files attached */ doc?: number; /** credits left this month, for the meter (Checklist 33); absent: not said */ balance?: number }; gate: Gate;
   canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; /** the project the canvas shows, when the pieces share one */ canvasProjectId?: string; bookmarks?: Bookmark[]; plans: { id: string; label: string; state: string }[]; planSays?: string;
   /** the conversation's plans, a project's pieces as one; and what Pantara saved to the member's Drive from them (owner 2026-12-05) */ tabs?: PlanTab[]; drive?: DriveHere[];
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
@@ -203,7 +203,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
   // the model's memory the next turn fills, typed words and attached files included (ContextRing, context.ts)
-  const [served, setServed] = useState<ContextMeter | null>(p.meter ?? null); // the server's own count, after each turn (Kirill, Telegram 2026-12-07)
+  const [served, setServed] = useState<ContextMeter | null>(p.meter ?? null);
+  const [creditsLeft, setCreditsLeft] = useState<number | null>(typeof p.cost.balance === "number" ? p.cost.balance : null); // the one credit meter (Checklist 33), kept by each turn's own count // the server's own count, after each turn (Kirill, Telegram 2026-12-07)
   const meter = useMemo(() => served ? withTyped({ ...served, model: model || p.models?.fallback || served.model, window: windowOf(model || p.models?.fallback || served.model) }, text.length, files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0)) : nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback, text.length, {
     kind: p.jobScope ? "job" : p.scope || p.column?.projectId ? "project" : "studio",
     plans: new Set((p.bookmarks ?? []).filter((b) => b.kind === "plan" && b.planId).map((b) => b.planId)).size,
@@ -401,7 +402,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       heard = true;
       await readTurn(res, (event, data) => {
         if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; SENT.set(tid, sent); if (!threadId && !inProject) { setThreadId(tid); if (!col) window.history.replaceState(null, "", `/studio?c=${tid}`); } }
-        else { if (event === "done" && data.context) setServed(data.context as ContextMeter); foldTurn(event, data, edit, setStatus); }
+        else { if (event === "done" && data.context) setServed(data.context as ContextMeter); if (event === "done" && typeof data.balance === "number") setCreditsLeft(data.balance); foldTurn(event, data, edit, setStatus); }
       });
     } catch (e) {
       // one line under the turn, never a second bubble: a card already drawn in it says its own state (Kirill 2026-12-08: "one sentence is enough")
@@ -542,7 +543,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           <div className="min-w-0 flex-1 flex items-center gap-1.5">{p.gate.ok ? (p.models && <span className="min-w-0 flex items-center gap-1.5"><ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} best={p.models.best} /></span>) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}{p.connector}</div>
           <div className="flex items-center gap-0.5 @sm:gap-2 shrink-0 ml-auto">
           {/* a project's chat holds its plan from the first word, so its meter shows from the start (Kirill, Telegram 2026-12-07) */}
-          {(turns.length > 0 || files.length > 0 || !!inProject) && <ContextRing words meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} />}
+          {/* one meter in every chat from the first word, the credits in it (Checklist 33): what a message costs is said there, not beside each message */}
+          <ContextRing words meter={meter} modelLabel={p.models?.choices.find((c) => c.id === meter.model)?.label} credits={creditsLeft === null ? null : { left: creditsLeft, turn: turnCost }} />
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy && text.trim().length >= 2 && <button type="submit" aria-label="Send, it goes when this reply ends" title="Queue it: it goes when this reply ends" className="hit-44 group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="arrow" size={17} /></button>}
