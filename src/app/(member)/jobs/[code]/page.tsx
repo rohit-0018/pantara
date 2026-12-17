@@ -57,6 +57,12 @@ import { jobChangesOf } from "@/modules/jobs/change-queries";
 import { Extras } from "@/modules/money/ui/Extras";
 import { extrasOf } from "@/modules/money/extra-queries";
 import { RaisePipeline } from "@/modules/jobs/ui/job/RaisePipeline";
+import { RoutePanel, LicenceGate } from "@/modules/jobs/ui/job/RoutePanel";
+import { routeOfJob, linksOf, LINK_WORDS } from "@/modules/jobs/route-queries";
+import { ReadyToWork } from "@/modules/jobs/ui/job/ReadyToWork";
+import { readyPanelOf } from "@/modules/jobs/ready-queries";
+import { shortlistOf } from "@/modules/jobs/shortlist-queries";
+import { firstLooks } from "@/modules/synergy/queries";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -108,10 +114,16 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired", "job.cancelled"].includes(e.name)).at(-1)?.at ?? null;
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
-  const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
+  // the Market's shortlist, ranked by record and then by how each company is linked to the owner: linked ones first (Checklist 49.7)
+  const found = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
+  const links = await linksOf(actor, found.map((s) => s.id));
+  const suppliers = [...found].sort((a, b) => Number(!links[a.id]) - Number(!links[b.id]));
+  const firstSaw = job.viewerIsPoster && job.society_id ? await firstLooks(actor, job.id) : []; // who in the society saw it first, and why (Checklist 93.4)
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields, shared] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ jobId: job.id, posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields(), job.viewerIsHolder ? briefForHolder(job.id, actor) : null]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
+  const route = await routeOfJob(job.id, actor);
+  const ready = job.kind !== "competition" && job.field_id !== "CP" ? await readyPanelOf(job.id, actor) : null; // a prize and a raise are not work handed to a person
   // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
   const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
   const raiseDocs = job.field_id === "CP" ? await raiseDocumentsOf(job.id) : null; // a raise's documents (0116, Capital Tab)
@@ -121,6 +133,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const rateWhy = !ratings ? null : job.viewerIsPoster ? "Checked investors rate your raise here; you read what they say, without their names." : !actor?.companyId ? null : !ratings.looked ? "Rating is for investors who read the raise while it was open." : null;
   // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
   const offers = job.viewerIsPoster && job.state === "open" && !job.holder_company_id ? (await offersOf(job.id, actor)).filter((o) => o.state === "proposed") : [];
+  const picks = offers.length ? await shortlistOf(job.id, actor) : []; // Pantara AI's order and its reasons (Checklist 59.2)
   const offerStats = await offerersOf(offers.map((o) => o.by_company_id), job.field_id, actor); // a step of a project that waits on another, said to whoever could take it (QA D8)
   const comps = await settledByCodes(typical.sample.filter((c) => c !== job.code).slice(0, 6), actor);
   const tz = actor?.settings ?? DEFAULT_FMT;
@@ -233,7 +246,11 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     <div className="job-page grid gap-10 pt-2 min-w-0">
       <div className="grid gap-3 min-w-0">
         {/* the way back, said plainly: a job is read from the market, and the market is one press away */}
-        <Link href="/market" className="justify-self-start inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:underline"><span aria-hidden>←</span> Market</Link>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <Link href="/market" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:underline"><span aria-hidden>←</span> Market</Link>
+          {/* every finished job has its receipt (Checklist Part 5 item 67): what was asked, who did and checked it, what was paid, the result */}
+          {actor && (job.state === "confirmed" || job.state === "paid") && <Link href={`/jobs/${job.code}/receipt`} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink underline underline-offset-2">Receipt</Link>}
+        </div>
         {/* the door (2026-11-09): the job's own card as the Market draws it, beside the brief in full; who is on it and the price, the
             clock and the one move at the right. Drawn on the theme's own surfaces, so it reads at night and in the light theme */}
         <section id="job" aria-labelledby="job-title" className="grid gap-4 min-w-0">
@@ -339,6 +356,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 </div>
               </div>
 
+          {/* where it is offered (Checklist 49-51, 55): its route and wait to its owner and to whoever it is offered to; the licence its field needs to everyone */}
+          {route ? <div className="jp-rise min-w-0"><RoutePanel r={route} gate={canPost} personId={actor?.personId ?? null} when={(d) => fmtDateTime(d, tz)} /></div> : job.requires_licence_kind && job.state === "open" ? <div className="jp-rise min-w-0"><LicenceGate kind={job.requires_licence_kind} /></div> : null}
+          {/* "Ready to work" (Checklist 52-53): the brief, the draft, the access, done, the money and the date, for the worker from approval on and for the owner with what is missing */}
+          {ready && <div className="jp-rise min-w-0 max-lg:-order-1"><ReadyToWork p={ready} gate={canPost.ok && actor ? allowed(actor, "company.act", null) : canPost} tz={tz} /></div>}
           {/* a competition's entries, and a raise's risk warning and ratings: each rises in like the sections under it */}
           {comp && <div className="jp-rise min-w-0"><Competition job={job} e={comp} funded={hold?.state === "held" || hold?.state === "released"} open={compOpen} closed={!compOpen} gate={sayOnce(actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." })} canEnter={enterGate ?? null} tz={tz} /></div>}
           {pipe && <div className="jp-rise min-w-0"><RaisePipeline jobId={job.id} pro={pipe.pro} row={pipe.row} gate={actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." }} /></div>}
@@ -531,8 +552,18 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <H level={2}>Suppliers who have delivered this kind of work</H>
               <Card>
                 {suppliers.length === 0 ? <p className="text-[13px] text-ink-3">Nobody has delivered confirmed work in this field yet, so there is nobody to suggest.</p> : (
-                  <ul className="grid gap-2 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link> · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>}{s.score !== null && <> · score {s.score}</>}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
+                  <ul className="grid gap-2 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link>{links[s.id] && <> · {LINK_WORDS[links[s.id]!]}</>} · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>}{s.score !== null && <> · score {s.score}</>}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
                 )}
+              </Card>
+            </Section>
+          )}
+
+          {firstSaw.length > 0 && (
+            <Section className="jp-rise">
+              <H level={2}>Who in {job.society_name ?? "the society"} saw it first</H>
+              <Card>
+                <p className="text-[13px] text-ink-2 pb-2">Members with a strong link to you were told before the rest of the society. Only you see this list.</p>
+                <ul className="grid gap-1.5 text-[13px]">{firstSaw.map((f) => <li key={f.handle}><Link className="underline font-semibold" href={`/record/${f.handle}`}>{f.name}</Link>{f.why ? ` · ${f.why}` : ""}</li>)}</ul>
               </Card>
             </Section>
           )}
@@ -666,7 +697,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           </Card>
           {/* the decision first (2026-10-28): the offers waiting and this reader's own moves at the rail's top, where #act lands;
               who is on it and what happens on its own follow, context under decision */}
-          {offers.length > 0 && <div className={clsx("grid min-w-0", lift && "max-lg:order-first")}><OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} /></div>}
+          {offers.length > 0 && <div className={clsx("grid min-w-0", lift && "max-lg:order-first")}><OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} picks={picks} notReady={ready?.terms && !ready.readiness.ready ? "Nobody can be approved until the job is ready to work." : null} /></div>}
 
           <Card id="act" tabIndex={-1} className={clsx("mk-lift grid gap-4 scroll-mt-24", lift && "max-lg:order-first")}>
             {/* this reader's moves (2026-11-25 restyle): the title beside its sign in the brand's tint; the folded moves are rows (Fold) */}

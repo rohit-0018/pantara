@@ -32,13 +32,19 @@ export const LIMITS = {
   "activity.beacon": [600, "1h"],
   "reset.email": [3, "1h"],
   "jobs.post": [30, "1h"],
+  // other AI tools, per key (Part 5 item 75): every request, and work sent; a tool checking a job every few seconds still fits
+  "api.request": [600, "1h"],
+  "api.send": [60, "1h"],
+  "api.keys": [20, "1d"],
   "messages.send.hour": [120, "1h"],
   "messages.send.minute": [10, "1m"],
   "feed.post": [20, "1h"],
   "crm.import": [20, "1h"], // a contacts import reads up to 2,000 people (design/42)
   "crm.draft": [60, "1h"], // a drafted message calls the model (design/42 C7)
   "invites": [50, "1d"],
-  "vouches.offer": [10, "30d"],
+  "vouches.confirm": [30, "1h"], // confirmations have no limit (Checklist 86): this only slows a script, never a person
+  "vouches.recommend": [20, "30d"],
+  "vouches.ask": [30, "30d"],
   "assistant.ask": [60, "1h"],
   "projects.fillBrief": [20, "1h"],
   "support.ticket": [5, "1d"],

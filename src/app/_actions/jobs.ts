@@ -1,6 +1,7 @@
 "use server";
 import { attachRaiseDocument, removeRaiseDocument } from "@/modules/jobs/acts/raise-docs";
 import { setPipeline } from "@/modules/jobs/acts/pipeline";
+import { setAccess } from "@/modules/jobs/acts/access";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
@@ -19,7 +20,10 @@ export async function postAction(_: Outcome | null, d: FormData): Promise<Outcom
   const named = opt(d, "inviteCompany");
   const inviteCompanyId = named ? await companyIdOf(named) : body.inviteCompanyId;
   if (named && !inviteCompanyId) return { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company", field: "inviteCompany" };
-  return post({ ...body, inviteCompanyId: inviteCompanyId ?? undefined, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId"), competition: d.get("competition") === "on" });
+  // where it is offered first (Checklist 49-51) and a supplier the owner already uses (Checklist 55); boxes left unticked send nothing
+  const route = d.get("routeForm") ? { teamFirst: d.get("routeTeam") === "on", knownFirst: d.get("routeKnown") === "on", movesOn: d.get("routeMovesOn") === "on" } : undefined;
+  const supplierEmail = opt(d, "supplierEmail");
+  return post({ ...body, inviteCompanyId: inviteCompanyId ?? undefined, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId"), competition: d.get("competition") === "on", route, supplier: supplierEmail ? { email: supplierEmail, name: opt(d, "supplierName") } : undefined });
 }
 export async function saveDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const body = bodyFrom(d);
@@ -118,3 +122,26 @@ export async function setPipelineAction(_: Outcome | null, d: FormData): Promise
   return setPipeline({ jobId: str(d, "jobId"), stage: str(d, "stage"), note: opt(d, "note") ?? "", remindOn: opt(d, "remindOn") ?? null });
 }
 
+// ── routing (Checklist 49-51) and suppliers brought in (Checklist 55) ──
+import { reroute, setRouting, setWorksIn, takeForTeam, teamDone } from "@/modules/jobs/acts/route";
+import { inviteSupplier, claimSupplier } from "@/modules/jobs/acts/supplier";
+export async function rerouteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const named = opt(d, "company");
+  const companyId = named ? await companyIdOf(named) : undefined;
+  if (named && !companyId) return { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company", field: "company" };
+  return reroute({ jobId: str(d, "jobId"), to: str(d, "to"), companyId: companyId ?? undefined, movesOn: d.get("movesOnForm") ? d.get("movesOn") === "on" : undefined });
+}
+export async function setRoutingAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setRouting({ teamFirst: d.get("teamFirst") === "on", knownFirst: d.get("knownFirst") === "on", movesOn: d.get("movesOn") === "on" }); }
+export async function setWorksInAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setWorksIn({ personId: str(d, "personId"), fields: d.getAll("fields").map(String).filter(Boolean) }); }
+export async function takeForTeamAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return takeForTeam({ jobId: str(d, "jobId") }); }
+export async function teamDoneAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return teamDone({ jobId: str(d, "jobId") }); }
+export async function inviteSupplierAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return inviteSupplier({ jobId: str(d, "jobId"), email: str(d, "email"), name: opt(d, "name") }); }
+export async function claimSupplierAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return claimSupplier({ token: str(d, "token") }); }
+/** The access lines on the job page's "Ready to work" panel: each line's words, its connection and whether it is given; "none" says nothing is needed. */
+export async function setAccessAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  if (d.get("none") === "on") return setAccess({ jobId: str(d, "jobId"), lines: [] });
+  const what = d.getAll("what").map((v) => String(v).trim()).slice(0, 8), conn = d.getAll("connector").map(String), given = new Set(d.getAll("given").map(String));
+  const extra = opt(d, "add")?.trim();
+  const lines = what.flatMap((w, i) => (w ? [{ what: w, connector: conn[i] === "google" || conn[i] === "x" ? (conn[i] as "google" | "x") : null, given: given.has(String(i)) }] : []));
+  return setAccess({ jobId: str(d, "jobId"), lines: extra ? [...lines, { what: extra, connector: null, given: d.get("addGiven") === "on" }] : lines });
+}

@@ -5,15 +5,17 @@
 import Link from "next/link";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
+import { CreditsLine, type CreditsLineProps } from "@/ui/CreditsLine";
 import { fmt, toInputString, CURRENCIES } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { setRuleAction, switchRuleAction, removeRuleAction, putOffRuleWorkAction, undoRuleChangeAction, postRuleWorkAction, setPotAction } from "@/app/_actions/projects";
+import { TICK_WORDS } from "@/core/tick-words";
 import { ACTION_WORDS, workCost, workDraft, type RuleWatch } from "../rules";
 import type { RuleView } from "../rule-queries";
 import type { PotChange, PotView } from "../pot-queries";
 
 type Gate = { ok: true } | { ok: false; why: string };
-type Read = { rules: RuleView[]; changes: PotChange[] };
+type Read = { rules: RuleView[]; changes: PotChange[]; /** a Rule's credits line, shown before the company's first Rule (Checklist 43.1) */ credits?: CreditsLineProps["line"] };
 /** What the weekly checks of this project's website are: on or off, and the credits the AI answers take each week. */
 export type RuleChecks = { host: string | null; ai: { on: boolean; credits: number } | null; site: { on: boolean } | null };
 
@@ -65,6 +67,7 @@ function RuleFields({ projectId, watch, rule, host, fields, isOwner }: { project
           <label className="grid gap-1 sm:col-span-2"><span className={label}>Done means, one per line</span><textarea name="criteria" rows={3} defaultValue={w ? w.criteria.join("\n") : draft.criteria} className={field} /></label>
         </div>
         <p className="text-[12px] text-ink-3 mt-1.5">Posted on the Market at its price plus Pantara&rsquo;s fee, which counts against the project&rsquo;s pot from posting.</p>
+        {isOwner && <div className="mt-2 grid gap-1">{/* a Rule set to Start posts under this tick, and each job it posts points at it (Checklist 54) */}<span className="text-[12px] text-ink-3">For Start: Pantara posts the work as written here, by itself.</span><label className="flex items-start gap-2 text-[12.5px] text-ink-2 cursor-pointer"><input type="checkbox" name="confirmed" className="accent-brand mt-0.5 w-4 h-4 shrink-0" />{TICK_WORDS}</label></div>}
       </details>
     </>
   );
@@ -93,7 +96,7 @@ export function Rules({ projectId, read, canSet, isOwner, gate, tz, checks, fiel
             <span className="font-semibold text-held-deep">Waiting on you: {r.work.title ?? "the work"}{cost ? ` · ${fmt(cost, r.work.currency)} with Pantara’s fee` : ""}</span>
             {r.heldWhy && <span className="text-[12.5px] text-ink-2">Pantara did not start it: {r.heldWhy}</span>}
             {canSet && <div className="flex flex-wrap gap-2">
-              <ActForm gate={gate()} action={postRuleWorkAction} submit="Post the work" tone="line" follow={false} confirm={`Post "${r.work.title ?? "the work"}" on the Market${cost ? ` for ${fmt(cost, r.work.currency)} with Pantara's fee` : ""}?`} className="[&>div]:mt-0"><input type="hidden" name="ruleId" value={r.id} /></ActForm>
+              <ActForm gate={gate()} action={postRuleWorkAction} submit="Post the work" tone="line" follow={false} confirm={`Post "${r.work.title ?? "the work"}" on the Market${cost ? ` for ${fmt(cost, r.work.currency)} with Pantara's fee` : ""}?`} className="[&>div]:mt-0 grid gap-1.5"><input type="hidden" name="ruleId" value={r.id} /><label className="flex items-start gap-2 text-[12.5px] text-ink-2 cursor-pointer"><input type="checkbox" name="confirmed" required className="accent-brand mt-0.5 w-4 h-4 shrink-0" />{TICK_WORDS}</label></ActForm>
               <ActForm gate={gate()} action={putOffRuleWorkAction} submit="Not now" tone="quiet" follow={false} className="[&>div]:mt-0"><input type="hidden" name="ruleId" value={r.id} /></ActForm>
             </div>}
             {isOwner && r.action === "start" && restPot && restPot.askAbove === 0n && <ActForm gate={gate()} action={setPotAction} submit="Allow" tone="line" follow={false} className="grid gap-1.5 mt-1">
@@ -106,7 +109,7 @@ export function Rules({ projectId, read, canSet, isOwner, gate, tz, checks, fiel
             </ActForm>}
           </div>}
           {canSet && <div className="flex flex-wrap items-center gap-2">
-            <ActForm gate={gate()} action={switchRuleAction} submit={r.active ? "Switch off" : "Switch on"} tone="quiet" follow={false} className="[&>div]:mt-0"><input type="hidden" name="ruleId" value={r.id} /><input type="hidden" name="on" value={r.active ? "off" : "on"} /></ActForm>
+            <ActForm gate={gate()} action={switchRuleAction} submit={r.active ? "Switch off" : "Switch on"} tone="quiet" follow={false} className="[&>div]:mt-0"><input type="hidden" name="ruleId" value={r.id} /><input type="hidden" name="on" value={r.active ? "off" : "on"} />{!r.active && r.action === "start" && isOwner && <label className="flex items-start gap-2 text-[12.5px] text-ink-2 cursor-pointer"><input type="checkbox" name="confirmed" required className="accent-brand mt-0.5 w-4 h-4 shrink-0" />{TICK_WORDS}</label>}</ActForm>
             <details className="text-[13px] w-full"><summary className="cursor-pointer font-semibold text-ink-2">Change</summary>
               <ActForm gate={gate()} action={setRuleAction} submit="Save Rule" tone="line" follow={false} className="grid gap-2 mt-2"><RuleFields projectId={projectId} watch={r.watch} rule={r} host={host} fields={fields} isOwner={isOwner} /></ActForm>
               <ActForm gate={gate()} action={removeRuleAction} submit="Remove Rule" tone="line" follow={false} confirm="Remove this Rule? It is no longer read on the weekly checks." className="mt-2"><input type="hidden" name="ruleId" value={r.id} /></ActForm>
@@ -117,6 +120,7 @@ export function Rules({ projectId, read, canSet, isOwner, gate, tz, checks, fiel
         {(["ai_mentions", "site_problems"] as const).map((w) => (
           <details key={w} className="rounded-[14px] bg-paper p-3.5 text-[13px]"><summary className="cursor-pointer font-semibold">{w === "ai_mentions" ? "Add a Rule: keep AI mentions above a line" : "Add a Rule: keep the website's checks passing"}</summary>
             <p className="text-[12px] text-ink-3 mt-1.5">{creditWords(w, checks)}</p>
+            <CreditsLine kind="rule" line={read.credits ?? null} className="mt-1" />
             <ActForm gate={gate()} action={setRuleAction} submit="Add Rule" tone="line" follow={false} className="grid gap-2 mt-2"><RuleFields projectId={projectId} watch={w} host={host} fields={fields} isOwner={isOwner} /></ActForm>
           </details>))}
       </div>}

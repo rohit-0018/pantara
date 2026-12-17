@@ -1,4 +1,5 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
+import { inIndustrySql } from "@/core/industry-reads";
 import { cache } from "react";
 import { sql, type Kysely, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
@@ -91,6 +92,7 @@ export const ANY_MEMBER: Viewer = { personId: "any-member", companyId: null, ope
 export const FEW = 3;
 
 export type MarketParams = {
+  /** the poster's industry: a sub-bracket or a whole bracket of the one list (client checklist, item 74.6) */ industry?: string;
   q?: string; field?: string; /** several fields at once (?field=PR,SC): the onboarding count and its "Take me to them" */ fields?: string[]; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
   /** one currency; a price range is always read in one (see priceCurrency) */ currency?: string;
   /** under a price sort, this currency's jobs come first; each currency is ordered on its own */ preferCurrency?: string;
@@ -105,8 +107,8 @@ export type MarketParams = {
   /** Operator and House (Plans p2 "Market filters"): the poster's score at least this, posters who pay on time, posters new to Pantara */ posterScore?: number; paysOnTime?: boolean; newPosters?: boolean;
 };
 
-/** Pays on time: 20 of the score's 25 paying points, earned from the third confirmed job posted (records/score). */
-export const PAYS_ON_TIME_POINTS = 20;
+/** Pays on time: 16 of the score's 20 paying points, earned from the third confirmed job posted (records/score). */
+export const PAYS_ON_TIME_POINTS = 16; // 80% of paying on time (20 under the four parts, Checklist 69; it was 20 of 25)
 /** A new poster: a company that joined in the last 30 days. */
 export const NEW_POSTER_DAYS = 30;
 
@@ -147,6 +149,7 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     c.push(params.capital ? eb("jobs.field_id", "=", CAPITAL_FIELD) : eb("jobs.field_id", "<>", CAPITAL_FIELD));
     if (params.field) c.push(eb("jobs.field_id", "=", params.field));
     if (params.fields?.length) c.push(eb("jobs.field_id", "in", params.fields));
+    if (params.industry) c.push(inIndustrySql("jobs.company_id", params.industry));
     if (cur) c.push(eb("jobs.currency", "=", cur));
     if (params.priceMin !== undefined) c.push(eb("jobs.price", ">=", params.priceMin.toString()));
     if (params.priceMax !== undefined) c.push(eb("jobs.price", "<=", params.priceMax.toString()));
@@ -371,7 +374,7 @@ export function workBase(companyId: string, filters: WorkFilters = {}, offered =
   const offeredTo = sql<boolean>`(jobs.state = 'accepted' and exists (select 1 from hand_ons hx where hx.job_id = jobs.id and hx.state = 'poster_agreed' and hx.to_company_id = ${companyId} and hx.from_company_id = jobs.holder_company_id and hx.decided_at >= ${new Date(Date.now() - HAND_ON_DAYS * 86400_000)}))`;
   let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
     .leftJoin("holds as hp", (j) => j.onRef("hp.job_id", "=", "jobs.id").on("hp.state", "=", "pending"))
-    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.handed_on_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id", "jobs.demo",
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.handed_on_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.route", "jobs.field_id", "jobs.demo",
       "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", faceSql("poster.id").as("poster_face"), "holder.name as holder_name", "holder.handle as holder_handle", faceSql("holder.id").as("holder_face"),
       // the card's picture and the two sides' logos: a work card wears the Market's face, so a job reads as the same card in both (2026-11-25)
       "jobs.card_bg", "poster.logo_file_id as poster_logo", "holder.logo_file_id as holder_logo",

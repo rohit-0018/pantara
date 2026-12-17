@@ -65,6 +65,11 @@ export const EXPORTED: Part[] = [
   { table: "job_drafts", col: "person_id", group: "work", says: "Jobs you drafted and did not post" },
   { table: "vouches", col: "offered_by_person_id", group: "work", says: "Vouches you offered" },
   { table: "vouches", col: "confirmed_by_person_id", key: "vouches_confirmed", group: "work", says: "Vouches you confirmed" },
+  { table: "vouches", col: "to_person_id", key: "vouches_for_you", group: "work", says: "Confirmations and recommendations given for you" },
+  { table: "claims", col: "person_id", group: "you", says: "The lines on your cards, with how each is known" },
+  { table: "claims", col: "created_by_person_id", key: "claims_written", group: "work", says: "Lines you wrote on your company's page" },
+  { table: "vouch_asks", col: "asker_person_id", group: "work", says: "People you asked to confirm a line, and their answers" },
+  { table: "vouch_asks", col: "to_person_id", key: "vouch_asks_to_you", group: "work", says: "Asks to confirm a line that were made to you, and how you answered" },
   { table: "licences", col: "confirmed_by_person_id", group: "work", says: "Licences you confirmed for another company" },
   { table: "messages", col: "person_id", group: "talk", says: "Messages you sent" },
   { table: "posts", col: "person_id", group: "talk", says: "Posts you wrote" },
@@ -92,6 +97,19 @@ export const EXPORTED: Part[] = [
   { table: "reports", col: "by_person_id", group: "help", says: "Reports you made" },
   { table: "appeals", col: "by_person_id", group: "help", says: "Appeals you made" },
   { table: "faults", col: "person_id", group: "help", says: "Errors you ran into, and when", omit: ["stack"] },
+  { table: "jobs", col: "team_person_id", key: "team_jobs", group: "work", says: "Jobs your team took on themselves, with you as the one doing them" },
+  { table: "business_notes", col: "person_id", group: "assistant", says: "Lines of your business memory that came from you" },
+  { table: "terms_confirmations", col: "by_person_id", group: "work", says: "Each time you ticked that you checked a job's terms before it went out" },
+  { table: "person_links", col: "person_id", group: "you", says: "The links you gave when you joined" },
+  { table: "imported_lines", col: "person_id", group: "you", says: "Lines drafted from your links, marked Said by them, and whether you kept them" },
+  { table: "work_cards", col: "person_id", group: "you", says: "Your work card and who sees each line" },
+  { table: "work_offers", col: "person_id", group: "you", says: "What you sell on your work card, and at what price" },
+  { table: "project_roles", col: "person_id", group: "work", says: "Your role on each project" },
+  { table: "project_brick_hands", col: "person_id", group: "work", says: "The bricks of a project handed to you" },
+  { table: "project_job_suggestions", col: "by_person_id", group: "work", says: "Jobs you suggested on a project" },
+  { table: "project_comments", col: "by_person_id", group: "talk", says: "Comments you wrote on a project" },
+  { table: "synergy_feedback", col: "person_id", group: "you", says: "Suggested connections you marked useful or not useful" },
+  { table: "synergy_added", col: "owner_person_id", group: "you", says: "People you added, with the note of where you met" },
 ];
 
 /** In the schema and naming a person, and not in the file, each for a reason the page says. */
@@ -104,6 +122,11 @@ export const NOT_EXPORTED: Record<string, string> = {
   "reports.owner_person_id": "The member of Pantara staff who handled a report",
   "appeals.owner_person_id": "The member of Pantara staff who decided an appeal",
   "crm_contacts.linked_person_id": "That someone else kept you as a contact and linked you to your Pantara profile: their company's notes, not yours",
+  "claims.official_person_id": "The member of Pantara staff who checked a line against a register",
+  "api_keys.person_id": "Which owner made a key for other AI tools; the key itself is kept only as a hash and its name is the company's",
+  "synergy_links.from_person_id": "A suggested connection Pantara worked out from public records; it is recomputed each night and shown on your Synergy page, not kept as your data",
+  "synergy_links.to_person_id": "A suggested connection Pantara worked out from public records; it is recomputed each night and shown on your Synergy page, not kept as your data",
+  "synergy_added.added_person_id": "That someone else added you to their list: their note, not yours",
   "company_model_keys.set_by_person_id": "Which owner saved the company's own model key; the key is the company's secret and never leaves sealed",
 };
 

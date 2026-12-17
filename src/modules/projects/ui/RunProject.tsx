@@ -261,10 +261,10 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
   });
   const atNow = useRef(at); // a refused run that saved the shown dates moves the plan's version (QA 2026-12-12 F1)
   useEffect(() => { atNow.current = at; }, [at]);
-  const go = (edits: SheetEdit[], when: HeldWhen, to: Route[]) => start(async () => {
+  const go = (edits: SheetEdit[], when: HeldWhen, to: Route[], confirmed: boolean) => start(async () => {
     sayStarting(quotes!.list.map((q) => `${planId}:${q.seq}`)); // the bricks read as being made at once, before the write returns
     setFail(null); // the jobs held for Pantara AI are the server's to post once their piece is done (studio.postAfterAi): nothing waits on this page
-    const o = await runWithEditsAction({ planId, at: atNow.current, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when, routes: to });
+    const o = await runWithEditsAction({ planId, at: atNow.current, edits, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post, hold: quotes!.hold, heldWhen: when, routes: to, confirmed });
     if (!o.ok) { sayStarting([]); if ("at" in o && typeof o.at === "string") atNow.current = o.at; setFail(o.says); return; } // the sheet stays open with what was refused, nothing is lost
     setSays({ ok: true, text: o.says });
     setOff([]);
@@ -324,7 +324,7 @@ export function RunProject({ planId, at, dues = {}, bricks: given, canEdit, open
           <button ref={review} type="button" disabled={busy || !anything} onClick={ask} aria-describedby={`${id}-sum`} className={`w-full @md:w-auto ${dark}`}>{busy ? "Checking…" : "Review and run"}</button>
         </div>
       </>}
-      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, licence: b.licence, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, due: chained[seq]!, dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
+      {quotes && <PostSheet open onClose={() => { if (!busy) { setQuotes(null); setFail(null); } }} market={[...quotes.post, ...quotes.hold].flatMap((seq): SheetRow[] => { const b = bricks.find((x) => x.seq === seq); return b ? [{ seq, title: b.title, field: b.fieldName, licence: b.licence, hue: b.hue.solid, price: b.price ?? "0", currency: b.currency, scope: b.scope, criteria: b.criteria, measures: b.measures ?? [], access: b.access ?? [], due: chained[seq]!, dueSet: !!dues[seq], waits: quotes.hold.includes(seq), stalled: quotes.hold.includes(seq) && stalledHeld(bricks, seq, quotes.list.map((q) => q.seq)) }] : []; })}
         unpriced={run.unpriced.map((b) => ({ seq: b.seq, title: b.title, field: b.fieldName, hue: b.hue.solid }))} ai={{ titles: quotes.list.map((q) => title(q.seq)), credits: quotes.total, model: quotes.list.find((q) => q.model)?.model }} rooms={rooms} busy={busy} says={fail} onConfirm={go} />}
       {run.yours.length > 0 && <Yours planId={planId} bricks={run.yours} canEdit={canEdit} />}
       {run.afterYours.length > 0 && <AfterYours bricks={run.afterYours} />}

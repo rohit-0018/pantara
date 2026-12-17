@@ -5,8 +5,8 @@ import type { SocialCard } from "../../cards";
 import { CardsEditor } from "./CardsEditor";
 import { SettingsRoom } from "./SettingsRoom";
 
-/** Pantara Life is coming soon (Kirill 2026-12-03: "social card is Pantara Life, put it as coming soon"): its card says so and its form
- *  waits. Set to false when it opens; what members wrote before stays saved. */
+/** Pantara Life has its own page now (Checklist 82-83, design/58): its questions, its card and each line's audience live on /life, so here
+ *  the card is a way there and the old form stays put away (`soon`); what members wrote before stays saved and shows on /life. */
 const LIFE_SOON = true;
 
 type Card = SocialCard & { shown: unknown; posted_at: Date | null };

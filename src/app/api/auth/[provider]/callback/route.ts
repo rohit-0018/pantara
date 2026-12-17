@@ -8,6 +8,7 @@ import { viewer, deviceFromRequest, setSessionCookie, setSecondTicket } from "@/
 import { isProviderId, loginProvider } from "@/core/ports/login";
 import { takeFlow, sealIdentity, setJoinVia, type Flow } from "@/core/login-flow";
 import { signInWithProvider, connectLogin, type ProviderShows } from "@/modules/accounts/acts/login-links";
+import { takeProviderProfile } from "@/modules/accounts/acts/links";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
     // the account that asked to connect is the one that finishes: a different session (signed out, switched) starts again
     if (!actor || actor.sessionId !== flow.sessionId) return go("/enter?to=%2Fsettings%23security");
     const out = await connectLogin({ identity: sealed }, { actor });
+    // sign-up's links question asked for the name and photo only (item 80.5): they are taken, then the question again
+    if (flow.to?.startsWith("/start?step=links")) {
+      const took = out.ok ? await takeProviderProfile({ identity: sealed }, { actor }) : out;
+      return go(`/start?step=links&login=${took.ok ? "profile" : encodeURIComponent(took.code)}`);
+    }
     return go(`/settings?login=${out.ok ? "connected" : encodeURIComponent(out.code)}&provider=${id}#security`);
   }
 

@@ -3,7 +3,7 @@
 // job card wears. State is still derived from jobs and dependencies, never stored (SPEC §Projects · 2, 5, 8, U4, U5).
 import { aiMode, rowFacts } from "@/core/engine/cut";
 import { db } from "@/core/db/client";
-import { redactForViewer } from "@/core/visibility";
+import { trustScoreOf } from "@/core/score-read";
 import { visibleTo, CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
 import { projectMoney, type PlanFigures } from "./plan-figures";
 import { planById, postedJobs } from "@/modules/studio/queries";
@@ -154,8 +154,5 @@ export type ProjectView = NonNullable<Awaited<ReturnType<typeof projectView>>>;
 /** The trust score of the company that runs a project, as this viewer may see it: null where the company keeps it from them, the same
  *  rule as its record (core/visibility, score audience). Kirill 2026-11-22: the project's head shows it. */
 export async function ownerScore(companyId: string, viewer: Viewer): Promise<number | null> {
-  const row = await db().selectFrom("companies").select(["id", "score"]).where("id", "=", companyId).executeTakeFirst();
-  if (!row) return null;
-  const [seen] = await redactForViewer(db(), viewer, [{ id: row.id, score: row.score }]);
-  return seen?.score ?? null;
+  return trustScoreOf(companyId, viewer); // the one read every screen prints (Checklist 71)
 }

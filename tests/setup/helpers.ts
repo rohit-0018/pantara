@@ -24,11 +24,13 @@ export async function makePerson(opts: { email?: string; verified?: boolean; ope
 }
 
 /** `plan` "house" for a fixture that posts more than Free's 3 open jobs and is not about plans (Pantara-Plans.pdf p1). */
-export async function makeCompany(ownerPersonId: string, opts: { handle?: string; name?: string; plan?: "standard" | "operator" | "house" } = {}) {
+/** knownFirst: a test company posts straight to the Market unless the test is about routing (Checklist 50: on by default in the app, so
+ *  a test of something else is not held 48 hours for a company the poster once worked with). */
+export async function makeCompany(ownerPersonId: string, opts: { handle?: string; name?: string; plan?: "standard" | "operator" | "house"; knownFirst?: boolean } = {}) {
   const id = uuidv7();
   const handle = opts.handle ?? `co-${id.slice(-8).replace(/[^a-z0-9]/g, "a")}`;
   await tx(async (t) => {
-    await t.insertInto("companies").values({ id, handle, name: opts.name ?? `Company ${handle}`, ...(opts.plan ? { plan: opts.plan } : {}) }).execute();
+    await t.insertInto("companies").values({ id, handle, name: opts.name ?? `Company ${handle}`, ...(opts.plan ? { plan: opts.plan } : {}), ...(opts.knownFirst ? {} : { route_known_first: false }) }).execute();
     await t.insertInto("memberships").values({ id: uuidv7(), person_id: ownerPersonId, company_id: id, role: "owner" }).execute();
   });
   return { id, handle };
@@ -107,4 +109,12 @@ export async function acceptNow(input: { jobId: string; note?: string }, ctx: { 
   const owner = owners.find((m) => m.role === "owner") ?? owners[0]!;
   const d = await decideCounterOffer({ offerId: offer.id, decision: "accept" }, { actor: await actorFor(owner.person_id, job.company_id, owner.role as Role) });
   return d.ok ? { ...d, shows: { code: job.code } } : d;
+}
+
+/** A vouch offered before 0165 (a field and a year, waiting on the receiving company), as the old flow left it: answered with
+ *  vouches.confirm / ignore. New vouches are confirmations and recommendations (design/56). */
+export async function legacyVouch(from: Actor, toCompanyId: string, fieldId = "PR", year = 2026) {
+  const id = uuidv7();
+  await db().insertInto("vouches").values({ id, from_company_id: from.companyId!, to_company_id: toCompanyId, field_id: fieldId, year, offered_by_person_id: from.personId }).execute();
+  return { vouchId: id };
 }

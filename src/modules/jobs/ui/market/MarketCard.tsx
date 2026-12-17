@@ -70,16 +70,15 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
           {/* the title is the card's door: its box covers the card, so a press anywhere opens the job */}
           {preview ? <span className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span> : <Link href={`/jobs/${j.code}`} className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere] hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>}
           <span className="flex items-center gap-2 flex-wrap text-[11.5px] text-ink-3">
-            <span className="font-mono">{j.code}</span>
-            {step ? <span className="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[1px] font-semibold text-ink-2" title={`Step ${step.step} of ${step.of} in project ${step.code}`}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: hue.solid }} />Project <span className="font-mono">{step.step}/{step.of}</span></span> : <span>Stands alone</span>}
+            {step ? <span className="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[1px] font-semibold text-ink-2" title={`Step ${step.step} of ${step.of} in a project`}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: hue.solid }} />Step {step.step} of {step.of}</span> : <span>Stands alone</span>}
             {j.visibility === "society" && <span className="font-semibold" title="Posted to a room: only its members see it">Room members only</span>}
             {j.demo && <Demo />}
           </span>
           {waits && (
             <span className="flex items-center gap-1.5 flex-wrap text-[11.5px] text-ink-3">
               Waits on
-              {waits.codes.slice(0, 2).map((c, i) => preview ? <span key={c.code ?? `step-${c.step ?? i}`} className={`font-semibold text-ink-2 ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</span> : <Link key={c.code ?? `step-${c.step ?? i}`} href={`/jobs/${c.code}`} className={`relative z-[1] font-semibold text-ink-2 hover:underline ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</Link>)}
-              {waits.codes.length > 2 && <span className="font-mono">+{waits.codes.length - 2}</span>}
+              {waits.codes.slice(0, 2).map((c, i) => preview ? <span key={c.code ?? `step-${c.step ?? i}`} className="font-semibold text-ink-2">{c.step ? `Step ${c.step}` : "another job"}</span> : <Link key={c.code ?? `step-${c.step ?? i}`} href={`/jobs/${c.code}`} className="relative z-[1] font-semibold text-ink-2 hover:underline">{c.step ? `Step ${c.step}` : "another job"}</Link>)}
+              {waits.codes.length > 2 && <span>+{waits.codes.length - 2}</span>}
               {waits.unseen > 0 && <span>{waits.codes.length ? `+${waits.unseen} you cannot see` : `${waits.unseen} ${waits.unseen === 1 ? "job" : "jobs"} you cannot see`}</span>}
               {waits.depth > 1 && <span>· {waits.depth} deep</span>}
             </span>

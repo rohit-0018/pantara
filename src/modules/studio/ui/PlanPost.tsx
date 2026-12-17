@@ -8,6 +8,7 @@ import { allowed } from "@/core/authz";
 import { ButtonLink, Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { postPlanAction } from "@/app/_actions/studio";
+import { TICK_WORDS } from "@/core/tick-words";
 import { PickRows } from "./PickRows";
 import { RAISE_FEE } from "@/modules/agent/ui/BrickParts";
 import { capWord } from "@/core/plan-shape";
@@ -70,6 +71,7 @@ export function PlanPost({ plan, actor, room, hasProject, capitalWhy = null }: {
             </label>
             <Info about="keeping it as a trade" side="right">Offered to your company alone next time, by the project title. No prices are kept.</Info>
           </div>
+          <label className="flex items-start gap-2 text-[13px] text-ink-2 cursor-pointer"><input type="checkbox" name="confirmed" required className="accent-brand mt-0.5 w-4 h-4 shrink-0" />{TICK_WORDS}</label>
         </div>
       </ActForm>
     </section>

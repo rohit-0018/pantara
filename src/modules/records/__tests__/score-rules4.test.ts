@@ -38,31 +38,31 @@ describe("rules 4: an upheld report about a message counts against the sender (C
   it("an upheld report takes 5 off with a history row naming it; the company reads the date, anyone else the count; an upheld appeal gives it back", async () => {
     // @spec Capital Tab p4 (rules 4)
     const sender = await company(); const reporter = await company();
-    expect(await score(sender.co.id)).toBe(50);
+    expect(await score(sender.co.id)).toBe(15); // verified: 15 checked officially (rules 6)
     const rp = await reported(sender, reporter);
-    expect(await score(sender.co.id)).toBe(50); // a member's report alone moves nothing
+    expect(await score(sender.co.id)).toBe(15); // a member's report alone moves nothing
     const op = await operator();
     shows(await decideReport({ reportId: rp, decision: "upheld", reason: "Unsolicited promotion, twice." }, { actor: op }));
-    expect(await score(sender.co.id)).toBe(45);
+    expect(await score(sender.co.id)).toBe(10);
     const own = (await recordFor(sender.co.handle, sender.actor))!;
-    expect(own.scoreHistory[0]).toMatchObject({ score: 45, cause_name: "report.decided", components: { conduct: { points: -5, upheld: 1 }, rules: SCORE_RULES } });
+    expect(own.scoreHistory[0]).toMatchObject({ score: 10, cause_name: "report.decided", components: { conduct: { points: -5, upheld: 1 }, rules: SCORE_RULES } });
     expect(own.scoreTrace!.conduct).toEqual([{ reportId: rp, at: expect.any(Date) }]);
-    expect(renderToStaticMarkup(createElement(Moves, { r: own, tz: "UTC" }))).toContain("a report about a message it sent was upheld");
+    expect(renderToStaticMarkup(createElement(Moves, { r: own, tz: "UTC" }))).toContain("a report about it was upheld"); // a message, a raise or, since rules 6, a line it claimed
     const ownHtml = renderToStaticMarkup(createElement(ScoreExplained, { r: own, tz: "UTC", own: true }));
-    expect(ownHtml).toContain("A report about a message, upheld");
+    expect(ownHtml).toContain("A report about it, upheld");
     expect(ownHtml).toContain(`/help?appeal=${rp}#appeal`);
     const pub = (await recordFor(sender.co.handle, null))!;
     expect(pub.scoreTrace!.conduct).toEqual([]);
     expect(pub.scoreTrace!.counts.conduct).toBe(1);
     const pubHtml = renderToStaticMarkup(createElement(ScoreExplained, { r: pub, tz: "UTC", own: false }));
-    expect(pubHtml).toContain("1 upheld report about messages in the last year");
-    expect(pubHtml).not.toContain("A report about a message, upheld");
+    expect(pubHtml).toContain("1 upheld report in the last year");
+    expect(pubHtml).not.toContain("A report about it, upheld");
     expect(pubHtml).not.toContain(reporter.co.handle);
 
     const ap = shows(await appeal({ reportId: rp, about: "report", body: "It was a reply to their own question." }, { actor: sender.actor }));
     shows(await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "On review they had asked." }, { actor: op }));
-    expect(await score(sender.co.id)).toBe(50);
-    expect((await recordFor(sender.co.handle, sender.actor))!.scoreHistory[0]).toMatchObject({ score: 50, cause_name: "appeal.decided" });
+    expect(await score(sender.co.id)).toBe(15);
+    expect((await recordFor(sender.co.handle, sender.actor))!.scoreHistory[0]).toMatchObject({ score: 15, cause_name: "appeal.decided" });
   });
 
   it("a dismissed report and an undecided one move nothing", async () => {
@@ -71,8 +71,8 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     const rp = await reported(sender, reporter);
     await reported(sender, other); // left undecided
     shows(await decideReport({ reportId: rp, decision: "dismissed", reason: "An ordinary pitch." }, { actor: await operator() }));
-    expect(await score(sender.co.id)).toBe(50);
-    expect((await computeScore(db(), sender.co.id)).components.conduct).toEqual({ points: 0, upheld: 0 });
+    expect(await score(sender.co.id)).toBe(15);
+    expect((await computeScore(db(), sender.co.id)).components.conduct).toMatchObject({ points: 0, upheld: 0 });
     expect((await db().selectFrom("score_history").select("id").where("company_id", "=", sender.co.id).execute()).length).toBe(1);
   });
 
@@ -81,10 +81,10 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     const sender = await company(); const reporter = await company();
     await upheldRows(sender, reporter, 5);
     await tx((t) => recomputeScore(t, sender.co.id, null));
-    expect(await score(sender.co.id)).toBe(30);
-    expect((await computeScore(db(), sender.co.id)).components.conduct).toEqual({ points: -20, upheld: 5 });
+    expect(await score(sender.co.id)).toBe(0); // 15 less 20, never below 0
+    expect((await computeScore(db(), sender.co.id)).components.conduct).toMatchObject({ points: -20, upheld: 5 });
 
-    const thin = await company(false); // a person check and an email: 14
+    const thin = await company(false); // a person check and an email: 11
     await upheldRows(thin, reporter, 4);
     expect((await computeScore(db(), thin.co.id)).score).toBe(0);
 
@@ -92,11 +92,11 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     await upheldRows(aged, reporter, 1, new Date(Date.now() - 366 * 86400_000));
     await upheldRows(aged, reporter, 1, new Date(Date.now() - 300 * 86400_000));
     await tx((t) => recomputeScore(t, aged.co.id, null));
-    expect(await score(aged.co.id)).toBe(45);
+    expect(await score(aged.co.id)).toBe(10);
     await db().updateTable("reports").set({ decided_at: new Date(Date.now() - 400 * 86400_000) }).where("subject_company_id", "=", aged.co.id).execute(); // a year on
     await enqueue("records.reportsAge"); await runOnce(10_000, "test");
-    expect(await score(aged.co.id)).toBe(50);
-    expect((await recordFor(aged.co.handle, aged.actor))!.scoreHistory[0]).toMatchObject({ score: 50, cause_name: "report.aged_out" });
+    expect(await score(aged.co.id)).toBe(15);
+    expect((await recordFor(aged.co.handle, aged.actor))!.scoreHistory[0]).toMatchObject({ score: 15, cause_name: "report.aged_out" });
   });
 
   it("the first count under rules 4 is its own history row, with the change in words, never credited to the event", async () => {
@@ -109,7 +109,7 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     expect(was.score).toBe(50);
     await updateCompany({ description: "We build and operate indexers for protocol teams across three chains." }, { actor: me.actor });
     const h = (await recordFor(me.co.handle, me.actor))!.scoreHistory;
-    expect(h[0]).toMatchObject({ score: 45, cause_name: null, components: { recomputed: changesSince(3), rules: SCORE_RULES } }); // rules 4 and every later change, in words
+    expect(h[0]).toMatchObject({ score: 10, cause_name: null, components: { recomputed: changesSince(3), rules: SCORE_RULES } }); // rules 4 and every later change, in words
     expect(changesSince(3)).toContain(RULE_CHANGES[4]);
     expect(RULE_CHANGES[4]).toMatch(/upheld/);
   });
@@ -121,11 +121,11 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     const row = (by: Co) => ({ id: crypto.randomUUID(), kind: "conversation", subject_id: thread, by_company_id: by.co.id, by_person_id: by.p.id, reason: "Spam.", state: "decided", decision: "upheld", decision_reason: "Spam.", decided_at: new Date(), subject_company_id: sender.co.id });
     await db().insertInto("reports").values([row(a), row(a), row(b), row(b)]).execute(); // four reports, one thread
     await tx((t) => recomputeScore(t, sender.co.id, null));
-    expect(await score(sender.co.id)).toBe(45);
+    expect(await score(sender.co.id)).toBe(10);
     const other = await company();
     await upheldRows(other, demo, 3);
     await tx((t) => recomputeScore(t, other.co.id, null));
-    expect(await score(other.co.id)).toBe(50);
+    expect(await score(other.co.id)).toBe(15);
     // a room's thread: any member could have written it, so the report is about the room, not a company
     const room = crypto.randomUUID();
     await db().insertInto("conversations").values({ id: room, kind: "job", title: "A job thread of three" }).execute();
@@ -143,6 +143,6 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     await enqueue("records.rulesRecount"); await runOnce(10_000, "test");
     const after = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", quiet.co.id).executeTakeFirstOrThrow();
     expect((after.score_components as { rules: number }).rules).toBe(SCORE_RULES);
-    expect(after.score).toBe(50);
+    expect(after.score).toBe(15);
   });
 });

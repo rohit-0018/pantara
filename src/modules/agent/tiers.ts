@@ -13,6 +13,7 @@ const FILES = "A file is picked on its own screen (attachments in the conversati
 const SELF = "The conversation is this agent; it does not call itself.";
 const IDENTITY = "Identity documents are added and checked on their own screen.";
 const CONSENT = "Terms and consent are the person's own choice, made on their own screen.";
+const STAFF = "Pantara AI never takes on, lets go of or changes the role of anyone on the team; that is the owner's own, on Team.";
 
 export const TIERS: Record<string, Tier | Never> = {
   // accounts: the person, not the company. The profile and display settings may be changed; credentials never.
@@ -20,7 +21,13 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.addSocialLink": "commit", "accounts.removeSocialLink": "commit",
   "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit", "accounts.setBestQuality": "commit",
   "accounts.saveSocialCard": "draft", "accounts.postSocialCard": "commit",
+  // Pantara Life (Checklist 82-83): the person's own card; asking someone for an introduction is theirs to send, on the card itself
+  "accounts.answerLife": "draft", "accounts.saveLife": "commit", "accounts.draftLife": "draft", "accounts.setCofounding": "commit",
+  "accounts.askIntro": { never: "An introduction request is sent by the person from the other person's card, never by the AI." },
   "accounts.requestExport": "commit",
+  // sign-up links (client checklist, item 81): the links and the drafted card are the person's own; the LinkedIn name and photo come with signing in
+  "accounts.saveLinks": "commit", "accounts.draftWorkCard": "draft", "accounts.decideImportedLine": "commit",
+  "accounts.takeProviderProfile": { never: AUTH },
   "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },
   "accounts.cancelDeletion": { never: AUTH },
   "accounts.changeEmail": { never: AUTH }, "accounts.cancelEmailChange": { never: AUTH }, "accounts.confirmEmailChange": { never: AUTH },
@@ -61,10 +68,12 @@ export const TIERS: Record<string, Tier | Never> = {
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies
-  "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.changeHandle": "commit",
-  "companies.inviteMember": "commit", "companies.withdrawInvite": "commit", "companies.acceptInvite": "commit",
-  "companies.requestToJoin": "commit", "companies.decideJoinRequest": "commit",
-  "companies.changeRole": "money", "companies.removeMember": "money", "companies.transferOwnership": "money", "companies.leave": "money",
+  "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.setIndustries": "commit", "companies.fillIndustryFromCodes": "commit", "companies.changeHandle": "commit",
+  // Pantara AI never takes on or lets go of staff (Checklist Part 5 item 62.4; core/agent/guard.ts STAFF): Team is the owner's own screen
+  "companies.inviteMember": { never: STAFF }, "companies.withdrawInvite": "commit", "companies.acceptInvite": "commit",
+  "companies.requestToJoin": "commit", "companies.decideJoinRequest": { never: STAFF },
+  "companies.changeRole": { never: STAFF }, "companies.removeMember": { never: STAFF }, "companies.transferOwnership": "money", "companies.leave": "money",
+  "companies.decideIndustryProposal": { never: OPERATOR },
 
   "directory.shortlist": "draft", "directory.unshortlist": "draft",
 
@@ -78,9 +87,12 @@ export const TIERS: Record<string, Tier | Never> = {
   "jobs.look": "draft", "projects.lookBrick": "draft", "jobs.setPipeline": "commit", "jobs.rateRaise": "commit", "jobs.reportRaise": { never: "A report against a raise is the investor's own, made on the raise's page." },
   "jobs.post": "commit", "jobs.postFromTemplate": "commit", "jobs.repost": "commit", "jobs.edit": "commit",
   "jobs.invite": "commit", "jobs.ask": "commit", "jobs.answer": "commit",
+  // routing (Checklist 49-51) and suppliers brought in (Checklist 55): who is offered work is seen by others, so it is confirmed; a mail goes to an address
+  "jobs.reroute": "commit", "jobs.setRouting": "commit", "jobs.setWorksIn": "commit", "jobs.takeForTeam": "commit", "jobs.teamDone": "commit", "jobs.inviteSupplier": "commit",
+  "jobs.claimSupplier": { never: "A supplier takes up an invitation from the link in their own email, on its own screen." },
   "jobs.askChange": "commit", "jobs.decideChange": "commit", "jobs.withdrawChange": "commit", // a taken job's terms, both sides agreeing (Checklist 14)
   "jobs.counterOffer": "commit", "jobs.withdrawCounterOffer": "commit", "jobs.respondToInvitation": "commit",
-  "jobs.deliver": "commit", "jobs.tickCriterion": "commit",
+  "jobs.deliver": "commit", "jobs.tickCriterion": "commit", "jobs.setAccess": "commit", // the access a worker needs, said given (Checklist 52)
   "jobs.proposeHandOn": "commit", "jobs.respondToHandOn": "commit", "jobs.decideHandOn": "commit", "jobs.withdrawHandOn": "commit",
   "jobs.accept": "money", "jobs.pickWinner": "money", "jobs.enter": "commit", "jobs.withdrawEntry": "commit", "jobs.decideCounterOffer": "money", "jobs.confirm": "money", "jobs.dispute": "money",
   "jobs.handBack": "money", "jobs.takeBack": "money", "jobs.cancel": "money", "jobs.cancelTogether": "money", "jobs.withdraw": "money",
@@ -100,19 +112,36 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.connectStripe": { never: "Stripe is set up on Money, never through a conversation." }, "money.checkStripe": { never: "Stripe is set up on Money, never through a conversation." },
   "money.addPayoutDestination": { never: "Bank details are typed on Money, never through a conversation." },
 
+  // Synergy (Checklist 89-95, design/59): adding someone and introducing two companies reach other people, so they are proposals; a mark
+  // is the company's own; revealing a private link shows the plan to another company, so the owner confirms it; the map is the operator's
+  "synergy.addSomeone": "commit", "synergy.removeAdded": "commit", "synergy.markLink": "draft", "synergy.reveal": "commit", "synergy.introduce": "commit",
+  "synergy.setFactor": { never: OPERATOR }, "synergy.setSupply": { never: OPERATOR }, "synergy.setComplement": { never: OPERATOR }, "synergy.setNeed": { never: OPERATOR },
   "network.askIntroduction": "commit", "network.setAvailability": "commit", "network.scan": "draft", "network.watchScans": "commit",
   "notifications.read": "draft", "notifications.readAll": "draft", "notifications.setPref": "commit", "notifications.setPrefAll": "commit",
   "pairs.openTo": "commit",
   "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
-  "premium.subscribeInvestor": { never: PAYING }, "premium.cancelInvestor": { never: PAYING }, "premium.showInvestorBadge": "commit", "premium.setBadgeShown": "commit",
+  "premium.subscribeInvestor": { never: PAYING }, "premium.cancelInvestor": { never: PAYING }, "premium.showInvestorBadge": "commit", "premium.setBadgeShown": "commit", "premium.setAutoTopUp": { never: "Whether credits are topped up automatically is the owner's own choice, under Credits on the Plans page." },
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
   "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.fromPieces": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
   "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.addSold": "commit", "projects.removeSold": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit", "projects.addDocument": "commit", "projects.removeDocument": "money",
   "projects.proposeVentureBrief": "draft", "projects.setInstructions": { never: "The instructions Pantara AI follows in a project are written by its owner on the project page, never by the AI itself." }, "projects.fillVentureBrief": { never: "Filling the brief from the project is a button on the project page, with its price on it; in a conversation a change is proposed with projects_proposeVentureBrief." }, "projects.editVentureBrief": "commit", "projects.decideVentureBrief": "commit", "projects.delete": "money",
   // budget pots (Checklist 45): a pot is the owner's limit, confirmed on a card; how far managers may go is the owner's own, on the project page
+  "agent.keepNotes": { never: "The Studio keeps the owner's own words in the business memory on each message (Checklist 51), never the model." }, "agent.correctNote": "commit", "agent.deleteNote": "money", "agent.correctFact": "commit", "agent.deleteFact": "money",
+  "projects.setPlan": "commit", "projects.newPlan": "commit", "studio.doIdea": "commit", "studio.dismissIdea": "commit",
   "projects.setPot": "commit", "projects.removePot": "money", "projects.undoPotChange": "commit", "projects.keepPot": "commit", "projects.dismissSwitchIdea": "commit",
+  "projects.setEstimates": "commit", "projects.setPlanResult": "commit", // Money & profit (Checklist 42, 66): the owner's estimates and what a plan brought in
+  "projects.setBriefs": "commit", "projects.setAlert": "commit", // briefs and alerts (Checklist 38): the owner's switches, a proposal the owner confirms
+  "agent.undoAiAction": { never: "Undo is the owner's own press on Pantara AI's log, on the project page." }, // Checklist Part 5 item 62
+  "projects.setRepeatPosting": { never: "Whether a repeating plan posts its jobs on its own is the owner's own switch, on the plan's page (Checklist Part 5 item 58.2)." },
   "projects.setRule": "commit", "projects.switchRule": "commit", "projects.removeRule": "commit", "projects.putOffRuleWork": "commit", "projects.undoRuleChange": "commit", // Rules (Checklist 7-10): a proposal the owner confirms
+  // project roles (Checklist 96-97): who is on a project and in what part is the owner's and managers' to say; closing, handing over and
+  // sharing are the owner's own, on the project page
+  "projects.addPerson": "commit", "projects.removePerson": "commit", "projects.handBrick": "commit", "projects.unhandBrick": "commit", "projects.editBrick": "commit",
+  "projects.suggestJob": "commit", "projects.decideSuggestion": "commit", "projects.comment": "commit",
+  "projects.share": { never: "What a viewer or an invited company may read is the owner's own choice, made on the project page." },
+  "projects.handOver": { never: "Handing a project over is the owner's own decision, made on the project page." },
+  "projects.close": { never: "Closing a project is the owner's own decision, made on the project page." }, "projects.reopen": { never: "Opening a closed project again is the owner's own decision, made on the project page." },
   "projects.setManagerLimit": { never: "How far managers may set pots is the owner's own choice, made on the project page." }, // a proposal changes nothing until the owner says yes (design/39)
 
   "race.optIn": "commit", "race.optOut": "commit",
@@ -121,9 +150,14 @@ export const TIERS: Record<string, Tier | Never> = {
   "records.setHeadline": "commit", "records.setSections": "commit", "records.setVisibility": "commit", "records.setScoreAudience": "commit",
   "records.setScoreDetail": "commit", "records.toggleViewers": "commit", "records.pinJob": "commit", "records.unpinJob": "commit",
   "records.hideJob": "commit", "records.unhideJob": "commit", "records.attachPersonalProfile": "commit",
+  "records.setWorkCard": "commit", "records.addOffer": "commit", "records.removeOffer": "commit", // the work card (Checklist 78-79)
   "records.declareLicence": "commit", "records.confirmLicence": "commit", "records.makeCredential": "commit",
   "records.revokeCredential": "money", "records.removeDocument": "money", "records.removeImage": "money",
   "records.uploadDocument": { never: FILES }, "records.uploadImage": { never: FILES }, "jobs.attachRaiseDocument": { never: FILES }, "jobs.removeRaiseDocument": "commit",
+
+  "outcomes.setAccountsConsent": { never: "Whether a company's accounts join the outcomes library is the owner's own choice, made in Settings." }, "outcomes.share": "commit", "outcomes.stopSharing": "commit", // Checklist 72, 74
+  "projects.allowCopy": "commit", "projects.copyPlan": "commit", // Checklist 73: a proposal the owner confirms
+  "api.createKey": { never: "An API key is made by the owner on the API page and shown once there." }, "api.revokeKey": "money", "api.sendWork": { never: "Work comes in through the API with a key; in a conversation a job is posted with the Studio." }, // Checklist 75
 
   "seo.scan": "commit", "seo.postProposed": "commit", "seo.watchSite": "commit", "seo.businessCheck": "commit",
   "seo.setBrands": "commit", "seo.addPrompt": "commit", "seo.editPrompt": "commit", "seo.retirePrompt": "commit", "seo.runAnswers": "commit", "seo.createBrandProject": "commit", "seo.markDone": "commit", "seo.trackCompetitor": "commit", "seo.setFacts": "commit", "seo.shareRun": "commit", "seo.unshareRun": "commit", "seo.setWeekly": "commit", "seo.syncGoogleData": "commit",
@@ -147,12 +181,19 @@ export const TIERS: Record<string, Tier | Never> = {
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
   "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit", "studio.setAiVersions": "commit", "studio.shareWork": "commit", "studio.unshareWork": "commit",
   "studio.editPiece": { never: "A piece's text is edited only by the member's own Save in the side panel's editor." },
-  "studio.setBy": "draft", "studio.markYours": "draft", "studio.setEconomics": "draft", /* the founder's own start-up figures on their plan (Checklist 28) */ /* the owner ticks their own job done (Checklist 23) */ "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
+  "studio.setBy": "draft", "studio.setRoute": "draft", /* where a brick is offered before it is posted (Checklist 51) */ "studio.markYours": "draft", "studio.setEconomics": "draft", /* the founder's own start-up figures on their plan (Checklist 28) */ /* the owner ticks their own job done (Checklist 23) */ "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 
   "support.openTicket": "commit",
   "verification.start": { never: IDENTITY }, "verification.attachDocument": { never: IDENTITY }, "verification.removeDocument": { never: IDENTITY },
-  "vouches.offer": "commit", "vouches.confirm": "commit", "vouches.ignore": "commit", "vouches.withdraw": "commit",
+  "vouches.confirm": "commit", "vouches.ignore": "commit", "vouches.withdraw": "commit",
+  // claims and vouches (design/56): a line said about yourself is a draft only you see the mark of; a vouch carries the person's name and score
+  "vouches.addClaim": "commit", "vouches.removeClaim": "money", "vouches.proveClaim": "commit", "vouches.reportClaim": "commit",
+  "vouches.checkClaim": { never: OPERATOR },
+  "vouches.confirmClaim": { never: "A vouch puts your own name and score behind a fact; you give it yourself, on the person's card." },
+  "vouches.recommend": { never: "A recommendation is your own words with your name on it; you write it yourself, on the person's card." },
+  "vouches.ask": "commit", "vouches.answerAsk": { never: "Answering an ask puts your name to a fact, or declines privately; you do it yourself, on the Vouches page." },
+  "vouches.takeCorrection": "commit", "vouches.withdrawAsk": "commit",
 };
 
 export const tierOf = (act: string): Tier | Never | undefined => TIERS[act];

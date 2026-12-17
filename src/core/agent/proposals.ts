@@ -10,6 +10,8 @@ import type { Act, Outcome } from "../act";
 import type { Actor } from "../session";
 import { keepConfirmed, type Part } from "./turns";
 import { log } from "../log";
+import { guardYes } from "./guard";
+import { logAiAction, undoOf } from "./ai-log";
 
 export const PROPOSAL_TTL_MS = 30 * 60_000;
 // a cut writes a draft plan only and moves no money, so its card waits a day (QA 2026-11-14)
@@ -83,12 +85,26 @@ export async function confirmProposal(id: string, actor: Actor, actOf: (name: st
   if (hashInput(input) !== row.input_hash) { const o = refused("This proposal changed after it was drawn, so it was not run.", "proposal-changed"); await finish("refused", o); return o; }
   const act = actOf(row.act);
   if (!act) { const o = refused("The agent cannot do that.", "not-a-tool"); await finish("refused", o); return o; }
+  // the server's own check of what Pantara AI never does, on this press (Checklist Part 5 item 62): who pressed, and for money the owner's limits
+  const v = await guardYes(row.act, input, actor);
+  if (!v.ok) { const o = refused(v.says, `never-${v.kind}`); await finish("refused", o); return o; }
   const out = await act(input, { actor, opId: row.id });
+  if (out.ok) await keptWithYes(row, input, out, actor); // in Pantara AI's log with the yes that allowed it
   if (!out.ok && out.code === RETRY_CODE) { await db().updateTable("agent_proposals").set({ state: "pending", outcome: JSON.stringify(out) }).where("id", "=", id).execute(); return out; } // the same card is pressed again, and no note is kept per press
   await finish(out.ok ? "done" : "refused", out);
   const cards = out.ok && after ? await after(row.act, input, out, row.thread_id).catch((e) => { log.error({ err: String(e), act: row.act }, "cards after a confirm failed"); return null; }) : null; // cards are a courtesy: the act has run
   await keepConfirmed(row.thread_id, row.act, out, row.id, cards ? [cards].flat() : []);
   return out;
+}
+
+/** A confirmed card in Pantara AI's log: what it did, the person whose yes allowed it, the undo where there is one. A courtesy to the act. */
+async function keptWithYes(row: { id: string; act: string; thread_id: string }, input: Record<string, unknown>, out: Outcome, actor: Actor) {
+  if (!out.ok) return;
+  await tx(async (t) => {
+    const th = await t.selectFrom("assistant_threads").select("project_id").where("id", "=", row.thread_id).executeTakeFirst();
+    await logAiAction(t, { companyId: actor.companyId!, projectId: th?.project_id ?? null, act: row.act, says: out.says, href: out.href ?? null, proposalId: row.id,
+      allowed: { by: "yes", personId: actor.personId }, undo: undoOf(row.act, input, out.shows) });
+  }).catch((e: unknown) => log.error({ act: row.act, err: String(e) }, "Pantara AI's action not logged"));
 }
 
 /** "Not now": the proposal is closed, and the agent is told so it does not draw it again unasked. */

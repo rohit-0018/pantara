@@ -1,22 +1,100 @@
-// The fields of work and their hues: the prototype's twelve (legacy/src/lib/taxonomy.ts, palette.ts), and Construction & Trades, added
-// 2026-10-23 as a demo of work outside crypto. Every field is open and Other work takes whatever the rest do not cover (Rohit, 2026-11-07:
-// "open for any kind"), so a goal of any kind can be cut into jobs. ADR-006: data, not code.
-export const FIELDS = [
-  { id: "PR", name: "Protocol Engineering", gloss: "Smart contracts, blockchain clients, bridges and indexers", open: true, requires: null, solid: "#2f6fed", room: "#e4ecfd", deep: "#1a3f8f" },
-  { id: "SC", name: "Security & Audit", gloss: "Code reviews, security audits and proofs", open: true, requires: "audit-firm", solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" },
-  { id: "FE", name: "Front End", gloss: "Websites and apps for a live product", open: true, requires: null, solid: "#8b47e0", room: "#eee5fc", deep: "#542a8a" },
-  { id: "TK", name: "Mechanism & Tokenomics", gloss: "Token supply, incentives and modelling", open: true, requires: null, solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" },
-  { id: "IN", name: "Infrastructure", gloss: "Servers, monitoring and releases", open: true, requires: null, solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e" },
-  { id: "LE", name: "Legal", gloss: "Legal work under the law of England and Wales", open: true, requires: "sra", solid: "#27408b", room: "#e2e7f3", deep: "#1a2b5c" },
-  { id: "RS", name: "Research & Data", gloss: "Measurement, research and datasets", open: true, requires: null, solid: "#cc2ba8", room: "#fae1f4", deep: "#7d1a67" },
-  { id: "DS", name: "Design", gloss: "Brand, interface and documentation design", open: true, requires: null, solid: "#ff9159", room: "#ffece2", deep: "#a3522b" },
-  { id: "GR", name: "Growth", gloss: "Marketing and growth, with numbers to show for it", open: true, requires: null, solid: "#7bc618", room: "#edf8dd", deep: "#4a760f" },
-  { id: "CM", name: "Compliance", gloss: "Licences, registrations and regulatory filings", open: true, requires: "fca", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" },
-  { id: "CP", name: "Capital", gloss: "Raising money: listed here, invested directly between the company and its investors", open: true, requires: null, solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e" },
-  { id: "IT", name: "Introductions", gloss: "Paid introductions, made only with the other side's consent", open: true, requires: null, solid: "#31b4ee", room: "#e0f3fd", deep: "#1c6b8f" },
-  { id: "CT", name: "Construction & Trades", gloss: "Building, renovation and site work", open: true, requires: null, solid: "#a8642e", room: "#f5e9df", deep: "#633a19" },
-  { id: "GN", name: "Other work", gloss: "Any work the other fields do not cover: a shop, a kitchen, an event, a video, a move", open: true, requires: null, solid: "#6b6158", room: "#efece9", deep: "#3f3933" },
-] as const;
+// The fields of work (client checklist, Part 6 items 76-77): 13 brackets, each with its sub-brackets, in the client's words and order. A job
+// carries one field (a sub-bracket); a worker picks up to five. Today's fields moved into the brackets without losing a row: each kept its id,
+// so every job, type, template, vouch, post and price that names it still does, and took the name of the sub-bracket it became (`was` keeps
+// the old name). Capital and Introductions are not types of work: raising money is the Capital tab's and introductions are Synergy's, so
+// both are retired from the list (`retired`) but kept as rows, and a raise is still a job in CP. Other work (GN) stays outside the brackets
+// as the catch-all for work none of them covers. `requires`: only a company with a checked licence of that kind takes the field's jobs
+// (legal sign-off, regulated filings, audits). New ids are two capital letters, as job codes carry them (J-PR7F3KQ). ADR-006: data, not code.
+export type FieldBracketSeed = { id: string; name: string; gloss: string; solid: string; room: string; deep: string };
+export type FieldSeed = { id: string; name: string; gloss: string; open: boolean; requires: string | null; solid: string; room: string; deep: string;
+  bracket: string | null; retired?: "capital" | "synergy"; was?: string };
+
+export const FIELD_BRACKETS: FieldBracketSeed[] = [
+  { id: "strategy", name: "Strategy and management", gloss: "Plans, operations and the people who run them", solid: "#4f5bd5", room: "#e6e8fb", deep: "#2f3789" },
+  { id: "sales", name: "Sales and partnerships", gloss: "Finding customers and partners, and keeping them", solid: "#c2410c", room: "#fde7dc", deep: "#8a2e09" },
+  { id: "marketing", name: "Marketing and growth", gloss: "Being found and chosen, with numbers to show for it", solid: "#7bc618", room: "#edf8dd", deep: "#4a760f" },
+  { id: "content", name: "Content", gloss: "Words, pictures, video and sound", solid: "#e64980", room: "#fce4ee", deep: "#8f2d50" },
+  { id: "design", name: "Design", gloss: "How a brand, a product or a place looks", solid: "#ff9159", room: "#ffece2", deep: "#a3522b" },
+  { id: "software", name: "Websites and software", gloss: "Sites, apps, back ends and smart contracts", solid: "#2f6fed", room: "#e4ecfd", deep: "#1a3f8f" },
+  { id: "it", name: "IT and security", gloss: "Set-up, servers, nodes, security and audits", solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e" },
+  { id: "finance", name: "Finance and accounts", gloss: "Books, tax, payroll, models and tokenomics", solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" },
+  { id: "legal", name: "Legal and compliance", gloss: "Contracts, company law, licences and disputes", solid: "#27408b", room: "#e2e7f3", deep: "#1a2b5c" },
+  { id: "people", name: "People and hiring", gloss: "Finding, keeping and training people", solid: "#2b7d3d", room: "#e0f2e4", deep: "#1b5727" },
+  { id: "operations", name: "Operations and admin", gloss: "Assistance, support, suppliers and logistics", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" },
+  { id: "research", name: "Research and data", gloss: "Markets, users and data, measured", solid: "#cc2ba8", room: "#fae1f4", deep: "#7d1a67" },
+  { id: "trades", name: "Trades and on-site work", gloss: "Work done in person, on site", solid: "#a8642e", room: "#f5e9df", deep: "#633a19" },
+];
+const hue = (id: string) => { const b = FIELD_BRACKETS.find((x) => x.id === id)!; return { solid: b.solid, room: b.room, deep: b.deep }; };
+const sub = (bracket: string, id: string, name: string, gloss: string, requires: string | null = null): FieldSeed => ({ id, name, gloss, open: true, requires, bracket, ...hue(bracket) });
+
+export const FIELDS: FieldSeed[] = [
+  sub("strategy", "BP", "Business plans", "Plans a bank, an investor or a team can act on"),
+  sub("strategy", "OP", "Operations", "How the work runs day to day"),
+  sub("strategy", "PM", "Project management", "Keeping a project on time and on budget"),
+  sub("strategy", "PX", "Part-time executives", "A finance, technology or operations lead for a few days a month"),
+  sub("sales", "LL", "Lead lists", "Who to sell to, with how to reach them"),
+  sub("sales", "OR", "Outreach", "Calls, emails and messages to new customers"),
+  sub("sales", "PS", "Partnerships", "Deals with partners, resellers and suppliers"),
+  sub("sales", "AM", "Account management", "Looking after customers you already have"),
+  sub("marketing", "SA", "Search and AI answers", "Being found on Google and named by AI assistants"),
+  { id: "GR", name: "Ads", gloss: "Paid and creator ads, with numbers to show for it", open: true, requires: null, solid: "#7bc618", room: "#edf8dd", deep: "#4a760f", bracket: "marketing", was: "Growth" },
+  sub("marketing", "SM", "Social media", "Posts, accounts and creators"),
+  sub("marketing", "EM", "Email", "Newsletters and the emails that sell"),
+  sub("marketing", "CY", "Community", "Groups, forums and the people in them"),
+  sub("content", "WR", "Writing", "Copy, articles, guides and scripts"),
+  sub("content", "PH", "Photo", "Product, people and place photography"),
+  sub("content", "VD", "Video", "Filming, editing and short videos"),
+  sub("content", "AU", "Audio and podcasts", "Recording, editing and podcasts"),
+  { id: "DS", name: "Brand and logo", gloss: "Brand, logo, interface and documentation design", open: true, requires: null, solid: "#ff9159", room: "#ffece2", deep: "#a3522b", bracket: "design", was: "Design" },
+  sub("design", "WD", "Website and app design", "Screens and layouts before they are built"),
+  sub("design", "PK", "Product and packaging", "Products, labels and packaging"),
+  sub("design", "ID", "Interiors", "Rooms, shops and fit-out design"),
+  { id: "FE", name: "Websites", gloss: "Websites and web apps for a live product", open: true, requires: null, solid: "#8b47e0", room: "#eee5fc", deep: "#542a8a", bracket: "software", was: "Front End" },
+  sub("software", "AP", "Apps", "Phone and tablet apps"),
+  sub("software", "BE", "Back end and databases", "Servers, APIs and the data behind them"),
+  sub("software", "AI", "AI tools", "Assistants, automations and tools built on AI"),
+  { id: "PR", name: "Smart contracts and protocols", gloss: "Smart contracts, blockchain clients, bridges and indexers", open: true, requires: null, solid: "#2f6fed", room: "#e4ecfd", deep: "#1a3f8f", bracket: "software", was: "Protocol Engineering" },
+  sub("software", "QA", "Testing", "Checking software works before people use it"),
+  sub("it", "SU", "Setup and support", "Computers, email, accounts and help when they break"),
+  { id: "IN", name: "Servers and infrastructure, including nodes", gloss: "Servers, nodes, monitoring and releases", open: true, requires: null, solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e", bracket: "it", was: "Infrastructure" },
+  sub("it", "CS", "Cybersecurity", "Keeping systems and data safe"),
+  { id: "SC", name: "Security and code audits", gloss: "A security review or audit of code and contracts, and proofs", open: true, requires: "audit-firm", solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34", bracket: "it", was: "Security & Audit" },
+  sub("finance", "BK", "Bookkeeping", "Keeping the books and the receipts"),
+  sub("finance", "TX", "Tax", "Tax registration, returns and VAT"),
+  sub("finance", "PY", "Payroll", "Paying people, and what goes with it"),
+  sub("finance", "FM", "Financial models", "Forecasts, budgets and models"),
+  { id: "TK", name: "Tokenomics", gloss: "Token supply, incentives and modelling", open: true, requires: null, solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13", bracket: "finance", was: "Mechanism & Tokenomics" },
+  sub("finance", "FR", "Fundraising support", "Decks, data rooms and investor materials"),
+  { id: "LE", name: "Legal agreements", gloss: "Agreements, terms and legal documents under the law of England and Wales, signed off by a solicitor", open: true, requires: "sra", solid: "#27408b", room: "#e2e7f3", deep: "#1a2b5c", bracket: "legal", was: "Legal" },
+  sub("legal", "CL", "Company and investment law", "Setting up, investment rounds and shareholder agreements", "sra"),
+  sub("legal", "EL", "Employment", "Employment contracts, policies and disputes at work", "sra"),
+  sub("legal", "IP", "Intellectual property", "Trade marks, copyright and assignments", "sra"),
+  { id: "CM", name: "Licences and regulatory filings", gloss: "Licences, registrations and regulatory filings", open: true, requires: "fca", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a", bracket: "legal", was: "Compliance" },
+  sub("legal", "CR", "Crypto law", "Token, exchange and DeFi law", "sra"),
+  sub("legal", "DP", "Disputes", "Claims, letters before action and settlements", "sra"),
+  sub("people", "RC", "Recruitment", "Finding and hiring people"),
+  sub("people", "HR", "HR", "Policies, contracts and people matters"),
+  sub("people", "TR", "Training", "Courses and coaching for a team"),
+  sub("operations", "VA", "Virtual assistance", "Diaries, inboxes and admin"),
+  sub("operations", "CU", "Customer support", "Answering customers by chat, email or phone"),
+  sub("operations", "SO", "Sourcing and suppliers", "Finding suppliers and getting quotes"),
+  sub("operations", "LG", "Logistics", "Stock, shipping and deliveries"),
+  sub("research", "MR", "Market research", "Markets, competitors and prices"),
+  { id: "RS", name: "Data analysis", gloss: "Measurement, research and datasets", open: true, requires: null, solid: "#cc2ba8", room: "#fae1f4", deep: "#7d1a67", bracket: "research", was: "Research & Data" },
+  sub("research", "OD", "On-chain data", "What happens on a blockchain, measured"),
+  sub("research", "UR", "User research", "Interviews and tests with real users"),
+  { id: "CT", name: "Building and repairs", gloss: "Building, renovation and site work", open: true, requires: null, solid: "#a8642e", room: "#f5e9df", deep: "#633a19", bracket: "trades", was: "Construction & Trades" },
+  sub("trades", "IS", "Installation", "Fitting equipment, kitchens, signs and systems"),
+  sub("trades", "CN", "Cleaning", "Offices, homes, sites and end-of-tenancy"),
+  sub("trades", "ES", "Event staff", "Hosts, bar and floor staff for an event"),
+  sub("trades", "DR", "Drivers", "Deliveries, vans and drivers"),
+  { id: "GN", name: "Other work", gloss: "Any work the other fields do not cover: a shop, a kitchen, an event, a video, a move", open: true, requires: null, solid: "#6b6158", room: "#efece9", deep: "#3f3933", bracket: null },
+  { id: "CP", name: "Capital", gloss: "Raising money: listed in the Capital tab, invested directly between the company and its investors", open: true, requires: null, solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e", bracket: null, retired: "capital" },
+  { id: "IT", name: "Introductions", gloss: "Paid introductions, made only with the other side's consent; they belong to Synergy now", open: true, requires: null, solid: "#31b4ee", room: "#e0f3fd", deep: "#1c6b8f", bracket: null, retired: "synergy" },
+];
+
+/** Where each of today's fields went (item 77.1): the old name, the bracket, and the sub-bracket it became under its own id. */
+export const FIELD_MOVES = FIELDS.filter((f) => f.was).map((f) => ({ id: f.id, was: f.was!, bracket: f.bracket!, now: f.name }));
 
 // Registry job types (53 real + 8 construction + 2 flagged gaps the prototype refuses to post). Loaded once the jobs migration exists.
 export const JOB_TYPES: { code: string; field: string; name: string; gap?: boolean }[] = [

@@ -17,6 +17,7 @@ import { partsAfter } from "@/modules/agent/cards";
 import { openProject, openJob } from "@/modules/agent/acts/open";
 import { pin } from "@/modules/agent/acts/pin";
 import { deleteThread } from "@/modules/agent/acts/forget";
+import { undoAiAction } from "@/modules/agent/acts/undo";
 import { renameThread } from "@/modules/agent/acts/rename";
 import { switchBranch } from "@/modules/agent/acts/branch";
 import { forgetMemory, setMemory } from "@/modules/agent/acts/memory";
@@ -151,3 +152,8 @@ export async function forgetMemoryAction(_: Outcome | null, d: FormData): Promis
 export async function setMemoryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setMemory({ on: d.get("on") === "on" }); }
 
 export async function setStyleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setStyle({ style: d.get("operator") === "on" ? "operator" : "plain" }); }
+
+/** Undo one of Pantara AI's actions from its log on the project page (Checklist Part 5 item 62). */
+export async function undoAiActionAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  return undoAiAction({ actionId: String(d.get("actionId") ?? "") });
+}

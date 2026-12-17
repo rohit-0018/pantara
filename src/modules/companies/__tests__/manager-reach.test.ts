@@ -14,7 +14,7 @@ import { updateCompany, setFields, changeHandle } from "../acts/company";
 import { setVisibility, setSections } from "@/modules/records/acts/looks";
 import { uploadDocument, declareLicence } from "@/modules/records/acts/documents";
 import { makeCredential } from "@/modules/records/acts/credentials";
-import { offer, confirm, withdraw } from "@/modules/vouches/acts/vouch";
+import { confirm, withdraw } from "@/modules/vouches/acts/vouch";
 import { appeal } from "@/modules/moderation/acts/appeals";
 import { addSocialLink } from "@/modules/accounts/acts/settings";
 import { startCheck } from "@/modules/verification/acts/start";
@@ -22,7 +22,7 @@ import { post as postJob } from "@/modules/jobs/acts/post";
 
 import { open } from "@/modules/messages/acts/conversations";
 import { post as wirePost } from "@/modules/feed/acts/feed";
-import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow, legacyVouch } from "../../../../tests/setup/helpers";
 
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(64, 2)]);
 const REFUSED = { ok: false, code: "not-allowed", says: "Only an owner can change the company's record, its documents, vouches and appeals; a manager posts, accepts and messages." };
@@ -58,8 +58,7 @@ describe("a manager posts, accepts and messages; the record and its standing are
     expect(await makeCredential({ fields: ["name"] }, m)).toMatchObject(REFUSED);
     expect(await addSocialLink({ kind: "website", url: "https://example.test", onCompany: true }, m)).toMatchObject(REFUSED);
     expect(await startCheck({ kind: "entity" }, m)).toMatchObject(REFUSED);
-    expect(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, m)).toMatchObject(REFUSED);
-    const theirs = shows(await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.owner }));
+    const theirs = await legacyVouch(b.owner, a.co.id);
     expect(await confirm({ vouchId: theirs.vouchId }, m)).toMatchObject(REFUSED);
     expect(await appeal({ about: "A decision", body: "We think it was wrong, here is why." }, m)).toMatchObject(REFUSED);
     expect((await confirm({ vouchId: theirs.vouchId }, { actor: a.owner })).ok).toBe(true);

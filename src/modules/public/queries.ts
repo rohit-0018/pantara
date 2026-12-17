@@ -8,7 +8,9 @@ import { likeTerm } from "@/core/text";
 import { marketWhere, realJob, visibleTo, type Viewer } from "@/modules/jobs/queries";
 
 export async function fieldCatalogue() {
-  return db().selectFrom("fields").select(["id", "name", "gloss", "hue_solid", "hue_room", "hue_deep", "open"]).orderBy("position").execute(); // open: a form can mark a field not open for posting yet (24 T-6)
+  // every field, so any job's field still has its name; bracket_id and retired_to let a picker show the one list by bracket and leave out the
+  // retired ones (Capital, Introductions: client checklist, item 77)
+  return db().selectFrom("fields").select(["id", "name", "gloss", "hue_solid", "hue_room", "hue_deep", "open", "bracket_id", "retired_to"]).orderBy("position").execute(); // open: a form can mark a field not open for posting yet (24 T-6)
 }
 
 /** The kinds of job that can be posted in each field, in order: what a field is made of (client call 2026-10-19, item 2). */

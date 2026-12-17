@@ -7,8 +7,11 @@ import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
+import { fmtDate } from "@/core/when";
 import { potsFor } from "./pot-queries";
 import { bareHost, crossedOf, ruleWords, valueWords, type RuleAction, type RuleWatch } from "./rules";
+import { ALERTS, type AlertKind } from "./briefs";
+import { websiteOf } from "./queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 const OVER = ["confirmed", "paid", "withdrawn", "expired", "handed_back"]; // a step that is over is never "unblocked"
@@ -29,7 +32,7 @@ export async function tellUnblocked(tx: Tx, jobIds: string[]) {
   }
 }
 
-for (const name of ["job.confirmed", "job.paid", "dispute.decided"]) {
+for (const name of ["job.confirmed", "job.paid", "dispute.decided", "job.team_done"]) { // team work done by the company itself counts as done too (Checklist 49.4)
   onEvent(name, "projects.unblock", async (e, tx) => {
     const done = await tx.selectFrom("jobs").select(["id", "project_id", "state"]).where("id", "=", e.subjectId).executeTakeFirst();
     if (!done?.project_id || !DONE.has(done.state)) return;
@@ -48,7 +51,7 @@ export async function warnPots(tx: Tx, projectId: string) {
     if (pot.suggested || !pot.figures.warn || pot.warnedFor === pot.periodNow) continue; // a suggested pot counts once kept (Checklist 31)
     await tx.updateTable("project_pots").set({ warned_for: pot.periodNow }).where("id", "=", pot.id).execute();
     const pct = Math.round(pot.figures.share * 100);
-    await notifyCompany(tx, p.company_id, { category: "projects", kind: "pot.warning", title: `${pot.name} is at ${pct}%`, body: `${p.title} · ${pot.name} has ${fmt(pot.figures.left < 0n ? 0n : pot.figures.left, pot.currency)} left${pot.period === "month" ? " this month" : ""}.`, href: `/projects/${p.code}#pots` }, { roles: ["owner"] });
+    await raiseAlert(tx, { projectId: p.id, companyId: p.company_id, kind: "pot_80", key: `${pot.id}:${pot.periodNow}`, notice: "pot.warning", title: `${pot.name} is at ${pct}%`, body: `${p.title} · ${pot.name} has ${fmt(pot.figures.left < 0n ? 0n : pot.figures.left, pot.currency)} left${pot.period === "month" ? " this month" : ""}.`, href: `/projects/${p.code}#pots` });
   }
 }
 onEvent("job.posted", "projects.potWarning", async (e, tx) => {
@@ -84,7 +87,7 @@ export async function checkRules(tx: Tx, companyId: string, watch: RuleWatch, ho
     // Start tells the owner once the limits decide (studio.ruleStart), with what this check found (QA 15 Dec Q15-11)
     if (action === "start") { await enqueue("studio.ruleStart", { ruleId: r.id, rule, found, crossedAt: now.getTime() }, { tx }); continue; }
     const body = action === "tell" ? `${r.project_title} · this week: ${found}.` : `${r.project_title} · this week: ${found}. "${r.work_title ?? "The work"}" is on your to-do list.`;
-    await notifyCompany(tx, companyId, { category: "projects", kind: "rule.crossed", title: `Rule crossed: ${rule}`.slice(0, 140), body: body.slice(0, 240), href: `/projects/${r.code}#rules` }, { roles: ["owner"] });
+    await raiseAlert(tx, { projectId: r.project_id, companyId, kind: "rule_crossed", key: `${r.id}:${now.toISOString()}`, notice: "rule.crossed", title: `Rule crossed: ${rule}`.slice(0, 140), body: body.slice(0, 240), href: `/projects/${r.code}#rules` });
   }
 }
 onEvent("seo.ai_checked", "projects.rulesAi", async (e, tx) => {
@@ -94,4 +97,54 @@ onEvent("seo.ai_checked", "projects.rulesAi", async (e, tx) => {
 onEvent("seo.site_checked", "projects.rulesSite", async (e, tx) => {
   const d = (e.data ?? {}) as { companyId?: string; host?: string; problems?: number | null };
   if (d.companyId && d.host) await checkRules(tx, d.companyId, "site_problems", [d.host], typeof d.problems === "number" ? d.problems : null);
+});
+
+// Instant alerts (Checklist 38.3, 39): one path for every kind, so each is a switch the owner sets, raised once per key (a late job and
+// its deadline, a pot and its period, a site and its day, a Rule and its crossing), and told in the app, by email (the owner's mail
+// settings) and on Telegram to each owner who linked it. Written in the transaction that found it; Telegram is sent from the queue.
+export type Alert = { projectId: string; companyId: string; kind: AlertKind; key: string; title: string; body: string | null; href: string; /** the notification's kind */ notice: string; /** a date said as "{when}" */ when?: Date | null };
+export async function raiseAlert(tx: Tx, a: Alert): Promise<boolean> {
+  const set = await tx.selectFrom("project_alert_settings").select("on").where("project_id", "=", a.projectId).where("kind", "=", a.kind).executeTakeFirst();
+  if (!(set?.on ?? ALERTS[a.kind].on)) return false;
+  const row = await tx.insertInto("project_alerts").values({ id: uuidv7(), project_id: a.projectId, company_id: a.companyId, kind: a.kind, key: a.key.slice(0, 200), title: a.title.slice(0, 200), body: a.body, href: a.href })
+    .onConflict((oc) => oc.columns(["project_id", "kind", "key"]).doNothing()).returning("id").executeTakeFirst();
+  if (!row) return false; // raised already: a retry or a second check of the same thing
+  await notifyCompany(tx, a.companyId, { category: "projects", kind: a.notice, title: a.title, body: a.body, href: a.href, when: a.when ?? null }, { roles: ["owner"] });
+  const said = (x: string | null) => (x && a.when ? x.replaceAll("{when}", fmtDate(a.when)) : x);
+  await tellTelegram(tx, a.companyId, ["owner"], [said(a.title), said(a.body), a.href].filter(Boolean).join("\n"));
+  return true;
+}
+
+/** A message for each person of the company in these roles who linked Telegram (connectors' telegram_links); sent by projects.telegram,
+ *  retried there, never while the request waits. `text` may end with a Pantara path, which the job makes a full link. */
+export async function tellTelegram(tx: Tx, companyId: string, roles: ("owner" | "manager")[], text: string) {
+  const people = await tx.selectFrom("memberships as m").innerJoin("telegram_links as l", "l.person_id", "m.person_id").select("m.person_id")
+    .where("m.company_id", "=", companyId).where("m.removed_at", "is", null).where("m.role", "in", roles).where("l.tg_user_id", "is not", null).execute();
+  for (const p of people) await enqueue("projects.telegram", { personId: p.person_id, text: text.slice(0, 4000) }, { tx, maxAttempts: 5 });
+}
+
+/** The website down (item 38.3): a check that could not read the site alerts each project whose website it is, once a day while it stays down. */
+export async function siteDown(tx: Tx, companyId: string, host: string, now = new Date()) {
+  const name = bareHost(host);
+  if (!name) return;
+  const projects = await tx.selectFrom("projects").select(["id", "code", "title", "business_profile", "reference_links"]).where("company_id", "=", companyId).execute();
+  const ruled = new Set((await tx.selectFrom("project_rules").select("project_id").where("company_id", "=", companyId).where("host", "=", name).execute()).map((r) => r.project_id));
+  for (const p of projects.filter((x) => ruled.has(x.id) || bareHost(websiteOf(x) ?? "") === name)) {
+    await raiseAlert(tx, { projectId: p.id, companyId, kind: "site_down", key: `${name}:${now.toISOString().slice(0, 10)}`, notice: "site.down", title: `${name} is down`.slice(0, 140), body: `${p.title} · the website check could not read ${name}.`, href: `/projects/${p.code}#briefs` });
+  }
+}
+onEvent("seo.site_checked", "projects.siteDown", async (e, tx) => {
+  const d = (e.data ?? {}) as { companyId?: string; host?: string; problems?: number | null; blocked?: boolean };
+  if (d.companyId && d.host && d.problems === null && !d.blocked) await siteDown(tx, d.companyId, d.host); // a site that blocked the check is not down: "couldn't read"
+});
+
+// every project has one owner (Checklist 96): the person who started it when they own the company, else the company's first owner; whoever
+// else started it runs it as a manager through their company role
+onEvent("project.created", "projects.owner", async (e, tx) => {
+  if (await tx.selectFrom("project_roles").select("person_id").where("project_id", "=", e.subjectId).where("role", "=", "owner").executeTakeFirst()) return;
+  const p = await tx.selectFrom("projects").select("company_id").where("id", "=", e.subjectId).executeTakeFirst();
+  if (!p) return;
+  const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", p.company_id).where("role", "=", "owner").where("removed_at", "is", null).orderBy("created_at").execute();
+  const who = owners.find((o) => o.person_id === e.actorPersonId)?.person_id ?? owners[0]?.person_id;
+  if (who) await tx.insertInto("project_roles").values({ project_id: e.subjectId, person_id: who, role: "owner", added_by: e.actorPersonId }).onConflict((oc) => oc.doNothing()).execute();
 });

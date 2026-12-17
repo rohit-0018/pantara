@@ -18,6 +18,9 @@ import { refuseWhileClosing } from "@/modules/accounts/closing";
 import { trustOf, payerChecked, countedLicences } from "@/core/trust";
 import { RAISE_FIELD } from "../raise-fee";
 import { chargeRaise } from "./raise";
+import { planRoute, startRoute } from "./route";
+import { writeSupplierInvite } from "./supplier";
+import { ROUTE_WAIT_HOURS } from "../route";
 
 type PostShows = { jobId: string; code: string };
 
@@ -41,7 +44,7 @@ async function refuseCardDesign(tx: Tx, companyId: string, cardBg: number | null
 }
 
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
-export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean; /** a competition (0081): the prize is held from posting */ competition?: boolean } = {}): Promise<PostShows> {
+export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean; /** a competition (0081): the prize is held from posting */ competition?: boolean; /** what the worker needs access to, as the readiness check suggested it (Checklist 52.3) */ access?: { what: string; connector: "google" | "x" | null; given: boolean }[] } = {}): Promise<PostShows> {
   may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
   // an invoice to Pantara past its date (a fee on work paid outside, a raise fee) pauses posting until it is paid (money/owed.ts)
@@ -83,7 +86,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   const code = publicCode("J", body.fieldId, await nextSequence(tx, "jobs"));
   await tx.insertInto("jobs").values({
     id, code, company_id: actor.companyId!, title: body.title, description: body.description, field_id: body.fieldId, job_type_code: body.jobTypeCode ?? null,
-    price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
+    price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), measures: JSON.stringify(body.measures ?? []), access: extra.access ? JSON.stringify(extra.access) : null, payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
     visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null, kind: extra.competition ? "competition" : "job", approval: !extra.direct && !extra.competition, // taken by request, approved by the poster (Take-Rate §5.2; 0082)
     state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
     card_bg: body.cardBg ?? null,
@@ -142,12 +145,25 @@ export const post = defineAct({
     // offered to one company: never on the open market. `direct` keeps it to the companies it is offered to (C.md C6: members-only alone
     // let every member see and take it); a public one is also stored as members-only so no guest page can ever list it
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input;
-    const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId, direct: !!direct, competition: input.competition });
+    // where it is offered first (Checklist 49-51): the team, people the owner knows, the owner's own choice (a company, a society or a
+    // supplier invited by email), then the Market. A private first step keeps it off the Market for its 48 hours
+    const chosen = !!direct || input.visibility === "society" || !!input.supplier;
+    if (chosen && input.route?.pick && input.route.pick !== "chosen") throw new Refused("You named who it goes to, so it is offered to them first. Leave the company, society and supplier empty to offer it to your team, people you know or the Market.", "route-chosen");
+    const plan = await planRoute(tx, actor.companyId!, { fieldId: input.fieldId, competition: input.competition, hold: input.paymentTerms.hold, chosen }, { ...input.route, ...(input.supplier && !input.route?.pick && { pick: "chosen" as const }) });
+    const first = plan.steps[0];
+    const quiet = first === "team" || first === "known" || (first === "chosen" && !!input.supplier && input.visibility !== "society");
+    const shown = quiet && body.visibility === "public" ? { ...body, visibility: "members" as const } : body;
+    const out = await writeJob(tx, actor, shown, { projectId: input.projectId, templateId: input.templateId, direct: !!direct || quiet, competition: input.competition });
     const note = direct ? await writeOffer(tx, actor, emit, { ...out, title: input.title }, direct.id) : "";
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
-    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.competition ? "on_post" : input.paymentTerms.hold, ...(input.competition && { competition: true }) } });
+    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: shown.visibility, hold: input.competition ? "on_post" : input.paymentTerms.hold, ...(input.competition && { competition: true }), ...(input.draftId && { draftId: input.draftId }) } }); // the draft it came from: work another AI tool sent is tied to its job (api/events.ts)
+    const routed = await startRoute(tx, actor, emit, { ...out, title: input.title }, plan);
+    if (input.supplier) await writeSupplierInvite(tx, actor, emit, { id: out.jobId, code: out.code, title: input.title }, input.supplier);
+    const supplied = input.supplier ? ` ${input.supplier.email} is invited by email to do it here; it waits for them for ${ROUTE_WAIT_HOURS} hours.` : "";
+    if (!direct && (first === "team" || first === "known")) return did(`Posted as ${out.code}. It is offered to ${first === "team" ? "your team" : routed.offered.length ? routed.offered.join(", ") : "people you know"} first, for ${ROUTE_WAIT_HOURS} hours${plan.movesOn ? ", then it moves on by itself" : ", then it comes back to you"}.${supplied}`, { href: `/jobs/${out.code}`, shows: out });
+    if (!direct && input.supplier && first === "chosen" && input.visibility !== "society") return did(`Posted as ${out.code}.${supplied}`, { href: `/jobs/${out.code}`, shows: out });
     if (input.competition) return did(`Posted as ${out.code}: a competition for ${fmt(BigInt(input.price), input.currency)}. Pay the prize in on Money and entries open to everyone who may see it; you pick the winner once they are in.`, { href: `/jobs/${out.code}`, shows: out });
-    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.${note}` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
+    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.${note}${supplied}` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.${supplied}` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 
@@ -191,14 +207,14 @@ export const edit = defineAct({
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
     if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Someone is working on this job, so it can't be changed. Talk to them in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be edited.`, "not-editable");
-    const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id, cardBg: job.card_bg };
+    const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, measures: job.measures, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id, cardBg: job.card_bg };
     const merged = bodyOf({ ...before, ...stripUndefined(input), price: input.price ?? job.price.toString() });
-    const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null, cardBg: merged.cardBg ?? null };
+    const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, measures: merged.measures, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null, cardBg: merged.cardBg ?? null };
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
     // under a restriction a job already open keeps its price, dates and terms editable, and may be narrowed; rewriting what it says or
     // widening who sees it is posting again, which the restriction stops (24 A-2)
-    if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
+    if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.measures || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
     const noCrypto = (changed.currency || changed.paymentTerms) && cryptoOffSays(changed.currency ? after.currency : "", after.paymentTerms.kinds.filter((k) => !((before.paymentTerms as { kinds?: string[] }).kinds ?? []).includes(k)));
     if (noCrypto) throw new Refused(noCrypto, "rail-off"); // a new USDC price or kind while the rail is off; what the job already says may stay (26 Q-5)
     const mismatch = (changed.currency || changed.paymentTerms) && heldRailSays(after.currency, after.paymentTerms as PaymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
@@ -227,7 +243,7 @@ export const edit = defineAct({
     }
     await tx.updateTable("jobs").set({
       title: merged.title, description: merged.description, field_id: merged.fieldId, job_type_code: merged.jobTypeCode ?? null, price: merged.price, currency: merged.currency,
-      deadline: merged.deadline ?? null, criteria: JSON.stringify(merged.criteria), payment_terms: JSON.stringify(paidInFor(merged.currency, merged.paymentTerms as PaymentTerms)), visibility: merged.visibility, society_id: merged.visibility === "society" ? merged.societyId ?? null : null,
+      deadline: merged.deadline ?? null, criteria: JSON.stringify(merged.criteria), measures: JSON.stringify(merged.measures), payment_terms: JSON.stringify(paidInFor(merged.currency, merged.paymentTerms as PaymentTerms)), visibility: merged.visibility, society_id: merged.visibility === "society" ? merged.societyId ?? null : null,
       card_bg: merged.cardBg ?? null,
     }).where("id", "=", job.id).execute();
     await emit({ name: "job.edited", subjectType: "job", subjectId: job.id, data: { code: job.code, changed } });
@@ -280,7 +296,12 @@ export const repost = defineAct({
     const body = bodyOf({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
     // a direct offer re-posts as one: it never lands on the market because the company it was offered to gave it back
     if (job.project_id) await intoProject(tx, actor.companyId!, job.project_id); // a step re-posted re-opens its project (review W3-close)
-    const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: job.direct });
+    // routed again from the start (Checklist 49): a job that was private only for its team or known step is offered afresh; one the owner
+    // offered to a company of their choosing stays theirs to offer, and moves on after its 48 hours as any choice does
+    const chosen = job.direct && job.route !== "team" && job.route !== "known";
+    const plan = await planRoute(tx, actor.companyId!, { fieldId: body.fieldId, hold: body.paymentTerms.hold, chosen }, {});
+    const quiet = plan.steps[0] === "team" || plan.steps[0] === "known";
+    const out = await writeJob(tx, actor, quiet && body.visibility === "public" ? { ...body, visibility: "members" } : body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: chosen || quiet });
     // a project step re-posts in its place: its position and both ends of its dependencies pass to the new job, so the project lists it,
     // the steps after it wait on it, and it waits on the steps before it (the waiting-step rule, 26 C-12) (27 S-3)
     const step = job.project_id ? await tx.updateTable("project_jobs").set({ job_id: out.jobId }).where("project_id", "=", job.project_id).where("job_id", "=", job.id).executeTakeFirst() : null;
@@ -290,7 +311,9 @@ export const repost = defineAct({
     }
     // job.reposted makes a "held from posting" hold as job.posted does (money.ensureHold, 27 S-3)
     await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code, direct: job.direct } });
-    return did(job.direct ? `Re-posted as ${out.code}, still offered directly and not on the market. Offer it to a company from its page.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
+    const held = job.project_id ? !!(await tx.selectFrom("project_dependencies as d").innerJoin("jobs as w", "w.id", "d.depends_on_job_id").select("w.id").where("d.job_id", "=", out.jobId).where("w.state", "not in", ["confirmed", "paid"]).executeTakeFirst()) : false;
+    await startRoute(tx, actor, emit, { ...out, title: body.title }, plan, { held });
+    return did(chosen ? `Re-posted as ${out.code}, still offered directly and not on the market. Offer it to a company from its page.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

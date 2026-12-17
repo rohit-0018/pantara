@@ -260,40 +260,40 @@ describe("the score", () => {
     expect(betaQuantile(0.05, 12, 2)).toBeGreaterThan(0.6);
   });
 
-  it("every component traces to rows, self-supplied facts cap at 50, each change writes history naming its cause, and vouches never enter it", async () => {
-    // @spec §A company record · 2, 3, U6; §Vouches · U5; design/04 §The score
+  it("every component traces to rows, nothing said counts, each change writes history naming its cause, and a recommendation never enters it", async () => {
+    // @spec §A company record · 2, 3, U6; Checklist 69, 71; design/04 §The score
     await fields();
-    const me = await company(); // email proven 8 + person check 6 (company kind)
+    const me = await company(); // email 5 + person check 6 (company kind), rules 6
     let s = await computeScore(db(), me.co.id);
-    expect(s.components.identity).toMatchObject({ points: 14, emailProven: true, identityPassed: true, entityPassed: false });
-    expect(s.components.profile.points).toBe(0);
-    expect(s.score).toBe(14);
+    expect(s.components.identity).toMatchObject({ points: 11, emailProven: true, identityPassed: true, entityPassed: false });
+    expect(s.components.profile).toBeUndefined();
+    expect(s.score).toBe(11);
     await updateCompany({ description: "We build and operate indexers for protocol teams across three chains.", location: "Lisbon" }, { actor: me.actor });
     await setFields({ worked: ["PR"], wanted: [] }, { actor: me.actor });
     s = await computeScore(db(), me.co.id);
-    expect(s.components.profile.grounds).toMatchObject({ description: true, location: true, fields: true, licence: false, document: false, personal_profile: false });
-    expect(s.score).toBe(14 + 15);
+    expect(s.score).toBe(11); // what the company says about itself never counts (Checklist 69)
     const hist = await db().selectFrom("score_history").select(["score", "cause_event_id"]).where("company_id", "=", me.co.id).orderBy("at").execute();
-    expect(hist.map((h) => h.score)).toEqual([24, 29]); // the seed wrote no events; the first recompute runs on the first act
+    expect(hist.map((h) => h.score)).toEqual([11]); // the seed wrote no events; the first recompute runs on the first act, and saying more moves nothing
     expect(hist.every((h) => h.cause_event_id !== null)).toBe(true);
     const r = (await recordFor(me.co.handle, null))!;
-    expect(r.score!.value).toBe(29);
+    expect(r.score!.value).toBe(11);
 
     const widthBefore = s.components.band!.hi - s.components.band!.lo; // Figure 5: the 90% band narrows as confirmed work grows
-    const posters = await Promise.all([company({ verified: true }), company({ verified: true }), company({ verified: true })]); // rules 3: work counts from a verified client
+    const posters = await Promise.all([company({ verified: true }), company({ verified: true }), company({ verified: true })]); // work counts from a verified client
     await settle(posters[0]!, me); await settle(posters[0]!, me); await settle(posters[1]!, me);
     s = await computeScore(db(), me.co.id);
     expect(s.components.band!.lo).toBe(s.score);
     expect(s.components.band!.hi).toBeGreaterThanOrEqual(s.score);
     expect(s.components.band!.hi - s.components.band!.lo).toBeLessThan(widthBefore);
-    expect(s.components.delivery).toMatchObject({ confirmed: 3, failures: 0, counterparties: 2 });
+    expect(s.components.delivery).toMatchObject({ confirmed: 3, failures: 0, counterparties: 2, of: 60, onlyTakes: true });
     expect(s.components.delivery.alpha).toBeCloseTo(2 + 1 + 0.5 + 1, 3);
     expect(s.components.delivery.points).toBeGreaterThan(5);
-    expect(s.score).toBe(29 + s.components.delivery.points);
+    expect(s.score).toBe(11 + s.components.delivery.points);
     expect((await db().selectFrom("companies").select("score").where("id", "=", me.co.id).executeTakeFirstOrThrow()).score).toBe(s.score);
-    // a vouch changes nothing: this file never reads the table
+    // the score reads vouches only as confirmations of a line: a recommendation is praise, never points
     const src = readFileSync(join(process.cwd(), "src/modules/records/score.ts"), "utf8");
-    expect(/vouch/i.test(src.replace(/\/\/.*$/gm, ""))).toBe(false);
+    expect(src).toContain(`.where("v.kind", "=", "confirmation")`);
+    expect(src).not.toMatch(/"recommendation"/);
     expect(await tx((t) => recomputeScore(t, me.co.id, null))).toBe(s.score);
   });
 });
@@ -360,14 +360,15 @@ describe("a demo company's licence confirmation (26 C-3)", () => {
     expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: demo.actor })).toMatchObject({ ok: false, code: "demo-confirmer" });
     // a row written before the refusal (the seed did so): marked, and not counted
     await db().updateTable("licences").set({ confirmed_at: new Date(), confirmed_by_person_id: demo.p.id, confirmed_by_company_id: demo.co.id }).where("id", "=", lic.licenceId).execute();
-    expect((await computeScore(db(), me.co.id)).components.profile.grounds.licence).toBe(false);
+    expect((await computeScore(db(), me.co.id)).components.identity.licence).toBe(false); // rules 6: only the register marks a licence (design/56)
     expect((await trustOf(db(), me.p.id, me.co.id)).licences).toEqual([]);
     expect((await recordFor(me.co.handle, null))!.licences[0]).toMatchObject({ confirmed_by_demo: true });
     // a real outsider's confirmation counts
     const other = shows(await declareLicence({ kind: "fca", number: "C3-2" }, { actor: me.actor }));
     await fields(); const outsider = await company(); await settle(me, outsider); // a confirmer has worked with them (Milestones p1 §5)
     expect((await confirmLicence({ licenceId: other.licenceId }, { actor: outsider.actor })).ok).toBe(true);
-    expect((await computeScore(db(), me.co.id)).components.profile.grounds.licence).toBe(true);
+    expect((await computeScore(db(), me.co.id, 5)).components.profile!.grounds.licence).toBe(true); // counted under the rules before 6
+    expect((await computeScore(db(), me.co.id)).components.identity.licence).toBe(false); // and under rules 6 only the register marks it
     expect((await trustOf(db(), me.p.id, me.co.id)).licences).toEqual(["fca"]);
   });
 });
@@ -382,7 +383,8 @@ describe("a rule change is its own history row, never blamed on a job (27 R-3)",
     // as it stood before 26 C-3: counted under rules 1 (no rules key), the demo confirmation worth a profile ground
     const { rules: _r, ...was } = (await computeScore(db(), me.co.id, 1)).components; void _r;
     const old = (await computeScore(db(), me.co.id, 1)).score;
-    expect(old - (await computeScore(db(), me.co.id)).score).toBe(5);
+    const now = (await computeScore(db(), me.co.id)).score;
+    expect(old - now).toBeGreaterThan(0); // the demo confirmation no longer counts, and since rules 6 nothing said does
     await db().updateTable("companies").set({ score: old, score_components: JSON.stringify(was) }).where("id", "=", me.co.id).execute();
     await db().insertInto("score_history").values({ id: crypto.randomUUID(), company_id: me.co.id, score: old, components: JSON.stringify(was), cause_event_id: null, at: new Date(Date.now() - 60_000) }).execute();
     const j = await settle(poster, me);
@@ -392,12 +394,11 @@ describe("a rule change is its own history row, never blamed on a job (27 R-3)",
     expect(recount).toMatchObject({ cause_name: null, components: { recomputed: changesSince(1), rules: SCORE_RULES } });
     expect(changesSince(1)).toMatch(/^a demonstration company's confirmation no longer counts; a verified company's/); // every rule crossed, in order
     const i = h.indexOf(recount!);
-    expect(recount!.score - h[i + 1]!.score).toBe(-5);
-    expect(recount!.components.profile.points - h[i + 1]!.components.profile.points).toBe(-5);
+    expect(recount!.score - h[i + 1]!.score).toBeLessThan(0); // the rules' share, never the job's
     const job = h.find((x) => x.cause_name === "job.confirmed" && (x.cause_data as { code?: string }).code === j.code)!;
     expect(job).toBeTruthy();
     expect(job.score - h[h.indexOf(job) + 1]!.score).toBeGreaterThan(0); // confirming work only adds
-    expect(job.components.profile.points).toBe(was.profile.points);
+    expect(job.components.rules ?? 1).toBe(1); // the job's own points, counted under the rules it had
     expect((await db().selectFrom("companies").select("score").where("id", "=", me.co.id).executeTakeFirstOrThrow()).score).toBe(h[0]!.score);
     // counted under the new rules now: the next move is one row again
     const before = h.length;
@@ -420,10 +421,10 @@ describe("a new record", () => {
     if (!made.ok) throw new Error(`create failed: ${JSON.stringify(made)}`);
     const companyId = (await db().selectFrom("memberships").select("company_id").where("person_id", "=", personId).executeTakeFirstOrThrow()).company_id;
     const co = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", companyId).executeTakeFirstOrThrow();
-    expect(co.score).toBe(8);
+    expect(co.score).toBe(5); // rules 6: a confirmed email is 5 of the 25 checked officially
     expect((co.score_components as { identity?: { emailProven: boolean } }).identity?.emailProven).toBe(true);
     const hist = await db().selectFrom("score_history as h").innerJoin("events as e", "e.id", "h.cause_event_id").select(["h.score", "e.name"]).where("h.company_id", "=", companyId).execute();
-    expect(hist).toEqual([{ score: 8, name: "company.created" }]);
+    expect(hist).toEqual([{ score: 5, name: "company.created" }]);
   });
 });
 

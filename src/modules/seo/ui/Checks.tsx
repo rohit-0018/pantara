@@ -5,7 +5,7 @@
 // The newest finished report is open on arrival, and a check that lands while the page is open opens its own.
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { SeoBoard } from "../seo-queries";
-import { inFlight, type CardView, type ReportData } from "../report";
+import { inFlight, couldntRead, type CardView, type ReportData } from "../report";
 import { Button } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { Ring, StateChip, MarketChip } from "./bits";
@@ -120,6 +120,19 @@ function ScanCard({ c, i, open, has, onPress, at }: { c: CardView; i: number; op
 }
 
 function FailedCard({ c, i, canCheck }: { c: CardView; i: number; canCheck: boolean }) {
+  // a site that blocked the check or did not answer is "couldn't read", said calmly: nothing about the site is claimed (Checklist Part 5 item 55.5)
+  if (couldntRead(c.error)) return (
+    <article aria-label={`Check of ${c.host}, couldn't read`} className="arrive rounded-[20px] bg-surface p-4 grid gap-3 content-between min-w-0"
+      style={{ boxShadow: "inset 0 0 0 1px var(--color-line)", ...delay(i) }}>
+      <div className="flex items-center justify-between gap-2">
+        <StateChip state="unread" />
+        <span className="text-[12px] text-ink-3 tabular-nums truncate">{c.when}</span>
+      </div>
+      <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] leading-[1.1] break-all">{c.host}</h3>
+      <p className="rounded-[14px] p-3 text-[13px] leading-[1.45] text-ink bg-sunk"><b>Pantara couldn&apos;t read this site.</b> {c.error} This is not a finding about your site, and nothing is acted on from it.</p>
+      {canCheck && <Button type="button" tone="line" size="sm" className="justify-self-start" onClick={() => prefillCheck({ site: c.site, markets: c.markets })}>Check again</Button>}
+    </article>
+  );
   return (
     <article aria-label={`Check of ${c.host}, failed`} className="arrive rounded-[20px] bg-surface p-4 grid gap-3 content-between min-w-0"
       style={{ boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--color-disputed) 45%, transparent)", ...delay(i) }}>

@@ -20,7 +20,7 @@ vi.mock("@/app/_actions/piece-choice", () => ({ pieceChoice: async () => ({}) })
 vi.mock("@/modules/projects/acts/look", () => ({ lookBrick: vi.fn() }));
 vi.mock("@/modules/jobs/acts/look", () => ({ look: vi.fn() }));
 
-import { PostSheet, sheetEdits, lineOf, goesTo, type SheetRow } from "../ui/PostSheet";
+import { PostSheet, sheetEdits, lineOf, goesTo, TICK, type SheetRow } from "../ui/PostSheet";
 
 const row = (seq: number, title: string, o: Partial<SheetRow> = {}): SheetRow => ({ seq, title, field: "Legal", hue: "#7c5cff", price: "60000", currency: "GBP", scope: "Forming the company.", criteria: ["Certificate in hand", "Owners listed"], due: "2031-01-15", waits: false, ...o });
 const draw = (market: SheetRow[], ai = { titles: ["Market research", "Supply plan"], credits: 50 }) => renderToStaticMarkup(<PostSheet open={false} onClose={() => {}} market={market} unpriced={[{ seq: 9, title: "Money raise", field: "Capital", hue: "#000" }]} ai={ai} busy={false} says={null} onConfirm={() => {}} />);
@@ -210,5 +210,21 @@ describe("who gets each job (client call 2026-12-07, brick routes)", () => {
     await real.runWithEditsAction({ planId: "p", at: "t", edits: [], quoteIds: [], post: [], hold: [4], routes: [{ seq: 4, kind: "company", to: "kestrel" }] });
     expect(posts.map((x) => x.__to)).toEqual([[{ seq: 2, companyId: "c1" }, { seq: 3, societyId: "r1" }]]);
     expect(laters.map((x) => x.__to)).toEqual([[{ seq: 4, companyId: "c1" }]]);
+  });
+});
+
+describe("the tick on the confirm sheet (Checklist 54)", () => {
+  // @spec Checklist 54 · checklist, deliverables, measures of success, price and deadline, each editable; the owner ticks before anything posts
+  it("shows how success is measured and the access needed, and the one button waits for the tick", () => {
+    const html = draw([row(2, "Company set-up", { measures: ["Registered within a week"], access: ["Your website's admin or hosting login"] })]);
+    for (const w of ["How success is measured", "Registered within a week", "Add a measure", "Before they start, they", "Your website&#x27;s admin or hosting login", TICK.replace(/'/g, "&#x27;")]) expect(html, w).toContain(w);
+    expect(html).toMatch(/<input type="checkbox"[^>]*\/><span>I&#x27;ve checked these/);
+    expect(html).toMatch(/<button type="button" disabled=""[^>]*>Post 1 job/);
+  });
+  it("sends the measures the owner changed, and none when they took every suggestion out", () => {
+    const r = row(2, "Company set-up", { measures: ["Registered within a week"] });
+    expect(sheetEdits([r], (x) => ({ ...lineOf(x), measures: ["Registered within five days", " "] }))).toEqual([{ seq: 2, measures: ["Registered within five days"] }]);
+    expect(sheetEdits([r], (x) => ({ ...lineOf(x), measures: [] }))).toEqual([{ seq: 2, measures: [] }]);
+    expect(sheetEdits([r], lineOf)).toEqual([]);
   });
 });

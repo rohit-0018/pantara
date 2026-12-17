@@ -29,6 +29,7 @@ export const PlanRow = z.object({
   price: minor.optional().nullable(),
   currency: z.enum(CURRENCIES).default("GBP"),
   criteria: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
+  /** how success is measured, as the owner keeps it on the confirm sheet (Checklist 54); unset, the sheet suggests one */ measures: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
   scope: z.string().trim().max(600).optional().nullable(), // what is in and out (design/19); posted as the job's description
   phase: z.enum(["ground", "build", "verify", "ship"]).optional().nullable(),
   dependsOn: z.array(z.number().int().min(1)).default([]),
@@ -45,12 +46,13 @@ export const PlanRow = z.object({
   priceSource: z.string().max(300).optional().nullable(),
   /** a capital row's raise target in minor units, its price left empty (user decision 2026-11-08) */ raise: z.string().regex(/^\d{1,15}$/).optional().nullable(),
   /** why this job is in the plan: an answer, an assumption or the goal (QA 2026-11-14) */ from: z.array(CutReason).max(6).optional(),
+  /** where it is offered when posted, as the owner set it (Checklist 51): start at a step, or one company they name */ route: z.object({ pick: z.enum(["team", "known", "chosen", "market"]).nullable().optional(), companyId: z.string().uuid().nullable().optional(), movesOn: z.boolean().optional() }).nullable().optional(),
 });
 export type PlanRow = z.infer<typeof PlanRow>;
 export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional(),
   /** the plan's updated_at as the form drew it: a save from rows read before a change is refused, not written over it (design/29 §Canvas) */ at: z.string().datetime().optional() });
 const typedPrice = z.union([z.number().nonnegative(), z.string().trim().max(24)]).nullable(); // as the member says it: "100" is 100.00, null clears it
-const editable = { typeCode: z.string().trim().max(40).nullable().optional(), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), scope: z.string().trim().max(600).nullable().optional(), phase: z.enum(["ground", "build", "verify", "ship"]).nullable().optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional(), weeks: z.number().min(0.5).max(104).nullable().optional(), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), /** only Undo sets it: a row cut with no job type behind it */ gap: z.boolean().nullable().optional(), /** a capital row's raise target, as the member says it */ raise: typedPrice.optional() };
+const editable = { typeCode: z.string().trim().max(40).nullable().optional(), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), measures: z.array(z.string().trim().min(1).max(200)).max(8).optional(), scope: z.string().trim().max(600).nullable().optional(), phase: z.enum(["ground", "build", "verify", "ship"]).nullable().optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional(), weeks: z.number().min(0.5).max(104).nullable().optional(), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), /** only Undo sets it: a row cut with no job type behind it */ gap: z.boolean().nullable().optional(), /** a capital row's raise target, as the member says it */ raise: typedPrice.optional() };
 export const EditRowsInput = z.object({ planId: z.string().uuid(),
   /** Undo writes exactly the old values: a price left empty stays empty rather than taking the settled-work suggestion */ __exact: z.boolean().optional(),
   /** the plan's `at` as studio_plan read it: an edit on rows read before another change is refused, never merged over it */ at: z.string().datetime(),
@@ -59,16 +61,18 @@ export const EditRowsInput = z.object({ planId: z.string().uuid(),
   drop: z.array(z.number().int().min(1).max(60)).max(60).default([]),
   /** the rows first to last by seq, once any drops and before any adds (which go at the end); numbers stay as they are */ order: z.array(z.number().int().min(1).max(60)).min(1).max(60).optional() });
 /** One job put on a project's map in a few words, from its form or its Studio (user 2026-11-27). */
-export const AddBrickInput = z.object({ projectId: z.string().uuid(), title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), scope: z.string().trim().max(600).nullable().optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional() });
+export const AddBrickInput = z.object({ projectId: z.string().uuid(), /** the plan of the project it joins (Checklist 48); none: the project's newest */ planId: z.string().uuid().optional(), title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), scope: z.string().trim().max(600).nullable().optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional() });
 export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), /** pieces Pantara AI made in the same conversation, kept in the project made */ pieces: z.array(z.string().uuid()).max(12).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: futureDate.optional().nullable(),
   hold: z.enum(["on_post", "on_accept", "none"]).optional(), visibility: z.enum(["public", "members"]).optional(),
   /** who gets a row instead of the market: one company it is offered to, or a society of the poster's that sees it (client call 2026-12-07, brick routes). The confirm
    *  sheet's alone, so the Studio chat never names a company the member did not pick there */ __to: z.array(z.object({ seq: z.number().int().min(1).max(60), companyId: z.string().uuid().optional(), societyId: z.string().uuid().optional() }).refine((t) => !!t.companyId !== !!t.societyId, "Send a job to one company or to one society.")).max(60).optional(),
-  /** keep what is posted as this company's own trade for next time (client call 2026-10-19, item 34) */ keep: z.boolean().optional() });
+  /** keep what is posted as this company's own trade for next time (client call 2026-10-19, item 34) */ keep: z.boolean().optional(),
+  /** the owner ticked that they checked the checklist, deliverables, measures, price and deadline, and that a dispute is judged on them (Checklist 54) */ confirmed: z.boolean().optional() });
 /** Market rows held for a Pantara AI piece, posted from the server once it is done (design/35): the page need not stay open. */
-export const PostAfterAiInput = PostPlanInput.pick({ planId: true, hold: true, __to: true }).extend({ seqs: z.array(z.number().int().min(1).max(60)).min(1).max(60) });
+export const PostAfterAiInput = PostPlanInput.pick({ planId: true, hold: true, __to: true, confirmed: true }).extend({ seqs: z.array(z.number().int().min(1).max(60)).min(1).max(60) });
 export const MarkYoursInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), done: z.boolean() });
 export const SetByInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), by: z.enum(["market", "ai"]) });
+export const SetRouteInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), pick: z.enum(["team", "known", "chosen", "market"]).nullable(), companyId: z.string().uuid().optional(), movesOn: z.boolean().optional() });
 export const FitBudgetInput = z.object({ planId: z.string().uuid() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });
 /** The answers to a template's questions, by question id; an unknown one is ignored and a missing one takes the template as written. */

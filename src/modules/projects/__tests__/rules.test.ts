@@ -17,14 +17,14 @@ import "../events";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 describe("a Rule's line", () => {
-  it("is crossed below the share of AI answers, above the problems allowed, and by a site that cannot be read", () => {
+  it("is crossed below the share of AI answers and above the problems allowed; a site that cannot be read crosses nothing", () => {
     // @spec Checklist 7 · a Rule is a line the owner wants kept, such as "AI mentions above 60%"
     expect(crossedOf("ai_mentions", 60, 42)).toBe(true);
     expect(crossedOf("ai_mentions", 60, 60)).toBe(false);
     expect(crossedOf("ai_mentions", 60, null)).toBeNull(); // no answers came back: nothing to judge
     expect(crossedOf("site_problems", 0, 2)).toBe(true);
     expect(crossedOf("site_problems", 3, 2)).toBe(false);
-    expect(crossedOf("site_problems", 3, null)).toBe(true); // the website is down
+    expect(crossedOf("site_problems", 3, null)).toBeNull(); // couldn't read: nothing is judged or done on it (Checklist Part 5 item 55.5)
     expect(ruleWords({ watch: "ai_mentions", host: "cafe.co.uk", line: 60 })).toBe("AI assistants name cafe.co.uk in at least 60% of answers");
     expect(ruleWords({ watch: "site_problems", host: "cafe.co.uk", line: 0 })).toBe("cafe.co.uk passes every website check");
     expect(bareHost("https://www.Cafe.co.uk/menu?x=1")).toBe("cafe.co.uk");
@@ -49,7 +49,7 @@ async function project(me: Me) {
   return shows(await create({ title: "Cafe in Leeds", jobIds: [a.jobId] }, { actor: me.actor })) as { id: string; code: string };
 }
 const work = { title: "Fix the problems on cafe.co.uk", brief: "Fix every problem the weekly website check lists.", fieldId: "PR", criteria: ["Every problem fixed"], priceMinor: 100n, currency: "GBP" as const, days: 7 };
-const rule = (projectId: string, o: Record<string, unknown> = {}) => ({ projectId, watch: "site_problems", host: "https://www.cafe.co.uk", line: 0, action: "tell", work: {}, ...o });
+const rule = (projectId: string, o: Record<string, unknown> = {}) => ({ projectId, watch: "site_problems", host: "https://www.cafe.co.uk", line: 0, action: "tell", work: {}, confirmed: true, ...o });
 const siteCheck = (companyId: string, problems: number | null) => tx((t) => emitEvent(t, null, { name: "seo.site_checked", subjectType: "company", subjectId: companyId, data: { companyId, host: "cafe.co.uk", problems } }));
 const notices = async (personId: string) => (await db().selectFrom("notifications").select("kind").where("person_id", "=", personId).where("kind", "in", ["rule.crossed", "rule.held"]).execute()).map((n) => n.kind);
 const ruleRow = (id: string) => db().selectFrom("project_rules").selectAll().where("id", "=", id).executeTakeFirstOrThrow();
@@ -74,10 +74,13 @@ describe("projects.setRule, and a weekly check read against it", () => {
     expect(crossed).toHaveLength(1);
     await siteCheck(me.co.id, 0);
     expect((await ruleRow(id)).state).toBe("kept");
-    await siteCheck(me.co.id, null); // the site is down: crossed again, told again
+    await siteCheck(me.co.id, null); // couldn't read the site: nothing judged, nothing told as a crossing (Checklist Part 5 item 55.5)
+    expect(await notices(me.p.id)).toEqual(["rule.crossed"]);
+    expect((await ruleRow(id)).state).toBe("kept");
+    await siteCheck(me.co.id, 5); // crossed again, told again
     expect(await notices(me.p.id)).toEqual(["rule.crossed", "rule.crossed"]);
     // a Rule is a switch: off, it is not read
-    await switchRule({ ruleId: id, on: false }, { actor: me.actor });
+    await switchRule({ confirmed: true, ruleId: id, on: false }, { actor: me.actor });
     await siteCheck(me.co.id, 0);
     expect((await ruleRow(id)).state).toBe("crossed");
   });
@@ -87,10 +90,10 @@ describe("projects.setRule, and a weekly check read against it", () => {
     const me = await company(), p = await project(me);
     expect(await setRule(rule(p.id, { action: "suggest" }), { actor: me.actor })).toMatchObject({ ok: false, code: "not-ready" });
     const id = (shows(await setRule(rule(p.id, { action: "suggest", work }), { actor: me.actor })) as { ruleId: string }).ruleId;
-    expect(await postRuleWork({ ruleId: id }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-waiting" });
+    expect(await postRuleWork({ confirmed: true, ruleId: id }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-waiting" });
     await siteCheck(me.co.id, 4);
     expect(await ruleToDos(me.co.id)).toEqual([expect.objectContaining({ ruleId: id, title: work.title, heldWhy: null, projectCode: p.code })]);
-    const posted = await postRuleWork({ ruleId: id }, { actor: me.actor });
+    const posted = await postRuleWork({ confirmed: true, ruleId: id }, { actor: me.actor });
     expect(posted.ok).toBe(true);
     const job = await db().selectFrom("jobs").select(["project_id", "price", "state"]).where("code", "=", (shows(posted) as { code: string }).code).executeTakeFirstOrThrow();
     expect(job).toMatchObject({ project_id: p.id, state: "open" });
@@ -128,7 +131,7 @@ describe("projects.setRule, and a weekly check read against it", () => {
     expect((await db().selectFrom("notifications").select("body").where("person_id", "=", me.p.id).where("kind", "=", "rule.crossed").executeTakeFirstOrThrow()).body).toContain("Pantara started");
     // a member may not have the server post by itself: __auto only adds checks, and a kept line starts nothing
     await siteCheck(me.co.id, 0);
-    expect(await postRuleWork({ ruleId: id, __auto: true }, { actor: me.actor })).toMatchObject({ ok: false, code: "worked" }); // this crossing is worked already (QA 15 Dec Q15-11)
+    expect(await postRuleWork({ confirmed: true, ruleId: id, __auto: true }, { actor: me.actor })).toMatchObject({ ok: false, code: "worked" }); // this crossing is worked already (QA 15 Dec Q15-11)
   });
 
   it("Start the work: a line kept again before the start still tells the owner once that it was crossed, with that week's figure (QA 15 Dec Q15-11)", async () => {

@@ -1,7 +1,7 @@
 // Customer questions to track, suggested by the cheap model (GEO spec §6.1 "generates an initial prompt universe", §8.1 provenance): from
 // the business's name, site, facts, market and competitors. Suggestions only: the member adds the ones it wants, and each stays marked
 // "AI suggested", never presented as search demand (§8: "Do not treat LLM-generated prompts as actual demand").
-import { env } from "../env";
+import { modelFor } from "./routing";
 import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import type { Usage } from "../ports/engine";
@@ -13,7 +13,7 @@ const SCHEMA = { type: "object", additionalProperties: false, required: ["prompt
 
 export async function suggestPromptsWithClaude(req: { business: string; site: string | null; facts: string | null; market: string | null; competitors: string[]; existing: string[]; signal?: AbortSignal }): Promise<{ ok: true; ideas: PromptIdea[]; usage: Usage } | { ok: false; reason: string }> {
   if (!modelKey()) return { ok: false, reason: "no-model" };
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("suggest");
   const res = await anthropic({ model, max_tokens: 1500, output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     system: [
       "Suggest the questions this business's customers would type into an AI assistant (ChatGPT, Gemini, Perplexity) when looking for what it offers.",

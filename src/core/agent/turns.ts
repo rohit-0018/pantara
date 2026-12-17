@@ -19,12 +19,13 @@ export type PlanBasis = CutBasis & { brief: BriefItem[]; budget?: { amount: numb
 /** One row of a plan, as the thread draws it in the plan brick's look; price is minor units as text. */
 export type PlanCard = {
   planId: string; seq: number; title: string; price: string | null; currency: string; fieldId: string; fieldName: string; /** only a company with this confirmed licence may take its job */ licence?: string | null; hue: { solid: string; room: string; deep: string };
-  typeName: string | null; typeCode: string | null; scope: string | null; criteria: string[]; phase: string | null; postedJobId: string | null;
+  typeName: string | null; typeCode: string | null; scope: string | null; criteria: string[]; /** how success is measured, the owner's own or Pantara AI's suggestion (Checklist 54) */ measures?: string[]; /** what its worker will need access to, suggested from its words (Checklist 52.3) */ access?: string[]; phase: string | null; postedJobId: string | null;
   after: { seq: number; title: string }[]; unlocks: { seq: number; title: string }[];
   /** a test of demand the rows after it wait on, and its recorded result (client feedback 2026-11-29) */ gate?: { measure: string; pass: string; result?: "passed" | "failed" | null };
   /** about how long it takes: settled work's median where there is one, else the phase's default (client 2026-11-04); absent on older cards */
   weeks?: number; weeksFrom?: "settled" | "default" | "member";
   /** who does it and why, in one plain sentence (Checklist 29, studio/doer) */ doer?: { who: "ai" | "market" | "professional" | "owner" | "investors"; label: string; why: string };
+  /** where it is offered when posted, as the owner set it (Checklist 51); absent, the company's switches decide */ route?: { pick?: "team" | "known" | "chosen" | "market" | null; companyId?: string | null; movesOn?: boolean } | null;
   /** Pantara AI can produce this row; by: who does it (client call 2026-11-07) */
   ai?: { can: boolean; /** full: Pantara AI makes the row (the switch); preview: a clickable preview beside the market build, no switch (2026-11-08) */ mode?: "full" | "preview"; what: string | null; by: "market" | "ai"; aiHours: number | null; marketWeeks: number | null; work: { id: string; state: "running" | "done" | "failed"; href: string } | null; /** the credits: this row's own quote when quoted, else the plan's price per piece */ credits?: number; quoted?: boolean };
   capital?: { kind: "equity" | "raise"; locked: boolean; why: string | null };

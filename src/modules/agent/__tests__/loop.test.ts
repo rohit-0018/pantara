@@ -286,9 +286,9 @@ describe("the typeahead", () => {
     const id = uuidv7(); const posted = "00000000-0000-4000-8000-0000000000aa";
     const r = (seq: number, fieldId: string, price: string) => ({ seq, title: `Job ${seq}`, fieldId, price, currency: "GBP", criteria: ["x"], dependsOn: [], postedJobId: posted });
     await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Build a video player", state: "posted", rows: JSON.stringify([r(1, "FE", "800000"), r(2, "DS", "600000"), r(3, "FE", "100000")]) }).execute();
-    expect(await nextSteps(actor, { planId: id })).toEqual(["Who has delivered work in Front End?"]);
-    expect(await nextSteps(actor, { planId: id, asked: ["  who has delivered work in front end? "] })).toEqual(["Who has delivered work in Design?"]);
-    expect(await nextSteps(actor, { planId: id, asked: ["Who has delivered work in Front End?", "Who has delivered work in Design?"] })).toEqual([]);
+    expect(await nextSteps(actor, { planId: id })).toEqual(["Who has delivered work in Websites?"]);
+    expect(await nextSteps(actor, { planId: id, asked: ["  who has delivered work in websites? "] })).toEqual(["Who has delivered work in Brand and logo?"]);
+    expect(await nextSteps(actor, { planId: id, asked: ["Who has delivered work in Websites?", "Who has delivered work in Brand and logo?"] })).toEqual([]);
     // an action is not a question answered: "Post the plan" declined with "Not now" comes back
     const draft = uuidv7();
     await db().insertInto("studio_plans").values({ id: draft, company_id: co.id, person_id: p.id, objective: "Ship it", state: "draft", rows: JSON.stringify([{ ...r(1, "FE", "1000"), postedJobId: null }]) }).execute();

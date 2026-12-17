@@ -1,5 +1,6 @@
 // seo.scan job: fetch, extract, check, propose; a failure is stored plainly, never a zero.
 import { registerJob } from "@/core/jobs";
+import { reuseSince } from "@/core/fresh";
 import { db, tx } from "@/core/db/client";
 import { notify } from "@/core/notify";
 import { uuidv7 } from "@/core/ids";
@@ -23,6 +24,7 @@ import { AI_VIS_CALL, AI_ASSESS_CALL } from "./ai-surfaces";
 import { startRun, WEEK_MS } from "./acts/ai";
 import { changeOf, changeNotice, WATCH_MS } from "./watch";
 import { planFor } from "@/core/plans";
+import { switchGate } from "@/core/switch-credits";
 import type { Finding } from "./analyse";
 import { googleDataPort, GoogleAuthLost, GoogleDataRefused, GSC_MAX_ROWS } from "@/core/ports/google-data";
 import { googleDataAccess, markDataReconnect } from "@/core/google-data-access";
@@ -111,7 +113,8 @@ export async function runScan(id: string) {
     await db().updateTable("visibility_scans").set({ state: "failed", error: code ? `${says} Fault ${code}.` : says, done_at: new Date() }).where("id", "=", id).execute();
     // a site that stopped answering is the news a weekly check is for; Pantara's own fault is not the site's
     if (s.weekly && !code) await tx(async (t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.site_changed", title: `This week's check of ${hostOf(s.site)} could not read the site`, body: says, href: "/seo/site" }));
-    if (!code) await siteChecked(s.company_id, s.site, null).catch((err) => log.warn({ scan: id, err: String(err) }, "rules not read")); // a site that is down crosses a site Rule
+    // a site that could not be read judges no Rule (Checklist Part 5 item 55.5); one that blocked the check is not down either
+    if (!code) await siteChecked(s.company_id, s.site, null, (e as { message?: string })?.message === BLOCKED).catch((err) => log.warn({ scan: id, err: String(err) }, "rules not read"));
     // a scan that fails costs nothing: the credits it took come back once, however often the job retries
     if (s.credits > 0) await tx(async (t) => {
       const reason = `refund:visibility:${id}`;
@@ -125,9 +128,10 @@ export async function runScan(id: string) {
   }
 }
 
-/** A finished check, for the Rules on its website (projects/events.ts checkRules): how many checks failed, or null when the site could not be read. */
-async function siteChecked(companyId: string, site: string | null, problems: number | null) {
-  if (site) await tx((t) => emitEvent(t, null, { name: "seo.site_checked", subjectType: "company", subjectId: companyId, data: { companyId, host: hostOf(site), problems } }));
+/** A finished check, for the Rules on its website (projects/events.ts checkRules): how many checks failed, or null when the site could not be
+ *  read; `blocked` when a bot-protection page answered for it (couldn't read, not down). */
+async function siteChecked(companyId: string, site: string | null, problems: number | null, blocked = false) {
+  if (site) await tx((t) => emitEvent(t, null, { name: "seo.site_checked", subjectType: "company", subjectId: companyId, data: { companyId, host: hostOf(site), problems, ...(blocked && { blocked }) } }));
 }
 
 /** A finished weekly check against the site's last finished one before it: told when a check broke or came right, quiet otherwise. */
@@ -156,6 +160,9 @@ export async function runWatches(now = new Date()) {
       return;
     }
     await t.updateTable("site_watches").set({ next_at: new Date(now.getTime() + WATCH_MS) }).where("company_id", "=", w.company_id).where("site", "=", w.site).execute();
+    // a check of this site that finished within its window is this week's: read again, never run again (Checklist Part 5 item 65)
+    const fresh = await t.selectFrom("visibility_scans").select("id").where("company_id", "=", w.company_id).where("site", "=", w.site).where("state", "=", "done").where("done_at", ">=", reuseSince("website", now)).executeTakeFirst();
+    if (fresh) { log.info({ company: w.company_id, scan: fresh.id }, "weekly site check reused a fresh one"); return; }
     const id = uuidv7();
     await t.insertInto("visibility_scans").values({ id, company_id: w.company_id, requested_by: w.person_id, markets: JSON.stringify(w.markets), site: w.site, credits: 0, weekly: true }).execute();
     await enqueue("seo.scan", { scanId: id }, { tx: t });
@@ -321,12 +328,21 @@ export async function runWeekly(now = new Date()) {
   const due = await db().selectFrom("ai_vis_schedules").select(["company_id", "project_id", "person_id", "repeats"]).where("next_at", "<=", now).orderBy("next_at").limit(50).execute();
   for (const s of due) {
     const next = new Date(now.getTime() + WEEK_MS);
+    // asked before the run starts, never during one (Checklist 43.4): past 80% of the month's credits with no top-up allowed, this week waits
+    const gate = await switchGate(s.company_id, "ai_answers", now);
     await tx(async (t) => {
       const row = await t.selectFrom("ai_vis_schedules").select("next_at").where("project_id", "=", s.project_id).where("next_at", "<=", now).forUpdate().skipLocked().executeTakeFirst();
       if (!row) return; // another runner has it, or it was moved
       const member = await t.selectFrom("memberships").select("id").where("company_id", "=", s.company_id).where("person_id", "=", s.person_id).where("removed_at", "is", null).executeTakeFirst();
       if (!member) { await t.deleteFrom("ai_vis_schedules").where("project_id", "=", s.project_id).execute(); return; }
       await t.updateTable("ai_vis_schedules").set({ next_at: next }).where("project_id", "=", s.project_id).execute();
+      // answers asked within their window are this week's: no credits are spent on asking again (Checklist Part 5 item 65)
+      const fresh = await t.selectFrom("ai_vis_runs").select("id").where("company_id", "=", s.company_id).where("project_id", "=", s.project_id).where("state", "=", "done").where("done_at", ">=", reuseSince("aiAnswers", now)).executeTakeFirst();
+      if (fresh) { log.info({ company: s.company_id, run: fresh.id }, "weekly ai answers reused a fresh run"); return; }
+      if (!gate.ok) {
+        await notify(t, { personId: s.person_id, companyId: s.company_id, category: "system", kind: "seo.weekly_skipped", title: "This week's AI answers did not run", body: `${gate.why} Nothing was charged; it tries again next week.`, href: `/seo/ai?p=${s.project_id}` });
+        return;
+      }
       try {
         await sql`savepoint weekly`.execute(t);
         const r = await startRun(t, s.company_id, s.person_id, s.repeats, s.project_id);

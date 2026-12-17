@@ -23,6 +23,7 @@ export async function networkEdges(companyId: string, f: EdgeFilters = {}, viewe
   const fieldsOf = new Map<string, Set<string>>();
   const atOf = new Map<string, Date>();
   for (const v of vouches) {
+    if (!v.field_id) continue; // a confirmation of one line has no field: the map draws recommendations
     fieldsOf.set(v.other, (fieldsOf.get(v.other) ?? new Set()).add(v.field_id));
     if (v.confirmed_at && (!atOf.get(v.other) || v.confirmed_at > atOf.get(v.other)!)) atOf.set(v.other, v.confirmed_at);
   }

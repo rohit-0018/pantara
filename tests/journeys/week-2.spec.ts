@@ -38,7 +38,7 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   await page.getByRole("button", { name: "Post it" }).click();
   await expect(page).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
   code = page.url().split("/").pop()!;
-  await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
+  await expect(page.getByText("Subgraph deployed and synced", { exact: true })).toBeVisible(); // the criterion itself; its tick line also names it (design/54)
   await expect(page.getByText("£1,200").first()).toBeVisible(); // exact under £10,000, so the price shows in the hero, the price card and the terms
   const paid = page.getByRole("list", { name: "How it is paid" });
   await expect(paid.getByText("Visible to", { exact: true })).toBeVisible(); // the job's visibility scope (spec §Posting), a row of how it is paid
@@ -210,10 +210,16 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.getByRole("tab", { name: "Post" }).click(); // the rail's "Open project" opens the project; posting rows is the Post tab
   await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)
   await page.locator('input[name="seqs"][value="4"]').uncheck();
+  await page.getByLabel(/^I've checked these/).check(); // the owner's tick before work goes out (Checklist 54, design/53)
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
   const project = page.url();
-  // the project opens on its map, the dependency graph in step columns (Kirill 2026-11-22: map, overview and run on one page); List keeps the steps
+  // the project opens on its plans map (Checklist 36): one card per plan; the plan's own page holds its brick map, the dependency graph in
+  // step columns, and List keeps the steps (design/51)
+  const plans = page.locator("section#plans");
+  await expect(plans).toBeVisible();
+  await plans.locator('a[href*="/plans/"]').first().click(); // a plan's card; the project's own basics card links to #basics (design/51)
+  await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}\/plans\//);
   const map = page.getByRole("group", { name: /^The project's map/ });
   await expect(map).toBeVisible();
   await expect(map.getByText("Step 2", { exact: true })).toBeVisible();
@@ -241,7 +247,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.reload();
   await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
   await page.goto(project);
-  await expect(page.getByRole("group", { name: /^The project's map/ })).toBeVisible();
+  await expect(page.locator("section#plans")).toBeVisible();
   // Edit details opens from the head wherever the page is (QA 2026-11-21): one drawer holding the brief and the order (Kirill 2026-11-22)
   await page.getByRole("button", { name: "Edit details", exact: true }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();

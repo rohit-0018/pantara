@@ -22,16 +22,24 @@ describe("onboarding", () => {
   });
   it("asks about the company's work only of someone who may edit the company", () => {
     expect(stepsFor(true).map((s) => s.id)).toEqual(STEPS.filter((s) => !("branch" in s)).map((s) => s.id));
-    expect(stepsFor(false).map((s) => s.id)).toEqual(["who", "intent", "sectors", "prefs", "done"]);
+    expect(stepsFor(false).map((s) => s.id)).toEqual(["who", "intent", "sectors", "prefs", "links", "done"]); // links: client checklist, item 80.5
   });
   it("is refused to someone whose address is not confirmed yet", async () => {
     const p = await makePerson({ verified: false });
     expect((await finishOnboarding({}, { actor: await actorFor(p.id) })).ok).toBe(false);
   });
-  it("counts question 4 answered for a member who only posts work, so Next does not send them back to it (QA 2026-12-11 #23)", () => {
-    const w = { intents: ["need"], intent_note: null, sectors: [], subsectors: [], need_note: null, fund_stages: [], fund_industries: [], min_job_minor: null, min_job_currency: null, accept_kinds: [], cheque_band: null } as unknown as Parameters<typeof answered>[0];
-    expect(answered(w, true).has("prefs")).toBe(true);
+  // @spec client checklist · 80.4 "smallest job (workers), cheque size and stage (investors), monthly budget (owners)"
+  it("counts question 4 answered for an owner by the monthly budget, \"not sure yet\" included, so Next does not send them back to it (QA 2026-12-11 #23)", () => {
+    const w = { intents: ["need"], intent_note: null, sectors: [], subsectors: [], need_note: null, fund_stages: [], fund_industries: [], min_job_minor: null, min_job_currency: null, accept_kinds: [], cheque_band: null, monthly_budget_minor: null } as unknown as Parameters<typeof answered>[0];
+    expect(answered(w, true).has("prefs")).toBe(false); // an owner has a question there now: the budget
+    expect(answered({ ...(w as object), monthly_budget_minor: 0n } as typeof w, true).has("prefs")).toBe(true); // "not sure yet" is saved as nought
+    expect(answered({ ...(w as object), monthly_budget_minor: 50000n } as typeof w, true).has("prefs")).toBe(true);
+    expect(answered({ ...(w as object), intents: ["fund"], fund_stages: ["Seed"] } as typeof w, true).has("prefs")).toBe(true); // the stage is an investor's answer
     expect(answered({ ...(w as object), intents: ["do"] } as typeof w, true).has("prefs")).toBe(false); // someone who works still chooses
-    expect(answered({ ...(w as object), intents: ["fund"] } as typeof w, true).has("prefs")).toBe(false);
+  });
+  // @spec client checklist · 80.5 "links: website, X, GitHub, Instagram"
+  it("counts the links step answered once a link is saved", () => {
+    expect(answered(null, true).has("links")).toBe(false);
+    expect(answered(null, true, true).has("links")).toBe(true);
   });
 });

@@ -33,6 +33,7 @@ const RD = await import("../src/modules/records/acts/documents");
 const RC = await import("../src/modules/records/acts/credentials");
 const A = await import("../src/modules/accounts/acts/settings");
 const CO = await import("../src/modules/companies/acts/company");
+const IND = await import("../src/modules/companies/acts/industry");
 const CM = await import("../src/modules/companies/acts/members");
 const ST = await import("../src/modules/studio/acts/plan");
 const AS = await import("../src/modules/assistant/acts/ask");
@@ -119,6 +120,7 @@ await step("people", async () => {
   soft(await R.setHeadline({ headline: "Product engineering for chains that ship", summary: "Explorers, wallets and the indexers behind them. Every job here was counter-signed." }, { actor: me }), "headline");
   soft(await R.setVisibility({ field: "location", audience: "members" }, { actor: me }), "visibility");
   soft(await CO.setFields({ worked: ["DS", "FE", "PR"], wanted: ["SC", "IN"] }, { actor: me }), "fields");
+  soft(await IND.setIndustries({ main: "technology.software", more: ["media.design"] }, { actor: me }), "industry"); // client checklist, item 73
   return "manager and viewer on Dev Co (same password), an open colleague invite, two links, headline, location for members only";
 });
 
@@ -220,10 +222,8 @@ await step("network", async () => {
   soft(await N.setAvailability({ available: true, note: "One front-end pair free from next month.", fields: ["FE", "DS"] }, { actor: me }), "availability");
   soft(await N.askIntroduction({ viaCompanyId: nw.companyId!, toCompanyId: hal.companyId!, body: "We want a review of the staking module before launch." }, { actor: me }), "intro asked"); // waits in Northwind's requests
   soft(await N.askIntroduction({ viaCompanyId: nw.companyId!, toCompanyId: me.companyId!, body: "Dev Co built the status page you use; we want the same." }, { actor: tes }), "intro to devco"); // waits in Northwind's requests
-  soft(await V.offer({ toCompanyId: tes.companyId!, fieldId: "DS", year: 2025 }, { actor: me }), "vouch given");
-  const v = await db().selectFrom("vouches").select("id").where("from_company_id", "=", me.companyId!).where("to_company_id", "=", tes.companyId!).executeTakeFirst();
-  if (v) soft(await V.confirm({ vouchId: v.id }, { actor: tes }), "vouch confirmed");
-  soft(await V.offer({ toCompanyId: me.companyId!, fieldId: "FE", year: 2024 }, { actor: nw }), "vouch offered to devco"); // a request
+  soft(await V.recommend({ toCompanyId: tes.companyId!, fieldId: "DS", body: "Careful design work, on time and well explained." }, { actor: me }), "recommendation given"); // needs a confirmed link (Checklist 86)
+  soft(await V.recommend({ toCompanyId: me.companyId!, fieldId: "FE", body: "Fast, tidy front-end work we would hire again." }, { actor: nw }), "recommendation to devco");
   soft(await DI.shortlist({ companyId: hal.companyId!, note: "Audit candidates for Q1." }, { actor: me }), "shortlist");
   soft(await DI.shortlist({ companyId: mar.companyId!, note: "Entity work." }, { actor: me }), "shortlist 2");
   soft(await PA.openTo({ otherCompanyId: nw.companyId!, audience: "members" }, { actor: me }), "pair opened");

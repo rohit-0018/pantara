@@ -251,3 +251,8 @@ export function groupBricks(proposed: Proposed[]): { label: string; bricks: Prop
   }
   return [...groups.entries()].map(([label, bricks]) => ({ label, bricks }));
 }
+
+/** Pure: a scan that stopped because the site could not be read (it blocked the check, answered an error page, did not answer, or is not
+ *  there) is "couldn't read", not a failure (Checklist Part 5 item 55.5): nothing about the site is claimed from it. Only Pantara's own
+ *  fault, quoted with its code, is a failure. */
+export const couldntRead = (error: string | null | undefined): boolean => !!error && !error.startsWith("Something went wrong while scanning.") /* analyse.ts SCAN_UNKNOWN */ && !/\bFault [A-Z0-9-]+\./.test(error);

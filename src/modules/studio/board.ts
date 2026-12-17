@@ -1,4 +1,6 @@
 // A plan's board worked out once (design/29 §Board in the chat), so the canvas and the thread print the same totals, counts and bricks.
+import { measuresFor } from "./terms";
+import { accessNeeds } from "@/core/access-needs";
 import { fmt } from "@/core/money";
 import { PHASES, aiMode, ownerTaskIn, abroadIn, rowFacts } from "@/core/engine/cut";
 import type { BoardData, PlanCard, PlanBasis } from "@/core/agent/turns";
@@ -105,9 +107,10 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
   const bricks = p.rows.map((r): PlanCard => {
     const f = hues[r.fieldId];
     return { planId: p.id, seq: r.seq, title: r.title, price: r.price === null ? null : String(r.price), currency: r.currency, fieldId: r.fieldId, fieldName: f?.name ?? r.fieldId, ...(f?.licence && { licence: f.licence }), hue: f?.hue ?? QUIET_HUE, typeName: r.typeCode ? types[r.typeCode] ?? null : null, typeCode: r.typeCode ?? null,
-      scope: r.scope ?? null, criteria: r.criteria, phase: r.phase ?? null, postedJobId: r.postedJobId ?? null,
+      scope: r.scope ?? null, criteria: r.criteria, measures: measuresFor(r, (p as { success_measure?: string | null }).success_measure ?? null), access: accessNeeds(`${r.workTitle ?? r.title} ${r.scope ?? ""}`).map((a) => a.what), phase: r.phase ?? null, postedJobId: r.postedJobId ?? null,
       after: r.dependsOn.map((d) => ({ seq: d, title: titleOf.get(d) ?? "" })), unlocks: p.rows.filter((x) => x.dependsOn.includes(r.seq)).map((x) => ({ seq: x.seq, title: x.title })),
       doer: doerOf(r, p.rows, { licence: f?.licence }), // who does it, and why (Checklist 29)
+      ...(r.route && { route: r.route }), // where it is offered first when posted (Checklist 51)
       ...(r.gate && { gate: r.gate }), ...jobWeeks(p, r), ...rowMarks(p, r, x), ...(r.by === "you" && { yours: { done: !!r.doneAt, ...(ownerTaskIn(r.title, { workTitle: r.workTitle }, abroad) ?? { ready: [], links: [] }) } }), ...((r as { optional?: boolean }).optional && { optional: true }), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
   });
   const time = planWeeks(p);

@@ -66,7 +66,7 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
   switch (it.kind) {
     case "request": {
       const whoHref = `/record/${it.from.handle}`;
-      if (it.requestKind === "vouch") return { chip: KIND_CHIP.vouch!, title: "Offers to vouch for you", extra: it.vouch ? <span className={CHIP_QUIET}>{it.vouch.field_name} · {it.vouch.year}</span> : null, acts: <>
+      if (it.requestKind === "vouch") return { chip: KIND_CHIP.vouch!, title: "Offers to vouch for you", extra: it.vouch ? <span className={CHIP_QUIET}>{it.vouch.field_name}{it.vouch.year ? ` · ${it.vouch.year}` : ""}</span> : null, acts: <>
         <Act action={confirmVouchAction} submit="Confirm" tone="brand" gate={acceptGate ?? gate()} fields={{ vouchId: it.subjectId }} />
         <Act action={ignoreVouchAction} submit="Ignore" tone="line" gate={acceptGate ?? gate()} fields={{ vouchId: it.subjectId }} />
         <Look href={whoHref} /></> };

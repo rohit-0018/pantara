@@ -71,6 +71,7 @@ describe("the market's wall", () => {
     await db().updateTable("jobs").set({ state: "confirmed", holder_company_id: taker.co.id, accepted_at: new Date(Date.now() - day), confirmed_at: new Date() }).where("id", "=", done.jobId).execute();
     expect((await matchReasons([{ id: next.jobId, field_id: "PR", company_id: poster.co.id }], taker.co.id)).get(next.jobId)).toEqual(["Your field", "1 delivered in it", "Worked with them once"]);
 
+    await db().updateTable("companies").set({ route_known_first: false }).where("id", "=", poster.co.id).execute(); // straight to the market: the taker is now someone the poster knows (design/52)
     const cut = await job(poster.actor, `${tag} cut`, "3000");
     await db().updateTable("jobs").set({ reposted_from: next.jobId }).where("id", "=", cut.jobId).execute();
     expect(await recutTaken({ q: tag }, null)).toEqual([{ currency: "GBP", off: 1000n, n: 1 }]);

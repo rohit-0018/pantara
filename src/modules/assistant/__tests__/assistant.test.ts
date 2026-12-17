@@ -65,7 +65,7 @@ describe("the assistant", () => {
     expect(await thread(threadId, other.co.id, other.p.id)).toBeNull();
     expect(await ask({ threadId, question: "And my score?" }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
     const s = await ask({ threadId, question: "Why is my score what it is?" }, { actor: me.actor });
-    expect(s.ok).toBe(true); if (s.ok) expect(said(s)).toContain("delivery");
+    expect(s.ok).toBe(true); if (s.ok) expect(said(s)).toContain("confirmed by clients");
     expect((await thread(threadId, me.co.id, me.p.id))!.turns.length).toBe(4);
     const nope = await ask({ question: "Write me a poem about zebras" }, { actor: me.actor });
     expect(nope.ok).toBe(false); if (!nope.ok) expect(nope.says).toContain("I can answer about");

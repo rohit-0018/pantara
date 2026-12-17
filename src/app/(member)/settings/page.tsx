@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OutcomesRoom } from "@/modules/outcomes/ui/OutcomesRoom";
 import { Suspense } from "react";
 import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
@@ -6,7 +7,10 @@ import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
 import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf, onboardedAt, preferencesOf, browsePlanOf } from "@/modules/accounts/queries";
-import { membersOf, openInvitesOf, companyById, fieldsOf, allFields, modelKeyOf } from "@/modules/companies/queries";
+import { membersOf, openInvitesOf, companyById, fieldsOf, allFields, modelKeyOf, industriesOf } from "@/modules/companies/queries";
+import { fieldTree, industryTree } from "@/core/industry-reads";
+import { MAX_WORK_FIELDS, MAX_MORE_INDUSTRIES, SCHEME_LABEL } from "@/core/industries";
+import { IndustryPicker, FieldPicker } from "@/ui/TaxonomyPickers";
 import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
 import { PRoom, H } from "@/ui/proto";
@@ -44,6 +48,8 @@ import { Hero } from "@/modules/accounts/ui/settings/Hero";
 import { SettingsRoom, Well, Rows, Row, ROOM, LIST, FOOT } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
+import { RoutingRoom } from "@/modules/jobs/ui/RoutingRoom";
+import { routingOf } from "@/modules/jobs/route-queries";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
 import { ProfileEditor, ProfileSoon } from "@/modules/accounts/ui/settings/ProfileEditor";
@@ -103,9 +109,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const [me, sessions, companies, terms, exp, del, links, logins, social, company, closing, notices, checks, held, codesLeft, team, startedAt, wants, browse] = await Promise.all([
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(co, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
     co ? companyById(co) : null, closingPlanFor(actor.personId), prefsOf(actor.personId), passed(actor.personId, co), co ? heldForMe(co) : 0, recoveryCodesLeft(actor.personId),
-    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId), browsePlanOf(co),
+    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields(), fieldTree(), industryTree(), industriesOf(co)]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId), browsePlanOf(co),
   ]);
-  const [members, invites, fields, catalogue] = team ?? [[], [], { worked: [], wanted: [] }, []];
+  const [members, invites, fields, catalogue, workTree, indTree, ind] = team ?? [[], [], { worked: [], wanted: [] }, [], [], [], null];
   // the Trust Score reads the company's own record, so it says exactly what the record says; its badges and Race face are the record's too
   const [own, plan] = company ? await Promise.all([recordFor(company.handle, actor), planBadgeOf(company.id)]) : [null, null];
   const live = own && !(own.score?.components as { identity?: unknown } | null | undefined)?.identity ? await liveComponents(company!.id) : undefined;
@@ -114,6 +120,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const coLinks = links.filter((l) => l.company_id), myLinks = links.filter((l) => l.person_id === actor.personId);
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
+  const routing = co ? await routingOf(actor) : null; // who gets the company's jobs first (Checklist 49-50)
   const [ownKey, canKey] = [co ? await modelKeyOf(co) : null, allowed(actor, "company.plan", null)];
   const keySays = ownKey ? `${ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} ····${ownKey.hint}${ownKey.model ? ` · ${ownKey.model}` : ""}` : "Not set";
   const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
@@ -121,6 +128,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null, onboarded: !!startedAt });
   const notice = noticeSummary(notices);
   const fieldName = (id: string) => catalogue.find((f) => f.id === id)?.name ?? id;
+  // an industry or a bracket by its name (sign-up keeps ids; the onboarding answers read back in words)
+  const indNames = new Map((indTree.length ? indTree : await industryTree()).flatMap((b) => [[b.id, b.name] as const, ...b.subs.map((x) => [x.id, x.name] as const)]));
+  const industryName = (id: string) => indNames.get(id) ?? fieldName(id);
   const picked = [...new Set([...fields.worked, ...fields.wanted])]; // worked in or wanted for: either is a field the company picked
   // the badges the company wears, as its record and the Wire draw them (client call 2026-11-26, 41:14: "you should be able to edit your
   // badges"), and the face it has earned on the Race, which also opens the limited edition pictures
@@ -145,8 +155,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { id: "display", label: "Preferences", sections: ["display"], group: "You", icon: "sliders" },
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions", "connectors"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
     { id: "verification", label: "Verification", sections: ["verification"], group: "Security", icon: "shield", ...(checks.person ? {} : { flag: "your check is not done" }) },
-    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "model-key", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
-    ...(company && !solo ? [{ id: "people", label: "People", sections: ["people"], group: company.name, icon: "people" as const, count: members.length }] : []),
+    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "model-key", ...(solo ? ["people", "routing"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
+    ...(company && !solo ? [{ id: "people", label: "People", sections: ["people", "routing"], group: company.name, icon: "people" as const, count: members.length }] : []),
     ...(company ? [{ id: "record", label: own?.score ? "Record and Trust Score" : "Record", sections: ["record", "trust"], group: solo ? "Your account" : company.name, icon: "chart" as const, ...(own?.score ? { count: own.score.value } : {}) }] : []),
     { id: "notifications", label: "Notifications", sections: ["notifications"], group: "Messages and data", icon: "bell" },
     { id: "privacy", label: "Privacy and data", sections: ["privacy", "data"], group: "Messages and data", icon: "eye" },
@@ -189,7 +199,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <OverviewRoom tiles={tiles}>
           <PreferencesRoom me={me} notices={notices} card={social}
             company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
-            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants && { ...wants, sectors: wants.sectors.map(fieldName), fund_industries: wants.fund_industries.map(fieldName) }} />
+            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants && { ...wants, sectors: wants.sectors.map(fieldName), fund_industries: wants.fund_industries.map(industryName), industries: (wants.industries ?? []).map(industryName) }} />
         </OverviewRoom>
       </SettingsPanel>
 
@@ -466,11 +476,26 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   </div>
                 </ActForm>
               </Well>
-              <Well label="Fields" className="border-t border-line pt-6">
-                {/* chips in a wrap that save as they change, not two columns of twelve ticks and a Save button (2026-10-23) */}
+              <Well label="Industry" className="border-t border-line pt-6">
+                {/* one main sub-bracket and up to two more, from the one list (client checklist, item 73); their own words filed by Pantara AI */}
+                <ActForm action={A.industryAction} submit="Save industry" tone="line" className={`grid gap-3 max-w-[640px] ${FOOT}`}>
+                  <IndustryPicker tree={indTree} main={ind?.main?.id ?? null} more={ind?.more.map((m) => m.id) ?? []} other={ind?.note?.words ?? null} filedAs={ind?.note?.filed_name ?? null} max={MAX_MORE_INDUSTRIES} />
+                </ActForm>
+                {/* the registered activity codes fill it in (item 74.2): read from Companies House, or typed */}
+                <div className="grid gap-3 max-w-[640px] mt-5">
+                  <p className="text-[13px] text-ink-2">{ind?.codes.length ? <>Registered under {ind.codes.map((c) => `${SCHEME_LABEL[c.scheme as keyof typeof SCHEME_LABEL]} ${c.code}${c.source === "register" ? " (from the register)" : ""}`).join(", ")}.</> : "Your registered activity codes can fill in your industry."}</p>
+                  <ActForm action={A.industryCodesAction} submit="Fill in from Companies House" tone="line" className="[&>div]:mt-0"><input type="hidden" name="from" value="register" /></ActForm>
+                  <ActForm action={A.industryCodesAction} submit="Fill in from these codes" tone="line" className={`grid gap-3 ${FOOT}`}>
+                    <Field label="Your activity codes" hint="UK SIC like 56102, EU NACE like 56.10, or US NAICS like 722515. Separate them with commas."><Input name="codes" maxLength={120} placeholder="56102, 47910" /></Field>
+                    <Field label="Which list"><Select name="scheme" defaultValue="sic"><option value="sic">UK SIC 2007</option><option value="nace">EU NACE Rev. 2</option><option value="naics">US NAICS 2022</option></Select></Field>
+                  </ActForm>
+                </div>
+              </Well>
+              <Well label="Fields of work" className="border-t border-line pt-6">
+                {/* the one fields-of-work list by bracket (item 76); a worker picks up to five, and Capital and Introductions are not on it */}
                 <InstantForm action={A.fieldsAction} className="grid gap-5">
-                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you have worked in</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="worked" value={f.id} label={f.name} on={fields.worked.includes(f.id)} />)}</div></fieldset>
-                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you want to be found for</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="wanted" value={f.id} label={f.name} on={fields.wanted.includes(f.id)} />)}</div></fieldset>
+                  <FieldPicker tree={workTree} name="worked" picked={fields.worked} max={MAX_WORK_FIELDS} legend="Fields you work in" />
+                  <FieldPicker tree={workTree} name="wanted" picked={fields.wanted} legend="Fields you want to be found for" />
                 </InstantForm>
               </Well>
               <Well label="Address" className="border-t border-line pt-6">
@@ -503,10 +528,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </SettingsRoom>
       )}
       {company && solo && <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />}
+      {company && solo && routing && <RoutingRoom r={routing} fields={catalogue} gate={allowed(actor, "company.edit", null)} solo />}
       </div>
       </div>
       </SettingsPanel>
-      {company && !solo && <SettingsPanel tab="people"><PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} /></SettingsPanel>}
+      {company && !solo && <SettingsPanel tab="people"><PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />{routing && <RoutingRoom r={routing} fields={catalogue} gate={allowed(actor, "company.edit", null)} />}</SettingsPanel>}
       {company && (
         <SettingsPanel tab="record">
           {own?.score && <TrustRoom r={own} live={live} tz={me.timezone} canEdit={canEdit.ok} />}
@@ -541,6 +567,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </Rows>
       </SettingsRoom>
 
+      {company && <Suspense fallback={<RoomLoading rows={2} />}><OutcomesRoom actor={actor} /></Suspense>}
       {company && <Suspense fallback={<RoomLoading rows={1} />}><StyleRoom actor={actor} /></Suspense>}
       {company && <Suspense fallback={<RoomLoading rows={3} />}><MemoryRoom actor={actor} tz={me.timezone} /></Suspense>}
 

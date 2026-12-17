@@ -75,10 +75,13 @@ export default async function Projects() {
             <span aria-hidden className="grid place-items-center size-12 rounded-[14px] bg-brand-soft text-brand-ink"><Icon name="folder" size={22} /></span>
             <h2 className={H2}>No projects yet</h2>
             <ButtonLink href="/studio?new=1">Open the Studio</ButtonLink>
+            <ButtonLink href="/projects/real" plain tone="line" size="sm">Or start from a real plan another business finished</ButtonLink>
           </div>
         </div>
       ) : <ProjectsGrid cards={cards} canMake={canAct.ok} invites={invites || null} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))}
           side={showsPulse(pulse) && pulse ? <ProjectsPulse insights={pulse} seo={!!plan?.plan.features.seo_scan} /> : null} />}
+      {/* Real plans (Checklist Part 5 item 73): finished projects other businesses chose to share, to start from */}
+      {!none && <div className="-mt-6"><ButtonLink href="/projects/real" plain tone="line" size="sm">Start from a real plan another business finished</ButtonLink></div>}
       {/* folded behind the head's New project (it was always open at the foot of the page); open from the start when there is nothing else */}
       <section id="make" aria-labelledby="make-h" className={`${none ? "grid" : "hidden target:grid"} arrive gap-4 scroll-mt-20 min-w-0`}>
         <div className="flex items-end justify-between gap-3">

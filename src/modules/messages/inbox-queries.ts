@@ -15,7 +15,7 @@ export type Party = { id: string; name: string; handle: string; face?: string | 
 type JobRef = { id: string; code: string; title: string };
 
 export type WaitingItem =
-  | { kind: "request"; id: string; at: Date; from: Party; requestKind: string; subjectType: string; body: string | null; subjectId: string; vouch: { field_name: string; year: number } | null; job: JobRef | null; via: Omit<Party, "id"> | null }
+  | { kind: "request"; id: string; at: Date; from: Party; requestKind: string; subjectType: string; body: string | null; subjectId: string; vouch: { field_name: string; year: number | null } | null; job: JobRef | null; via: Omit<Party, "id"> | null }
   | { kind: "society_invite"; id: string; at: Date; from: null; society: { name: string; slug: string; purpose: string }; invitedBy: string | null }
   | { kind: "invitation"; id: string; at: Date; from: Party; job: JobRef & { price: string; currency: string; company_id: string; field_id: string; requires_licence_kind: string | null } }
   | { kind: "hand_on"; id: string; at: Date; from: Party; to: Party; reason: string; job: JobRef; receiver: boolean }

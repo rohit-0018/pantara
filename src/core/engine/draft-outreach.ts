@@ -1,6 +1,6 @@
 // A first message to a contact, drafted by the cheap model (design/42 C7, the client's "draft customised DM to slip in"): from what the member
 // knows of them, the reason they are worth writing to now, and the channel's manners. A draft only: the member reads, changes and sends it.
-import { env } from "../env";
+import { modelFor } from "./routing";
 import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import type { Usage } from "../ports/engine";
@@ -17,7 +17,7 @@ const MANNERS: Record<string, string> = {
 
 export async function draftOutreachWithClaude(req: OutreachRequest): Promise<OutreachResult> {
   if (!modelKey()) return { ok: false, reason: "no-model" };
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("draft");
   const res = await anthropic({ model, max_tokens: 600, output_config: { effort: "low" },
     system: [
       "Write one message from the sender to the recipient. Plain text only, no placeholders in brackets, no emoji unless the channel is casual.",

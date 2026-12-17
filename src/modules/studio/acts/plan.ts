@@ -16,9 +16,14 @@ import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
 import { keepAsTemplate } from "./templates";
 import type { Actor } from "@/core/session";
 import type { Tx, Db } from "@/core/db/client";
+type Emit = Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"];
 import { writeJob, offeredTo, writeOffer } from "@/modules/jobs/acts/post";
+import { planRoute, startRoute, type RoutePlan } from "@/modules/jobs/acts/route";
+import { ROUTE_WORDS, ROUTE_WAIT_HOURS, brickRoute, isBounty } from "@/modules/jobs/route";
 import { createProject } from "@/modules/projects/acts/project";
+import { roleIn } from "@/modules/projects/role-queries";
 import { typicalPrice, stats } from "@/modules/prices/queries";
+import { libraryFor } from "@/modules/outcomes/queries";
 import { CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
 import { z } from "zod";
 import { fmt, toMinor, toDecimalString, CURRENCIES, takeRate, noFeeOnTop } from "@/core/money";
@@ -32,16 +37,25 @@ import { cutEconomics } from "../startup";
 import { learnedOf, withLearned, isLearned } from "../template-learning";
 import type { TemplateRow } from "../template-row";
 import { locksOf } from "../locks";
-import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
+import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PostAfterAiInput, PlanIdInput, TailorPlanInput, MarkYoursInput, SetByInput, SetRouteInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode, aiKindOf, namesPiece, isFixedFee, isCodeRow, rowFacts, ownerTask, withCompanySetUp, withFormCheck, withPolicyReview, withOwnerActs, renumberText } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
+import { plainWords } from "@/core/plain";
+import { judge, notReadyWords, accessNeeds, type BriefFacts, type DraftFacts } from "@/core/readiness";
+import { recordTerms, UNTICKED } from "@/core/job-terms";
+import { measuresFor, termsOf } from "../terms";
+import { chainDues } from "@/modules/projects/ui/map-model";
+
+/** Posting checks only what the job itself carries; the brief, draft and access are checked when it would reach a person (Checklist 52). */
+const EMPTY_BRIEF: BriefFacts = { business: "", about: [], tone: [], keep: [] };
+const NO_DRAFT: DraftFacts = { possible: false, state: "none", workId: null, planId: null, title: null, excerpt: null, kind: null };
 import { planWeeks, madeByAi, budgetOf } from "../board";
 import { planMoney, payIn, paidInMoney, paidInCredits } from "../money";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
-export type Priced = { p50: string | null; n: number; thin: boolean; sample: string[]; basis?: "type" | "field"; typeN?: number; /** the median weeks from taken to confirmed of the same jobs; absent on older plans, null when too few to say */ weeks?: number | null };
+export type Priced = { p50: string | null; n: number; thin: boolean; sample: string[]; /** library: the outcomes library's finished work, all time (Part 5 item 72) */ basis?: "type" | "field" | "library"; typeN?: number; /** the median weeks from taken to confirmed of the same jobs; absent on older plans, null when too few to say */ weeks?: number | null };
 export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, Priced> };
 
 /** A row's price from settled work where it has none, or only a model's estimate (user decision 2026-11-08); a member's or an earlier settled price stands. */
@@ -69,6 +83,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
   const weeksOf: Record<number, number | null> = {};
   const out: PlanRow[] = [];
   const byField = new Map<string, Promise<{ p50: bigint | null; n: number; thin: boolean; sample: string[]; weeks: number | null }>>();
+  const libs = new Map<string, ReturnType<typeof libraryFor>>();
   // the field's own figure, once per field and currency: the median /prices prints, and the field's measured duration
   const fieldFigure = (fieldId: string, currency: string) => {
     const key = `${fieldId}|${currency}`;
@@ -93,6 +108,17 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
       priced[r.seq] = { p50: f.p50?.toString() ?? null, n: f.n, thin: false, sample: f.sample, basis: "field", typeN: t?.n ?? 0, weeks: f.weeks };
       weeksOf[r.seq] = f.weeks;
       out.push(settledPrice(r, fill ? f.p50 : null, f.n, false)); // the whole field's median only fills an empty price: an app is not priced like a landing page (client call 2026-11-13)
+      continue;
+    }
+    // thin both ways in the last year: the outcomes library's finished work of this kind, all time and without names (Part 5 item 72),
+    // fills an empty price and says what it rests on; a price the member or the cut gave stays
+    const libKey = `${r.fieldId}|${r.typeCode ?? ""}|${r.currency}`;
+    if (!libs.has(libKey)) libs.set(libKey, libraryFor(r.fieldId, r.typeCode, r.currency));
+    const lib = await libs.get(libKey)!;
+    if (!lib.cost.thin && lib.cost.value !== null) {
+      priced[r.seq] = { p50: lib.cost.value.toString(), n: lib.n, thin: false, sample: [], basis: "library", typeN: t?.n ?? 0, weeks: lib.days.value !== null ? Math.round((lib.days.value / 7) * 10) / 10 : null };
+      weeksOf[r.seq] = priced[r.seq]!.weeks ?? null;
+      out.push(fill && r.price == null ? { ...r, price: lib.cost.value, priceFrom: "settled", priceSource: `finished work on Pantara, ${lib.n} job${lib.n === 1 ? "" : "s"}` } : { ...r, price: r.price ?? null });
       continue;
     }
     // thin both ways: no figure, but the sample is still named, however small
@@ -126,7 +152,11 @@ async function registryAndTemplates(tx: Db, companyId: string, currency: string)
   const temps = await tx.selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id").selectAll("cut_templates").where("f.open", "=", true)
     // the platform's trades and this company's own: another company's kept trade is its own, never offered here (item 34)
     .where((eb) => eb.or([eb("cut_templates.source", "=", "platform"), eb("cut_templates.company_id", "=", companyId)])).orderBy("confidence", "desc").execute();
-  const fields = await tx.selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
+  // the one fields-of-work list, each named with its bracket (client checklist, item 74.6); Introductions are Synergy's now, so no row lands
+  // there, while Capital stays for a plan's raise (it is listed in the Capital tab)
+  const fields = (await tx.selectFrom("fields").leftJoin("field_brackets as b", "b.id", "fields.bracket_id").select(["fields.id", "fields.name", "b.name as bracket"]).where("fields.open", "=", true)
+    .where((eb) => eb.or([eb("fields.retired_to", "is", null), eb("fields.retired_to", "=", "capital")])).orderBy("fields.position").execute())
+    .map((f) => ({ id: f.id, name: f.bracket ? `${f.bracket}: ${f.name}` : f.name }));
   // what each template's jobs really cost on finished projects, in this company's currency: a job three projects finished prices from them (Checklist 32)
   const outcomes = temps.length ? await tx.selectFrom("cut_template_outcomes").select(["label", "row_title", "currency", "price", "days"]).where("label", "in", temps.map((t) => t.label)).where("currency", "=", currency).execute() : [];
   const learned = new Map([...new Set(outcomes.map((o) => o.label))].map((l) => [l, learnedOf(outcomes.filter((o) => o.label === l))]));
@@ -230,7 +260,7 @@ export const decompose = defineAct({
     const why = basis ? basis.summary || null : res.why ?? null;
     const econ = cutEconomics(res.startUp, currency); // the start-up money the cut found or assumed, each marked so (Checklist 28)
     const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : [res.assumed, raised.assumption?.assumed].filter(Boolean).join(" ") || null; // a cut with no basis keeps the raise (review 2026-11-23)
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null, economics: econ ? JSON.stringify(econ) : null }).execute();
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: plainWords(input.objective) || input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null, economics: econ ? JSON.stringify(econ) : null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
     const over = budgetMinor && total > budgetMinor ? "Ask me to fit the plan to your budget." : ""; // the sum against the budget is in the key figures, on the card too (review of #65)
     // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)
@@ -324,6 +354,10 @@ async function ownPlan(tx: Tx, actor: Parameters<typeof may>[0], planId: string)
   const p = await tx.selectFrom("studio_plans").selectAll().where("id", "=", planId).forUpdate().executeTakeFirst();
   if (!p || p.company_id !== actor.companyId) throw new Refused("No such plan.", "not-found");
   may(actor, "job.post", null);
+  if (p.project_id) { // a plan in a project is run by its owner and managers: a member named on it suggests, a viewer reads (Checklist 96)
+    const r = await roleIn(p.project_id, actor, tx);
+    may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
+  }
   return p;
 }
 
@@ -485,12 +519,19 @@ export const addBrick = defineAct({
   name: "studio.addBrick",
   input: AddBrickInput,
   requires: "company",
-  async run({ input, actor, tx, emit }) {
+  run: ({ input, actor, tx, emit }) => addRow(tx, actor, emit, input),
+});
+
+/** One job added to a project's plan: the plan named (it must be the project's), else the newest; a project with none gets one. Shared by
+ *  studio.addBrick and an Idea's "Do it" (Checklist 48). */
+export async function addRow(tx: Tx, actor: Actor, emit: Emit, input: z.infer<typeof AddBrickInput>) {
     may(actor, "job.post", null);
     const pr = await tx.selectFrom("projects").select(["id", "code", "title", "objective"]).where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst(); // held, so two adds to a project with no plan make one plan
     if (!pr) throw new Refused("No such project.", "not-found");
     // the project's newest plan takes it; a project with none gets a plan of its own (a piece's one-row plan is never it)
-    const last = await tx.selectFrom("studio_plans").select("id").where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).where((eb) => eb.or([eb("path", "is", null), eb("path", "!=", "piece")])).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+    const named = input.planId ? await tx.selectFrom("studio_plans").select("id").where("id", "=", input.planId).where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).executeTakeFirst() : null;
+    if (input.planId && !named) throw new Refused("That plan is not one of this project's.", "not-found");
+    const last = named ?? await tx.selectFrom("studio_plans").select("id").where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).where((eb) => eb.or([eb("path", "is", null), eb("path", "!=", "piece")])).orderBy("created_at", "desc").limit(1).executeTakeFirst();
     const planId = last?.id ?? uuidv7();
     if (!last) await tx.insertInto("studio_plans").values({ id: planId, company_id: actor.companyId!, person_id: actor.personId, project_id: pr.id, objective: (pr.objective ?? pr.title).slice(0, 4000), state: "draft", path: "manual" }).execute();
     const p = await ownPlan(tx, actor, planId);
@@ -505,8 +546,7 @@ export const addBrick = defineAct({
     const row = est.rows.find((r) => r.seq === seq);
     const priced = row?.price != null ? ` at ${fmt(row.price, row.currency)}` : "";
     return did(`Added "${input.title}" to ${pr.title}'s map as job ${seq}${priced}; post it from the map when it is ready.`, { href: `/projects/${pr.code}`, shows: { planId: p.id, seq } });
-  },
-});
+}
 
 /** The rows put in the order the member set (SPEC §The Studio · 4, client call 2026-11-03): each row named once, and none before a row it waits on, so the order stays the order things happen. */
 function inOrder(rows: PlanRow[], order: number[]): PlanRow[] {
@@ -538,6 +578,8 @@ export const postPlan = defineAct({
   async run({ input, actor, tx, emit }) {
     const p = await ownPlan(tx, actor, input.planId);
     if (p.state === "posted") throw new Refused("Already posted.", "posted");
+    // the owner reads what Pantara AI suggested and ticks before anything is posted: a dispute is judged on it (Checklist 54)
+    if (!input.confirmed) throw new Refused(UNTICKED, "unconfirmed", { href: p.project_id ? `/projects/${(await tx.selectFrom("projects").select("code").where("id", "=", p.project_id).executeTakeFirst())?.code ?? ""}#run` : `/studio/${p.id}` });
     const all = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const named = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
     const yours = named.filter((r) => r.by === "you" && !r.postedJobId); // the owner's own act: never posted (Checklist 23)
@@ -562,17 +604,28 @@ export const postPlan = defineAct({
     // the open-jobs cap is checked once for the whole plan before any job is written: the per-job check inside writeJob counted the
     // plan's own first rows and said "you have 10" when 8 were open (verify-CD COULD-5)
     await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
-    const posted: { seq: number; jobId: string; code: string }[] = [], offers: string[] = [];
+    const posted: { seq: number; jobId: string; code: string; title: string; route: RoutePlan }[] = [], offers: string[] = [];
+    // a job is posted with a deadline (the readiness check, Checklist 52.6): the member's own date, else the date the confirm sheet showed
+    const dues = chainDues(all.map((r) => ({ seq: r.seq, weeks: r.weeks ?? null, after: r.dependsOn.map((s) => ({ seq: s })) })), Object.fromEntries(all.filter((r) => r.due).map((r) => [r.seq, r.due!])));
     for (const r of chosen) {
       const to = input.__to?.find((t) => t.seq === r.seq);
-      const direct = to?.companyId ? await offeredTo(tx, actor, to.companyId) : null; // offered to one company, never on the market, as jobs.post does it
-      const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, ...(direct ? { visibility: "members" } : to?.societyId ? { visibility: "society", societyId: to.societyId } : { visibility: input.visibility ?? "public" }) });
+      // the owner's route for this brick (Checklist 51): the post sheet's pick, else the one set on the brick before posting
+      const named = to?.companyId ?? (r.route?.pick === "chosen" ? r.route.companyId ?? undefined : undefined);
+      const direct = named ? await offeredTo(tx, actor, named) : null; // offered to one company, never on the market, as jobs.post does it
+      const contest = isBounty(r.title) && !direct && !to?.societyId && r.fieldId !== CAPITAL_FIELD; // a bounty goes out as a contest (Checklist 50.1)
+      const route = await planRoute(tx, actor.companyId!, { fieldId: r.fieldId, hold: input.hold, chosen: !!direct || !!to?.societyId, competition: contest }, { pick: direct || to?.societyId ? "chosen" : r.route?.pick === "chosen" ? null : r.route?.pick ?? null, movesOn: r.route?.movesOn ?? undefined });
+      const quiet = route.steps[0] === "team" || route.steps[0] === "known"; // offered privately first: off the Market for its 48 hours
+      const parsed = JobBody.safeParse({ title: r.title, description: r.scope || r.title, /* the job's own words: the owner's written goal (their money, notes) never reaches the Market (Checklist 35) */ fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: r.due ?? input.deadline ?? dues[r.seq] ?? null, criteria: r.criteria.map((text) => ({ text })), measures: measuresFor(r, p.success_measure), paymentTerms: input.hold ? { hold: input.hold } : {}, ...(direct || quiet ? { visibility: "members" } : to?.societyId ? { visibility: "society", societyId: to.societyId } : { visibility: input.visibility ?? "public" }) });
       if (!parsed.success) throw new Refused(`Row ${r.seq}: ${parsed.error.issues[0]?.message ?? "the job would not post"}`, "bad-job"); // a refusal, not a fault (QA row 35)
       const body = parsed.data;
-      const out = await writeJob(tx, actor, body, { direct: !!direct });
+      const ready = judge({ brief: EMPTY_BRIEF, draft: NO_DRAFT, access: { lines: [], set: true, live: { google: false, x: false } }, criteria: body.criteria.length, price: BigInt(body.price), currency: body.currency, hold: body.paymentTerms.hold, held: null, deadline: body.deadline ?? null }, "post", { outside: "allowed" });
+      if (!ready.ready) throw new Refused(`Row ${r.seq}: ${notReadyWords(ready)}`, "not-ready");
+      const out = await writeJob(tx, actor, body, { direct: !!direct || quiet, competition: contest, access: accessNeeds(`${r.workTitle ?? r.title} ${body.description}`) });
+      const tick = await recordTerms(tx, { companyId: actor.companyId!, kind: "post", jobId: out.jobId, byPersonId: actor.personId, terms: termsOf(body) });
+      await emit({ name: "job.terms_confirmed", subjectType: "job", subjectId: out.jobId, data: { code: out.code, version: tick.version, studioPlanId: p.id } });
       if (direct) { const note = await writeOffer(tx, actor, emit, { ...out, title: body.title }, direct.id); offers.push(`${out.code} is offered to ${direct.name}.${note}`); }
-      await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
-      posted.push({ seq: r.seq, ...out });
+      await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: contest ? "on_post" : body.paymentTerms.hold, studioPlanId: p.id, ...(contest && { competition: true }) } });
+      posted.push({ seq: r.seq, ...out, title: body.title, route });
     }
     // rows posted earlier, on their own, join the project when several rows are later posted together as one: nothing stranded
     const rowsAfter = all.map((r) => { const hit = posted.find((x) => x.seq === r.seq); return { ...r, price: r.price?.toString() ?? null, postedJobId: hit?.jobId ?? r.postedJobId ?? null }; });
@@ -596,6 +649,13 @@ export const postPlan = defineAct({
       const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
       await dependOn(tx, project.id, allPosted, bySeq);
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
+    }
+    // each brick routed on its own (Checklist 50.2): a step that waits on one not yet done is held, and offered when that finishes
+    for (const x of posted) {
+      const waits = await tx.selectFrom("project_dependencies as d").innerJoin("jobs as w", "w.id", "d.depends_on_job_id").select("w.id").where("d.job_id", "=", x.jobId).where("w.state", "not in", ["confirmed", "paid"]).executeTakeFirst();
+      const r = await startRoute(tx, actor, emit, x, x.route, { held: !!waits });
+      if (r.held) offers.push(`${x.code} is offered to ${ROUTE_WORDS[r.step].label.toLowerCase()} once the step before it is done.`);
+      else if (r.step === "team" || r.step === "known") offers.push(`${x.code} is offered to ${r.step === "team" ? "your team" : r.offered.join(", ")} first, for ${ROUTE_WAIT_HOURS} hours.`);
     }
     const everyRowPosted = rowsAfter.every((r) => r.postedJobId || r.by === "you" || (r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full"));
     // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
@@ -623,8 +683,9 @@ export const postAfterAi = defineAct({
     const h = heldNow(p.rows as HeldRow[], () => undefined, input.seqs);
     const seqs = input.seqs.filter((s) => !h.gone.includes(s));
     if (!seqs.length) throw new Refused("Those rows are posted already or made by Pantara AI, so there is nothing to wait for.", "none");
+    if (!input.confirmed) throw new Refused(UNTICKED, "unconfirmed", { href: `/studio/${p.id}` }); // ticked now, posted when the piece is done (Checklist 54)
     const to = (input.__to ?? []).filter((t) => seqs.includes(t.seq));
-    await enqueue("studio.postHeld", { planId: p.id, companyId: actor.companyId!, personId: actor.personId, seqs, ...(input.hold && { hold: input.hold }), ...(to.length && { to }), since: new Date().toISOString() }, { tx });
+    await enqueue("studio.postHeld", { planId: p.id, companyId: actor.companyId!, personId: actor.personId, seqs, confirmed: true, ...(input.hold && { hold: input.hold }), ...(to.length && { to }), since: new Date().toISOString() }, { tx });
     await emit({ name: "studio.post_waiting", subjectType: "studio_plan", subjectId: p.id, data: { seqs } });
     return did(`${RowWord(seqs)} ${they(seqs, "posts", "post")} once ${they(seqs, "its", "their")} Pantara AI piece is done; you can leave this page.`, { href: `/studio/${p.id}`, shows: { seqs } });
   },
@@ -682,6 +743,31 @@ export const setBy = defineAct({
     const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined, ...(code && input.by === "ai" ? { ai: { kind: "code", what: null, aiHours: null, marketWeeks: null } } : {}), ...(unmarked && input.by === "ai" ? { ai: { kind: aiKindOf(r.title, r.fieldId, factsOf(r)) ?? "document", what: null, aiHours: null, marketWeeks: null } } : {}) } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
     await emit({ name: "studio.row_by", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq, by: input.by } });
     return did(`Row ${r.seq} is now ${input.by === "ai" ? "made by Pantara AI" : "for the market"}.`, { href: `/studio/${p.id}`, shows: { at: new Date(saved.updated_at).toISOString(), seq: r.seq, by: input.by } });
+  },
+});
+
+/** studio.setRoute — the owner changes where a brick is offered before it is posted (Checklist 51): start at the team, people they know,
+ *  one company they name, or the whole Market; null puts it back to the company's switches. Steps 1-3 (a raise, a "You" job, Pantara
+ *  AI's) are never offered, so their route does not change. */
+export const setRoute = defineAct({
+  name: "studio.setRoute",
+  input: SetRouteInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    const rows = p.rows as (Omit<PlanRow, "price"> & { price: string | null })[];
+    const r = rows.find((x) => x.seq === input.seq);
+    if (!r) throw new Refused(`There is no row ${input.seq} in this plan.`, "not-found");
+    if (r.postedJobId) throw new Refused(`Row ${r.seq} is posted already: change where it is offered on the job itself.`, "posted-row");
+    const fixed = brickRoute({ fieldId: r.fieldId, by: r.by, aiFull: r.by === "ai" && aiMode(r.fieldId, r.title, factsOf(r)) === "full" });
+    if (fixed) throw new Refused(`Row ${r.seq} goes to ${ROUTE_WORDS[fixed].label.toLowerCase()}, so it is not offered to anybody.`, "not-offered");
+    if (input.pick === "chosen" && !input.companyId) throw new Refused("Name the company it goes to.", "route-no-choice", { field: "companyId" });
+    const named = input.pick === "chosen" ? await offeredTo(tx, actor, input.companyId!) : null;
+    if (input.pick && input.pick !== "chosen") await planRoute(tx, actor.companyId!, { fieldId: r.fieldId, chosen: false }, { pick: input.pick }); // refused in words when nobody is at that step
+    const route = input.pick ? { pick: input.pick, ...(named && { companyId: named.id }), ...(input.movesOn !== undefined && { movesOn: input.movesOn }) } : null;
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, route } : x))) }).where("id", "=", p.id).execute();
+    await emit({ name: "studio.row_routed", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq, pick: input.pick } });
+    return did(route ? `Row ${r.seq} is offered to ${named ? named.name : ROUTE_WORDS[input.pick!].label.toLowerCase()} first when it is posted.` : `Row ${r.seq} follows your switches: your team, then people you know, then the Market.`, { href: `/studio/${p.id}`, shows: { seq: r.seq, pick: input.pick } });
   },
 });
 

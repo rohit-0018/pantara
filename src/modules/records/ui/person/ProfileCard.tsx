@@ -19,13 +19,13 @@ const LINK_WORD: Record<string, string> = { website: "Website", linkedin: "Linke
 
 export type ProfileFace = {
   name: string; initials: string; /** the picture they chose, else their default (default:0 to 7) */ picture: string; /** the field colour it wears (d-pr, d-ds, …) */ hue: string;
-  headline: string | null; /** under the name: their role at the company, or a one-person company's handle */ where: { role: string | null; company: { name: string; href: string } } | { handle: string };
+  headline: string | null; /** the page the headline came from, when it was drafted from their links (0166): shown as "Said by them" */ headlineFrom?: string | null; /** under the name: their role at the company, or a one-person company's handle */ where: { role: string | null; company: { name: string; href: string } } | { handle: string };
   location: string | null; trade: string | null; links: { kind: string; url: string }[];
   jobs: number; clients: number; vouches: number; since: number;
 };
 
-export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFace; /** the page's own buttons */ actions?: React.ReactNode; /** the badges they wear */ badges?: React.ReactNode;
-  /** the name is the page's heading (1), or a heading under the page's own */ heading?: 1 | 2 }) {
+export function ProfileCard({ f, actions, badges, heading = 1, life: lifeHref = null }: { f: ProfileFace; /** the page's own buttons */ actions?: React.ReactNode; /** the badges they wear */ badges?: React.ReactNode;
+  /** the name is the page's heading (1), or a heading under the page's own */ heading?: 1 | 2; /** their posted Pantara Life card (Checklist 79), when this reader may open it */ life?: string | null }) {
   const [life, setLife] = useState(false);
   const style = { "--ph": `var(--color-${f.hue})`, "--ph-room": `var(--color-${f.hue}-room)`, "--ph-deep": `var(--color-${f.hue}-deep)` } as React.CSSProperties;
   const Name = heading === 1 ? "h1" : "h2";
@@ -41,7 +41,7 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
             <span className="pf-avatar size-[104px] md:size-[124px] rounded-[30px] overflow-hidden text-[34px] -mt-[56px] md:-mt-[66px]"><PictureArt picture={f.picture} initials={f.initials} /></span>
             <div className="grid gap-1.5 min-w-0">
               <Name className="font-display font-[800] text-[30px] md:text-[38px] tracking-[-0.04em] leading-[1.02] text-ink [overflow-wrap:anywhere]">{f.name}</Name>
-              {f.headline && <p className="text-[15.5px] font-semibold leading-snug text-ink">{f.headline}</p>}
+              {f.headline && <p className="text-[15.5px] font-semibold leading-snug text-ink">{f.headline}{f.headlineFrom && <span className="ml-2 align-middle rounded-full bg-sunk px-2 py-0.5 text-[11px] font-semibold text-ink-2" title={`Drafted from their ${LINK_WORD[f.headlineFrom] ?? f.headlineFrom} and kept by them; nobody has confirmed it yet`}>Said by them</span>}</p>}
               {"handle" in f.where ? <p className="text-[14px] text-ink-2">@{f.where.handle}</p>
                 : <p className="text-[14px] text-ink-2">{f.where.role && <>{f.where.role} at </>}<Link href={f.where.company.href} className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">{f.where.company.name}</Link></p>}
             </div>
@@ -72,16 +72,18 @@ export function ProfileCard({ f, actions, badges, heading = 1 }: { f: ProfileFac
           </div>
         </div>
       </article>
-      {/* Pantara Life: coming soon, nothing of theirs on it */}
+      {/* Pantara Life (Checklist 79): a way to their card when they posted one; nothing of theirs is drawn here */}
       <article className="pf-face pf-life" data-turned={!life || undefined} inert={!life} aria-hidden={!life}>
         <div className="grid content-center justify-items-center gap-5 text-center px-6 py-10 min-h-full">
           <span aria-hidden className="pf-life-mark"><Mark size={72} /></span>
           <div className="grid gap-2">
-            <span className="justify-self-center rounded-full bg-surface px-3 py-1 text-[12.5px] font-bold text-[color:var(--house-ink)]">Coming soon</span>
             <h2 className="font-display font-[800] text-[28px] md:text-[34px] tracking-[-0.035em] leading-tight">Pantara Life</h2>
+            <p className="text-[13.5px] text-ink-2">{lifeHref ? "What they are building, looking for and can offer, as far as they share it." : "They have not posted a Pantara Life card."}</p>
           </div>
-          <ul aria-hidden className="flex flex-wrap justify-center gap-2">{["Interests", "Causes", "Charities", "Goals"].map((x) => <li key={x} className="pf-ghost-chip">{x}</li>)}</ul>
-          <Button type="button" tone="line" size="sm" onClick={() => setLife(false)}>Back to work</Button>
+          <span className="flex flex-wrap justify-center gap-2">
+            {lifeHref && <ButtonLink href={lifeHref} size="sm">Open their Pantara Life card</ButtonLink>}
+            <Button type="button" tone="line" size="sm" onClick={() => setLife(false)}>Back to work</Button>
+          </span>
         </div>
       </article>
     </section>

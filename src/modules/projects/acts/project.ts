@@ -10,12 +10,16 @@ import { underCap, openProjectsOf, openProjectsNeeded, intoProject } from "@/cor
 import { tellUnblocked } from "../events";
 import { CreateProjectInput, UpdateBriefInput, FromPlanInput, FromPiecesInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput, NEED_PROFILE } from "../schema";
 import { headline } from "@/core/text";
+import { plainWords } from "@/core/plain";
 import type { BusinessProfile } from "../profile";
+import { roleIn } from "../role-queries";
 
 async function own(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").selectAll().where("id", "=", projectId).forUpdate().executeTakeFirst();
   if (!p) throw new Refused("No such project.", "not-found");
   may(actor, "job.poster", { companyId: p.company_id });
+  const r = await roleIn(p.id, actor, tx); // a member or a viewer named on the project does not run it, whatever their company role (Checklist 96)
+  may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
   return p;
 }
 
@@ -38,7 +42,7 @@ export async function createProject(tx: Tx, actor: Actor, input: { title: string
   await underCap(tx, actor.companyId!, "projects", () => openProjectsOf(tx, actor.companyId!), "open projects at once", openProjectsNeeded);
   const id = uuidv7();
   const code = publicCode("P", "RJ", await nextSequence(tx, "projects"));
-  await tx.insertInto("projects").values({ id, code, company_id: actor.companyId!, title: input.title, objective: input.objective ?? null, existing_business: !!input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, business_profile: input.existingBusiness && input.profile ? JSON.stringify(input.profile) : null, reference_links: JSON.stringify(input.references ?? []) }).execute();
+  await tx.insertInto("projects").values({ id, code, company_id: actor.companyId!, title: plainWords(input.title) || input.title, objective: input.objective ? plainWords(input.objective) || input.objective : null, existing_business: !!input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, business_profile: input.existingBusiness && input.profile ? JSON.stringify(input.profile) : null, reference_links: JSON.stringify(input.references ?? []) }).execute();
   await keepCollaborators(tx, actor, id, input.collaboratorIds ?? []);
   for (const [i, jobId] of input.jobIds.entries()) await attach(tx, actor, id, jobId, i);
   return { id, code };

@@ -1,5 +1,6 @@
 // Pantara AI doing a plan row (client call 2026-11-07, P12): one markdown deliverable, plus one SVG concept when the row is visual.
 // Plain text back, not structured output, so web search and its citations work for research rows; the SVG and the parts are cut out here.
+import { modelFor } from "./routing";
 import { POSTS_PARTS } from "./posts";
 import { z } from "zod";
 import { env } from "../env";
@@ -88,7 +89,7 @@ export const moreDirections = (versions?: number) => Math.max(0, Math.min(4, (ve
 export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts: boolean | number = false, code = false, posts = false): string {
   const more = concepts === true ? 2 : concepts === false ? 0 : concepts;
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
-    + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
+    + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly, as you, never about the owner as \"the member\" or \"the owner\", with no notes about the conversation and no project or plan ids; never mention being an AI or a model."
     + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
     + (code ? `\n${CODE_PARTS}` : site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}${more > 0 ? `\n${conceptsLine(more)}` : ""}` : "\nDo not include any SVG or images.")
@@ -165,7 +166,7 @@ const SCOPE_SCHEMA = { type: "object", properties: { can: { type: "boolean" }, d
  *  handed over, and how big it is; anything it cannot answer falls to the rules. */
 export async function scopeWithClaude(req: ScopeRequest): Promise<ScopeResult> {
   if (!modelKey()) return scopeByRules(req);
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("scope");
   const file = req.form === "text" ? officeKindFor(req.title, "") : null;
   if (req.code) return scopeByRules(req); // code is written whole whatever its size; a model asked would say "no code" from habit (client 2026-11-30)
   const form = req.form === "site" && req.website ? "a finished one-page website as HTML and CSS, ready to publish (a contact form sends by email; hosting and a domain are separate jobs)" : req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide (a logo, a sign, an illustration, or a brand board: the name, colours, typefaces, logo and tagline laid out on one sheet)" : `a written document${file ? `, also handed over as ${FILE_NAME[file]}` : ""}`;
@@ -191,7 +192,7 @@ const SIZE_SCHEMA = { type: "object", properties: { size: { type: "string", enum
 /** The cheap model reads the request and says how big it is; anything it cannot answer falls to the rules. */
 export async function sizeWithClaude(req: SizeRequest): Promise<SizeResult> {
   if (!modelKey()) return sizeByRules(req.ask);
-  const model = env().ENGINE_MODEL_CHEAP;
+  const model = modelFor("scope");
   const res = await anthropic({ model, max_tokens: 300, output_config: { effort: "low", format: { type: "json_schema", schema: SIZE_SCHEMA } },
     system: "A business asks for a change to a finished piece of work. Say how big the change is. small: a detail (a word, a colour, a size, a line). big: it changes how the piece is built (the shape of a logo, the layout, a new section, a different tone). remake: it asks for a different piece altogether. why: one plain sentence to the business, no jargon.",
     messages: [{ role: "user", content: `The piece: ${req.title}${req.visual ? " (a logo or other drawing, with its guide)" : ""}\nThe change asked for: ${req.ask.slice(0, 1000)}` }] }, req.signal);
@@ -261,7 +262,7 @@ export function afterOverlap(before: string, next: string): string {
 
 export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   if (!modelKey()) return { outcome: "error", reason: "no-model" };
-  const model = req.model ?? env().ENGINE_MODEL;
+  const model = req.model ?? modelFor("piece");
   let searching = env().ENGINE_WEB_SEARCH && !req.visual && !req.site;
   const firstLogo = req.visual && !req.picture && !req.site && !req.change && !req.redraw;
   // files the business attached to a change go ahead of the brief, as the Studio's do (call 2026-11-26, 19:06)

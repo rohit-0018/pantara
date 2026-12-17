@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { sql } from "kysely";
 import { ownKeyPays } from "@/core/ports/engine";
 import { db } from "@/core/db/client";
 import { handleVerdict, handleSuggestions } from "./names";
@@ -44,6 +45,25 @@ export async function fieldsOf(companyId: string) {
 
 export async function allFields() {
   return db().selectFrom("fields").selectAll().orderBy("position").execute();
+}
+
+/** A company's industry as it stands (client checklist, item 74): the main sub-bracket, up to two more, its own words if it wrote some and
+ *  where Pantara AI filed them, and the activity codes it is registered under. For the company's own Settings and sign-up. */
+export async function industriesOf(companyId: string) {
+  const [rows, note, codes] = await Promise.all([
+    db().selectFrom("company_industries as ci").innerJoin("industries as i", "i.id", "ci.industry_id").innerJoin("industry_brackets as b", "b.id", "i.bracket_id")
+      .select(["i.id", "i.name", "b.name as bracket", "ci.main", "ci.source"]).where("ci.company_id", "=", companyId).orderBy("ci.main", "desc").orderBy("i.position").execute(),
+    db().selectFrom("industry_notes as n").leftJoin("industries as i", "i.id", "n.filed_to").select(["n.words", "n.filed_to", "n.filed_by", "i.name as filed_name"]).where("n.company_id", "=", companyId).executeTakeFirst(),
+    db().selectFrom("company_activity_codes").select(["scheme", "code", "source"]).where("company_id", "=", companyId).orderBy("scheme").orderBy("code").execute(),
+  ]);
+  return { main: rows.find((r) => r.main) ?? null, more: rows.filter((r) => !r.main), note: note ?? null, codes };
+}
+
+/** Words several companies wrote under "Something else", waiting for an operator to make them a sub-bracket (item 74.4). Operators only. */
+export async function industryProposals() {
+  return db().selectFrom("industry_proposals as p").leftJoin("industries as i", "i.id", "p.nearest_id").leftJoin("industry_brackets as b", "b.id", "i.bracket_id")
+    .select(["p.id", "p.words", "p.companies", "p.state", "p.created_at", "p.updated_at", "p.industry_id", "i.name as nearest", "b.id as bracket_id", "b.name as bracket"])
+    .orderBy(sql`p.state = 'waiting'`, "desc").orderBy("p.companies", "desc").orderBy("p.updated_at", "desc").limit(200).execute();
 }
 
 /** Who did what on this company, from the event log (SPEC §People · 5). */

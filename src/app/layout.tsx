@@ -30,8 +30,6 @@ import { Tour } from "@/modules/accounts/ui/tour/Tour";
 import { Toaster } from "@/ui/Toasts";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
-const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-archivo", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
-const jbmono = localFont({ src: "./fonts/JetBrainsMono.woff2", variable: "--font-jbmono", display: "swap", weight: "100 800", fallback: ["ui-monospace", "monospace"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(env().APP_URL), // absolute link-preview images on the host, not localhost (QA row 27)
@@ -47,7 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const night = await nightOn(); // one theme for every page, the viewer's own: the root leaves the server wearing it (ui/theme)
   const html = (inner: React.ReactNode) => (
     // suppressHydrationWarning: the switch (ui/ThemeSwitch) and some browser add-ons change the root's attributes in the browser
-    <html lang="en" data-night={night ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
+    <html lang="en" data-night={night ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning className={inter.variable}>
       <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /><SplitReveal /></body>
     </html>
   );

@@ -90,6 +90,12 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         ]}
       />
 
+      <Link href="/network/links" className="rounded-[20px] bg-surface p-5 grid gap-1 hover:opacity-95">
+        <Label>Links</Label>
+        <span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Who you could work with, and why; add someone you met</span>
+        <span className="text-[13px] text-ink-2">Suppliers, customers, partners, introductions worth making, each with its reasons.</span>
+      </Link>
+
       <Scan view={scan} action={scanNetworkAction} gate={canAct} tz={tz} weekly={<Weekly watch={watch} action={watchScansAction} gate={canAct} tz={tz} me={actor.personId} />} />
 
       {edges.length === 0 ? (filtered
@@ -158,7 +164,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
               <label className="justify-self-start inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"><input type="checkbox" name="available" defaultChecked={!!avail?.available} className="accent-brand" /> Available for work</label>
               <Field label="Note"><Input name="note" defaultValue={avail?.note ?? ""} maxLength={300} /></Field>
               <Field label="Until (optional)"><Input name="until" type="date" defaultValue={avail?.until ? new Date(avail.until).toISOString().slice(0, 10) : ""} /></Field>
-              <div className="flex gap-2 flex-wrap" role="group" aria-label="Fields you take on">{fields.map((f) => <label key={f.id} className="inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"><input type="checkbox" name="fields" value={f.id} defaultChecked={avail?.fields?.includes(f.id) ?? false} className="accent-brand" />{f.name}</label>)}</div>
+              <div className="flex gap-2 flex-wrap" role="group" aria-label="Fields you take on">{fields.filter((f) => !f.retired_to || avail?.fields?.includes(f.id)).map((f) => <label key={f.id} className="inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"><input type="checkbox" name="fields" value={f.id} defaultChecked={avail?.fields?.includes(f.id) ?? false} className="accent-brand" />{f.name}</label>)}</div>
             </ActForm>
           </div>
         </div>

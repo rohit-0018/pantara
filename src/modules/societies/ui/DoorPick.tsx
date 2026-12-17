@@ -37,7 +37,7 @@ function Info({ text, about }: { text: string; about: string }) {
 /** A door the form offers: its kind and the settings it needs (the ask list of doors.ts, as plain data). */
 export type PickDoor = { kind: string; asks: { key: string; label: string; type: "number" | "field"; min?: number; max?: number; default?: number }[] };
 
-export function DoorPick({ doors, fields, initial }: { doors: PickDoor[]; fields: { id: string; name: string }[]; /** the door picked first; the first one when not given */ initial?: string }) {
+export function DoorPick({ doors, fields, initial }: { doors: PickDoor[]; fields: { id: string; name: string; /** its bracket: the options group by it */ group?: string }[]; /** the door picked first; the first one when not given */ initial?: string }) {
   const [kind, setKind] = useState(initial ?? doors[0]?.kind ?? "open");
   const asks = doors.find((d) => d.kind === kind)?.asks ?? [];
   return (
@@ -59,7 +59,7 @@ export function DoorPick({ doors, fields, initial }: { doors: PickDoor[]; fields
       {asks.length > 0 && (
         <div className="grid sm:grid-cols-2 gap-4 pt-1">
           {asks.map((a) => a.type === "field"
-            ? <Field key={a.key} label={a.label}><Select name={a.key} defaultValue={a.default === undefined ? "" : String(a.default)} required><option value="">Choose a field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
+            ? <Field key={a.key} label={a.label}><Select name={a.key} defaultValue={a.default === undefined ? "" : String(a.default)} required><option value="">Choose a field</option>{fieldOptions(fields)}</Select></Field>
             : INFO[a.key]
               ? <div key={a.key}>
                   <span className="flex items-center gap-1.5 mb-1.5"><label htmlFor={`door-${a.key}`} className="text-[13px] font-semibold text-ink-2">{a.label}</label><Info text={INFO[a.key]!} about={a.label.toLowerCase()} /></span>
@@ -70,4 +70,11 @@ export function DoorPick({ doors, fields, initial }: { doors: PickDoor[]; fields
       )}
     </fieldset>
   );
+}
+
+/** The fields as options, under their bracket when they have one. */
+function fieldOptions(fields: { id: string; name: string; group?: string }[]) {
+  if (!fields.some((f) => f.group)) return fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>);
+  const groups = [...new Set(fields.map((f) => f.group ?? "Other work"))];
+  return groups.map((g) => <optgroup key={g} label={g}>{fields.filter((f) => (f.group ?? "Other work") === g).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>);
 }

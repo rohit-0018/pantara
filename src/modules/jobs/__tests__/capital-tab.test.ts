@@ -113,7 +113,7 @@ describe("reports of a raise (Capital Tab \"Reviews and reports\")", () => {
     expect((await decideReport({ reportId, decision: "upheld", reason: "The accounts do not match the pitch." }, { actor: op })).ok).toBe(true);
     expect((await db().selectFrom("jobs").select("state").where("id", "=", r.jobId).executeTakeFirstOrThrow()).state).toBe("withdrawn");
     const after = (await db().selectFrom("companies").select("score").where("id", "=", raiser.co.id).executeTakeFirstOrThrow()).score;
-    expect(Number(after)).toBe(Math.max(0, Number(before) - 5));
+    expect(Number(after)).toBe(Math.max(0, Number(before) - 10)); // a raise taken down: 10 off for a year (Checklist 70), in place of the report's 5
     expect(await db().selectFrom("notifications").select("title").where("company_id", "=", raiser.co.id).where("kind", "=", "report.upheld_against").execute()).toEqual([{ title: "A raise of yours was taken down" }]);
   });
 });

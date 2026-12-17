@@ -1,4 +1,5 @@
 // Small text helpers shared by queries, and the one normaliser every act's input passes through (25 I-1, I-3).
+import { plainWords } from "./plain";
 
 /** A member's search term as a literal inside an ILIKE pattern: its own %, _ and \ no longer act as wildcards. */
 export const likeTerm = (s: string | null | undefined) => (s ?? "").replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -61,7 +62,8 @@ export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&
 export const oneLine = (s: string) => s.replace(/[\r\n\t\u2028\u2029\u0085]+/g, " ").replace(/\s{2,}/g, " ").trim();
 
 /** A plan's objective as a name: its first sentence, clipped; the assumptions the Studio adds after it stay in the objective (7 Nov call, 05:02). */
-export const headline = (s: string, max = 120) => { const first = oneLine(s).match(/^(.{3,}?)(?<!\b(?:St|Dr|Mr|Mrs|Ms|Mt|No|Ltd|Co|Inc|vs|etc))[.!?](?=\s+["“A-Z])/)?.[1]; return clip(first ?? s, max); };
+/** A title from a written goal: its first sentence, in plain words (Checklist 35: no "the member", no notes, no ids). */
+export const headline = (raw: string, max = 120) => { const s = plainWords(raw) || raw; const first = oneLine(s).match(/^(.{3,}?)(?<!\b(?:St|Dr|Mr|Mrs|Ms|Mt|No|Ltd|Co|Inc|vs|etc))[.!?](?=\s+["“A-Z])/)?.[1]; return clip(first ?? s, max); };
 
 /** A preview of at most `max` characters, cut at a word and ended with an ellipsis when cut, never mid-word (26 V-12). */
 export function clip(s: string | null | undefined, max: number): string {

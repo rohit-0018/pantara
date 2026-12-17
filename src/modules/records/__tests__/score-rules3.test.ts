@@ -1,4 +1,4 @@
-// Rules 3 (Milestones p1 §5 "A trust score starting at 50 after verification, with anti-gaming rules"; SPEC l.56 "each point traceable").
+// Rules 3, then rules 6 (Milestones p1 §5; Checklist 69 "A trust score starting at 50 after verification, with anti-gaming rules"; SPEC l.56 "each point traceable").
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -36,37 +36,35 @@ async function settle(poster: Co, holder: Co, title = "Work") {
   return j;
 }
 
-describe("rules 3: a score starting at 50 after verification (Milestones p1 §5)", () => {
-  it("a verified company's checks and facts count 50 whatever the profile holds; an unverified one counts as before; old rules read as they were", async () => {
+describe("verification under the four parts (Milestones p1 §5, superseded by Checklist 69 on 2026-12-17)", () => {
+  it("a verified company's checks count 15 of the 25 checked officially, whatever the profile holds; the rules before read as they were", async () => {
+    // @spec Checklist 69 · 1
     const fresh = await company({ entity: true });
     const s = await computeScore(db(), fresh.co.id);
-    expect(s.components.identity).toMatchObject({ points: 20, verified: true });
-    expect(s.components.profile.points).toBe(0);
-    expect(s.score).toBe(50);
-    expect(scoreSplit(s.components)).toMatchObject({ checked: 50, said: 0 });
+    expect(s.components.identity).toMatchObject({ points: 15, verified: true, of: 25 });
+    expect(s.score).toBe(15);
+    expect(scoreSplit(s.components)).toMatchObject({ checked: 15, said: 0 });
     const parts = scoreParts(s.components, "company");
-    expect(parts.parts[0]!.facts).toContainEqual({ label: "Verified, so it starts at 50", ok: true });
-    expect(parts.steps.filter((x) => x.part === "What the record says")).toEqual([]); // another fact adds no points once verified
+    expect(parts.parts[0]!.facts).toContainEqual({ label: "Company found in the register", ok: true });
+    expect(parts.steps.map((x) => x.part)).not.toContain("What the record says"); // what the record says adds no points
 
     const halfway = await company(); // a person check only: not verified as a company
     const h = await computeScore(db(), halfway.co.id);
-    expect(h.score).toBe(14);
+    expect(h.score).toBe(11);
     expect(h.components.identity.verified).toBe(false);
-    const steps = scoreParts(h.components, "company").steps;
-    expect(steps[0]).toMatchObject({ what: "Pass the company check", gain: 36 }); // verifying takes it to 50
-    expect(scoreParts(h.components, "company").parts[0]!.facts).toContainEqual({ label: "Starts at 50 once verified", ok: false });
+    expect(scoreParts(h.components, "company").steps).toContainEqual(expect.objectContaining({ what: "Pass the company check against the register", gain: 4 }));
 
     const person = await company({ individual: true });
-    expect((await computeScore(db(), person.co.id)).score).toBe(50);
+    expect((await computeScore(db(), person.co.id)).score).toBe(15); // email 5 + identity 10
 
-    // a row counted under rules 2 has no "verified" and is read as it was counted
+    // a row counted under rules 2 has no "verified" and is read as it was counted, with its old parts
     const old = (await computeScore(db(), fresh.co.id, 2)).components;
     expect(old.identity.verified).toBeUndefined();
     expect(scoreSplit(old)).toMatchObject({ checked: 20, said: 0 });
-    expect(scoreParts(old, "company").parts[0]!.facts.some((f) => /50/.test(f.label))).toBe(false);
+    expect(scoreParts(old, "company").parts.map((p) => p.name)).toContain("What the record said");
   });
 
-  it("the first count under rules 3 is its own history row, with the change in words, never credited to the event", async () => {
+  it("the first count under new rules is its own history row, with the change in words, never credited to the event", async () => {
     const me = await company({ entity: true });
     const was = (await computeScore(db(), me.co.id, 2));
     await db().updateTable("companies").set({ score: was.score, score_components: JSON.stringify(was.components) }).where("id", "=", me.co.id).execute();
@@ -74,22 +72,21 @@ describe("rules 3: a score starting at 50 after verification (Milestones p1 §5)
     expect(was.score).toBe(20);
     await updateCompany({ description: "We build and operate indexers for protocol teams across three chains." }, { actor: me.actor });
     const h = (await recordFor(me.co.handle, me.actor))!.scoreHistory;
-    expect(h[0]).toMatchObject({ score: 50, cause_name: null, components: { recomputed: changesSince(2), rules: SCORE_RULES } });
+    expect(h[0]).toMatchObject({ score: 15, cause_name: null, components: { recomputed: changesSince(2), rules: SCORE_RULES } });
     expect(h[1]).toMatchObject({ score: 25, cause_name: "company.changed" }); // the description's 5, counted under the rules it had
   });
 
-  it("crossing into verified credits the lift to 50 to who they are, in words, so the row's parts add up to its change (W3 close QA)", async () => {
-    // @spec §A company record · l.56 (rules 3, Week 3 close QA)
-    const me = await company(); // a person check only: 14
+  it("passing the company check moves checked officially by its 4, in words (W3 close QA, under the four parts)", async () => {
+    // @spec §A company record · l.56; Checklist 69 · 1
+    const me = await company(); // a person check only: 11
     await tx((t) => recomputeScore(t, me.co.id, null));
     const op = await makePerson({ operator: true });
     const checkId = crypto.randomUUID();
     await db().insertInto("identity_checks").values({ id: checkId, company_id: me.co.id, kind: "entity", provider: "manual", state: "started" }).execute();
     shows(await recordResult({ checkId, result: "passed" }, { actor: await actorFor(op.id) }));
     const html = renderToStaticMarkup(createElement(Moves, { r: (await recordFor(me.co.handle, me.actor))!, tz: "UTC" }));
-    expect(html).toContain("+36");
-    expect(html).toContain("who they are +36: verified, so checks and facts count 50");
-    expect(html).not.toContain("who they are +6");
+    expect(html).toContain("checked officially +4");
+    expect(html).not.toContain("count 50");
   });
 });
 

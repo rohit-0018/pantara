@@ -14,6 +14,8 @@ import { fieldHues } from "./studio-queries";
 import { chainWeeks, sizedWeeks } from "./board";
 import { toCard, byOrder, compact, type TemplateCard, type Typical } from "./ui/templates/shape";
 import { learnedOf, LEARN_AFTER } from "./template-learning";
+import { industryRank } from "@/core/industries";
+import { industryTagsOf } from "@/core/industry-reads";
 import { questionsToText } from "./template-text";
 import { minorOf, type TemplateRow } from "./template-row";
 
@@ -21,7 +23,7 @@ import { minorOf, type TemplateRow } from "./template-row";
 export async function templateCards(currency = "GBP", companyId?: string | null): Promise<TemplateCard[]> {
   const [rows, hues, typical, types] = await Promise.all([
     db().selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id")
-      .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.rows", "cut_templates.questions", "cut_templates.confidence"])
+      .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.rows", "cut_templates.questions", "cut_templates.confidence", "cut_templates.industry_tags"])
       .where("f.open", "=", true).where("cut_templates.source", "=", "platform").where("cut_templates.company_id", "is", null).limit(100).execute(),
     fieldHues(), typicalPrices(),
     db().selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name"]).where("f.open", "=", true).where("job_types.active", "=", true).execute(),
@@ -33,10 +35,13 @@ export async function templateCards(currency = "GBP", companyId?: string | null)
   // the reader's plan's ceiling on jobs a brief becomes (acts/plan toCap), so a template's review says when its jobs pass it (design/32)
   const plan = companyId ? await planFor(db(), companyId).catch(() => null) : null;
   const cap = plan ? { max: plan.caps.studio_jobs, plan: plan.name, up: await biggerPlan(db(), "studio_jobs", plan.caps.studio_jobs) } : undefined;
+  // the company's own industry's templates first, then its bracket's (client checklist, item 74.5); the order is otherwise as it was
+  const mine = await industryTagsOf(companyId);
+  const rank = new Map(rows.map((t) => [t.label, industryRank(t.industry_tags, mine)]));
   return rows.map((t) => {
     const card = toCard(t, flat, typ, currency, questionsOf(t.questions), open);
     return { ...card, ...(cutEstimate(normaliseCut(t.rows, registry), currency, typ) ?? {}), ...(cap && Number.isFinite(cap.max) ? { cap } : {}) };
-  }).sort(byOrder);
+  }).sort(byOrder).sort((a, z) => (rank.get(a.label) ?? 2) - (rank.get(z.label) ?? 2));
 }
 
 /** Pure: a template's cost and weeks as a cut of it would print them (client call 2026-11-24, S7): the template's own estimate (an official

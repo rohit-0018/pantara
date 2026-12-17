@@ -14,6 +14,7 @@ import { businessChecksOf } from "./checks-queries";
 import { documentsForModel } from "./document-queries";
 import { workspaceOf } from "./workspace-queries";
 import { workIdOf } from "./ui/map-model";
+import { roleIn, handsOf, type RoleRead } from "./role-queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 /** A step that ended without delivery and was not re-posted: it neither runs nor costs, so a project can still finish without it. */
@@ -23,32 +24,38 @@ export async function projectByCode(code: string, viewer: Viewer) {
   const p = await db().selectFrom("projects").innerJoin("companies as c", "c.id", "projects.company_id").selectAll("projects").select(["c.name as company_name", "c.handle as company_handle", faceSql("c.id").as("company_face")]).where("projects.code", "=", code.toUpperCase()).executeTakeFirst();
   if (!p) return null;
   const members = await db().selectFrom("project_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.part", "m.state", "c.name", "c.handle", faceSql("c.id").as("face")]).where("m.project_id", "=", p.id).execute();
-  const isOwner = !!viewer?.companyId && viewer.companyId === p.company_id;
-  const isMember = isOwner || members.some((m) => m.company_id === viewer?.companyId && m.state === "joined");
+  // the person's part in the project (Checklist 96): a named member or viewer of the owning company reads it as that role, not as the company
+  const role = viewer?.personId ? await roleIn(p.id, { personId: viewer.personId, companyId: viewer.companyId, role: await companyRoleOf(viewer, p.company_id) }) : null;
+  const named = !!role?.explicit && (role.role === "member" || role.role === "viewer");
+  const isOwner = !!viewer?.companyId && viewer.companyId === p.company_id && !named;
+  const isMember = isOwner || named || members.some((m) => m.company_id === viewer?.companyId && m.state === "joined");
   const invitation = members.find((m) => m.company_id === viewer?.companyId && m.state === "invited") ?? null; // an invited company reads the page and answers on it (QA row 31)
   const jobs = await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").innerJoin("fields as f", "f.id", "j.field_id").leftJoin("companies as h", "h.id", "j.holder_company_id")
     .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.holder_company_id", "j.visibility", "pj.position", "f.name as field_name", "f.hue_room", "f.hue_deep", "h.name as holder_name", "h.handle as holder_handle", faceSql("h.id").as("holder_face")])
     .where("pj.project_id", "=", p.id).orderBy("pj.position").execute();
   // a viewer with no company holds nothing: null matched a job nobody has taken, and opened the project to anyone signed in (status report 2026-12-11, B12)
-  const holds = viewer?.operator || isMember || !!invitation || (!!viewer?.companyId && jobs.some((j) => j.holder_company_id === viewer.companyId));
+  const holds = viewer?.operator || isMember || !!invitation || !!role?.role || (!!viewer?.companyId && jobs.some((j) => j.holder_company_id === viewer.companyId));
   if (!holds) return null;
   const deps0 = await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", p.id).execute();
   // each step keeps its own job's visibility: a holder of one step, an invited or a joined company sees the steps it could open anywhere
   // else; the rest are counted, never named, priced or dated (P2-12, SPEC §Projects; §Societies · U5). The owner posted every step.
-  const seen = viewer?.operator || isOwner || !jobs.length ? null : new Set((await db().selectFrom("jobs").select("id").where("id", "in", jobs.map((j) => j.id)).where(visibleTo(viewer)).execute()).map((x) => x.id));
+  const seen = viewer?.operator || isOwner || named || !jobs.length ? null : new Set((await db().selectFrom("jobs").select("id").where("id", "in", jobs.map((j) => j.id)).where(visibleTo(viewer)).execute()).map((x) => x.id));
   const sees = (id: string) => !seen || seen.has(id);
   const byId = new Map(jobs.map((j) => [j.id, j]));
+  const hands = role?.role === "member" || role?.role === "company" || role?.role === "viewer" ? await handsOf(p.id, { personId: viewer!.personId, companyId: viewer!.companyId }) : null;
   const all = jobs.map((j) => {
     const waitsOn = deps0.filter((d) => d.job_id === j.id).map((d) => byId.get(d.depends_on_job_id)).filter((x): x is NonNullable<typeof x> => !!x);
     const blockedBy = waitsOn.filter((d) => !DONE.has(d.state));
     const derived = DONE.has(j.state) ? "done" : ENDED.has(j.state) ? "ended" : blockedBy.length ? "blocked" : j.state === "open" ? "open" : "running";
-    return { ...j, price: BigInt(j.price), waitsOn: waitsOn.filter((d) => sees(d.id)).map((d) => d.code), blockedBy: blockedBy.filter((d) => sees(d.id)).map((d) => d.code), unseenBlockers: blockedBy.filter((d) => !sees(d.id)).length, derived };
+    // a member sees prices only on their own bricks; a viewer or an invited company only where the owner shares the money (Checklist 96)
+    const priceHidden = !pricesFor(role, hands, j);
+    return { ...j, price: priceHidden ? 0n : BigInt(j.price), priceHidden, waitsOn: waitsOn.filter((d) => sees(d.id)).map((d) => d.code), blockedBy: blockedBy.filter((d) => sees(d.id)).map((d) => d.code), unseenBlockers: blockedBy.filter((d) => !sees(d.id)).length, derived };
   });
   const rows = all.filter((j) => sees(j.id));
   const deps = deps0.filter((d) => sees(d.job_id) && sees(d.depends_on_job_id));
   const cost: Record<string, bigint> = {}, committed: Record<string, bigint> = {}, remaining: Record<string, bigint> = {};
   for (const r of rows) {
-    if (ENDED.has(r.state)) continue; // a withdrawn, expired or handed-back step is not part of what the project costs or has left
+    if (ENDED.has(r.state) || r.priceHidden) continue; // a withdrawn, expired or handed-back step is not part of what the project costs or has left
     cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
     if (r.state !== "open") committed[r.currency] = (committed[r.currency] ?? 0n) + r.price;
     if (!DONE.has(r.state)) remaining[r.currency] = (remaining[r.currency] ?? 0n) + r.price;
@@ -60,7 +67,23 @@ export async function projectByCode(code: string, viewer: Viewer) {
     r.posted_at && { at: r.posted_at, what: "posted" }, r.accepted_at && { at: r.accepted_at, what: "accepted" },
     r.delivered_at && { at: r.delivered_at, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, what: "confirmed" }, r.paid_at && { at: r.paid_at, what: "settled" },
   ].filter((x): x is { at: Date; what: string } => !!x).map((x) => ({ ...x, code: r.code, title: r.title }))).sort((a, b) => a.at.getTime() - b.at.getTime());
-  return { ...p, invitation, jobs: rows, unseen: all.length - rows.length, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
+  return { ...p, invitation, jobs: rows, unseen: all.length - rows.length, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember, role: role?.role ?? null, closed: !!p.closed_at };
+}
+
+/** The reader's company role where they read the owning company's project; another company's role does not count here. */
+async function companyRoleOf(viewer: NonNullable<Viewer>, companyId: string): Promise<Actor["role"]> {
+  if (viewer.companyId !== companyId) return null;
+  if ("role" in viewer) return (viewer as { role: Actor["role"] }).role;
+  return ((await db().selectFrom("memberships").select("role").where("person_id", "=", viewer.personId).where("company_id", "=", companyId).where("removed_at", "is", null).executeTakeFirst())?.role ?? null) as Actor["role"];
+}
+
+/** Whether this reader sees a job's price: those who run the project always; a member on the bricks given to them; a viewer or an invited
+ *  company where the owner shares the money, and the company on its own bricks too. Read here, so a hidden price never leaves the server. */
+function pricesFor(role: RoleRead | null, hands: { jobs: Set<string> } | null, j: { id: string }) {
+  if (!role?.role || role.role === "owner" || role.role === "manager") return true;
+  if (hands?.jobs.has(j.id)) return true;
+  if (role.role === "member") return false;
+  return role.sections.includes("money");
 }
 
 /** Who has taken this project's bricks and the average Trust Score of those who show one to this viewer (client call 2026-11-24, 01:04:44): only

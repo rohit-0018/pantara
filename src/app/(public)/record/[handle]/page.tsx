@@ -15,6 +15,8 @@ import { Tiles, OwnerDoors, Mutuals, Sides } from "@/modules/records/ui/record/S
 import { FollowButton } from "@/modules/records/ui/record/FollowButton";
 import type { Peeks } from "@/modules/records/ui/record/peeks";
 import { mutualsWith } from "@/modules/network/queries";
+import { linksWith, connectionWith } from "@/modules/synergy/queries";
+import { Together } from "@/modules/synergy/ui/Together";
 import { ScoreModal } from "@/modules/records/ui/record/ScoreModal";
 import { RecordTabs, RecordPanel } from "@/modules/records/ui/record/RecordTabs";
 import { EmptyState } from "@/ui/EmptyState";
@@ -33,12 +35,11 @@ import { ButtonLink, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { MenuRow } from "@/modules/jobs/ui/market/MenuRow";
 import { Reveal } from "@/ui/Fx";
-import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
+import { ClaimList, ConfirmClaim, ReportClaim, Recommend } from "@/modules/vouches/ui/Claims";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { reportCompanyAction } from "@/app/_actions/moderation";
 import { fieldCatalogue } from "@/modules/public/queries";
-import { vouchesBy, vouchBetween } from "@/modules/vouches/queries";
-import { withdrawVouchAction } from "@/app/_actions/vouches";
+import { vouchesBy, claimsOn, canRecommend } from "@/modules/vouches/queries";
 import type { Metadata } from "next";
 import { readParams } from "@/core/params";
 
@@ -65,8 +66,10 @@ const SECOND = "btn-depth inline-flex items-center justify-center gap-1.5 rounde
 const MENU = `${SECOND} list-none cursor-pointer [&::-webkit-details-marker]:hidden group-open:bg-[color:var(--tint-brand)]`;
 const PANEL = "absolute z-30 left-0 top-full mt-2 w-[min(340px,calc(100vw-2.5rem))] rounded-[14px] bg-surface border border-line p-3.5 grid gap-3 text-[13.5px] leading-[1.45]";
 /** The vouch's field and year side by side, Offer a vouch under them the panel's width. */
-const VOUCH = "[&_form]:grid [&_form]:grid-cols-[minmax(0,1fr)_104px] [&_form]:gap-2 [&_form]:items-end [&_form>div:last-child]:col-span-2 [&_form>div:last-child]:mt-1 [&_form_button]:w-full [&_select]:!py-2 [&_select]:text-[13px]";
 const CHEV = <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6" /></svg>;
+
+import { soldByCompany } from "@/modules/jobs/sold-queries";
+import { SoldHere } from "@/modules/jobs/ui/SoldHere";
 
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Sp> }) {
   const { handle } = await params;
@@ -100,17 +103,20 @@ export default async function Record({ params, searchParams }: { params: Promise
   const own = self && mine && !previewAs;
   const live = own && !(r.score?.components as { identity?: unknown } | undefined)?.identity ? await liveComponents(c.id) : undefined; // not counted yet: the steps still show
   const other = !self && !!actor?.companyId && !previewAs; // signed in as another company: follow, vouch, write, report
-  const [given, x, fields, creds, available, between, mutuals, plan, follow] = await Promise.all([
+  const [given, x, fields, creds, available, link, mutuals, plan, follow, claims] = await Promise.all([
     visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
     recordExtras(c.id, r.viewerKind, r.deliveries.map((d) => d.id)),
     fieldCatalogue(),
     own ? credentialsOf(c.id) : null,
     availabilityShown(c.id),
-    other ? vouchBetween(actor!.companyId!, c.id) : null,
+    other ? canRecommend(actor!.personId, actor!.companyId!, c.id) : null, // a recommendation needs a confirmed link (Checklist 86)
     other ? mutualsWith(actor!.companyId!, c.id) : null,
     planBadgeOf(c.id),
     followOf(c.id, other ? actor!.companyId! : null),
+    claimsOn(c.id, null, previewAs ? null : actor?.personId ?? null), // every line on the company page, with how it is known (Checklist 84)
   ]);
+  // how you're connected, and how you could help each other (Checklist 93.2): Synergy's links both ways, for another company's reader
+  const [together, tie] = other ? await Promise.all([linksWith(actor, c.id), connectionWith(actor, c.id)]) : [[], null];
   // every other company named on the page gets its card on a resting pointer: its score as it shows it to this viewer, in one read
   const named = [...new Set([...r.deliveries.map((d) => d.poster_handle), ...x.voices.map((v) => v.handle), ...x.accepted.map((a) => a.handle), ...r.vouches.map((v) => v.from_handle), ...given.map((g) => g.to_handle), ...(mutuals?.named.map((m) => m.handle) ?? [])])].filter((h) => h !== c.handle);
   const scores = await posterScores(previewAs ? null : actor, named);
@@ -132,21 +138,16 @@ export default async function Record({ params, searchParams }: { params: Promise
   const wears = { verified: !off.has("verified") && isVerified(r), plan: off.has("plan") ? null : plan, raiser: !off.has("raiser") && r.badges.accreditedRaiser, investor: r.badges.investor };
   const face = off.has("race") ? null : c.face;
   const badges = wears.verified || wears.plan || wears.raiser || wears.investor || face ? <><BadgePills b={wears} />{face && <RaceBadge face={face} />}</> : null;
-  const vouchLabel = between?.state === "confirmed" ? (between.mine ? "You vouch for them" : "They vouch for you") : between?.mine ? "Vouch offered" : between ? "Vouch back" : "Vouch";
   const acts = other ? (
     <MenuRow className="flex gap-2 flex-wrap items-center text-ink">
       <FollowButton name={c.name} companyId={c.id} on={follow.on} followers={follow.followers} gate={actGate} count={false} />
       <ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink>
       <details data-menu className="group relative">
-        <summary className={MENU}>{vouchLabel}{CHEV}</summary>
+        <summary className={MENU}>Vouch{CHEV}</summary>
         <div className={PANEL}>
-          {between && (between.mine || between.state === "confirmed") ? (<>
-            <p>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : `${c.name} vouches for you; you confirmed it.`}</p>
-            <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw it? It comes off both records. ${between.mine ? `You can offer ${c.name} a new one after 30 days; they can offer you one at once.` : `${c.name} can offer you a new one after 30 days; you can offer them one at once.`}`}><input type="hidden" name="vouchId" value={between.id} /></ActForm>
-          </>) : (<>
-            <p className="text-ink-2">{between ? `They offered you a vouch; offer one back and it confirms theirs.${between.state === "offered" ? " It also waits in your requests." : ""}` : `Say what you worked with ${c.name} on and when. A vouch is listed on both records and never moves the score.`}</p>
-            <div className={VOUCH}><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /></div>
-          </>)}
+          <p className="text-ink-2">{claims.length ? <>To confirm one fact, use Confirm this on <a className="underline" href="#claims">the line itself</a>, with how you know it.</> : "To confirm one fact, use Confirm this on a line of theirs, with how you know it."}</p>
+          {link ? <div className="grid gap-2"><Recommend toCompanyId={c.id} name={c.name} fields={fields} /></div>
+            : <p className="text-ink-2">A recommendation needs a link Pantara can check: a job together, or both of you checked at the same company.</p>}
         </div>
       </details>
       <PairLink handle={c.handle} label="Shared page" className={SECOND} />
@@ -161,7 +162,7 @@ export default async function Record({ params, searchParams }: { params: Promise
     </MenuRow>
   ) : !actor && !previewAs ? (
     // a stranger at a record is told what an account would let them do here (SPEC §Signed out · 6; verify B-C25)
-    <p className="text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to follow {c.name}, vouch for them, write to them or report them.</p>
+    <p className="text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to follow {c.name}, confirm what they say, write to them or report them.</p>
   ) : null;
   // a section the company switched off is left out for others; the company still sees it, to switch it back on
   const drawn = drawnSections(r.sections, self);
@@ -171,7 +172,17 @@ export default async function Record({ params, searchParams }: { params: Promise
   const docs = (attached ? r.documents.length + r.licences.length : 0) + (vouched ? r.vouches.length + given.filter((g) => g.state === "confirmed").length : 0); // only what is drawn (QA W3-4)
   const docsAt = drawn.find((k) => (k === "documents" && attached) || (k === "vouches" && vouched)); // the Documents tab jumps to whichever of the two comes first
   const part: Record<Section, ReactNode> = {
-    about: <About r={r} />,
+    about: <>
+      <About r={r} />
+      {(claims.length > 0 || own) && (
+        <section id="claims" className="grid gap-2.5 scroll-mt-24" aria-labelledby="claims-h">
+          <H level={3}><span id="claims-h">What they say, and how it&apos;s known</span></H>
+          <ClaimList claims={claims} empty={<p className="text-[13px] text-ink-2">No lines on the company page yet. <Link className="underline" href="/vouches#lines">Add one</Link>; it shows as said by you until something checks it.</p>}
+            actions={(cl) => own ? null : actor && !previewAs ? <><ConfirmClaim c={cl} /><ReportClaim c={cl} /></> : null} />
+          {own && claims.length > 0 && <Link className="text-[13px] font-semibold underline w-fit" href="/vouches#lines">Manage these lines</Link>}
+        </section>
+      )}
+    </>,
     deliveries: <>
       <div id="work" className="grid scroll-mt-28">
         <div id="wall" className="scroll-mt-28"><Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} scores={scores} own={own} peek={peek} /></div>
@@ -210,6 +221,7 @@ export default async function Record({ params, searchParams }: { params: Promise
       <div className="rec-x-left grid gap-8 content-start min-w-0">
         <Tiles r={r} x={x} peek={peek} />
         {own && <OwnerDoors x={x} />}
+        {own && <SoldHere sold={await soldByCompany(c.id)} />}
         {/* pictures, as a social page has them (2026-12-03); samples until a company can add its own */}
         <Gallery />
         {show("about") && <Reveal className="grid gap-10 min-w-0">{part.about}</Reveal>}
@@ -241,6 +253,7 @@ export default async function Record({ params, searchParams }: { params: Promise
           </section>
         )}
         {mutuals && <Mutuals m={mutuals} name={c.name} peek={peek} />}
+        {other && <section className="rec-side-card" aria-label="How you're connected"><Together compact other={{ id: c.id, name: c.name, handle: c.handle }} connection={tie} links={together} gate={actGate} tz={tz} /></section>}
         {worked.length + wanted.length > 0 && (
           <section className="rec-side-card" aria-labelledby="rec-side-fields">
             <h2 id="rec-side-fields" className="rec-side-h">What they do</h2>

@@ -152,8 +152,11 @@
 
   /* ── Type ──────────────────────────────────────────────────────────────── */
   --font-sans:    var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-archivo), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono:    var(--font-jbmono), ui-monospace, "SF Mono", Menlo, monospace;
+  /* One font (Checklist 35): headings, figures and codes are Inter too; display and mono stay as names so every class keeps working.
+     Only code a member reads as code (a made app, a snippet) keeps a system monospace, which no page loads. */
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono:    var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-code:    ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* ── Motion ────────────────────────────────────────────────────────────── */
   --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
@@ -334,11 +337,15 @@ p { text-wrap: pretty; margin: 0; }
    layered utility, and this one silently turned every coloured link back to its parent's ink. */
 @layer base { a { color: inherit; text-decoration: none; } }
 
-.fig, code, kbd, pre {
+.fig {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1, "zero" 1;
-  letter-spacing: -0.03em;
+  font-feature-settings: "tnum" 1;
+}
+code, kbd, pre {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* ⛔ ROUND NINE · A LABEL MUST FOLLOW THE ROOM IT IS STANDING IN.

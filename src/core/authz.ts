@@ -15,6 +15,15 @@ export function stateReason(actor: Pick<Actor, "companyStateReason">): string {
 
 export type Rule<S> = (ctx: { actor: Actor; subject: S }) => true | string;
 
+/** A person's part in one project (Checklist 96): one owner; managers run it day to day; members work on the bricks given to them; viewers
+ *  read what is shared and comment; an invited company sees what is shared with it and its own bricks. null: not on the project. */
+export type ProjectRole = "owner" | "manager" | "member" | "viewer" | "company";
+export type ProjectSubject = { role: ProjectRole | null; closed?: boolean };
+const projectClosed = (s: ProjectSubject) => (s.closed ? "This project is closed: it can be read, not changed." : null);
+const notRunning = (role: ProjectRole | null) => role === "member" ? "A member works on the bricks given to them; posting, spending and running the project are for the owner and managers."
+  : role === "viewer" ? "A viewer reads and comments; changes are for the owner and managers."
+  : role === "company" ? "An invited company works on its own bricks; the project is run by its owner and managers." : "You are not on this project.";
+
 /** A rule returns true, or the sentence that explains the refusal. */
 export const rules = {
   // ── accounts / companies ──
@@ -33,7 +42,31 @@ export const rules = {
   // SPEC §People inside a company: a manager posts, accepts and messages; money out and the plan are the owner's (26 Q-2)
   "company.money": (({ actor }) => actor.role === "owner" ? true : "Only an owner can manage payouts and where money is paid.") as Rule<unknown>,
   "company.limits": (({ actor }) => actor.role === "owner" ? true : "Only an owner sets how far managers may go.") as Rule<unknown>, // budget pots (Checklist 15)
+  // a repeating plan posts its jobs on its own only when an owner switches that on (Checklist Part 5 item 58.2)
+  "plan.autoPost": (({ actor, subject }) => subject.companyId !== actor.companyId ? "That plan is not your company's." : actor.role === "owner" ? true : "Only an owner lets a repeating plan post its jobs on its own.") as Rule<{ companyId: string }>,
+  // a project's briefs and alerts are told to the owner, so the owner sets them (Checklist 38)
+  "project.alerts": (({ actor, subject }) => subject.companyId !== actor.companyId ? "That project is not your company's." : actor.role === "owner" ? true : "Only an owner changes a project's briefs and alerts.") as Rule<{ companyId: string }>,
+  // ── project roles (Checklist 96-97): the role is read by projects/role-queries and handed in; Pantara AI is never one ──
+  "project.read": (({ subject }) => subject.role ? true : "You are not on this project.") as Rule<ProjectSubject>,
+  "project.run": (({ subject }) => projectClosed(subject) ?? (subject.role === "owner" || subject.role === "manager" ? true : notRunning(subject.role))) as Rule<ProjectSubject>,
+  "project.own": (({ subject }) => projectClosed(subject) ?? (subject.role === "owner" ? true : subject.role ? "Only the project's owner can do that: change how it pays, raise its limits, add or remove managers, or hand over or close the project." : "You are not on this project.")) as Rule<ProjectSubject>,
+  "project.people": (({ subject }) => {
+    const shut = projectClosed(subject); if (shut) return shut;
+    if (subject.role === "owner") return subject.target === "owner" ? "There is one owner: hand the project over instead." : true;
+    if (subject.role === "manager") return subject.target === "owner" || subject.target === "manager" ? "Only the project's owner adds or removes managers, or the owner." : true;
+    if (subject.role === "company") return subject.target === "member" && subject.ownPeople ? true : "An invited company adds only its own people, and only to its own bricks.";
+    return subject.role ? "Only the owner or a manager invites people to the project." : "You are not on this project.";
+  }) as Rule<ProjectSubject & { target: ProjectRole; ownPeople?: boolean }>,
+  "project.brick": (({ subject }) => projectClosed(subject) ?? (subject.role === "owner" || subject.role === "manager" || ((subject.role === "member" || subject.role === "company") && subject.hand) ? true
+    : subject.role === "member" || subject.role === "company" ? "This brick is not given to you: you work on the bricks given to you." : subject.role === "viewer" ? "A viewer reads and comments; changes are for the people working on the project." : "You are not on this project.")) as Rule<ProjectSubject & { hand: boolean }>,
+  "project.suggest": (({ subject }) => projectClosed(subject) ?? (subject.role === "owner" || subject.role === "manager" || subject.role === "member" ? true : subject.role ? "Only people working on the project suggest jobs." : "You are not on this project.")) as Rule<ProjectSubject>,
+  "project.chat": (({ subject }) => projectClosed(subject) ?? (subject.role === "owner" || subject.role === "manager" || subject.role === "member" ? true : subject.role ? "The project's chat is for the people working on it; you can comment." : "You are not on this project.")) as Rule<ProjectSubject>,
+  "project.comment": (({ subject }) => projectClosed(subject) ?? (subject.role ? true : "You are not on this project.")) as Rule<ProjectSubject>,
   "company.plan": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change the plan.") as Rule<unknown>,
+  // what leaves Pantara (a shared result, a plan others may copy, the business's accounts in the outcomes library) is the owner's yes (Part 5 items 72-74)
+  "company.share": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.role === "owner" ? true : "Only an owner decides what the company shares outside it.") as Rule<unknown>,
+  // a key lets another AI tool send work as the company, so only an owner makes or revokes one (Part 5 item 75)
+  "company.api": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.role === "owner" ? true : "Only an owner can make or revoke keys for other AI tools.") as Rule<unknown>,
   "company.transfer": (({ actor }) => actor.role === "owner" ? true : "Only an owner can hand the account over.") as Rule<unknown>,
   "membership.remove": (({ actor, subject }) => {
     if (actor.role !== "owner") return "Only an owner can remove somebody.";

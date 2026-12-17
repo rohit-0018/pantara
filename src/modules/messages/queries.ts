@@ -39,7 +39,7 @@ export async function otherInThread(conversationId: string, companyId: string) {
 
 /** The detail a vouch request shows: field and year, nothing else (SPEC §Vouches · 1). */
 export async function vouchDetails(ids: string[]) {
-  if (!ids.length) return new Map<string, { field_name: string; year: number }>();
+  if (!ids.length) return new Map<string, { field_name: string; year: number | null }>();
   const rows = await db().selectFrom("vouches as v").innerJoin("fields as f", "f.id", "v.field_id").select(["v.id", "f.name as field_name", "v.year"]).where("v.id", "in", ids).execute();
   return new Map(rows.map((r) => [r.id, { field_name: r.field_name, year: r.year }]));
 }

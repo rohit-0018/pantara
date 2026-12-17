@@ -47,6 +47,8 @@ export const JobBody = z.object({
   currency: z.enum(CURRENCIES),
   deadline: futureDate.optional().nullable(),
   criteria: z.array(Criterion).min(1, DONE_MISSING).max(20, "A checklist holds at most 20 lines."), // a job is posted with what "done" means; drafts stay free (SPEC §Posting · L145, L158; gap P1-12)
+  /** how success is measured, as the owner confirmed it before posting (Checklist 54) */
+  measures: z.array(z.string().trim().min(1).max(200, "A measure is at most 200 characters.")).max(8, "Keep it to 8 measures.").default([]),
   paymentTerms: PaymentTerms.default({}),
   visibility: z.enum(["public", "members", "society"]).default("public"),
   societyId: z.string().uuid().optional().nullable(),
@@ -56,6 +58,11 @@ export const JobBody = z.object({
 });
 export type JobBody = z.infer<typeof JobBody>;
 
+/** The owner's say over a job's route as it is posted: start at a step, or switch the team and known steps for this job alone. */
+export const RouteChoiceInput = z.object({
+  pick: z.enum(["team", "known", "chosen", "market"]).optional().nullable(),
+  teamFirst: z.boolean().optional(), knownFirst: z.boolean().optional(), movesOn: z.boolean().optional(),
+});
 export const PostInput = JobBody.extend({
   draftId: z.string().uuid().optional(),
   templateId: z.string().uuid().optional(),
@@ -63,6 +70,10 @@ export const PostInput = JobBody.extend({
   inviteCompanyId: z.string().uuid().optional(), // post it to one company: members-only, and they are invited the moment it exists
   /** a competition: the price is the prize, paid in at posting; companies enter until the deadline and the poster picks the winner (0081) */
   competition: z.boolean().default(false),
+  /** where it is offered (Checklist 49-51): the owner's pick, or this job's own switches; unset, the company's switches decide */
+  route: RouteChoiceInput.optional(),
+  /** a supplier the owner already uses, invited by email to do it here (Checklist 55) */
+  supplier: z.object({ email: z.string().trim().toLowerCase().email("Write the supplier's whole email address.").max(254), name: z.string().trim().max(120).optional() }).optional(),
 });
 export const EditInput = JobBody.partial().extend({ jobId: z.string().uuid() });
 export const SaveDraftInput = z.object({ draftId: z.string().uuid().optional(), body: z.record(z.unknown()).refine((b) => JSON.stringify(b).length <= 20_000, "A draft holds at most 20,000 characters.") });
@@ -96,6 +107,10 @@ export const ProposeHandOnInput = z.object({ jobId: z.string().uuid(), toCompany
 export const DecideHandOnInput = z.object({ handOnId: z.string().uuid(), decision: z.enum(["agree", "refuse"]) });
 export const RespondHandOnInput = z.object({ handOnId: z.string().uuid(), decision: z.enum(["accept", "decline"]) });
 export const WithdrawHandOnInput = z.object({ handOnId: z.string().uuid() });
+/** Delivered work not answered within this many days is approved automatically, and the money released (Take-Rate §5.11; Checklist 59.5). */
+export const AUTO_APPROVE_DAYS = 3;
+/** Money not paid in this many hours after someone is approved: the owner is reminded once (Checklist 59.4). */
+export const PAY_IN_CHASE_HOURS = 24;
 /** A hand-on the poster agreed waits this long on the receiver, then lapses (review 23 R-2). */
 export const HAND_ON_DAYS = 7;
 export const handOnLapsed = (decidedAt: Date | string | null) => decidedAt != null && new Date(decidedAt).getTime() < Date.now() - HAND_ON_DAYS * 86400_000;
@@ -124,6 +139,10 @@ export function takeBackRefusal(job: { state: string; deadline: Date | string | 
 
 export const TickCriterionInput = z.object({ jobId: z.string().uuid(), criterion: z.coerce.number().int().min(0).max(49), on: z.boolean() });
 export const NoteInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(2000).optional() });
+/** Confirm; `__auto` is the server's alone: Pantara AI checked the delivery and releases it within the owner's limits (Checklist 59.5). */
+export const ConfirmInput = NoteInput.extend({ __auto: z.literal("checks_passed").optional() });
+/** What the worker needs access to, each line given or not (Checklist 52.3); an empty list says nothing is needed. */
+export const SetAccessInput = z.object({ jobId: z.string().uuid(), lines: z.array(z.object({ what: z.string().trim().min(3, "Say what they need access to.").max(120), connector: z.enum(["google", "x"]).nullable().optional(), given: z.boolean() })).max(8, "At most 8 lines.") });
 /** What a delivery may carry (0133): a link, a file, a note, or none of them. */
 export const DELIVERY_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain"];
 export const DELIVERY_ACCEPT = [...DELIVERY_TYPES, ".txt", ".md", ".csv"].join(",");

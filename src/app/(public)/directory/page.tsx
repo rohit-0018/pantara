@@ -14,10 +14,11 @@ import { Field, Input, Select } from "@/ui/prim";
 import { FilterDialog } from "@/modules/directory/ui/FilterDialog";
 import { EmptyState } from "@/ui/EmptyState";
 import { readParams, fieldCode, num } from "@/core/params";
+import { fieldTree, industryTree } from "@/core/industry-reads";
 
 export const metadata = { title: "Companies", description: "Companies on Pantara, ranked by work other companies confirmed, never by money.", openGraph: { images: OG_IMAGES, title: "Companies · Pantara", description: "Companies on Pantara, ranked by work other companies confirmed, never by money.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
-type SP = { q?: string; field?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string; demo?: string; page?: string };
+type SP = { q?: string; field?: string; industry?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string; demo?: string; page?: string };
 const SORTS = [{ k: "deliveries", label: "Most delivered" }, { k: "score", label: "Highest score" }, { k: "recent", label: "Finished most recently" }, { k: "name", label: "Name" }] as const;
 const MEET = [
   { title: "A company finds the job", href: "/market", go: "Open the Market" },
@@ -30,14 +31,15 @@ const LINE = "inline-flex items-center gap-2 h-10 px-4 rounded-full bg-surface t
 
 export default async function Directory({ searchParams }: { searchParams: Promise<SP> }) {
   const read = await readParams(searchParams);
-  const sp = { ...read, field: fieldCode(read.field) }; // an unknown shape of field code is no filter, not a fault
+  const sp = { ...read, field: fieldCode(read.field), industry: read.industry && /^[a-z][a-z0-9.-]{1,60}$/.test(read.industry) ? read.industry : undefined }; // an unknown shape of code is no filter, not a fault
   const actor = await viewer();
   const pageNo = Math.max(1, num(sp.page) ?? 1);
-  const [{ rows, more }, fields, listed, posted] = await Promise.all([
-    companiesPage({ page: pageNo, q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo !== "0", /* shown and marked, as the market shows its demo jobs (25 T-20) */ deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
+  const [{ rows, more }, fields, listed, posted, workTree, indTree] = await Promise.all([
+    companiesPage({ page: pageNo, q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), industry: sp.industry, location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo !== "0", /* shown and marked, as the market shows its demo jobs (25 T-20) */ deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
     fieldCatalogue(),
     actor?.companyId ? shortlistOf(actor.companyId, actor.personId, actor) : [],
     actor?.companyId ? postedBy(actor.companyId) : [],
+    fieldTree(), industryTree(), // the one list, by bracket (client checklist, item 74.6)
   ]);
   if (pageNo === 1) void noteAppearances(rows.map((r) => r.id), actor);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
@@ -54,6 +56,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   const fieldOn = sp.field ? hue[sp.field] : null;
   const on = [
     ...(sp.field ? [{ k: "field", label: fieldOn?.name ?? sp.field, hue: fieldOn?.hue_solid, off: href("field", null) }] : []),
+    ...(sp.industry ? [{ k: "industry", label: indTree.find((b) => b.id === sp.industry)?.name ?? indTree.flatMap((b) => b.subs).find((x) => x.id === sp.industry)?.name ?? sp.industry, hue: undefined, off: href("industry", null) }] : []),
     ...(sp.available === "1" ? [{ k: "available", label: "Available now", hue: undefined, off: href("available", null) }] : []),
     ...(sp.recent ? [{ k: "recent", label: "Delivered in the last 90 days", hue: undefined, off: href("recent", null) }] : []),
     ...(sp.sort && sp.sort !== "deliveries" ? [{ k: "sort", label: SORTS.find((x) => x.k === sp.sort)?.label ?? sp.sort, hue: undefined, off: href("sort", null) }] : []),
@@ -92,11 +95,25 @@ export default async function Directory({ searchParams }: { searchParams: Promis
           </Form>
           <FilterDialog on={on.length} done={`Show ${shown.length} ${shown.length === 1 ? "company" : "companies"}${more ? " and more" : ""}`} clearHref={on.length ? (sp.q ? `/directory?q=${encodeURIComponent(sp.q)}` : "/directory") : null}>
             <section className="grid gap-2.5">
-              <h3 className="text-[13px] font-semibold text-ink-3">Field</h3>
-              <div role="group" aria-label="Field" className="flex gap-1.5 flex-wrap">
-                <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
-                {fields.map((f) => <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} tint={false} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
+              <h3 className="text-[13px] font-semibold text-ink-3">Industry</h3>
+              <div role="group" aria-label="Industry" className="flex gap-1.5 flex-wrap">
+                <Chip href={href("industry", null)} active={!sp.industry}>Every industry</Chip>
+                {indTree.map((b) => <Chip key={b.id} href={href("industry", b.id)} active={sp.industry === b.id || !!sp.industry?.startsWith(`${b.id}.`)}>{b.name}</Chip>)}
               </div>
+              {sp.industry && (() => { const b = indTree.find((x) => x.id === sp.industry!.split(".")[0]); return b ? (
+                <div role="group" aria-label={`In ${b.name}`} className="flex gap-1.5 flex-wrap pl-3">
+                  {b.subs.map((x) => <Chip key={x.id} href={href("industry", x.id)} active={sp.industry === x.id}>{x.name}</Chip>)}
+                </div>) : null; })()}
+            </section>
+            <section className="grid gap-2.5">
+              <h3 className="text-[13px] font-semibold text-ink-3">Field of work</h3>
+              <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
+              {workTree.map((b) => (
+                <div key={b.id || "loose"} role="group" aria-label={b.name} className="grid gap-1">
+                  <span className="text-[12px] text-ink-3">{b.name}</span>
+                  <div className="flex gap-1.5 flex-wrap">{b.fields.map((f) => { const h = hue[f.id]; return <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} tint={false} hue={h ? { solid: h.hue_solid, room: h.hue_room, deep: h.hue_deep } : undefined}>{f.name}</Chip>; })}</div>
+                </div>
+              ))}
             </section>
             <section className="grid gap-2.5">
               <h3 className="text-[13px] font-semibold text-ink-3">Show</h3>

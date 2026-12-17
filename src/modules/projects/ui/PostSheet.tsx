@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import { fmt, toInputString, toMinor } from "@/core/money";
+import { TICK_WORDS } from "@/core/tick-words";
 
-export type SheetRow = { seq: number; title: string; field: string; /** only a company with this licence may take it */ licence?: string | null; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean; /** waits on a Pantara AI piece nobody has started, so it cannot post by itself */ stalled?: boolean };
+export type SheetRow = { seq: number; title: string; field: string; /** only a company with this licence may take it */ licence?: string | null; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; /** how success is measured, as Pantara AI suggested it (Checklist 54) */ measures?: string[]; /** what the worker will need access to (Checklist 52.3) */ access?: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean; /** waits on a Pantara AI piece nobody has started, so it cannot post by itself */ stalled?: boolean };
 /** When the buyer pays the price into the hold: the job form's own three choices (jobs/schema.ts). */
 export type HeldWhen = "on_accept" | "on_post" | "none";
 const HELD_WHEN: { v: HeldWhen; label: string; says: string }[] = [
@@ -18,8 +19,10 @@ const HELD_WHEN: { v: HeldWhen; label: string; says: string }[] = [
 /** Who gets a job (client call 2026-12-07, brick routes): the Market, one company by its handle, or one of the poster's societies. */
 export type Route = { seq: number; kind: "company" | "society"; to: string };
 export type Room = { id: string; name: string };
-export type SheetEdit = { seq: number; title?: string; scope?: string | null; price?: string; due?: string; criteria?: string[]; /** due only repeats the estimate shown: not a change of the member's */ estimate?: true };
-export type Line = { title: string; scope: string; price: string; due: string; criteria: string[] };
+export type SheetEdit = { seq: number; title?: string; scope?: string | null; price?: string; due?: string; criteria?: string[]; measures?: string[]; /** due only repeats the estimate shown: not a change of the member's */ estimate?: true };
+export type Line = { title: string; scope: string; price: string; due: string; criteria: string[]; measures: string[] };
+/** What the owner ticks before anything is posted (Checklist 54). */
+export const TICK = TICK_WORDS;
 
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 const day = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)) : "No date");
@@ -28,7 +31,7 @@ export const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0
 const field = "w-full min-h-11! px-3 rounded-[10px] border border-line bg-sunk text-[14px] font-medium tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
 const licenceName = (kind: string) => (kind.length <= 4 ? kind.toUpperCase() : kind.replace(/-/g, " ")); // as authz.jobNeeds says it
-export function lineOf(r: SheetRow): Line { return { title: r.title, scope: r.scope ?? "", price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria }; }
+export function lineOf(r: SheetRow): Line { return { title: r.title, scope: r.scope ?? "", price: toInputString(BigInt(r.price)), due: r.due, criteria: r.criteria, measures: r.measures ?? [] }; }
 function problem(l: Line): string | null {
   if (l.title.trim().length < 3) return "Give the job a title of at least 3 letters.";
   const m = toMinor(l.price.replace(/[£$€,\s]/g, ""));
@@ -48,6 +51,8 @@ export function sheetEdits(rows: SheetRow[], line: (r: SheetRow) => Line): Sheet
     if (l.due !== o.due) e.due = l.due;
     else if (r.dueSet === false && l.due) { e.due = l.due; e.estimate = true; } // the date shown is the date posted, estimate or not
     if (kept.length && kept.join("\n") !== o.criteria.join("\n")) e.criteria = kept;
+    const measured = l.measures.map((m) => m.trim()).filter(Boolean);
+    if (measured.join("\n") !== o.measures.join("\n")) e.measures = measured; // an unchanged suggestion is posted as Pantara AI wrote it
     return Object.keys(e).length > 1 ? [e] : [];
   });
 }
@@ -62,18 +67,19 @@ export function goesTo(r: Route | undefined, rooms: Room[], mixed = false): stri
 
 export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], busy, says, onConfirm }: {
   open: boolean; onClose: () => void; market: SheetRow[]; unpriced: { seq: number; title: string; field: string; hue: string }[];
-  ai: { titles: string[]; credits: number; /** the model line of the first quote, said once so the price is explained */ model?: string }; /** the societies this company is in */ rooms?: Room[]; busy: boolean; says: string | null; onConfirm: (edits: SheetEdit[], heldWhen: HeldWhen, routes: Route[]) => void;
+  ai: { titles: string[]; credits: number; /** the model line of the first quote, said once so the price is explained */ model?: string }; /** the societies this company is in */ rooms?: Room[]; busy: boolean; says: string | null; onConfirm: (edits: SheetEdit[], heldWhen: HeldWhen, routes: Route[], /** the owner ticked TICK (Checklist 54) */ confirmed: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [lines, setLines] = useState<Record<number, Line>>({});
   const [held, setHeld] = useState<HeldWhen>("on_accept");
   const [routes, setRoutes] = useState<Record<number, Route>>({}); // a job with none goes to the Market
+  const [ticked, setTicked] = useState(false); // nothing posts until the owner has said the terms are checked (Checklist 54)
   const line = (r: SheetRow) => lines[r.seq] ?? lineOf(r);
   const set = (r: SheetRow, patch: Partial<Line>) => setLines((m) => ({ ...m, [r.seq]: { ...line(r), ...patch } }));
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) { setLines({}); setRoutes({}); d.showModal(); } else if (!open && d.open) d.close();
+    if (open && !d.open) { setLines({}); setRoutes({}); setTicked(false); d.showModal(); } else if (!open && d.open) d.close();
   }, [open]);
   const live = market;
   const why = (r: SheetRow) => problem(line(r)) ?? (routes[r.seq]?.kind === "company" && !routes[r.seq]!.to.trim() ? "Write the company's handle, or send the job to the Market." : null);
@@ -133,6 +139,20 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
                   </ul>
                   {l.criteria.length < 20 && <button type="button" onClick={() => set(r, { criteria: [...l.criteria, ""] })} className="tap-44 mt-1 inline-flex items-center gap-1.5 min-h-11 text-[13.5px] font-semibold text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="plus" size={13} />Add a check</button>}
                 </div>
+                <div>
+                  <h3 className="text-[12px] font-semibold text-ink-3 mb-1.5">How success is measured</h3>
+                  {l.measures.length > 0 && <ul className="grid gap-1.5">
+                    {l.measures.map((m, k) => (
+                      <li key={k} className="flex items-center gap-2.5">
+                        <span aria-hidden className="grid place-items-center size-[18px] shrink-0 rounded-[6px] bg-sunk text-ink-2"><Icon name="chart" size={11} /></span>
+                        <input value={m} aria-label={`Measure ${k + 1} for ${r.title}`} maxLength={200} onChange={(e) => set(r, { measures: l.measures.map((x, j) => (j === k ? e.target.value : x)) })} className="flex-1 min-w-0 min-h-11! px-2 rounded-[8px] bg-transparent border border-transparent hover:border-line text-[14px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink" />
+                        <button type="button" aria-label={`Remove measure ${k + 1}`} onClick={() => set(r, { measures: l.measures.filter((_, j) => j !== k) })} className="tap-44 grid place-items-center size-11 shrink-0 rounded-full text-ink-3 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={13} /></button>
+                      </li>
+                    ))}
+                  </ul>}
+                  {l.measures.length < 8 && <button type="button" onClick={() => set(r, { measures: [...l.measures, ""] })} className="tap-44 mt-1 inline-flex items-center gap-1.5 min-h-11 text-[13.5px] font-semibold text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="plus" size={13} />Add a measure</button>}
+                </div>
+                {(r.access ?? []).length > 0 && <p className="text-[13.5px] text-ink-2"><b className="text-ink">Before they start, they&rsquo;ll need:</b> {r.access!.join(", ")}. You give it on the job page once a company is chosen.</p>}
                 <div className="grid grid-cols-2 gap-3">
                   <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Due<input type="date" min={tomorrow()} value={l.due} onChange={(e) => set(r, { due: e.target.value })} className={field} /></label>
                   <label className="grid gap-1.5 text-[12px] font-semibold text-ink-3">Price ({r.currency})<input inputMode="decimal" value={l.price} onChange={(e) => set(r, { price: e.target.value })} aria-invalid={!!problem(l)} className={field} /></label>
@@ -175,7 +195,8 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
       </div>
       <div className="border-t border-line px-4 md:px-7 pt-4 pb-5 grid gap-2.5">
         {says && <p role="alert" className="text-[13px] text-disputed-deep">{says}</p>}
-        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving)} onClick={() => onConfirm(edits(), held, live.flatMap((r) => routes[r.seq] ?? []))} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
+        {posting + later.length > 0 && <label className="flex items-start gap-2.5 text-[13.5px] text-ink-2 cursor-pointer"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand-deep)]" /><span>{TICK}</span></label>}
+        <button type="button" disabled={busy || bad.length > 0 || (!posting && !making && !saving) || (posting + later.length > 0 && !ticked)} onClick={() => onConfirm(edits(), held, live.flatMap((r) => routes[r.seq] ?? []), ticked)} className="btn-depth btn-dark w-full min-h-[52px] px-5 py-2 rounded-full bg-brand text-[#1b1420] font-bold text-[15px] leading-tight text-center whitespace-normal disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Starting…" : label}</button>
         <div className="flex items-center justify-between gap-3 text-[12px] text-ink-3"><span>{after}</span><button type="button" onClick={onClose} className="tap-44 shrink-0 min-h-11 px-2 font-semibold underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Cancel</button></div>
       </div>
     </dialog>

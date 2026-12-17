@@ -41,9 +41,13 @@ export const setFields = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     may(actor, "company.record", null);
-    const known = new Set((await tx.selectFrom("fields").select("id").execute()).map((f) => f.id));
+    const all = await tx.selectFrom("fields").select(["id", "retired_to"]).execute();
+    const known = new Set(all.map((f) => f.id));
     const bad = [...input.worked, ...input.wanted].find((f) => !known.has(f));
     if (bad) throw new Refused(`"${bad}" is not a field on Pantara. Pick one from the list.`, "bad-field");
+    // Capital and Introductions are not types of work (client checklist, item 77.2): raising money is the Capital tab's, introductions Synergy's
+    const retired = all.find((f) => f.retired_to && input.worked.includes(f.id));
+    if (retired) throw new Refused(retired.retired_to === "capital" ? "Capital is not a field of work: raising money and backing raises are in the Capital tab." : "Introductions are not a field of work any more: they belong to Synergy.", "retired-field");
     await tx.deleteFrom("company_fields").where("company_id", "=", actor.companyId!).execute();
     const rows = [
       ...input.worked.map((f) => ({ company_id: actor.companyId!, field_id: f, kind: "worked" as const })),

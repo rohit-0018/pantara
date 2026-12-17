@@ -30,10 +30,13 @@ export function valueWords(watch: string, value: number | null): string {
   return value === null ? "the site could not be read" : value === 0 ? "every check passed" : `${value} problem${value === 1 ? "" : "s"}`;
 }
 
-/** Is the line crossed? null: nothing to judge (no answers came back). A website that cannot be read crosses any site line: it is down. */
+/** Is the line crossed? null: nothing to judge, so nothing is done (Checklist Part 5 item 55.5-55.6): no answers came back, or the website
+ *  could not be read. A site that blocks the check is "couldn't read", never a failure, and Pantara never acts on what it could not read
+ *  (in testing a blocked site was scored 10/100 when it was fine; acting on that would have sold fixes it did not need, item 56). The site
+ *  being down is told on its own alert (projects/events.ts siteDown). */
 export function crossedOf(watch: string, line: number, value: number | null): boolean | null {
-  if (watch === "ai_mentions") return value === null ? null : value < line;
-  return value === null ? true : value > line;
+  if (value === null) return null;
+  return watch === "ai_mentions" ? value < line : value > line;
 }
 
 /** The work a Rule suggests or starts: a Market job, written by the owner ahead of time. */

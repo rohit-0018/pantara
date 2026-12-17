@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { fieldCatalogue } from "@/modules/public/queries";
+import { fieldTree } from "@/core/industry-reads";
 import { Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { DOORS } from "@/modules/societies/doors";
@@ -19,7 +19,9 @@ export default async function NewSociety() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/societies/new");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="A new society" />;
-  const [fields, cap] = await Promise.all([fieldCatalogue(), roomCap(actor.companyId)]);
+  const [tree, cap] = await Promise.all([fieldTree(), roomCap(actor.companyId)]);
+  // the one list of fields of work, by bracket, retired ones left out (client checklist, item 77)
+  const fields = tree.flatMap((b) => b.fields.map((f) => ({ id: f.id, name: f.name, group: b.name })));
   // at the plan's cap the form gives way to the sentence before anything is typed (25 T-6; SPEC L636)
   const canAct = cap ? { ok: false as const, why: cap } : allowed(actor, "company.edit", null); // a viewer reads: forms give way to the reason
   // each door as plain data for the picker: its kind and the settings it asks for (the hint now lives behind an "i" in the picker)

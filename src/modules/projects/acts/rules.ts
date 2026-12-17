@@ -11,7 +11,10 @@ import { CURRENCIES } from "@/core/money";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { withinManagerLimit } from "./pots";
+import { markSwitchedOn } from "@/core/switch-credits";
+import { recordTerms, ruleTerms, ruleTick, UNTICKED } from "@/core/job-terms";
 import { bareHost, listWords, missingForWork, ruleWords, workCost, WATCHES, ACTIONS } from "../rules";
+import { roleIn } from "../role-queries";
 
 const Minor = z.union([z.bigint(), z.string().regex(/^\d{1,15}$/), z.number().int().nonnegative()]).transform((v) => BigInt(v));
 export const SetRuleInput = z.object({
@@ -26,9 +29,11 @@ export const SetRuleInput = z.object({
     criteria: z.array(z.string().trim().max(300)).max(20).default([]), priceMinor: Minor.nullish(), currency: z.enum(CURRENCIES).default("GBP"),
     days: z.coerce.number().int().min(1).max(365).nullish(),
   }).default({}),
+  /** the owner ticked that they checked the work's terms: needed for a Rule that starts work by itself, which then posts under this tick (Checklist 54) */
+  confirmed: z.boolean().optional(),
 });
 const RuleIdInput = z.object({ ruleId: z.string().uuid() });
-const SwitchInput = z.object({ ruleId: z.string().uuid(), on: z.boolean() });
+const SwitchInput = z.object({ ruleId: z.string().uuid(), on: z.boolean(), /** the tick, for a Rule that starts work by itself (Checklist 54) */ confirmed: z.boolean().optional() });
 const UndoInput = z.object({ projectId: z.string().uuid(), eventId: z.string().uuid() });
 
 type RuleRow = { id: string; watch: string; host: string; line: number; action: string; active: boolean; work_title: string | null; work_brief: string | null; work_field_id: string | null; work_criteria: string[]; work_price_minor: string | null; currency: string; work_days: number | null };
@@ -43,6 +48,8 @@ async function ownProject(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").select(["id", "code", "title", "company_id"]).where("id", "=", projectId).forUpdate().executeTakeFirst();
   if (!p) throw new Refused("No such project.", "not-found");
   may(actor, "job.poster", { companyId: p.company_id }); // an owner or a manager of the project's company (item 15)
+  const r = await roleIn(p.id, actor, tx); // named members and viewers do not run the project (Checklist 96)
+  may(actor, "project.run", { role: r?.role ?? null, closed: r?.closed });
   return p;
 }
 
@@ -51,6 +58,18 @@ async function managerMay(tx: Tx, actor: Actor, companyId: string, r: { action: 
   if (actor.role === "owner") return;
   if (r.action === "start") throw new Refused("Only an owner lets a Rule start work without asking. Pick Tell me or Suggest the work.", "owner-only");
   if (r.work_price_minor !== null) await withinManagerLimit(tx, actor, companyId, [workCost(BigInt(r.work_price_minor))], r.currency, "Rules");
+}
+
+const workOf = (r: { work_title: string | null; work_brief: string | null; work_criteria: unknown; work_price_minor: string | bigint | null; currency: string; work_days: number | null }) =>
+  ({ title: r.work_title, brief: r.work_brief, criteria: Array.isArray(r.work_criteria) ? (r.work_criteria as string[]) : [], priceMinor: r.work_price_minor === null ? null : BigInt(r.work_price_minor), currency: r.currency, days: r.work_days });
+
+/** A Rule that starts work by itself posts under the owner's tick on its work (Checklist 54): kept when the work is as it was ticked, asked
+ *  for again when it changed, and recorded with the Rule so each job it posts points at it. */
+async function tickRule(tx: Tx, actor: Actor, companyId: string, ruleId: string, work: Parameters<typeof ruleTerms>[0], ticked: boolean) {
+  const terms = ruleTerms(work);
+  if (await ruleTick(tx, ruleId, terms)) return;
+  if (!ticked) throw new Refused(`${UNTICKED} A Rule that starts work posts it under this tick.`, "unconfirmed");
+  await recordTerms(tx, { companyId, kind: "rule", ruleId, byPersonId: actor.personId, terms });
 }
 
 export const setRule = defineAct({
@@ -82,6 +101,8 @@ export const setRule = defineAct({
     // a changed line is judged afresh on the next check
     if (before) await tx.updateTable("project_rules").set({ ...values, ...(before.line !== input.line || before.watch !== input.watch || before.host !== host ? { state: "unknown" } : {}) }).where("id", "=", id).execute();
     else await tx.insertInto("project_rules").values({ id, project_id: p.id, company_id: p.company_id, created_by: actor.personId, ...values }).execute();
+    if (input.action === "start") await tickRule(tx, actor, p.company_id, id, work, !!input.confirmed);
+    if (!before) await markSwitchedOn(tx, p.company_id, "rule", actor.personId); // its credits line was shown once, before (Checklist 43.1)
     const after = snap({ id, active: before?.active ?? true, ...values, work_criteria: criteria });
     const says = ruleWords(after);
     await emit({ name: "rule.set", subjectType: "project", subjectId: p.id, data: { ruleId: id, name: says, before: before ? snap(before) : null, after } });
@@ -100,7 +121,9 @@ export const switchRule = defineAct({
     const p = await ownProject(tx, actor, r.project_id);
     await managerMay(tx, actor, p.company_id, r);
     if (r.active === input.on) return did(input.on ? "That Rule is on already." : "That Rule is off already.", { href: `/projects/${p.code}#rules` });
+    if (input.on && r.action === "start") await tickRule(tx, actor, p.company_id, r.id, workOf(r), !!input.confirmed);
     await tx.updateTable("project_rules").set({ active: input.on, updated_at: new Date(), ...(input.on && { state: "unknown" }) }).where("id", "=", r.id).execute();
+    if (input.on) await markSwitchedOn(tx, p.company_id, "rule", actor.personId);
     const says = ruleWords(r);
     await emit({ name: "rule.set", subjectType: "project", subjectId: p.id, data: { ruleId: r.id, name: says, switched: input.on ? "on" : "off", before: snap(r), after: snap({ ...r, active: input.on }) } });
     return did(input.on ? `Rule on: ${says}. It is read on the next weekly check.` : `Rule off: ${says}. It is not read until you switch it on.`, { href: `/projects/${p.code}#rules` });

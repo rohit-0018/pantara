@@ -65,25 +65,21 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   await b.close(); await g.close();
 });
 
-test("a vouch is one request; confirmed, it lists on the record and never moves the score", async ({ browser }) => {
-  // @spec §Vouches · 1–5, 9
+test("a recommendation needs a link; given, it lists on the record, named, and never moves the score", async ({ browser }) => {
+  // @spec §Vouches · 1–5, 9; Checklist 86 (design/56: a vouch is a recommendation with a checkable link, or a confirmation of one line)
   const a = await context(browser); const b = await context(browser);
   const pa = await a.newPage(); const pb = await b.newPage();
   await signIn(pa, poster.email, poster.password);
   await pa.goto(`/record/${holder.handle}`);
   await pa.locator("summary", { hasText: "Vouch" }).first().click(); // the vouch floats under its own button on the head (2026-11-28)
-  await pa.getByRole("button", { name: "Offer a vouch" }).click();
-  await expect(pa.getByText(/sees one request/)).toBeVisible();
+  // the two settled a job together above, so the link is a receipt and Recommend is offered
+  await pa.getByLabel("What makes them good").fill("Careful auditors who explain every finding plainly.");
+  await pa.getByRole("button", { name: `Recommend ${holder.company}` }).click();
+  await expect(pa.getByText(/^Recommended, with your name on it\./)).toBeVisible();
   await signIn(pb, holder.email, holder.password);
   await pb.goto(`/record/${holder.handle}#documents`); // the address jumps to the vouches on the overview
-  await expect(pb.getByText("None confirmed.")).toBeVisible();
-  await pb.goto("/inbox/requests");
-  await expect(pb.getByText(/offers to vouch for you/i)).toBeVisible(); // the vouch card's title (2026-12-08 restyle)
-  await pb.getByRole("button", { name: "Confirm" }).click();
-  await expect(pb.getByText(/^Confirmed\. It shows on both records/)).toBeVisible(); // the act has answered before the record is read again
-  await pb.goto(`/record/${holder.handle}#documents`);
-  await expect(pb.getByText("Vouched for by").first()).toBeVisible(); // the section's label since the record became a profile (8a5dc477, 2026-12-04)
-  await expect(pb.getByRole("listitem").filter({ hasText: poster.company }).filter({ hasText: /\d{4}/ }).locator("visible=true").first()).toBeVisible(); // the vouch itself: company · field · year
+  await expect(pb.getByText("Recommended by").first()).toBeVisible();
+  await expect(pb.getByRole("listitem").filter({ hasText: poster.company }).filter({ hasText: /Careful auditors/ }).locator("visible=true").first()).toBeVisible(); // the recommendation itself: who, the field, their words
   await a.close(); await b.close();
 });
 

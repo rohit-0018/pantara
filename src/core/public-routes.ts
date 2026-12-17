@@ -23,12 +23,16 @@ export const PUBLIC_ROUTES = [
   "/r/", // an AI-answers report shared by its company by link only (seo.shareRun); private until shared
   "/p/", // a piece Pantara AI made, shared by its company by link only (studio.shareWork, owner 2026-11-28); private until shared // a pair page both sides opened to anyone reads signed out; the page itself sends a stranger to sign in otherwise (25 T-15)
   "/invite/",
+  "/supplier/", // a supplier invited by email to do one job (Checklist 55): the page sends a stranger to Join with its address kept
   "/undo-email/", // the old address's "this wasn't me" link works signed out: the link and a password the account had are the proof (26 N-4, 28 K-1)
   "/f/",
+  "/shared/", // a result its owner shared by link: a business check, a website's check, a finished milestone (Part 5 item 74); private until shared
   "/api/health",
+  "/api/v1/", // the way in for other AI tools (Part 5 item 75): each route checks its own key; the description itself is public
   "/api/activity", // the page and click beacon (design/41): a signed-out visit is counted too, with no person (prod 2026-12-01: it was sent to sign in)
   "/api/handle", // the live "is this handle free?" on Join, before anyone has an account (client call 2026-10-19, item 23)
   "/api/auth/",
+  "/api/photo", // a person's LinkedIn photo on their public record, signed when they chose it (0166)
   "/api/webhooks/",
   "/api/internal/",
   "/opengraph-image",
@@ -59,7 +63,7 @@ export function isPublic(pathname: string): boolean {
 
 /** The first segment of every route that needs a session. An address under none of them and not public is not a page at all: it
  *  renders Not found, signed out too, rather than a sign-in wall in front of nothing (26 V-19). A test holds this to src/app. */
-export const PRIVATE_SEGMENTS = ["assistant", "capital", "contacts", "directory", "inbox", "jobs", "market", "money", "network", "notifications", "premium", "prices", "projects", "race", "record", "search", "seo", "settings", "societies", "start", "studio", "trust", "wire", "with", "work", "ops", "api", "n", "call"] as const;
+export const PRIVATE_SEGMENTS = ["assistant", "capital", "contacts", "directory", "inbox", "jobs", "life", "market", "money", "network", "notifications", "premium", "prices", "projects", "race", "record", "search", "seo", "settings", "societies", "start", "studio", "trust", "vouches", "wire", "with", "work", "ops", "api", "n", "call"] as const;
 
 /** Whether an address could be a private page: its first segment is one of PRIVATE_SEGMENTS. */
 export function isPrivate(pathname: string): boolean {
@@ -85,6 +89,7 @@ export function askedFor(pathname: string): { what: string; key: string | null }
   if (a === "with" && b) return { what: "pair page with", key: key(b) && `@${b}` };
   if (a === "c" && b) return { what: "credential", key: null };
   if (a === "invite" && b) return { what: "invitation", key: null };
+  if (a === "supplier" && b) return { what: "supplier invitation", key: null };
   if (a === "wire" && b) return { what: "Wire post", key: null };
   if ((a === "inbox" || a === "assistant") && b) return { what: "conversation", key: null };
   if (a === "studio" && b) return { what: "Studio plan", key: null };

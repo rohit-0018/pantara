@@ -48,7 +48,7 @@ const IDENTITY_MS = 30 * 60_000;
 export const sealIdentity = (id: ProviderIdentity, now = Date.now()) => seal("identity", id, IDENTITY_MS, now);
 export function openIdentity(blob: string | null | undefined, now = Date.now()): ProviderIdentity | null {
   const v = unseal<"identity", ProviderIdentity>("identity", blob, now);
-  return v && isProviderId(v.provider) && typeof v.subject === "string" ? { provider: v.provider, subject: v.subject, email: v.email, emailVerified: !!v.emailVerified, name: v.name ?? null } : null;
+  return v && isProviderId(v.provider) && typeof v.subject === "string" ? { provider: v.provider, subject: v.subject, email: v.email, emailVerified: !!v.emailVerified, name: v.name ?? null, ...(typeof v.picture === "string" ? { picture: v.picture } : {}) } : null;
 }
 
 export const JOIN_VIA_COOKIE = "pantara.joinvia";

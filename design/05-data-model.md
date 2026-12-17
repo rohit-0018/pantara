@@ -51,6 +51,18 @@ project_pots.suggested boolean not null default false  -- 0154, Checklist 31: a 
 cut_templates.edited_at timestamptz null, edited_by uuid null → persons  -- 0155, Checklist 32: an operator changed it on /ops/templates; the system seed never writes over it again
 cut_template_outcomes (job_id pk → jobs on delete cascade, label → cut_templates on delete cascade, row_title, currency, price bigint, days numeric null, confirmed_at)  -- 0155, Checklist 32: one per confirmed job posted from a plan cut from a template; from three of a job, the next cut prices it at their middle
 project_switch_ideas (project_id → projects on delete cascade, company_id, kind site_watch|ai_answers|site_rule, why, dismissed_at, created_at; pk project_id+kind)  -- 0154, Checklist 31: the switches a plan suggests, off until switched on where they live; dismissed_at: put aside
+project_estimates (project_id pk → projects on delete cascade, company_id, currency, item ≤80, price_minor, unit_cost_minor, fixed_monthly_minor, sales_per_month numeric(12,3), cash_minor, fee_bp 0..5000, updated_by, updated_at)  -- 0158, Checklist 42/66, design/48: the owner's money estimates; every figure nullable (not given), each shown as Estimate
+plan_results (plan_id pk → studio_plans on delete cascade, project_id → projects, company_id, count numeric(14,2), unit ≤40, updated_by, updated_at)  -- 0158, design/48: what a plan brought in, as the owner counts it; cost per result = spent ÷ count
+company_credit_settings (company_id pk → companies on delete cascade, auto_top_up, top_up_cap 0..100000, warned_month YYYY-MM, top_up_month YYYY-MM, top_up_credits, updated_at)  -- 0159, Checklist 43: what happens at 80% of the month's credits; warned and top-up asked once a month; paused is read from the ledger, never stored
+switch_firsts (company_id → companies on delete cascade, kind site_watch|ai_answers|rule|repeating_plan|daily_brief|alerts|act_within_limits, first_on_at, first_on_by → persons; pk company_id+kind)  -- 0159, Checklist 43.1: a switch's rough monthly credits are shown until its kind first goes on
+studio_plans + title, success_measure, cadence once|weekly|monthly, period_start, due_on  -- 0160, design/51
+studio_plan_waits (plan_id → studio_plans, waits_on → studio_plans; pk both)  -- 0160: the arrows on the plans map
+project_ideas (id, project_id → projects, key, noticed, evidence, evidence_href, sure, move, row_title, field_id → fields, cost_minor, cost_credits, currency, expected, pot_id, who in_house|ai|people, who_why, state open|done|waiting|dismissed, plan_id, decided_by, decided_at; unique project_id+key)  -- 0160
+business_notes (id, company_id, kind fact|preference|rule|brand, body, said, source conversation|owner|plan|venture_brief, thread_id, person_id, deleted_at; unique company_id+lower(body) while live)  -- 0160
+jobs.measures jsonb not null default '[]', jobs.access jsonb null  -- 0162, Checklist 52.3/54, design/53: how success is measured, as the owner confirmed it; the access the worker needs, each line {what, connector google|x|null, given} (null: never set, suggested from the job's words)
+terms_confirmations (id, company_id, kind post|rule, job_id null → jobs on delete cascade, rule_id null → project_rules on delete set null, via_id null → terms_confirmations, by_person_id → persons, terms jsonb, version 8..64, at; post needs job_id)  -- 0162, Checklist 54: the owner's tick: who confirmed which terms, when, in which version (sha256 of the terms); a job a Rule posts points at the Rule's tick (via_id)
+job_shortlists (job_id → jobs on delete cascade, company_id → companies, offer_id → counter_offers on delete cascade, rank, points, reasons jsonb, at; pk job_id+company_id)  -- 0162, Checklist 59.2: Pantara AI's shortlist of who asked, rewritten on every ask, with why
+confirmations.automatic text null check in ('no_answer','checks_passed')  -- 0162, Checklist 59.5: a side confirmed for it: 3 days without an answer (jobs.autoApprove), or Pantara AI within the owner's limits after every check passed (studio.buyWork)
 assistant_turn_branches (id, thread_id → assistant_threads on delete cascade, after_turn_id null, turns jsonb, first_at, created_at)  -- 0101, design/31 G9: versions of a conversation set aside by Edit and Retry, put back by ‹ ›
 site_watches (company_id → companies on delete cascade, site ≤300, person_id, markets, next_at, created_at; pk company_id + site)  -- 0130, call 2026-12-07: a site checked again every week, opt-in, three a company; its scans carry visibility_scans.weekly
 business_checks (id, company_id → companies, requested_by → persons, site, free, scan_id → visibility_scans, ai_run_id → ai_vis_runs, ai_note, google_state queued|done|no-key|not-found|failed, google jsonb, google_at, created_at)  -- 0149, Checklist 25: the first one a company asks for is free; ai_vis_runs.free (same migration) is a run asked at no credits
@@ -113,6 +125,12 @@ login_links(id uuid pk, person_id uuid → persons on delete cascade, provider t
   created_at, last_used_at null; unique (provider, subject), unique (person_id, provider))   -- 0045, design/07 §Sign-in with a provider
 social_cards(person_id uuid pk → persons on delete cascade, line text null, hobbies/causes/charities/goals text[] (≤ 12 each), place text null,
   shown jsonb {item: anyone|members|me}, posted_at null (null = only its owner sees it), updated_at)   -- 0046, the social card (call 2026-10-19)
+social_cards + looking_for text[] ⊆ (cofounder,mentor,mentee,investors,invest,collaborators,near,intro), intro_to, building, join_something bool, offer,
+  commit_hours int, commit_from date, commit_money_minor bigint, commit_currency in (GBP,EUR,USD,USDC), would_move bool, pace in (steady,fast), risk in (low,some,high),
+  setting in (in_person,remote,either), work_roles text[], sports/places text[], cofounding bool, investments jsonb ≤20, asked_at, answered text[], drafted_at
+  -- 0167: the Pantara Life card and its six first-time questions (design/58)
+work_cards(person_id uuid pk → persons, shown jsonb {line: anyone|members|me}, updated_at)   -- 0167: who sees each line of the work card (design/58)
+work_offers(id uuid pk, person_id → persons, title ≤120, price_minor bigint ≥0, currency in (GBP,EUR,USD,USDC), unit in (job,hour,day,month), position int, created_at)   -- 0167
 companies.score_detail text default 'full' check in ('full','score')   -- 0047: others read the score with its parts and changes, or the figure alone
 files.sealed boolean default false (0048: stored AES-256-GCM under a key derived from APP_KEY; core/secret.ts sealBytes)
 persons.onboarded_at timestamptz null   -- 0049: the questions after joining finished or skipped; existing persons set to the migration time
@@ -238,6 +256,13 @@ project_dependencies(project_id uuid fk, job_id uuid fk, depends_on_job_id uuid 
        pk(project_id, job_id, depends_on_job_id), check(job_id <> depends_on_job_id))
   trigger: refuse insert that creates a cycle (recursive CTE)                    (SPEC §Projects · U1)
 project_members(project_id uuid fk, company_id uuid fk, part text, invited_by uuid, state text check in ('invited','joined','left'), pk(project_id, company_id))
+project_members + sections text[] ⊆ (plans,memory,money,activity,files)   -- 0167: what an invited company may read (design/58)
+projects + closed_at timestamptz null, closed_by → persons null   -- 0167: a closed project reads, changes nothing
+project_roles(project_id → projects, person_id → persons, role in (owner,manager,member,viewer), sections text[], added_by, created_at, pk(project_id, person_id);
+  unique (project_id) where role = 'owner')   -- 0167: one owner per project; backfilled from each company's first owner
+project_brick_hands(id uuid pk, project_id, plan_id + seq | job_id, person_id | company_id, added_by, created_at; unique per brick and hand)   -- 0167: bricks given to people
+project_job_suggestions(id uuid pk, project_id, by_person_id, title ≤160, why ≤400 null, state in (waiting,taken,dismissed), decided_by null, created_at)   -- 0167
+project_comments(id uuid pk, project_id, by_person_id, body 1..1000, created_at)   -- 0167: a viewer's comments
 venture_briefs(project_id uuid pk → projects on delete cascade, company_id → companies, what/audience/positioning ≤1500 null, brand_name ≤120 null, voice ≤800 null,
   decisions jsonb array ≤30 default [], shared text[] ⊆ (what,audience,positioning,brand_name,voice,decisions,links) default all but decisions, updated_by → persons null, updated_at)
 venture_brief_proposals(id uuid pk, project_id → projects on delete cascade, company_id → companies, section in (what,audience,positioning,brand_name,voice,decision),

@@ -3,7 +3,7 @@ import type { Tx } from "./db/client";
 import { uuidv7 } from "./ids";
 import type { Actor } from "./session";
 
-export type ReportKind = "company" | "post" | "conversation" | "job";
+export type ReportKind = "company" | "post" | "conversation" | "job" | "claim";
 
 /** `subjectCompanyId` is the company the report is about: it sees a decision against it on /help and can appeal it. */
 export async function fileReport(t: Tx, actor: Actor, kind: ReportKind, subjectId: string, reason: string, evidence: Record<string, unknown> | null = null, subjectCompanyId: string | null = null): Promise<string> {

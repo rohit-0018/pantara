@@ -10,6 +10,7 @@ import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
 import { zodToJsonSchema } from "zod-to-json-schema";
+import { shortlistFor } from "@/modules/outcomes/queries";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
 import { fmt, toDecimalString, toMinor, CURRENCIES, takeRate, noFeeOnTop, TAKE_RATE_RULE } from "@/core/money";
@@ -43,7 +44,10 @@ import { makePiece, pieceOf } from "@/modules/studio/acts/piece";
 import { post as postToWire } from "@/modules/feed/acts/feed";
 import { editBlock, jobEditCard } from "./edit-card";
 import { attachPlan, type JobCard, type ProposalChange } from "@/core/agent/turns";
-import { db } from "@/core/db/client";
+import { db, tx } from "@/core/db/client";
+import { guard } from "@/core/agent/guard";
+import { logAiAction, undoOf } from "@/core/agent/ai-log";
+import { log } from "@/core/log";
 import { tierOf, isNever, type Tier } from "./tiers";
 import { clip } from "@/core/text";
 import type { BriefItem } from "@/core/ports/engine";
@@ -90,7 +94,7 @@ function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<
 
 /** Grows module by module (design/29 phase 3); tiers.ts already says what each act may be. */
 export const ACT_TOOLS: ActTool[] = [
-  defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. When you already suggested a look, colours, a name or another choice in this conversation and the member did not turn it down, write it into the objective as you said it, so the plan does not assume a different one. Costs credits unless the company uses its own model key; never posts.",
+  defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. Write the objective as the goal in their voice, a plain sentence such as \"Open a 30-seat café in Leeds with £40k of savings\", never about them (\"The member has…\") and with no notes about this conversation. When you already suggested a look, colours, a name or another choice in this conversation and the member did not turn it down, write it into the objective as you said it, so the plan does not assume a different one. Costs credits unless the company uses its own model key; never posts.",
     (i, actor) => ({ title: "Break this into jobs", lines: cutLines(i, actor), yes: "Break it down" })),
   defineTool(editRows, "Change a plan by sending only what changes: `set` changes rows by seq (any of price, currency, title, fieldId, criteria, scope, phase, dependsOn, weeks: the member's own time for the job, null for the Studio's guess), `add` adds rows (numbered on from the highest), `drop` takes rows out, `order` puts the rows in a new order first to last by seq (every row once, none before a row it waits on; numbers stay). Prices as the member says them: 100 is 100.00, null clears it. Pass the `at` studio_plan returned; after a save, use the `at` it returns. Posted rows are left as they are. The plan stays the company's own until posted.",
     (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
@@ -269,6 +273,17 @@ const SHOW_READ: ReadTool = {
     const hit = (await resultsOf(ids, actor.companyId!)).find((r) => r.workId === String(i.workId ?? ""));
     if (!hit) return { rows: 0, thin: true, sources: [], text: "Not opened: no piece made here has that workId. Call ai_results and pass one of its workIds." };
     return { rows: 1, thin: false, sources: [{ table: "studio_ai_works", id: hit.workId, label: hit.title.slice(0, 60), href: hit.href }], text: `Opened beside the conversation: "${hit.title}". Say so in one short line.` };
+  },
+};
+
+/** Pantara AI's shortlist (Checklist Part 5 item 72): the companies that did this kind of work best here, from the outcomes library. */
+const SHORTLIST_READ: ReadTool = {
+  name: "shortlist", description: "The companies that did a kind of work best on Pantara, from finished jobs: how many they finished, the share of checks passed, how often on time and the result measured after. Free. `field` is the field id (e.g. FE), `type` a job type code if known.",
+  input_schema: { type: "object", properties: { field: { type: "string", maxLength: 8 }, type: { type: "string", maxLength: 40 }, currency: { type: "string", maxLength: 4 } }, required: ["field"] },
+  async run(i, actor) {
+    const list = await shortlistFor(String(i.field ?? "").toUpperCase().slice(0, 8), i.type ? String(i.type).slice(0, 40) : null, String(i.currency ?? actor.settings?.currency ?? "GBP").toUpperCase().slice(0, 4), actor);
+    if (!list.length) return { rows: 0, thin: true, sources: [], text: "Too few finished jobs of this kind to rank anyone yet. Post it to the Market and let companies ask to take it." };
+    return { rows: list.length, thin: false, sources: list.map((c) => ({ table: "companies", id: c.companyId, label: c.name.slice(0, 60), href: `/record/${c.handle}` })), text: JSON.stringify({ shortlist: list.map((c) => ({ name: c.name, handle: c.handle, why: c.why })) }) };
   },
 };
 
@@ -530,7 +545,7 @@ const BREAK_EVEN_READ: ReadTool = {
     return { rows: 1, thin: false, sources, text: `${JSON.stringify(out)}\nSay these figures as they are, in the member's currency; a plan's upfront already holds Pantara's fee. Say what was not given (a unit cost) and any unpricedJobsLeftOut, which make the real cost higher.` };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), NEW_PROJECT_READ, PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, SEO_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), NEW_PROJECT_READ, PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, SHOW_READ, AI_VIS_READ, SEO_READ, TEMPLATE_READ, OFFER_TEMPLATE, SHORTLIST_READ, ASK_READ, REPLIES_READ, BREAK_EVEN_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief", "offer_new_project"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
@@ -589,13 +604,15 @@ export const actOf = (actName: string) => ACT_TOOLS.find((t) => t.act.actName ==
 export const NOT_HEARD = "The member did not ask for this in their own words, so it is not done or proposed. Quote what they said in `intent`.";
 const INTENT = { type: "string", description: "The member's own words that asked for this, quoted exactly from the conversation; never your own rewording." };
 
+/** The owner's own tick on the terms (Checklist 54): given on the confirm sheet or a Rule's form, never by the model on the member's behalf. */
+const theirs = (k: string) => k.startsWith("__") || k === "confirmed";
 /** The act's input as JSON schema, without what only the server sets (the company, the op id). */
 export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
   const s = zodToJsonSchema(act.input, { $refStrategy: "none", effectStrategy: "input", pipeStrategy: "input" }) as Record<string, unknown>;
   delete s.$schema;
   const props = { ...((s.properties as Record<string, unknown>) ?? {}) };
-  for (const k of Object.keys(props)) if (k.startsWith("__")) delete props[k];
-  return { ...s, properties: { ...props, intent: INTENT }, required: [...((s.required as string[]) ?? []).filter((k) => !k.startsWith("__")), "intent"] };
+  for (const k of Object.keys(props)) if (theirs(k)) delete props[k];
+  return { ...s, properties: { ...props, intent: INTENT }, required: [...((s.required as string[]) ?? []).filter((k) => !theirs(k)), "intent"] };
 }
 
 const typedPrice = (s: Record<string, unknown>) => ({ ...s, properties: { ...(s.properties as object), price: { type: "string", description: AS_WRITTEN_PRICE } } });
@@ -659,10 +676,20 @@ export function versionsSaid(said: string): number | null {
   return /^[1-5]$/.test(m[1]!) ? Number(m[1]) : NUMBER[m[1]!.toLowerCase()] ?? null;
 }
 
+/** Pantara AI's own action, kept in its log (Checklist Part 5 item 62): what it did, that it was its own work only the company sees, and the
+ *  undo where there is one. A refusal did nothing and is not kept. The log is a courtesy to the act that ran: a failure to write it is
+ *  logged, never undoes the act. */
+async function keptByAi(act: string, input: Record<string, unknown>, outcome: Outcome, ctx: TurnContext) {
+  if (!outcome.ok || !ctx.actor.companyId) return;
+  await tx((q) => logAiAction(q, { companyId: ctx.actor.companyId!, projectId: ctx.projectId ?? null, act, says: outcome.says, href: outcome.href ?? null,
+    allowed: { by: "own", why: "Its own draft, seen only by your company, asked for in the conversation." }, undo: undoOf(act, input, outcome.shows) }))
+    .catch((e: unknown) => log.error({ act, err: String(e) }, "Pantara AI's action not logged"));
+}
+
 /** One tool call from the model. Reads run; drafts run as their act; commit and money become a proposal; nothing else is reachable. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: TurnContext): Promise<Called> {
   const { intent, ...sent } = args;
-  const given = Object.fromEntries(Object.entries(sent).filter(([k]) => !k.startsWith("__"))); // a "__" key is the server's alone: __exact is Undo's, __brief is set below (QA 2026-11-14)
+  const given = Object.fromEntries(Object.entries(sent).filter(([k]) => !theirs(k))); // the tick is the owner's own; a "__" key is the server's alone: __exact is Undo's, __brief is set below (QA 2026-11-14)
   if (ctx.jobId) {
     if (!JOB_SCOPE.has(name)) return { kind: "refused", tool: name, says: name === "jobs_edit" ? "Only the poster can change this job, so nothing is written." : "This conversation is about one job; that is outside it. Start a new conversation for that." };
     const own = await db().selectFrom("jobs").select("code").where("id", "=", ctx.jobId).where("holder_company_id", "=", ctx.actor.companyId!).executeTakeFirst();
@@ -725,6 +752,11 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   const t = byName.get(name);
   if (!t) return { kind: "refused", tool: name, says: `There is no tool called ${name}.` };
   if (!intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: NOT_HEARD };
+  // what Pantara AI never does, on the server (Checklist Part 5 item 62): run at once only what is on the allowed list; a card only for what
+  // a person may say yes to; never a signature, a filing, staff or anything that cannot be undone on its own
+  const alone = t.tier === "draft" || INSTANT.has(name);
+  const verdict = guard(t.act.actName, alone ? { by: "ai", listed: true } : { by: "card" });
+  if (!verdict.ok) return { kind: "refused", tool: name, says: verdict.says };
   if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
   if (name === "studio_quoteAiWork") { const why = await notAiWork(given, ctx.actor); if (why) return { kind: "refused", tool: name, says: why };
     // one card per piece in a turn (live check 2026-11-28: a logo drew two identical "makes job 1 for 25 credits" cards)
@@ -748,6 +780,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") {
     const outcome = await t.act(input, { actor: ctx.actor, opId: null });
+    await keptByAi(t.act.actName, input, outcome, ctx);
     const made = (name === "studio_planFromDeals" || name === "studio_makePiece") && outcome.ok ? (outcome.shows as { planId?: string } | undefined)?.planId : undefined; // a plan made at once belongs to this conversation
     if (made) await attachPlan(ctx.threadId, made);
     return { kind: "did", tool: name, outcome };
@@ -755,6 +788,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (INSTANT.has(name)) {
     // the free check runs at once and only the credits card is drawn: one tap, as Claude would just do it (user 2026-11-25)
     const outcome = await t.act(input, { actor: ctx.actor, opId: null });
+    await keptByAi(t.act.actName, input, outcome, ctx);
     if (!outcome.ok) return { kind: "did", tool: name, outcome };
     const spend = (await partsAfter(t.act.actName, input, outcome.shows, ctx.actor, ctx.threadId)).find((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal");
     if (!spend) return { kind: "did", tool: name, outcome };

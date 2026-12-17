@@ -21,11 +21,11 @@ import { pair } from "@/modules/pairs/queries";
 import { openTo } from "@/modules/pairs/acts/access";
 import { requestsFor, requestsSentBy } from "@/modules/messages/queries";
 import { respondToRequest } from "@/modules/messages/acts/conversations";
-import { offer, confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
+import { confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows, makeRoom, acceptNow } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, makeRoom, acceptNow, legacyVouch } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -49,7 +49,7 @@ describe("the network", () => {
     await job(me, a); await job(me, a, "5000"); await job(a, b); await job(b, c); await job(c, d);
     await job(me, v, "100", false); // accepted, never confirmed: a line, nothing settled on it (SPEC §The network · 2)
     for (const from of [v, w]) { // V vouches on top of its job; W only vouches
-      shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: from.actor }));
+      await legacyVouch(from.actor, me.co.id);
       const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", from.co.id).executeTakeFirstOrThrow()).id;
       await confirmVouch({ vouchId: vid }, { actor: me.actor });
     }
@@ -243,7 +243,7 @@ describe("the network", () => {
     const me = await company("Counter me"); const v = await company("Counter V"); const w = await company("Counter W");
     await job(me, v, "100", false);
     for (const from of [v, w]) {
-      shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: from.actor }));
+      await legacyVouch(from.actor, me.co.id);
       const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", from.co.id).executeTakeFirstOrThrow()).id;
       await confirmVouch({ vouchId: vid }, { actor: me.actor });
     }

@@ -14,7 +14,9 @@ const { invite } = await import("../src/modules/jobs/acts/accept");
 const { create: createSociety, apply: applySociety, inviteCompany: inviteToSociety, post: roomPost } = await import("../src/modules/societies/acts/society");
 const { post: wirePost, reply: wireReply, like: wireLike, offer: wireOffer } = await import("../src/modules/feed/acts/feed");
 const { open: openConversation, send: sendMessage } = await import("../src/modules/messages/acts/conversations");
-const { offer: offerVouch, confirm: confirmVouch } = await import("../src/modules/vouches/acts/vouch");
+const { recommend } = await import("../src/modules/vouches/acts/vouch");
+// a recommendation needs a confirmed link between the two (Checklist 86); without one the seed says so and goes on
+const recommendVouch = async (input: Parameters<typeof recommend>[0], ctx: Parameters<typeof recommend>[1]) => { const o = await recommend(input, ctx); if (!o.ok) console.log(`  recommendation skipped: ${o.says}`); return o; };
 const { create: createProject, setDependency } = await import("../src/modules/projects/acts/project");
 const { optIn } = await import("../src/modules/race/acts/opt");
 const { askIntroduction, setAvailability } = await import("../src/modules/network/acts/network");
@@ -23,12 +25,12 @@ type Actor = import("../src/core/session").Actor;
 const { take } = await import("./seed-take");
 
 const COMPANIES = [
-  { handle: "demo-northwind", name: "Northwind Protocol Labs", trade: "Protocol engineering", location: "Lisbon", size: "11-50", fields: ["PR", "SC"], description: "Rollup and bridge engineering for teams that ship on a date." },
-  { handle: "demo-halide", name: "Halide Audits", trade: "Security review", location: "Berlin", size: "2-10", fields: ["SC", "RS"], description: "Manual review first, tooling second. Findings are written so a founder can read them." },
-  { handle: "demo-tessellate", name: "Tessellate Design", trade: "Product design", location: "London", size: "2-10", fields: ["FE", "DS"], description: "Interfaces for wallets and dashboards." },
-  { handle: "demo-ferro", name: "Ferro Capital", trade: "Investment", location: "Zug", size: "2-10", fields: ["CP"], description: "Seed and bridge capital for protocol teams." },
-  { handle: "demo-marrow", name: "Marrow Legal", trade: "Legal", location: "Dublin", size: "11-50", fields: ["LE"], description: "Token, entity and fundraising paperwork." },
-  { handle: "demo-ione", name: "Ione Growth", trade: "Growth and community", location: "Remote", size: "1", fields: ["GR", "CM"], description: "One person, measurable channels." },
+  { handle: "demo-northwind", industries: ["crypto.protocols", "crypto.infrastructure"], name: "Northwind Protocol Labs", trade: "Protocol engineering", location: "Lisbon", size: "11-50", fields: ["PR", "SC"], description: "Rollup and bridge engineering for teams that ship on a date." },
+  { handle: "demo-halide", industries: ["crypto.audits", "technology.cybersecurity"], name: "Halide Audits", trade: "Security review", location: "Berlin", size: "2-10", fields: ["SC", "RS"], description: "Manual review first, tooling second. Findings are written so a founder can read them." },
+  { handle: "demo-tessellate", industries: ["media.design", "technology.software"], name: "Tessellate Design", trade: "Product design", location: "London", size: "2-10", fields: ["FE", "DS"], description: "Interfaces for wallets and dashboards." },
+  { handle: "demo-ferro", industries: ["finance.vc-pe", "finance.investing"], name: "Ferro Capital", trade: "Investment", location: "Zug", size: "2-10", fields: ["FR"], description: "Seed and bridge capital for protocol teams." },
+  { handle: "demo-marrow", industries: ["professional.legal"], name: "Marrow Legal", trade: "Legal", location: "Dublin", size: "11-50", fields: ["LE"], description: "Token, entity and fundraising paperwork." },
+  { handle: "demo-ione", industries: ["media.agencies"], name: "Ione Growth", trade: "Growth and community", location: "Remote", size: "1", fields: ["GR", "CM"], description: "One person, measurable channels." },
 ];
 
 // poster → holder, field (open ones only: GR and CM are closed in seed:system), title, price in minor units. `confirmed` jobs run the whole way; `accepted` stop on a work list; the rest stay open on the market.
@@ -67,6 +69,15 @@ for (const c of COMPANIES) {
     if (fields.length) await t.insertInto("company_fields").values(fields.map((f) => ({ company_id: companyId, field_id: f, kind: "worked" as const }))).execute();
     made++;
   });
+}
+
+// each demo company's industry: a main sub-bracket and the others it works in (client checklist, item 73); only where none is set yet
+for (const c of COMPANIES) {
+  const co = await db().selectFrom("companies").select("id").where("handle", "=", c.handle).executeTakeFirst();
+  if (!co || (await db().selectFrom("company_industries").select("industry_id").where("company_id", "=", co.id).executeTakeFirst())) continue;
+  const there = new Set((await db().selectFrom("industries").select("id").where("id", "in", c.industries).execute()).map((r) => r.id));
+  const picked = c.industries.filter((i) => there.has(i));
+  if (picked.length) await db().insertInto("company_industries").values(picked.map((i, n) => ({ company_id: co.id, industry_id: i, main: n === 0, source: "picked" as const }))).execute();
 }
 
 async function actorFor(handle: string): Promise<Actor> {
@@ -165,9 +176,8 @@ if (!lived) {
   });
 
   await step("vouches", async () => {
-  const v1 = must<{ vouchId: string }>(await offerVouch({ toCompanyId: mar.companyId!, fieldId: "LE", year: 2025 }, { actor: fer }), "vouch");
-  must(await confirmVouch({ vouchId: v1.vouchId }, { actor: mar }), "confirm vouch");
-  must(await offerVouch({ toCompanyId: nw.companyId!, fieldId: "PR", year: 2024 }, { actor: tes }), "vouch 2"); // waits in Northwind's requests
+  await recommendVouch({ toCompanyId: mar.companyId!, fieldId: "LE", body: "Clear, careful legal work, delivered on time." }, { actor: fer });
+  await recommendVouch({ toCompanyId: nw.companyId!, fieldId: "PR", body: "Solid protocol engineering; they explain every trade-off." }, { actor: tes });
   });
 
   await step("project", async () => {
@@ -194,7 +204,7 @@ if (!lived) {
     await db().updateTable("jobs").set({ demo: true }).where("id", "=", dj.jobId).execute();
     must(await invite({ jobId: jobOf(nw, "Run a public RPC").id, companyId: dev.id }, { actor: nw }), "devco invite"); // on the job page and in notifications
     must(await openConversation({ toCompanyId: dev.id, body: "Saw the token page on Tessellate's record. We need the same for our explorer; are you free this quarter?" }, { actor: hal }), "devco conversation");
-    must(await offerVouch({ toCompanyId: dev.id, fieldId: "DS", year: 2025 }, { actor: fer }), "devco vouch"); // waits in Dev Co's requests
+    await recommendVouch({ toCompanyId: dev.id, fieldId: "DS", body: "Thoughtful design work that our users noticed." }, { actor: fer });
     must(await inviteToSociety({ societyId: indexers.societyId, companyId: dev.id, reason: "You index for your explorer; come in." }, { actor: nw }), "devco society invite");
     must(await wirePost({ body: "Shipped the wallet token page with Dev Co. Four lines of criteria, both ticked, no drama.", fieldId: "DS" }, { actor: tes }), "devco wire");
   });

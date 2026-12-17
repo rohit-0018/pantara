@@ -74,7 +74,8 @@ function typicalFor(rows: TypicalRow[], live: Live, fields: FieldOpt[], types: T
   return { row: whole ?? null, of: field.name };
 }
 
-export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, offer = false, fiatLabel = "bank transfer, from any bank or neobank", crypto = true, currencies = CURRENCIES, ownHandle }: {
+export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, offer = false, fiatLabel = "bank transfer, from any bank or neobank", crypto = true, currencies = CURRENCIES, ownHandle, routing }: {
+  /** where a new job is offered first, the company's switches as this job's defaults (Checklist 49-50) */ routing?: { teamFirst: boolean; knownFirst: boolean; movesOn: boolean } | null;
   /** the poster's own handle: the card says so when the job is offered to it */ ownHandle?: string | null;
   /** draw "Offer it to one company instead": a handle there sends it to that company alone (26 C-11; SPEC L149) */ offer?: boolean;
   /** the host's fiat rail in words (core/rail-words): card only where it is taken */ fiatLabel?: string;
@@ -127,7 +128,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             deadline={values.deadline} code={code} rushed={rushed(live.price, live.deadline)} onSet={() => read()} />
         </Step>
         <Step n={4} title="Who sees it and how it is paid" state={steps[3]!.state}>
-          <SeePay visibility={values.visibility} societyId={values.societyId} societies={societies} offer={offer} terms={terms} fiatLabel={fiatLabel} crypto={crypto} onSet={() => read()} />
+          <SeePay visibility={values.visibility} societyId={values.societyId} societies={societies} offer={offer} routing={offer ? routing ?? { teamFirst: true, knownFirst: true, movesOn: true } : null} terms={terms} fiatLabel={fiatLabel} crypto={crypto} onSet={() => read()} />
         </Step>
         <Step n={5} title="How its card looks" state={steps[4]!.state}>
           <CardBgPicker value={values.cardBg ?? ""} hue={field?.hue} />

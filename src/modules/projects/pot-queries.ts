@@ -14,12 +14,12 @@ export type PotChange = { id: string; at: Date; name: string; says: string; who:
 
 /** The plans that belong to a project, as the project page reads them: its project_id, or a project conversation that cut them. */
 type Q = ReturnType<typeof db> | Tx;
-async function projectPlans(q: Q, projectId: string, companyId: string) {
-  return q.selectFrom("studio_plans as p").select(["p.id", "p.objective", "p.rows"]).where("p.company_id", "=", companyId)
+export async function projectPlans(q: Q, projectId: string, companyId: string) {
+  return q.selectFrom("studio_plans as p").select(["p.id", "p.objective", "p.rows", "p.economics"]).where("p.company_id", "=", companyId)
     .where((eb) => eb.or([eb("p.project_id", "=", projectId), eb.exists(eb.selectFrom("assistant_threads as t").select("t.id").whereRef("t.company_id", "=", "p.company_id").where("t.project_id", "=", projectId).where(sql<boolean>`p.id = any(t.plan_ids)`))]))
     .orderBy("p.created_at").execute();
 }
-const postedOf = (rows: unknown) => (Array.isArray(rows) ? rows : []).flatMap((r: { postedJobId?: string | null }) => (r?.postedJobId ? [r.postedJobId] : []));
+export const postedOf = (rows: unknown) => (Array.isArray(rows) ? rows : []).flatMap((r: { postedJobId?: string | null }) => (r?.postedJobId ? [r.postedJobId] : []));
 
 export async function potsOf(projectId: string, actor: Actor | null, now = new Date()) {
   const co = actor?.companyId;

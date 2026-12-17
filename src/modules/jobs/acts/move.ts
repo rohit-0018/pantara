@@ -12,7 +12,7 @@ import type { Tx } from "@/core/db/client";
 import { waitsOnPoster } from "@/core/trust";
 import { fmtDate } from "@/core/when";
 import { fmt } from "@/core/money";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, DeliverInput, DELIVERY_TYPES, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure, CANNOT_TAKE_WORK, THIS_CANNOT_TAKE_WORK } from "../schema";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, DeliverInput, DELIVERY_TYPES, TickCriterionInput, ConfirmInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure, CANNOT_TAKE_WORK, THIS_CANNOT_TAKE_WORK } from "../schema";
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
  *  closes as withdrawn, and a receiver already asked hears it no longer applies (review 23 R-2). Returns how many closed. */
@@ -267,7 +267,7 @@ export const tickCriterion = defineAct({
 
 export const confirm = defineAct({
   name: "jobs.confirm",
-  input: NoteInput,
+  input: ConfirmInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
@@ -284,8 +284,8 @@ export const confirm = defineAct({
     // confirming is ticking every criterion on this side: the ones not ticked one by one are ticked now, with this person and time
     const criteria = (job.criteria as unknown[]) ?? [];
     if (criteria.length) await tx.insertInto("criterion_ticks").values(criteria.map((_, i) => ({ job_id: job.id, criterion: i, by_company_id: actor.companyId!, by_person_id: actor.personId }))).onConflict((oc) => oc.doNothing()).execute();
-    await tx.insertInto("confirmations").values({ job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, note: input.note ?? null }).execute();
-    await emit({ name: "job.confirmed_by", subjectType: "job", subjectId: job.id, data: { code: job.code, byCompanyId: actor.companyId } });
+    await tx.insertInto("confirmations").values({ job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, note: input.note ?? null, automatic: input.__auto ?? null }).execute();
+    await emit({ name: "job.confirmed_by", subjectType: "job", subjectId: job.id, data: { code: job.code, byCompanyId: actor.companyId, ...(input.__auto && { automatic: input.__auto }) } });
     const both = await tx.selectFrom("confirmations").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "=", job.id).executeTakeFirstOrThrow();
     const other = actor.companyId === job.company_id ? job.holder_company_id! : job.company_id;
     if (Number(both.n) < 2) {

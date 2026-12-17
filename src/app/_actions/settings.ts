@@ -8,6 +8,7 @@ import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accoun
 import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership, leaveCompany } from "@/modules/companies/acts/members";
 import { updateCompany, setFields, changeHandle } from "@/modules/companies/acts/company";
 import { setModelKey, removeModelKey } from "@/modules/companies/acts/model-key";
+import { setIndustries, fillIndustryFromCodes } from "@/modules/companies/acts/industry";
 import { disconnectLogin } from "@/modules/accounts/acts/login-links";
 import { saveSocialCard, postSocialCard } from "@/modules/accounts/acts/cards";
 import { SOCIAL_KEYS, listFrom } from "@/modules/accounts/cards";
@@ -27,6 +28,19 @@ export async function companyAction(_: Outcome | null, d: FormData): Promise<Out
 }
 export async function fieldsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setFields({ worked: d.getAll("worked").map(String), wanted: d.getAll("wanted").map(String) });
+}
+/** The company's industry (client checklist, item 73): one main sub-bracket, up to two more, and Something else in its own words. */
+export async function industryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const main = opt(d, "industry_main");
+  return setIndustries({ main, more: d.getAll("industry_more").map(String).filter((x) => x && x !== main), other: opt(d, "industry_other") });
+}
+/** The registered activity codes fill the industry in (item 74.2): read from Companies House, or typed in one of the three lists. */
+export async function industryCodesAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  if (str(d, "from") === "register") return fillIndustryFromCodes({});
+  const scheme = (opt(d, "scheme") ?? "sic") as "sic" | "nace" | "naics";
+  const codes = (str(d, "codes") ?? "").split(/[\s,;]+/).filter(Boolean).slice(0, 8).map((code) => ({ scheme, code }));
+  if (!codes.length) return { ok: false, refused: true, says: "Type at least one activity code.", code: "no-codes", field: "codes" };
+  return fillIndustryFromCodes({ codes });
 }
 export async function handleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return changeHandle({ handle: str(d, "handle") }); }
 export async function passwordAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return changePassword({ current: str(d, "current"), next: str(d, "next") }); }

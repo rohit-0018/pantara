@@ -56,7 +56,7 @@ describe("the assistant's charts, through ask", () => {
     const me = await company("Charted"); const other = await company("Payer");
     await settle(other, me, "1000"); await settle(other, me, "2000");
     const score = await TOOLS.find((t) => t.name === "my_score")!.run({}, me.actor);
-    expect(score.chart).toMatchObject({ kind: "bars", unit: "points", rows: [{ label: "Identity", max: "20" }, { label: "Profile", max: "30" }, { label: "Delivery", max: "50" }, { label: "Paying", max: "25" }] });
+    expect(score.chart).toMatchObject({ kind: "bars", unit: "points", rows: [{ label: "Checked officially", max: "25" }, { label: "Confirmed by clients", max: "60" }, { label: "Confirmed by people", max: "15" }, { label: "Paying on time", max: "20" }] }); // Checklist 69: a company that has posted under three jobs only takes work, so clients count to 60
     expect(score.text).not.toContain(CHART_NOTE); // the rules engine says the text as it is: the note is only for a model
     expect(forModel(score).endsWith(CHART_NOTE)).toBe(true);
     expect(forModel({ ...score, thin: true })).toBe(score.text);
@@ -70,7 +70,7 @@ describe("the assistant's charts, through ask", () => {
       const s = shows(a) as { threadId: string; charts: { kind: string; unit: string; rows: { label: string; value: string }[] }[] };
       expect(s.charts).toHaveLength(1);
       expect(s.charts[0]).toMatchObject({ kind: "bars", unit: "points" });
-      expect(s.charts[0]!.rows.map((r) => r.label)).toEqual(["Identity", "Profile", "Delivery", "Paying"]);
+      expect(s.charts[0]!.rows.map((r) => r.label)).toEqual(["Checked officially", "Confirmed by clients", "Confirmed by people", "Paying on time"]);
       const kept = (await thread(s.threadId, me.co.id, me.p.id))!.turns;
       expect(kept[0]!.charts).toEqual([]);
       expect(kept[1]!.charts).toEqual(s.charts);
