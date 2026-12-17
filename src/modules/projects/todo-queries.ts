@@ -31,7 +31,8 @@ export async function todoOf(project: { id: string; code: string; title: string;
       .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.delivered_at"])
       .where("pj.project_id", "=", project.id).where("j.company_id", "=", project.company_id).where("j.state", "in", ["open", "delivered"]).execute(),
     db().selectFrom("project_jobs as pj").innerJoin("counter_offers as o", "o.job_id", "pj.job_id").innerJoin("companies as c", "c.id", "o.by_company_id")
-      .select(["o.job_id", "o.price", "o.currency", "c.name", "c.score"]).where("pj.project_id", "=", project.id).where("o.state", "=", "proposed").execute(),
+      .leftJoin("job_shortlists as s", (j) => j.onRef("s.offer_id", "=", "o.id")) // Pantara AI's order and reasons (Checklist 59.2)
+      .select(["o.job_id", "o.price", "o.currency", "c.name", "c.score", "s.rank", "s.reasons"]).where("pj.project_id", "=", project.id).where("o.state", "=", "proposed").execute(),
     db().selectFrom("project_rules").select(["id", "watch", "work_title", "held_why"]).where("project_id", "=", project.id).where("active", "=", true).where("waiting", "=", true).execute(),
     db().selectFrom("project_ideas").select(["id", "move", "noticed", "cost_minor", "cost_credits", "currency", "expected", "who", "created_at"]).where("project_id", "=", project.id).where("state", "=", "waiting").execute(),
   ]);
@@ -39,17 +40,18 @@ export async function todoOf(project: { id: string; code: string; title: string;
   for (const j of jobs) {
     const mine = asks.filter((a) => a.job_id === j.id);
     if (j.state === "open" && mine.length) {
-      const best = [...mine].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0]!;
+      const best = [...mine].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || (b.score ?? -1) - (a.score ?? -1))[0]!;
+      const why = Array.isArray(best.reasons) ? (best.reasons as string[]) : [];
       out.push({ ...p, key: `decide:${j.id}`, kind: "decide", title: `Pick who does "${j.title}"`, about: `${mine.length} ${mine.length === 1 ? "company asks" : "companies ask"} to take it.`,
         options: mine.slice(0, 4).map((a) => `${a.name}${a.price != null ? ` at ${fmt(BigInt(a.price), a.currency)}` : ""}`),
-        recommendation: best.score != null ? `${best.name}: the strongest record of those asking (score ${best.score}).` : `${best.name} asked first.`,
+        recommendation: why.length ? `Pantara AI's pick, ${best.name}: ${why.slice(0, 3).join("; ")}.` : best.score != null ? `${best.name}: the strongest record of those asking (score ${best.score}).` : `${best.name} asked first.`,
         cost: withFee(BigInt(j.price), j.currency), deadline: j.deadline ? new Date(j.deadline as unknown as string) : null,
         answers: [{ label: `Choose ${best.name}`, href: `/jobs/${j.code}#asks`, recommended: true }, { label: "See everyone", href: `/jobs/${j.code}#asks` }] });
     }
     if (j.state === "delivered") {
       const by = j.delivered_at ? new Date(new Date(j.delivered_at as unknown as string).getTime() + AUTO_APPROVE_DAYS * DAY) : null;
       out.push({ ...p, key: `sign:${j.id}`, kind: "sign_off", title: `Sign off "${j.title}"`, about: "The work is delivered. Check it against what was agreed.",
-        options: ["Confirm and pay", "Ask for changes"], recommendation: "Open the delivery and tick each check; confirm when they all hold.",
+        options: ["Confirm and pay", "Ask for changes"], recommendation: `Open the delivery and tick each check; confirm when they all hold. With no answer by the date shown it is approved and paid automatically.`,
         cost: withFee(BigInt(j.price), j.currency), deadline: by,
         answers: [{ label: "Check and confirm", href: `/jobs/${j.code}#deliver`, recommended: true }, { label: "Ask for changes", href: `/jobs/${j.code}#deliver` }] });
     }

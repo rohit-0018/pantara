@@ -33,6 +33,7 @@ import { kinPlans, ownBrandFirst, siteLogo, aiWorksOf } from "./ai-queries";
 import { heldNow, HELD_LOOK_MS, HELD_WAIT_MS, type HeldRow } from "./held";
 import { postPlan } from "./acts/plan";
 import { postRuleWork } from "./acts/rules";
+import { buyWork } from "./buy-work";
 import { actorForSeat } from "@/core/session";
 import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
@@ -424,7 +425,7 @@ export async function postHeld(payload: Record<string, unknown>, cursor: unknown
     if (!actor) return { done: true }; // they left the company or were suspended: nothing is posted in their name
     const hold = payload.hold === "on_post" || payload.hold === "on_accept" || payload.hold === "none" ? payload.hold : undefined;
     const to = (Array.isArray(payload.to) ? payload.to as HeldTo[] : []).filter((t) => h.ready.includes(Number(t.seq)));
-    const o = await postPlan({ planId, seqs: h.ready, ...(hold && { hold }), ...(to.length && { __to: to }) }, { actor });
+    const o = await postPlan({ planId, seqs: h.ready, ...(hold && { hold }), ...(to.length && { __to: to }), confirmed: payload.confirmed === true }, { actor }); // ticked when they were held (studio.postAfterAi)
     if (!o.ok && o.code !== "none") await tell(`${h.ready.length === 1 ? "A job" : `${h.ready.length} jobs`} waiting on Pantara AI ${h.ready.length === 1 ? "was" : "were"} not posted`, `${named(h.ready)}: ${o.says} Post ${h.ready.length === 1 ? "it" : "them"} from the project.`);
   }
   const over = now.getTime() - Date.parse(String(payload.since ?? now.toISOString())) > HELD_WAIT_MS;
@@ -487,3 +488,5 @@ export async function ruleStart(payload: Record<string, unknown>, jobId?: string
   }
 }
 registerJob("studio.ruleStart", (payload, { jobId }) => ruleStart(payload, jobId));
+/** studio.buyWork — Pantara AI approves a shortlisted asker and releases checked work, each within the owner's limits (Checklist 59.3, 59.5). */
+registerJob("studio.buyWork", async () => { const r = await buyWork(); if (r.approved.length || r.asked.length || r.released.length) log.info(r, "pantara ai bought work"); });

@@ -44,8 +44,8 @@ describe("locked jobs", () => {
     const l = await locksOf(db(), s.c, { id: s.id, project_id: null, rows: Array.from({ length: 11 }, (_, i) => row(i + 1)) });
     expect([...l.locked]).toEqual([10, 11]);
     expect(l.says).toBe("Free holds 9 jobs a project, so 2 jobs are locked; Operator on Plans opens them.");
-    expect(await postPlan({ planId: s.id, seqs: [10] }, { actor: s.actor })).toMatchObject({ ok: false, code: "locked", says: "Row 10 is locked. Free holds 9 jobs a project, so 2 jobs are locked; Operator on Plans opens them." });
-    shows(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })); // an open one posts as before
+    expect(await postPlan({ confirmed: true, planId: s.id, seqs: [10] }, { actor: s.actor })).toMatchObject({ ok: false, code: "locked", says: "Row 10 is locked. Free holds 9 jobs a project, so 2 jobs are locked; Operator on Plans opens them." });
+    shows(await postPlan({ confirmed: true, planId: s.id, seqs: [1] }, { actor: s.actor })); // an open one posts as before
     await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", s.c).execute();
     expect((await locksOf(db(), s.c, { id: s.id, project_id: null, rows: Array.from({ length: 11 }, (_, i) => row(i + 1)) })).locked.size).toBe(0);
   });

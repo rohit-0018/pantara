@@ -35,7 +35,7 @@ describe("jobs held for a Pantara AI piece", () => {
   it("are handed to the server with the hold and route confirmed, and the member is told they can leave", async () => {
     // @spec design/35 · held rows post from the server (client checklist 2026-12-14)
     const s = await setUp();
-    const o = await postAfterAi({ planId: s.plan, seqs: [2, 3], hold: "on_post" }, { actor: s.actor });
+    const o = await postAfterAi({ confirmed: true, planId: s.plan, seqs: [2, 3], hold: "on_post" }, { actor: s.actor });
     expect(shows(o)).toEqual({ seqs: [2, 3] });
     expect(o.ok && o.says).toBe("Rows 2, 3 post once their Pantara AI piece is done; you can leave this page.");
     expect(await s.queued()).toEqual([expect.objectContaining({ seqs: [2, 3], hold: "on_post", personId: s.p.id, companyId: s.co.id })]);
@@ -44,7 +44,7 @@ describe("jobs held for a Pantara AI piece", () => {
   it("waits while the piece is being made, then posts every row as the member once it is done", async () => {
     // @spec design/35 · held rows post from the server (client checklist 2026-12-14)
     const s = await setUp();
-    shows(await postAfterAi({ planId: s.plan, seqs: [2, 3], hold: "on_post" }, { actor: s.actor }));
+    shows(await postAfterAi({ confirmed: true, planId: s.plan, seqs: [2, 3], hold: "on_post" }, { actor: s.actor }));
     const [payload] = await s.queued();
     expect(await postHeld(payload!, undefined)).toEqual({ done: false, cursor: [2, 3], delayMs: 60_000 });
     expect(await s.jobsPosted()).toEqual([]);
@@ -60,7 +60,7 @@ describe("jobs held for a Pantara AI piece", () => {
   it("lets a row go with one notice when its piece stopped, and never tells twice", async () => {
     // @spec design/35 · held rows post from the server (client checklist 2026-12-14)
     const s = await setUp();
-    shows(await postAfterAi({ planId: s.plan, seqs: [2] }, { actor: s.actor }));
+    shows(await postAfterAi({ confirmed: true, planId: s.plan, seqs: [2] }, { actor: s.actor }));
     const [payload] = await s.queued();
     await s.piece("failed");
     expect(await postHeld(payload!, [2])).toEqual({ done: true });
@@ -76,7 +76,7 @@ describe("jobs held for a Pantara AI piece", () => {
     const s = await setUp();
     const m = await makePerson();
     await db().insertInto("memberships").values({ id: uuidv7(), person_id: m.id, company_id: s.co.id, role: "manager" }).execute();
-    shows(await postAfterAi({ planId: s.plan, seqs: [2] }, { actor: await actorFor(m.id, s.co.id, "manager") }));
+    shows(await postAfterAi({ confirmed: true, planId: s.plan, seqs: [2] }, { actor: await actorFor(m.id, s.co.id, "manager") }));
     const [payload] = await s.queued();
     await s.piece("done");
     await db().updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", m.id).where("company_id", "=", s.co.id).execute();
@@ -87,7 +87,7 @@ describe("jobs held for a Pantara AI piece", () => {
   it("stops waiting after a day and says so", async () => {
     // @spec design/35 · held rows post from the server (client checklist 2026-12-14)
     const s = await setUp();
-    shows(await postAfterAi({ planId: s.plan, seqs: [2] }, { actor: s.actor }));
+    shows(await postAfterAi({ confirmed: true, planId: s.plan, seqs: [2] }, { actor: s.actor }));
     const [payload] = await s.queued();
     expect(await postHeld(payload!, [2], new Date(Date.now() + 25 * 3600_000))).toEqual({ done: true });
     expect((await s.notices())[0]!.body).toContain("is not done yet");
@@ -96,9 +96,9 @@ describe("jobs held for a Pantara AI piece", () => {
   it("refuses rows that are Pantara AI's own, and another company's plan", async () => {
     // @spec design/35 · held rows post from the server (client checklist 2026-12-14)
     const s = await setUp();
-    expect(await postAfterAi({ planId: s.plan, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: false, code: "none" });
+    expect(await postAfterAi({ confirmed: true, planId: s.plan, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: false, code: "none" });
     const other = await makePerson(); const co = await makeCompany(other.id);
-    expect(await postAfterAi({ planId: s.plan, seqs: [2] }, { actor: await actorFor(other.id, co.id, "owner") })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await postAfterAi({ confirmed: true, planId: s.plan, seqs: [2] }, { actor: await actorFor(other.id, co.id, "owner") })).toMatchObject({ ok: false, code: "not-found" });
     expect(await s.queued()).toEqual([]);
   });
 });

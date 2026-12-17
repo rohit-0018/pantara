@@ -1,6 +1,7 @@
 "use server";
 import { attachRaiseDocument, removeRaiseDocument } from "@/modules/jobs/acts/raise-docs";
 import { setPipeline } from "@/modules/jobs/acts/pipeline";
+import { setAccess } from "@/modules/jobs/acts/access";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
@@ -118,3 +119,11 @@ export async function setPipelineAction(_: Outcome | null, d: FormData): Promise
   return setPipeline({ jobId: str(d, "jobId"), stage: str(d, "stage"), note: opt(d, "note") ?? "", remindOn: opt(d, "remindOn") ?? null });
 }
 
+/** The access lines on the job page's "Ready to work" panel: each line's words, its connection and whether it is given; "none" says nothing is needed. */
+export async function setAccessAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  if (d.get("none") === "on") return setAccess({ jobId: str(d, "jobId"), lines: [] });
+  const what = d.getAll("what").map((v) => String(v).trim()).slice(0, 8), conn = d.getAll("connector").map(String), given = new Set(d.getAll("given").map(String));
+  const extra = opt(d, "add")?.trim();
+  const lines = what.flatMap((w, i) => (w ? [{ what: w, connector: conn[i] === "google" || conn[i] === "x" ? (conn[i] as "google" | "x") : null, given: given.has(String(i)) }] : []));
+  return setAccess({ jobId: str(d, "jobId"), lines: extra ? [...lines, { what: extra, connector: null, given: d.get("addGiven") === "on" }] : lines });
+}

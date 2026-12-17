@@ -9,6 +9,7 @@ import { emitEvent } from "@/core/events";
 import { trustOf } from "@/core/trust";
 import { licenceNote } from "./post";
 import { whyCannotHold, otherSideOf, bothSidesWords } from "../hold-gate";
+import { notReadyWhy } from "../ready-gate";
 import { closeWaiting } from "./move";
 import { canReach, pastDeadline, PAST_DEADLINE } from "../reach";
 import { stepNote, stepWords } from "@/modules/projects/queries";
@@ -47,6 +48,8 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   const posterSide = await otherSideOf(tx, actor.personId, job.company_id); // one person never on both sides of a job (27 S-4)
   if (posterSide) throw new Refused(bothSidesWords(posterSide), "both-sides");
   if (via.check) return job; // every reason it could not be taken is checked; a request stops here and writes nothing of the job's
+  const notReady = await notReadyWhy(tx, job.id); // a job posted from confirmed terms reaches a person only once it is ready (Checklist 52)
+  if (notReady) throw new Refused(notReady, "not-ready");
   const now = new Date();
   await tx.updateTable("jobs").set({ holder_company_id: actor.companyId!, state: "accepted", accepted_at: now }).where("id", "=", job.id).execute();
   await tx.updateTable("job_invitations").set({ state: "accepted" }).where("job_id", "=", job.id).where("state", "=", "sent").where("company_id", "=", actor.companyId!).execute(); // taken with Accept rather than "Accept the offer": the offer is answered all the same
@@ -171,6 +174,8 @@ export const decideCounterOffer = defineAct({
     if (step) throw new Refused(`The offer cannot be accepted yet. ${stepWords(step).replace("It can be taken once", "It can be accepted once").replace("; save it to find it again", "")}`, "blocked-step");
     // a new price never lands on money already held or on a reference already issued; the poster refuses or re-posts instead (gap P2-10)
     if (offer.price !== null && BigInt(offer.price) !== BigInt(job.price)) { const locked = await priceLocked(tx, job.id, true); if (locked) throw new Refused(locked.says, locked.code); }
+    const notReady = await notReadyWhy(tx, job.id); // nobody is approved onto a job that is not ready (Checklist 52)
+    if (notReady) throw new Refused(notReady, "not-ready");
     // accepting their terms writes the new price and deadline and makes them the holder, in one transaction (design/04 §Counter-offer)
     await tx.updateTable("jobs").set({ price: offer.price ?? job.price, deadline: offer.deadline ?? job.deadline }).where("id", "=", job.id).execute();
     await tx.updateTable("counter_offers").set({ state: "accepted", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();

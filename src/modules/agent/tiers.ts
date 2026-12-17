@@ -80,7 +80,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "jobs.invite": "commit", "jobs.ask": "commit", "jobs.answer": "commit",
   "jobs.askChange": "commit", "jobs.decideChange": "commit", "jobs.withdrawChange": "commit", // a taken job's terms, both sides agreeing (Checklist 14)
   "jobs.counterOffer": "commit", "jobs.withdrawCounterOffer": "commit", "jobs.respondToInvitation": "commit",
-  "jobs.deliver": "commit", "jobs.tickCriterion": "commit",
+  "jobs.deliver": "commit", "jobs.tickCriterion": "commit", "jobs.setAccess": "commit", // the access a worker needs, said given (Checklist 52)
   "jobs.proposeHandOn": "commit", "jobs.respondToHandOn": "commit", "jobs.decideHandOn": "commit", "jobs.withdrawHandOn": "commit",
   "jobs.accept": "money", "jobs.pickWinner": "money", "jobs.enter": "commit", "jobs.withdrawEntry": "commit", "jobs.decideCounterOffer": "money", "jobs.confirm": "money", "jobs.dispute": "money",
   "jobs.handBack": "money", "jobs.takeBack": "money", "jobs.cancel": "money", "jobs.cancelTogether": "money", "jobs.withdraw": "money",

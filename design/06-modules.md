@@ -331,6 +331,19 @@ withdrawal refuses once entries are in; `jobs.expire` skips one with entries (it
 (`#entries`), `ui/CompetitionMark.tsx` on the card and page. Ops Watch lists competitions closed more than `UNPICKED_DAYS` (14) with entries
 and no winner. Tests: `jobs/__tests__/competition.test.ts`.
 
+### Ready jobs and Pantara AI buying work (2026-12-17; Checklist 52-54, 59; 0162; design/53)
+
+- Reads: `core/readiness` (`judge`, `readyFactsOfJob`, the terms' version), `core/job-terms` (`recordTerms`, `termsOfJob`, `ruleTick`),
+  `jobs/ready-gate` (`notReadyWhy`: the start gate for jobs posted under a tick), `jobs/ready-queries` (`readyPanelOf`: the owner from posting,
+  the holder from acceptance, nobody else), `jobs/shortlist-queries` (`shortlistOf`: the owner only).
+- Act: `jobs.setAccess` (poster; tier commit). `jobs.accept`/`jobs.decideCounterOffer` refuse `not-ready`; `jobs.confirm` takes the server-only
+  `__auto: "checks_passed"`.
+- Listeners (`jobs/events`): the shortlist on every ask (`job_shortlists`), the delivery check on `job.delivered` (`job.delivery_checked`).
+- Background (`jobs/jobs`): `jobs.chase` (hourly: pay in, halfway, a day before; once each, `job.chased`), `jobs.autoApprove` (hourly: 3 days
+  after delivery, `confirmations.automatic = 'no_answer'`). `studio.buyWork` (every 15 minutes; studio composes jobs and projects' pots):
+  approve the first pick within the pot's per-item limit in the owner's seat, else ask once (`job.ai_approved`, `job.ai_asked`); confirm a
+  delivery whose checks passed within the limit (`job.ai_released`).
+
 ## 8. `projects` — §Projects (8+5)
 
 Acts: `projects.create`, `projects.addJob`, `projects.removeJob`, `projects.reorder`,

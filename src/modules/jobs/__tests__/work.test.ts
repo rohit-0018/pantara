@@ -332,7 +332,7 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
     const j = await jobByCode(code, poster.actor);
     expect(j!.state).toBe("confirmed");
     expect(j!.confirmed_at).toBeInstanceOf(Date);
-    expect((await historyOf(jobId)).map((e) => e.name)).toEqual(["job.posted", "job.take_requested", "job.counter_decided", "job.accepted", "job.delivered", "job.confirmed_by", "job.confirmed_by", "job.confirmed"]); // asked, approved, then the road (0082)
+    expect((await historyOf(jobId)).map((e) => e.name)).toEqual(["job.posted", "job.take_requested", "job.counter_decided", "job.accepted", "job.delivered", "job.delivery_checked", "job.confirmed_by", "job.confirmed_by", "job.confirmed"]); // asked, approved, then the road (0082); Pantara AI checks the delivery (design/53)
     expect(await notices(holder.p.id)).toContain("job.confirmed");
     expect((await workList(poster.co.id)).done.map((r) => r.code)).toEqual([code]);
     expect(await dispute({ jobId, reason: "Nope" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-delivered" });

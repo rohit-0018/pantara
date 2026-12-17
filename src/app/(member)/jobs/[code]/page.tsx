@@ -57,6 +57,9 @@ import { jobChangesOf } from "@/modules/jobs/change-queries";
 import { Extras } from "@/modules/money/ui/Extras";
 import { extrasOf } from "@/modules/money/extra-queries";
 import { RaisePipeline } from "@/modules/jobs/ui/job/RaisePipeline";
+import { ReadyToWork } from "@/modules/jobs/ui/job/ReadyToWork";
+import { readyPanelOf } from "@/modules/jobs/ready-queries";
+import { shortlistOf } from "@/modules/jobs/shortlist-queries";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -112,6 +115,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields, shared] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ jobId: job.id, posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields(), job.viewerIsHolder ? briefForHolder(job.id, actor) : null]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
+  const ready = job.kind !== "competition" && job.field_id !== "CP" ? await readyPanelOf(job.id, actor) : null; // a prize and a raise are not work handed to a person
   // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
   const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
   const raiseDocs = job.field_id === "CP" ? await raiseDocumentsOf(job.id) : null; // a raise's documents (0116, Capital Tab)
@@ -121,6 +125,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const rateWhy = !ratings ? null : job.viewerIsPoster ? "Checked investors rate your raise here; you read what they say, without their names." : !actor?.companyId ? null : !ratings.looked ? "Rating is for investors who read the raise while it was open." : null;
   // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
   const offers = job.viewerIsPoster && job.state === "open" && !job.holder_company_id ? (await offersOf(job.id, actor)).filter((o) => o.state === "proposed") : [];
+  const picks = offers.length ? await shortlistOf(job.id, actor) : []; // Pantara AI's order and its reasons (Checklist 59.2)
   const offerStats = await offerersOf(offers.map((o) => o.by_company_id), job.field_id, actor); // a step of a project that waits on another, said to whoever could take it (QA D8)
   const comps = await settledByCodes(typical.sample.filter((c) => c !== job.code).slice(0, 6), actor);
   const tz = actor?.settings ?? DEFAULT_FMT;
@@ -339,6 +344,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 </div>
               </div>
 
+          {/* "Ready to work" (Checklist 52-53): the brief, the draft, the access, done, the money and the date, for the worker from approval on and for the owner with what is missing */}
+          {ready && <div className="jp-rise min-w-0 max-lg:-order-1"><ReadyToWork p={ready} gate={canPost.ok && actor ? allowed(actor, "company.act", null) : canPost} tz={tz} /></div>}
           {/* a competition's entries, and a raise's risk warning and ratings: each rises in like the sections under it */}
           {comp && <div className="jp-rise min-w-0"><Competition job={job} e={comp} funded={hold?.state === "held" || hold?.state === "released"} open={compOpen} closed={!compOpen} gate={sayOnce(actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." })} canEnter={enterGate ?? null} tz={tz} /></div>}
           {pipe && <div className="jp-rise min-w-0"><RaisePipeline jobId={job.id} pro={pipe.pro} row={pipe.row} gate={actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." }} /></div>}
@@ -666,7 +673,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           </Card>
           {/* the decision first (2026-10-28): the offers waiting and this reader's own moves at the rail's top, where #act lands;
               who is on it and what happens on its own follow, context under decision */}
-          {offers.length > 0 && <div className={clsx("grid min-w-0", lift && "max-lg:order-first")}><OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} /></div>}
+          {offers.length > 0 && <div className={clsx("grid min-w-0", lift && "max-lg:order-first")}><OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} picks={picks} notReady={ready?.terms && !ready.readiness.ready ? "Nobody can be approved until the job is ready to work." : null} /></div>}
 
           <Card id="act" tabIndex={-1} className={clsx("mk-lift grid gap-4 scroll-mt-24", lift && "max-lg:order-first")}>
             {/* this reader's moves (2026-11-25 restyle): the title beside its sign in the brand's tint; the folded moves are rows (Fold) */}

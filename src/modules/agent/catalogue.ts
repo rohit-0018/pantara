@@ -589,13 +589,15 @@ export const actOf = (actName: string) => ACT_TOOLS.find((t) => t.act.actName ==
 export const NOT_HEARD = "The member did not ask for this in their own words, so it is not done or proposed. Quote what they said in `intent`.";
 const INTENT = { type: "string", description: "The member's own words that asked for this, quoted exactly from the conversation; never your own rewording." };
 
+/** The owner's own tick on the terms (Checklist 54): given on the confirm sheet or a Rule's form, never by the model on the member's behalf. */
+const theirs = (k: string) => k.startsWith("__") || k === "confirmed";
 /** The act's input as JSON schema, without what only the server sets (the company, the op id). */
 export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
   const s = zodToJsonSchema(act.input, { $refStrategy: "none", effectStrategy: "input", pipeStrategy: "input" }) as Record<string, unknown>;
   delete s.$schema;
   const props = { ...((s.properties as Record<string, unknown>) ?? {}) };
-  for (const k of Object.keys(props)) if (k.startsWith("__")) delete props[k];
-  return { ...s, properties: { ...props, intent: INTENT }, required: [...((s.required as string[]) ?? []).filter((k) => !k.startsWith("__")), "intent"] };
+  for (const k of Object.keys(props)) if (theirs(k)) delete props[k];
+  return { ...s, properties: { ...props, intent: INTENT }, required: [...((s.required as string[]) ?? []).filter((k) => !theirs(k)), "intent"] };
 }
 
 const typedPrice = (s: Record<string, unknown>) => ({ ...s, properties: { ...(s.properties as object), price: { type: "string", description: AS_WRITTEN_PRICE } } });
@@ -662,7 +664,7 @@ export function versionsSaid(said: string): number | null {
 /** One tool call from the model. Reads run; drafts run as their act; commit and money become a proposal; nothing else is reachable. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: TurnContext): Promise<Called> {
   const { intent, ...sent } = args;
-  const given = Object.fromEntries(Object.entries(sent).filter(([k]) => !k.startsWith("__"))); // a "__" key is the server's alone: __exact is Undo's, __brief is set below (QA 2026-11-14)
+  const given = Object.fromEntries(Object.entries(sent).filter(([k]) => !theirs(k))); // the tick is the owner's own; a "__" key is the server's alone: __exact is Undo's, __brief is set below (QA 2026-11-14)
   if (ctx.jobId) {
     if (!JOB_SCOPE.has(name)) return { kind: "refused", tool: name, says: name === "jobs_edit" ? "Only the poster can change this job, so nothing is written." : "This conversation is about one job; that is outside it. Start a new conversation for that." };
     const own = await db().selectFrom("jobs").select("code").where("id", "=", ctx.jobId).where("holder_company_id", "=", ctx.actor.companyId!).executeTakeFirst();

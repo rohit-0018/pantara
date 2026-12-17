@@ -203,7 +203,7 @@ describe("the Studio", () => {
     const piece = uuidv7(); const theirs = uuidv7(); const colleague = uuidv7(); const mate = await makePerson();
     await db().insertInto("studio_plans").values([{ id: piece, company_id: me.co.id, person_id: me.p.id, objective: "Website for the protocol", state: "draft", path: "piece", rows: "[]" }, { id: theirs, company_id: them.co.id, person_id: them.p.id, objective: "Their logo", state: "draft", path: "piece", rows: "[]" },
       { id: colleague, company_id: me.co.id, person_id: mate.id, objective: "A colleague's poster", state: "draft", path: "piece", rows: "[]" }]).execute();
-    const out = await postPlan({ planId, pieces: [piece, theirs, colleague] }, { actor: me.actor });
+    const out = await postPlan({ confirmed: true, planId, pieces: [piece, theirs, colleague] }, { actor: me.actor });
     expect(out).toMatchObject({ ok: true });
     const projectOf = async (id: string) => (await db().selectFrom("studio_plans").select("project_id").where("id", "=", id).executeTakeFirstOrThrow()).project_id;
     expect(await projectOf(piece)).toBe(await projectOf(planId));
@@ -221,14 +221,14 @@ describe("the Studio", () => {
     const { planId } = shows(await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor }));
     const plan = (await planById(planId, me.co.id))!;
     await savePlan({ planId, rows: plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: [`Done: ${r.title}`], dependsOn: r.dependsOn })) }, { actor: me.actor });
-    const capped = await postPlan({ planId }, { actor: me.actor });
+    const capped = await postPlan({ confirmed: true, planId }, { actor: me.actor });
     expect(capped).toMatchObject({ ok: false, code: "cap" });
     if (!capped.ok) {
       expect(capped.says).toMatch(new RegExp(`^This plan posts ${plan.rows.length} jobs; Tiny allows 4 open at once and you have 2 open, so 2 fit\\. Post fewer rows, close some, or move to [A-Z][a-z]+ on Plans\\.$`)); // a plan by name, never "Premium" (25 T-6)
       expect(capped.says).not.toContain("/premium");
     }
     expect(Number((await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", me.co.id).where("state", "=", "open").executeTakeFirstOrThrow()).n)).toBe(2); // nothing written
-    expect((await postPlan({ planId, seqs: [1, 2] }, { actor: me.actor })).ok).toBe(true); // the two that fit post
+    expect((await postPlan({ confirmed: true, planId, seqs: [1, 2] }, { actor: me.actor })).ok).toBe(true); // the two that fit post
   });
 
   it("posting goes through the one job writer: jobs land on the market with criteria, a project carries the dependencies, the plan is marked posted; unpriced rows refuse", async () => {
@@ -236,27 +236,27 @@ describe("the Studio", () => {
     const me = await seeded();
     await db().updateTable("companies").set({ plan: "house" }).where("id", "=", me.co.id).execute(); // five jobs open at once: past Free's 3 (Plans p1)
     const { planId } = shows(await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor }));
-    const unpriced = await postPlan({ planId }, { actor: me.actor });
+    const unpriced = await postPlan({ confirmed: true, planId }, { actor: me.actor });
     expect(unpriced).toMatchObject({ ok: false, code: "unpriced" });
     if (!unpriced.ok) expect(unpriced.says).toContain("too thin");
     const plan = (await planById(planId, me.co.id))!;
     await savePlan({ planId, rows: plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: [`Done: ${r.title}`], dependsOn: r.dependsOn })) }, { actor: me.actor });
     await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: me.actor.personId, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute(); // pays in at posting (Take-Rate §8)
-    const part = await postPlan({ planId, seqs: [1], hold: "on_post" }, { actor: me.actor }); // part of the plan: the rest stays open, not stranded
+    const part = await postPlan({ confirmed: true, planId, seqs: [1], hold: "on_post" }, { actor: me.actor }); // part of the plan: the rest stays open, not stranded
     expect(part, JSON.stringify(part)).toMatchObject({ ok: true });
     const partJob = (shows(part) as { jobs: { code: string }[] }).jobs[0]!;
     expect(await jobByCode(partJob.code, me.actor)).toMatchObject({ visibility: "public", paymentTerms: { hold: "on_post" } }); // the terms chosen in the Studio travel with the job
     expect((await planById(planId, me.co.id))!.state).not.toBe("posted");
-    expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
+    expect(await postPlan({ confirmed: true, planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
     // saving the plan again from the editor keeps the posted marker: row 1 still cannot be posted twice
     const again = (await planById(planId, me.co.id))!;
     await savePlan({ planId, rows: again.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: r.criteria, dependsOn: r.dependsOn })) }, { actor: me.actor });
-    expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
-    const second = await postPlan({ planId, seqs: [2], title: "Audit and ship" }, { actor: me.actor }); // a second single row is still a job on its own (gap P2-1)
+    expect(await postPlan({ confirmed: true, planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
+    const second = await postPlan({ confirmed: true, planId, seqs: [2], title: "Audit and ship" }, { actor: me.actor }); // a second single row is still a job on its own (gap P2-1)
     expect(second.ok).toBe(true);
     expect((shows(second) as { project: { code: string } | null }).project).toBeNull();
     expect((await jobByCode((shows(second) as { jobs: { code: string }[] }).jobs[0]!.code, me.actor))!.project_id).toBeNull();
-    const posted = await postPlan({ planId, title: "Audit and ship" }, { actor: me.actor }); // the rest, posted together, form the project; the earlier rows join it, dependencies and all
+    const posted = await postPlan({ confirmed: true, planId, title: "Audit and ship" }, { actor: me.actor }); // the rest, posted together, form the project; the earlier rows join it, dependencies and all
     expect(posted.ok).toBe(true);
     const { jobs, project } = shows(posted) as { jobs: { seq: number; code: string; jobId: string }[]; project: { code: string } };
     expect(jobs.length).toBe(3); // rows 1 and 2 went before
@@ -264,13 +264,13 @@ describe("the Studio", () => {
     const first = (await jobByCode(partJob.code, null))!;
     expect(first).toMatchObject({ state: "open", price: 10000n, field_id: "SC" });
     expect(first.criteria).toEqual([{ text: `Done: ${first.title}` }]);
-    expect((await historyOf(first.id)).map((e) => e.name)).toEqual(["job.posted"]);
+    expect((await historyOf(first.id)).map((e) => e.name)).toEqual(["job.terms_confirmed", "job.posted"]); // the owner's tick, then the post (design/53)
     const pr = (await projectByCode(project.code, me.actor))!;
     expect(pr.jobs.length).toBe(5);
     expect(pr.deps.length).toBe(5);
     expect(pr.jobs.find((j) => j.code === jobs[2]!.code)!.derived).toBe("blocked"); // seq 5, posted in the last call
     expect((await planById(planId, me.co.id))!.state).toBe("posted");
-    expect(await postPlan({ planId }, { actor: me.actor })).toMatchObject({ ok: false, code: "posted" });
+    expect(await postPlan({ confirmed: true, planId }, { actor: me.actor })).toMatchObject({ ok: false, code: "posted" });
   });
 
   it("a row whose type has too few settled jobs is priced from its field's settled median, the figure /prices shows, and names its sample", async () => {

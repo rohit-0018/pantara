@@ -41,7 +41,7 @@ async function refuseCardDesign(tx: Tx, companyId: string, cardBg: number | null
 }
 
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
-export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean; /** a competition (0081): the prize is held from posting */ competition?: boolean } = {}): Promise<PostShows> {
+export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean; /** a competition (0081): the prize is held from posting */ competition?: boolean; /** what the worker needs access to, as the readiness check suggested it (Checklist 52.3) */ access?: { what: string; connector: "google" | "x" | null; given: boolean }[] } = {}): Promise<PostShows> {
   may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
   // an invoice to Pantara past its date (a fee on work paid outside, a raise fee) pauses posting until it is paid (money/owed.ts)
@@ -83,7 +83,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   const code = publicCode("J", body.fieldId, await nextSequence(tx, "jobs"));
   await tx.insertInto("jobs").values({
     id, code, company_id: actor.companyId!, title: body.title, description: body.description, field_id: body.fieldId, job_type_code: body.jobTypeCode ?? null,
-    price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
+    price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), measures: JSON.stringify(body.measures ?? []), access: extra.access ? JSON.stringify(extra.access) : null, payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
     visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null, kind: extra.competition ? "competition" : "job", approval: !extra.direct && !extra.competition, // taken by request, approved by the poster (Take-Rate §5.2; 0082)
     state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
     card_bg: body.cardBg ?? null,
@@ -191,14 +191,14 @@ export const edit = defineAct({
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
     if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Someone is working on this job, so it can't be changed. Talk to them in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be edited.`, "not-editable");
-    const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id, cardBg: job.card_bg };
+    const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, measures: job.measures, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id, cardBg: job.card_bg };
     const merged = bodyOf({ ...before, ...stripUndefined(input), price: input.price ?? job.price.toString() });
-    const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null, cardBg: merged.cardBg ?? null };
+    const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, measures: merged.measures, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null, cardBg: merged.cardBg ?? null };
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
     // under a restriction a job already open keeps its price, dates and terms editable, and may be narrowed; rewriting what it says or
     // widening who sees it is posting again, which the restriction stops (24 A-2)
-    if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
+    if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.measures || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
     const noCrypto = (changed.currency || changed.paymentTerms) && cryptoOffSays(changed.currency ? after.currency : "", after.paymentTerms.kinds.filter((k) => !((before.paymentTerms as { kinds?: string[] }).kinds ?? []).includes(k)));
     if (noCrypto) throw new Refused(noCrypto, "rail-off"); // a new USDC price or kind while the rail is off; what the job already says may stay (26 Q-5)
     const mismatch = (changed.currency || changed.paymentTerms) && heldRailSays(after.currency, after.paymentTerms as PaymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
@@ -227,7 +227,7 @@ export const edit = defineAct({
     }
     await tx.updateTable("jobs").set({
       title: merged.title, description: merged.description, field_id: merged.fieldId, job_type_code: merged.jobTypeCode ?? null, price: merged.price, currency: merged.currency,
-      deadline: merged.deadline ?? null, criteria: JSON.stringify(merged.criteria), payment_terms: JSON.stringify(paidInFor(merged.currency, merged.paymentTerms as PaymentTerms)), visibility: merged.visibility, society_id: merged.visibility === "society" ? merged.societyId ?? null : null,
+      deadline: merged.deadline ?? null, criteria: JSON.stringify(merged.criteria), measures: JSON.stringify(merged.measures), payment_terms: JSON.stringify(paidInFor(merged.currency, merged.paymentTerms as PaymentTerms)), visibility: merged.visibility, society_id: merged.visibility === "society" ? merged.societyId ?? null : null,
       card_bg: merged.cardBg ?? null,
     }).where("id", "=", job.id).execute();
     await emit({ name: "job.edited", subjectType: "job", subjectId: job.id, data: { code: job.code, changed } });

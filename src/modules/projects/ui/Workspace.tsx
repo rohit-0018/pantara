@@ -11,6 +11,7 @@ import { AiSwitch } from "@/modules/agent/ui/board/AiSwitch";
 import { MarketCard, type Facts } from "@/modules/jobs/ui/market/MarketCard";
 import { editPlanBrickAction } from "@/app/_actions/projects";
 import { postPlanAction } from "@/app/_actions/studio";
+import { TICK_WORDS } from "@/core/tick-words";
 import type { Brick, Workspace as Data } from "../workspace-queries";
 import type { ProjectView } from "../project-queries";
 import { BrickTags, MediumBrick } from "./brick/BrickCard";
@@ -48,6 +49,7 @@ function Post({ planId, seqs, label, tone }: { planId: string; seqs: number[]; l
   return (
     <ActForm action={postPlanAction} submit={label} tone={tone} follow={false} busy="Posting" className="w-fit">
       <input type="hidden" name="planId" value={planId} />{seqs.map((q) => <input key={q} type="hidden" name="seqs" value={q} />)}
+      <label className="flex items-start gap-2 text-[12.5px] text-ink-2 cursor-pointer"><input type="checkbox" name="confirmed" required className="accent-brand mt-0.5 w-4 h-4 shrink-0" />{TICK_WORDS}</label>
     </ActForm>
   );
 }

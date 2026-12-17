@@ -25,7 +25,7 @@ describe("who gets a project's job", () => {
   it("one posting sends each job its own way, and only the Market's is on the market", async () => {
     const s = await plan(), them = await member(), other = await member();
     const societyId = await roomOf(s.co.id);
-    const o = await postPlan({ planId: s.id, __to: [{ seq: 1, companyId: them.co.id }, { seq: 2, societyId }] }, { actor: s.actor });
+    const o = await postPlan({ confirmed: true, planId: s.id, __to: [{ seq: 1, companyId: them.co.id }, { seq: 2, societyId }] }, { actor: s.actor });
     expect(o).toMatchObject({ ok: true });
     const [direct, room, open] = await jobsOf(s.co.id);
     expect(direct).toMatchObject({ direct: true, visibility: "members", approval: false });
@@ -44,10 +44,10 @@ describe("who gets a project's job", () => {
   it("a route that cannot be used posts nothing at all: your own company, a closed contact rule, a society you are not in", async () => {
     const s = await plan(), shut = await member(), host = await member();
     await db().updateTable("persons").set({ contact_rule: "nobody" }).where("id", "=", shut.p.id).execute();
-    expect(await postPlan({ planId: s.id, __to: [{ seq: 2, companyId: s.co.id }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "self" });
-    expect(await postPlan({ planId: s.id, __to: [{ seq: 2, companyId: shut.co.id }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "contact-rule" });
-    expect(await postPlan({ planId: s.id, __to: [{ seq: 2, societyId: await roomOf(host.co.id) }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-member" });
-    expect(await postPlan({ planId: s.id, __to: [{ seq: 2 }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "input" });
+    expect(await postPlan({ confirmed: true, planId: s.id, __to: [{ seq: 2, companyId: s.co.id }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "self" });
+    expect(await postPlan({ confirmed: true, planId: s.id, __to: [{ seq: 2, companyId: shut.co.id }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "contact-rule" });
+    expect(await postPlan({ confirmed: true, planId: s.id, __to: [{ seq: 2, societyId: await roomOf(host.co.id) }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-member" });
+    expect(await postPlan({ confirmed: true, planId: s.id, __to: [{ seq: 2 }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "input" });
     expect(await jobsOf(s.co.id)).toEqual([]);
   });
 
