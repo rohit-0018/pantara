@@ -143,7 +143,7 @@ export default async function PersonProfile({ params }: P) {
           <Skills fields={r.fields} skills={SAMPLE_SKILLS} />
           <WorkedWith clients={clients} />
           <Vouches vouches={recs}>
-            {link && <details className="pt-1"><summary className="cursor-pointer text-[13.5px] font-semibold">Recommend {name}</summary><div className="pt-2"><Recommend toCompanyId={c.id} toPersonId={p.id} name={name} fields={fields} /></div></details>}
+            {link && <details className="pt-1"><summary className="cursor-pointer text-[13.5px] font-semibold">Recommend {name}</summary><div className="pt-2"><Recommend toCompanyId={c.id} toPersonId={p.id} name={name} fields={fields} theirs={r.fields.filter((f) => f.kind !== "wanted").map((f) => f.id)} /></div></details>}
           </Vouches>
           {myLines && <AskPerson toPersonId={p.id} name={name} claims={myLines.mine.filter((l) => !l.registerOnly)} />}
           {/* what you could do together and who you both know: only for another company's reader; where you fit (design/42 C9) when it is found */}

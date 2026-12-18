@@ -146,7 +146,7 @@ export default async function Record({ params, searchParams }: { params: Promise
         <summary className={MENU}>Vouch{CHEV}</summary>
         <div className={PANEL}>
           <p className="text-ink-2">{claims.length ? <>To confirm one fact, use Confirm this on <a className="underline" href="#claims">the line itself</a>, with how you know it.</> : "To confirm one fact, use Confirm this on a line of theirs, with how you know it."}</p>
-          {link ? <div className="grid gap-2"><Recommend toCompanyId={c.id} name={c.name} fields={fields} /></div>
+          {link ? <div className="grid gap-2"><Recommend toCompanyId={c.id} name={c.name} fields={fields} theirs={r.fields.filter((f) => f.kind !== "wanted").map((f) => f.id)} /></div>
             : <p className="text-ink-2">A recommendation needs a link Pantara can check: a job together, or both of you checked at the same company.</p>}
         </div>
       </details>
