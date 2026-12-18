@@ -107,7 +107,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] min-w-0">
           {figures.map((f) => (
             <div key={f.label} className="bg-surface grid content-start gap-1 px-4 md:px-5 py-4 min-w-0">
-              <b className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]">{f.figure}</b>
+              <b className="font-display font-[800] text-[22px] sm:text-[26px] leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]">{f.figure}</b>
               <span className="text-[13px] font-semibold text-ink">{f.label}</span>
               {f.sub && <span className="text-[12.5px] leading-[1.35] text-ink-2">{f.sub}</span>}
             </div>
@@ -130,15 +130,16 @@ export default async function With({ params, searchParams }: { params: Promise<{
                 // one job as a card, as the record's wall draws them: its field, state and date, the title with the price, and under a hairline
                 // who posted it, the two ticks and whose move it is
                 <li key={j.id} className="pair-job grid gap-3 rounded-[18px] bg-surface p-4" data-mine={mine || undefined}>
-                  <div className="flex items-center justify-between gap-3 min-w-0">
+                  <div className="flex items-center justify-between gap-3 min-w-0 max-sm:flex-col max-sm:items-start max-sm:gap-1.5">
                     <span className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className="inline-flex items-center rounded-full px-2.5 h-6 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
+                      <span className="inline-block max-w-full truncate rounded-full px-2.5 h-6 leading-6 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                       <StateMark state={j.state} size="sm" />
                       <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{j.code}</span>
                     </span>
                     {(j.confirmed_at ?? j.accepted_at) && <span className="shrink-0 text-[12px] text-ink-3 whitespace-nowrap">{j.confirmed_at ? `Confirmed ${fmtDate(j.confirmed_at, tz)}` : `Accepted ${fmtDate(j.accepted_at!, tz)}`}</span>}
                   </div>
-                  <div className="flex items-start justify-between gap-4 min-w-0">
+                  {/* on a phone the price sits under the title: beside "1,500 USDC ≈ £1,174" the title had room for a word a line */}
+                  <div className="flex items-start justify-between gap-4 min-w-0 max-sm:flex-col max-sm:gap-1">
                     <Link className="font-display font-[800] text-[17px] leading-[1.2] tracking-[-0.02em] text-ink hover:underline underline-offset-2 min-w-0 [overflow-wrap:anywhere]" href={`/jobs/${j.code}`}>{j.title}</Link>
                     <span className="shrink-0 font-display font-[800] text-[19px] tracking-[-0.02em] whitespace-nowrap"><Amount minor={j.price} currency={j.currency} /></span>
                   </div>

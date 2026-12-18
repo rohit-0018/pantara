@@ -122,7 +122,7 @@ export function H({ children, sub, level = 2, className, right, mark }: { childr
       <div className="grid gap-1 min-w-0">
         <Tag className={clsx(face, "flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="sec-mark" style={mark ? ({ "--mark": mark } as React.CSSProperties) : undefined} />}{children}</Tag>
         {/* under a page title the line is the prototype's lead (Doorway: 17.5px, 1.4); under a section, its 13px claim */}
-        {sub && <p className={level === 1 ? "text-[15px] md:text-[17.5px] leading-[1.4] max-w-[52ch] mt-1" : "text-[13.5px]"} style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
+        {sub && <p className={level === 1 ? "text-[15px] md:text-[17.5px] leading-[1.4] max-w-[52ch] pt-1.5" : "text-[13.5px]"} style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
       </div>
       {right && <div className="flex gap-2 items-center flex-wrap">{right}</div>}
     </div>

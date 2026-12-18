@@ -73,7 +73,8 @@ export function AskPantara() {
       {/* the disc and its margins are the round it draws in to (40px, Send's size); the disc fades as Send's arrow comes */}
       <span aria-hidden className={`grid place-items-center size-7 mr-1.5 shrink-0 rounded-full bg-white shadow-[0_1px_2px_rgba(27,20,32,.18)] transition-[opacity,scale] motion-reduce:transition-none ${ready ? "opacity-0 scale-75 duration-150" : "opacity-100 scale-100 duration-200 delay-100"}`}><Mark size={16} /></span>
       {/* the words fold away (a 1fr to 0fr column: no width to measure) and fade, a touch blurred so the fold reads as one shape */}
-      <span className={`grid transition-[grid-template-columns] duration-[320ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none ${ready ? "grid-cols-[0fr]" : "grid-cols-[1fr]"}`}>
+      {/* on a phone the pill is its round mark alone (the words stay its name to a screen reader): beside it "Write a message" broke in two */}
+      <span className={`grid max-sm:sr-only transition-[grid-template-columns] duration-[320ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none ${ready ? "grid-cols-[0fr]" : "grid-cols-[1fr]"}`}>
         <span className="min-w-0 overflow-hidden">
           <span className={`inline-flex items-center gap-2 pl-0.5 pr-4 text-[14px] font-semibold whitespace-nowrap transition-[opacity,filter] ${ready ? "opacity-0 blur-[2px] duration-100" : "opacity-100 blur-0 duration-200 delay-100"}`}>
             Pantara AI

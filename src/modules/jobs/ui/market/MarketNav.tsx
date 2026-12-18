@@ -1,6 +1,6 @@
 // The Market's left column (hamilton/uiexperiment, read like a social app's nav): the search, the six readings as one
 // list of big rows (each filters the feed in place; the picked one is persimmon), the one bright button, then the filters. A reading's
-// meaning is its tooltip and is read aloud. On a phone the readings slide sideways instead of stacking above the feed. What lives inside the
+// meaning is its tooltip and is read aloud. On a phone the readings are two to a row, all in view (sliding sideways cut the second and hid five); a tablet's slide. What lives inside the
 // Market (Kirill's call 2026-11-26: Saved, Companies and Shortlist go inside it, and "Post a job needs to be its own separate thing within
 // Market"): Post a job first in the column, its own button; the three as proper buttons under the way into the Studio (user 2026-11-27:
 // "put it below the studio as a proper button"), each with its icon.
@@ -33,19 +33,19 @@ export function MarketNav({ readings, signedIn, search, cta, inside = [], post =
       {post && <Link href={post} className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-ink text-paper text-[14px] font-bold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Post a job</Link>}
       {search}
 
-      <ul className="relative flex lg:grid gap-1.5 lg:gap-1 overflow-x-auto lg:overflow-visible -mx-1 px-1 pb-1 lg:pb-0 [scrollbar-width:none]" aria-label="Quick readings of the market">
+      <ul className="relative grid max-sm:grid-cols-2 sm:flex lg:grid gap-1.5 lg:gap-1 sm:overflow-x-auto lg:overflow-visible sm:-mx-1 sm:px-1 sm:pb-1 lg:pb-0 [scrollbar-width:none]" aria-label="Quick readings of the market">
         {readings.map((r) => {
           const count = r.n === null ? (signedIn ? "needs a company" : "join to see") : r.n;
           const row = (
-            <span title={r.sub} className={cx("mk-reading flex items-center gap-3 h-11 lg:h-12 pl-3.5 pr-4 rounded-full text-[14px] lg:text-[15px] font-semibold whitespace-nowrap transition-colors",
+            <span title={r.sub} className={cx("mk-reading flex items-center gap-2 sm:gap-3 h-11 lg:h-12 pl-3 pr-3.5 sm:pl-3.5 sm:pr-4 rounded-full text-[13.5px] leading-[1.15] sm:text-[14px] lg:text-[15px] font-semibold sm:whitespace-nowrap transition-colors",
               r.on ? "bg-brand text-[#1b1420]" : "bg-sunk lg:bg-transparent text-ink hover:bg-[color:var(--tint-brand)]")}>
               <span style={{ color: r.on ? "#1b1420" : r.tone }}><LensIcon name={r.id} size={20} /></span>
-              <span className="flex-1">{r.name}</span>
+              <span className="flex-1 min-w-0">{r.name}</span>
               <span className={cx("tabular-nums text-[13px]", r.n === null && "text-[11.5px] font-semibold opacity-80", !r.on && "text-ink-3")}>{count}</span>
               {r.sub && <span className="sr-only">({r.sub})</span>}
             </span>
           );
-          return <li key={r.id} className="shrink-0 lg:shrink">{r.href ? <Link href={r.href} scroll={false} aria-current={r.on ? "true" : undefined} className="block">{row}</Link> : row}</li>;
+          return <li key={r.id} className="min-w-0 sm:shrink-0 lg:shrink max-sm:first:col-span-2">{r.href ? <Link href={r.href} scroll={false} aria-current={r.on ? "true" : undefined} className="block">{row}</Link> : row}</li>;
         })}
       </ul>
 

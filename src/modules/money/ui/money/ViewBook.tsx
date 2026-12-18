@@ -46,8 +46,8 @@ export function ViewBook({ label, rows, groups, foot }: {
             <Link href={r.href} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
               <span aria-hidden className="grid place-items-center size-10 shrink-0 max-sm:self-start rounded-[12px] bg-sunk text-ink text-[12.5px] font-bold">{r.who ? initials(r.who.name) : <Icon name="work" size={17} className="text-ink-2" />}</span>
               <span className="grid gap-0.5 min-w-0">
-                <span className="text-[14.5px] font-semibold text-ink truncate">{r.title}</span>
-                <span className="text-[12.5px] text-ink-2 truncate">
+                <span className="text-[14.5px] font-semibold text-ink sm:truncate">{r.title}</span>
+                <span className="text-[12.5px] text-ink-2 sm:truncate">
                   {r.who && <>{r.who.way} <Faced face={r.who.face}>{r.who.name}</Faced></>}
                   {r.meta.map((m, k) => <span key={m}>{r.who || k > 0 ? " · " : ""}{m}</span>)}
                 </span>

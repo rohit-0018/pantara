@@ -29,7 +29,7 @@ export function About({ r }: { r: RecordView }) {
       <H>About</H>
       <div className={`${card} grid gap-3`}>
         {c.description && <p className="text-[14px] text-ink-2 max-w-[70ch] whitespace-pre-wrap leading-[1.55]">{c.description}</p>}
-        {r.fields.length > 0 && <div className="flex gap-1.5 flex-wrap">{r.fields.map((f) => <Chip key={`${f.id}-${f.kind}`} hue={{ solid: f.hue_deep, room: f.hue_room, deep: f.hue_deep }}>{f.name}{f.kind === "wanted" && " · wants"}</Chip>)}</div>}
+        {r.fields.length > 0 && <div className="flex gap-1.5 flex-wrap">{r.fields.map((f) => <Chip key={`${f.id}-${f.kind}`} className="max-w-full !whitespace-normal py-1 leading-snug" hue={{ solid: f.hue_deep, room: f.hue_room, deep: f.hue_deep }}>{f.name}{f.kind === "wanted" && " · wants"}</Chip>)}</div>}
         {r.social.length > 0 && <div className="flex gap-3 text-[13px]">{r.social.map((s) => <a key={s.id} className="underline" href={s.url} rel="noopener nofollow">{s.kind}</a>)}</div>}
       </div>
     </section>
@@ -114,7 +114,7 @@ function VouchRow({ name, handle, face, what, note, peek, children, words }: { n
     <li className="flex items-start gap-3 min-w-0">
       <span aria-hidden className={`${TILE} bg-sunk text-ink`}>{initialsFor(name, handle)}</span>
       <div className="grid gap-0.5 min-w-0 flex-1">
-        <NamePeek name={name} handle={handle} face={face} className="font-semibold text-[14px] text-ink truncate" {...peekOf(peek, handle)} />
+        <NamePeek name={name} handle={handle} face={face} className="font-semibold text-[14px] text-ink [overflow-wrap:anywhere]" {...peekOf(peek, handle)} />
         <span className="flex items-center gap-1.5 flex-wrap text-[12.5px] text-ink-2">{what}{note}</span>
         {words && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">“{words}”</p>}
       </div>

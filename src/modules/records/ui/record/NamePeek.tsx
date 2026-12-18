@@ -47,9 +47,11 @@ export function NamePeek({ name, handle, face, score, jobs, of, className }: { n
   // the card is the name's child in React's tree, so moving onto it is not leaving the name; a press on the name itself shuts it
   const press = (e: React.PointerEvent) => { if (anchor.current?.contains(e.target as Node)) { clearTimeout(timer.current); setAt(null); } };
 
+  // an inline link ignores truncate: a name asked to clip is a box as wide as its column at most, so a long one ends in an ellipsis on a phone
+  const clip = /\btruncate\b/.test(className ?? "");
   return (
-    <span ref={anchor} className="inline" onPointerEnter={enter} onPointerLeave={leave} onPointerDown={press}>
-      <Link href={`/record/${handle}`} className={`rec-namelink ${className ?? ""}`}><Faced face={face}>{name}</Faced></Link>
+    <span ref={anchor} className={clip ? "block min-w-0" : "inline"} onPointerEnter={enter} onPointerLeave={leave} onPointerDown={press}>
+      <Link href={`/record/${handle}`} className={`rec-namelink ${clip ? "inline-block max-w-full align-top" : ""} ${className ?? ""}`}><Faced face={face}>{name}</Faced></Link>
       {at && createPortal(
         <div aria-hidden style={{ ...at, width: W }} className={`rec-peek-card fixed z-[60] max-w-[calc(100vw-16px)] rounded-[22px] bg-surface border border-line shadow-[var(--lift-1)] text-ink ${at.bottom !== undefined ? "origin-bottom-left" : "origin-top-left"}`}>
           <Card name={name} handle={handle} face={face} score={score} jobs={jobs} of={of} />

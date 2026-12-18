@@ -78,6 +78,9 @@ export function jobFace(j: Pick<WireJob, "hue_solid" | "hue_deep"> | undefined):
     : "linear-gradient(160deg, #4a3a66 0%, #1d1330 70%, #120a1f 100%)";
   return { backgroundImage: `${FACE_FOOT}, ${ground}`, "--jh": j?.hue_solid ?? "var(--color-brand)", "--room-ink-3": "rgba(255,255,255,.82)", "--room-line": "rgba(255,255,255,.24)" } as React.CSSProperties;
 }
+/** On a phone a name and a handle too long for one line were both cut; there the name stays whole and the handle gives way. */
+const tight = (name: string, handle: string) => (name.length + handle.length > 22 ? "max-sm:hidden" : "");
+
 /** A quoted post as X embeds one: a card on a hairline with its company's mark, name, crown, handle and age, and its words. In a quote it
  *  is a link to the post (href); in the box that writes a quote it is the post as the quote will carry it. */
 function QuoteCard({ name, handle, face, plan, at, body, served, tz, href, className = "" }: { name: string; handle: string; face: string | null;
@@ -306,7 +309,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
         <div className="flex items-start gap-2 mb-1.5">{/* air between the name and the words (user 2026-11-27: "gap is too tight") */}
           <div className="flex items-center gap-1 min-w-0 flex-1 text-[15px] leading-5 whitespace-nowrap">
             {name}<BadgeMarks b={p.badges} />{/* no demo tag on the Wire (user 2026-11-27: "remove the demo tag") */}
-            <span className="min-w-0 shrink-[3] truncate text-ink-3">@{p.company_handle}</span>
+            <span className={`min-w-0 shrink-[3] truncate text-ink-3 ${tight(p.company_name, p.company_handle)}`}>@{p.company_handle}</span>
             <span aria-hidden className="text-ink-3">·</span>
             {reply ? <span className="shrink-0 text-ink-3">{time}</span> : <Link href={thread} aria-label={`${fmtDateTime(p.created_at, tz)}, open the post`} className="shrink-0 text-ink-3 hover:underline">{time}</Link>}
           </div>
@@ -327,7 +330,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             <div className="flex items-center gap-1 min-w-0 text-[15px] leading-5 whitespace-nowrap"><AuthorPeek a={{ companyId: r.company_id, name: r.company_name, handle: r.company_handle, face: r.company_face, badges: r.badges, score: r.company_score, delivered: r.delivered, demo: false, field: null }}
               doors={follows && actor?.companyId && actor.companyId !== r.company_id ? { companyId: r.company_id, followed: follows.includes(`company:${r.company_id}`), gate: can } : null}>
               <Link href={`/record/${r.company_handle}`} className="wire-namelink block font-bold truncate min-w-0"><Faced face={r.company_face}><span className="wire-name">{r.company_name}</span></Faced></Link>
-            </AuthorPeek><BadgeMarks b={r.badges} /><span className="min-w-0 shrink-[3] truncate text-ink-3">@{r.company_handle}</span><span aria-hidden className="text-ink-3">·</span><span className="shrink-0 text-ink-3">{ago(served, r.created_at, tz)}</span></div>
+            </AuthorPeek><BadgeMarks b={r.badges} /><span className={`min-w-0 shrink-[3] truncate text-ink-3 ${tight(r.company_name, r.company_handle)}`}>@{r.company_handle}</span><span aria-hidden className="text-ink-3">·</span><span className="shrink-0 text-ink-3">{ago(served, r.created_at, tz)}</span></div>
             <p className={PARA}><Rich text={r.body} /></p>
           </div>
         </Fragment>

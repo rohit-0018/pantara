@@ -165,12 +165,16 @@ export function PlaceCrumb({ names, operator = false }: { names: Record<string, 
   const parent = set?.path === path ? set : from && fromPath !== "/" && names[fromPath] ? { href: from, label: names[fromPath]! } : null; // a path with a page of its own, never a guessed one
   if (!name) return null;
   // the page you are on, said plainly at the head of every page; a page with a parent of its own names it first, one step up
-  const own = <span className="font-display font-[800] text-ink text-[19px] leading-none tracking-[-0.03em] whitespace-nowrap">{name}</span>;
+  // on a phone a long name takes two smaller lines beside the bar's buttons, and the parent before it gives way when the two do not fit on
+  // one line (Back, at its left, is the way up): the name is never cut. A zero basis there: the bar's row wraps by an item's full width
+  // before anything shrinks, which dropped a long crumb to a second row
+  const long = name.length > 17, crowded = !!parent && parent.label.length + name.length > 17;
+  const own = <span className={`font-display font-[800] text-ink text-[19px] leading-none tracking-[-0.03em] sm:whitespace-nowrap max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 ${long ? "max-sm:text-[16px] max-sm:leading-[1.1] max-sm:text-balance" : "max-sm:whitespace-nowrap"}`}>{name}</span>;
   if (!parent || parent.label === name) return own;
   return (
-    <nav aria-label="Breadcrumb" className="inline-flex items-baseline gap-1.5 min-w-0">
-      <Link href={parent.href} aria-label={`Up to ${parent.label}`} className="max-w-[9rem] sm:max-w-[16rem] truncate font-display font-[700] text-ink-3 text-[15px] leading-none tracking-[-0.02em] hover:text-ink motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-[4px]">{parent.label}</Link>
-      <span aria-hidden className="text-ink-3 text-[15px] leading-none">/</span>
+    <nav aria-label="Breadcrumb" className="inline-flex items-baseline gap-1.5 min-w-0 max-sm:flex-1 max-sm:basis-0">
+      <Link href={parent.href} aria-label={`Up to ${parent.label}`} className={`${crowded ? "max-sm:hidden " : ""}shrink-0 sm:max-w-[16rem] truncate font-display font-[700] text-ink-3 text-[15px] leading-none tracking-[-0.02em] hover:text-ink motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-[4px]`}>{parent.label}</Link>
+      <span aria-hidden className={`${crowded ? "max-sm:hidden " : ""}text-ink-3 text-[15px] leading-none`}>/</span>
       {own}
     </nav>
   );

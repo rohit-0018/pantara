@@ -30,7 +30,8 @@ export default async function PersonDetail({ params }: { params: Promise<{ perso
   return (
     <div className="grid gap-5">
       <Room>
-        <Display>{p.name ?? p.email}</Display>
+        {/* a person with no name is headed by their address: on a phone it sets smaller and breaks only where it must */}
+        <Display className={p.name ? "[overflow-wrap:anywhere]" : "max-md:text-[19px] max-md:leading-[1.15] [overflow-wrap:anywhere]"}>{p.name ?? p.email}</Display>
         <Lead className="mt-2 break-words">{p.email} · joined {fmtDateTime(p.created_at, when)} · {p.verified_at ? `email confirmed ${fmtDateTime(p.verified_at, when)}` : "email not confirmed"}{p.totp_enabled_at && " · two-step sign-in on"}</Lead>
         {p.suspended_at && <p className="mt-2 text-[13.5px]"><Pill>suspended</Pill> {fmtDateTime(p.suspended_at, when)} · {p.suspended_reason}</p>}
         {p.state !== "active" && <p className="mt-2 text-[13.5px]"><Pill>{p.state === "deleted" ? "closed" : "closing"}</Pill></p>}

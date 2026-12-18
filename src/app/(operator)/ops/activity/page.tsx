@@ -90,12 +90,12 @@ export default async function Activity({ searchParams }: { searchParams: Promise
       <div className="grid md:grid-cols-2 gap-3 mt-8">
         <div><H2 sub="Visits by screen; ids and handles are replaced, so screens group together.">Screens</H2>
           <Card tone="sunk" className="p-0 overflow-x-auto [&_th]:!static"><table className="w-full"><thead><tr><th className={TH}>Screen</th><th className={TH}>Visits</th><th className={TH}>People (consented)</th></tr></thead>
-            <tbody>{pages.pages.length ? pages.pages.map((p) => <tr key={p.name}><td className={TD}><Mono>{p.name}</Mono></td><td className={TD}>{p.visits}</td><td className={TD}>{p.people}</td></tr>) : <tr><td className={TD} colSpan={3}>No visits yet</td></tr>}</tbody></table></Card>
+            <tbody>{pages.pages.length ? pages.pages.map((p) => <tr key={p.name}><td className={`${TD} w-full`}><Mono className="[overflow-wrap:anywhere]">{p.name}</Mono></td><td className={TD}>{p.visits}</td><td className={TD}>{p.people}</td></tr>) : <tr><td className={TD} colSpan={3}>No visits yet</td></tr>}</tbody></table></Card>
           {pages.clicks.length > 0 && <Card tone="sunk" className="mt-3"><p className="text-[13px] font-semibold">Tracked clicks</p><ul className="mt-2 grid gap-1 text-[13px]">{pages.clicks.map((c) => <li key={c.name} className="flex justify-between"><Mono>{c.name}</Mono><span>{c.n}</span></li>)}</ul></Card>}
         </div>
         <div><H2 sub="Most recently active first.">People</H2>
           <Card tone="sunk" className="p-0 overflow-x-auto [&_th]:!static"><table className="w-full"><thead><tr><th className={TH}>Person</th><th className={TH}>Turns</th><th className={TH}>Pages</th><th className={TH}>Last</th></tr></thead>
-            <tbody>{people.length ? people.map((p) => <tr key={p.person_id}><td className={TD}><Link className="underline" href={link({ person: p.person_id })}>{p.person}</Link>{p.company && <span className="block text-[12px] text-ink-3">{p.company}</span>}</td><td className={TD}>{p.turns}</td><td className={TD}>{p.pages}</td><td className={`${TD} whitespace-nowrap text-ink-3`}>{fmtDateTime(new Date(p.last), when)}</td></tr>) : <tr><td className={TD} colSpan={4}>Nobody yet</td></tr>}</tbody></table></Card>
+            <tbody>{people.length ? people.map((p) => <tr key={p.person_id}><td className={TD}><Link className="underline" href={link({ person: p.person_id })}>{p.person}</Link>{p.company && <span className="block text-[12px] text-ink-3">{p.company}</span>}</td><td className={TD}>{p.turns}</td><td className={TD}>{p.pages}</td><td className={`${TD} sm:whitespace-nowrap text-ink-3`}>{fmtDateTime(new Date(p.last), when)}</td></tr>) : <tr><td className={TD} colSpan={4}>Nobody yet</td></tr>}</tbody></table></Card>
         </div>
       </div>
     </Room>

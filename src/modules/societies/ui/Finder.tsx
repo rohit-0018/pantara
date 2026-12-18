@@ -22,7 +22,7 @@ export function Finder({ kinds, total, children }: { kinds: FinderKind[]; total:
   return (
     <div className="grid gap-7 min-w-0">
       <div className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap min-w-0">
-        <div role="group" aria-label="How to join" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto">
+        <div role="group" aria-label="How to join" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:rounded-[22px]">
           {[{ id: "all", name: "All", n: total }, ...kinds].map((k) => (
             <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)} className={`${SEG} ${kind === k.id ? "bg-surface text-ink shadow-[0_6px_16px_-10px_rgba(29,19,32,0.45)]" : "text-ink-2 hover:text-ink"}`}>
               {k.name}<span className={`tabular-nums rounded-full px-1.5 text-[11px] ${kind === k.id ? "bg-brand-soft text-brand-ink" : "bg-surface/70 text-ink-3"}`}>{k.n}</span>

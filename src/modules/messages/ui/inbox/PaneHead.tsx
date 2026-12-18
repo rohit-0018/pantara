@@ -11,10 +11,12 @@ export function PaneHead({ title, sub, face, back = true, level = 2, children }:
 }) {
   const Title = level === 1 ? "h1" : "h2";
   return (
-    <header className="flex items-center gap-3 shrink-0 min-w-0 min-h-[68px] px-3 md:px-5 py-3 border-b border-line-2">
+    // on a phone a wide control ("Who may reach you", "All requests") drops under the name instead of squeezing it to a sliver
+    <header className="flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-2 shrink-0 min-w-0 min-h-[68px] px-3 md:px-5 py-3 border-b border-line-2">
       {back && <Link href="/inbox" aria-label="Back to the inbox" title="Back to the inbox" className={cx(iconBtn, "-ml-1 lg:hidden")}><BackIcon /></Link>}
       {face}
-      <div className="grid gap-0.5 min-w-0 flex-1">
+      {/* an 8rem basis: a room's long name still truncates beside its round menu, while a wide pill wraps instead of crushing the title */}
+      <div className="grid gap-0.5 min-w-0 flex-1 max-sm:basis-[8rem]">
         <Title className="flex items-center gap-1.5 min-w-0 text-[17px] font-[750] leading-tight tracking-[-0.015em] text-ink">{title}</Title>
         {sub && <div className="flex items-center gap-1.5 min-w-0 text-[13px] text-ink-3">{sub}</div>}
       </div>

@@ -71,14 +71,14 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
               const body = (
                 <>
                   <span aria-hidden className={`wiz-dot grid place-items-center size-7 shrink-0 rounded-full text-[12px] font-bold ${here ? "bg-brand text-[#1b1420]" : tick ? "bg-oink text-brand-deep" : "border border-oline text-oink-2"}`}>{tick && !here ? "✓" : i + 1}</span>
-                  <span className={`grid min-w-0 ${here ? "" : "max-md:hidden"}`}> {/* a phone shows the dots, and the title of the one it is on */}
+                  <span className={`grid min-w-0 ${here ? "max-md:sr-only" : "max-md:hidden"}`}> {/* a phone shows the six dots, all in view: the title is the heading right under them, and stays here for a screen reader */}
                     <span className={`text-[14px] font-semibold md:truncate ${here ? "text-oink" : "text-oink-2"}`}>{s.title}</span>
                     {"required" in s && s.required && <span className="text-[12px] text-brand font-semibold">{tick ? "Answered" : "Needs an answer"}</span>}
                   </span>
                 </>
               );
               const cls = `flex items-center gap-3 rounded-[16px] max-md:px-1.5 px-2.5 py-2 whitespace-nowrap md:whitespace-normal ${here ? "bg-brand-deep2" : reach ? "hover:bg-brand-deep2" : "opacity-50"}`;
-              return <li key={s.id}>{reach ? <Link href={`/start?step=${s.id}`} className={cls}>{body}</Link> : <span className={cls} aria-current={here ? "step" : undefined} aria-disabled={!here || undefined}>{body}</span>}</li>;
+              return <li key={s.id} className="max-md:shrink-0">{reach ? <Link href={`/start?step=${s.id}`} className={cls}>{body}</Link> : <span className={cls} aria-current={here ? "step" : undefined} aria-disabled={!here || undefined}>{body}</span>}</li>;
             })}
           </ol>
           <div className="grid gap-3 text-[12.5px] text-oink-2 md:mt-auto">

@@ -26,6 +26,7 @@ contracts/dependencies/
 contracts/broadcast/*/31337/
 
 /testing/
+/responsivetest/
 .playwright-mcp/
 
 # Claude config and plans (local only)

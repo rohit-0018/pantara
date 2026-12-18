@@ -46,7 +46,7 @@ export function ProjectsLive({ projects }: { projects: LiveProject[] }) {
                 </span>
               </Reveal>
               <span className="flex items-center justify-between gap-2 border-t border-line pt-2.5 text-[12.5px] min-w-0">
-                <span className="truncate text-ink-2">{now ? <>{now.state === "open" ? "Next" : "Now"}: <b className="font-semibold text-ink">{now.title}</b></> : "Nothing in play"}</span>
+                <span className="sm:truncate text-ink-2">{now ? <>{now.state === "open" ? "Next" : "Now"}: <b className="font-semibold text-ink">{now.title}</b></> : "Nothing in play"}</span>
                 {p.due && <span className="shrink-0 text-ink-3">due {p.due}</span>}
               </span>
             </Link>

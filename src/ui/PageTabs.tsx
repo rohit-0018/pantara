@@ -64,7 +64,8 @@ export function Fold({ title, meta, open, children, id }: { title: React.ReactNo
     <details id={id} open={open} className="fold group rounded-[18px] border border-line bg-surface shadow-[0_10px_28px_-22px_rgba(29,19,32,0.4)] open:shadow-[0_18px_40px_-26px_rgba(29,19,32,0.45)] motion-safe:transition-shadow">
       <summary className="flex items-center gap-3 cursor-pointer list-none px-5 py-4 rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">{title}</span>
-        {meta && <span className="shrink-0 text-[12.5px] text-ink-3">{meta}</span>}
+        {/* never shrink-0: a long meta (a template's whole name) squeezed the title to a letter a line on a phone; there it wraps, whole */}
+        {meta && <span className="min-w-0 max-w-[55%] sm:truncate text-right text-[12.5px] max-sm:leading-[1.35] max-sm:[overflow-wrap:anywhere] text-ink-3" title={typeof meta === "string" ? meta : undefined}>{meta}</span>}
         <span aria-hidden className="shrink-0 grid place-items-center size-7 rounded-full bg-sunk text-ink-2 motion-safe:transition-transform group-open:rotate-180">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 4.5 6 7.5l3-3" /></svg>
         </span>

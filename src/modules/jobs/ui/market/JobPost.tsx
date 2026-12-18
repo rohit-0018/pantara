@@ -108,7 +108,8 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
         </Link>
 
         <PostKpis items={criteriaOf(j.criteria)} hue={hue.solid}>
-          {cut && <span className="text-[12px] font-semibold truncate" style={{ color: "var(--color-disputed)" }} title="Posted again after nobody took it">re-cut {fmtDate(cut.at, tz)}{off !== null && <> · was <s>{fmt(cut.from, cut.currency)}</s></>}</span>}
+          {/* on a phone, and in the grid's narrow card, the re-cut note has the line under the buttons to itself, whole */}
+          {cut && <span className={`text-[12px] font-semibold max-sm:order-last max-sm:basis-full ${compact ? "order-last basis-full" : ""}`} style={{ color: "var(--color-disputed)" }} title="Posted again after nobody took it">re-cut {fmtDate(cut.at, tz)}{off !== null && <> · was <s>{fmt(cut.from, cut.currency)}</s></>}</span>}
           <span className="ml-auto flex items-center gap-1 shrink-0">
             {looks > 0 && <span className="pr-1.5 text-[12px] text-ink-3">{looks} {looks === 1 ? "look" : "looks"}</span>}
             {open && <Link href={`/jobs/${j.code}#threads`} className={ACT} aria-label="Ask the poster a question" title="Ask"><Ask /></Link>}

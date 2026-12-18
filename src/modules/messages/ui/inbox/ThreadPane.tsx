@@ -63,8 +63,8 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
     <CutScope>
     <section key={t.id} id={`thread-${t.id}`} className="ib-pane flex flex-col h-full min-h-0 min-w-0" aria-label="Conversation">
       <PaneHead level={level} back={back} face={<Face kind={t.kind} name={t.kind === "job" ? one?.name ?? title : title} other={t.kind === "society" ? null : one ?? others[0]} size={40} />}
-        title={<><span className="truncate" style={faced ? { color: faceInk(faced.face) } : undefined}>{title}</span>{faced && <FaceMark face={faced.face} />}{t.me.muted && <MutedMark size={15} className="inline-flex shrink-0 text-ink-3" />}</>}
-        sub={<>{stack}<span className="truncate">{t.kind === "job" ? <>Job room{others.length > 0 && <> with {people}</>}</>
+        title={<><span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2" style={faced ? { color: faceInk(faced.face) } : undefined}>{title}</span>{faced && <FaceMark face={faced.face} />}{t.me.muted && <MutedMark size={15} className="inline-flex shrink-0 text-ink-3" />}</>}
+        sub={<>{stack}<span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2">{t.kind === "job" ? <>Job room{others.length > 0 && <> with {people}</>}</>
           : t.kind === "society" ? <>Society room · {t.members.length} companies</>
           : one ? <>@{one.handle} · <Link className="font-semibold text-ink-2 hover:underline" href={`/record/${one.handle}`}>Their record</Link> · <Link className="hover:underline" href={`/with/${one.handle}`}>Your shared page</Link></>
           : <>{t.members.length} companies · with {people}</>}</span></>}>

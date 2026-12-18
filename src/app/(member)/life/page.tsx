@@ -20,7 +20,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<{ l
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/life");
   const life = await myLife(actor.personId);
-  const head = <div className="grid gap-1"><h1 className="text-[28px] font-[750] tracking-[-0.03em] text-ink">Pantara Life</h1><p className="text-[14px] text-ink-2 max-w-[640px]">For more than a single job: a co-founder, a mentor, investors, collaborators and people worth knowing. Your work card stays where it is, for hiring and being hired.</p></div>;
+  const head = <div className="grid gap-2.5"><h1 className="text-[28px] font-[750] tracking-[-0.03em] text-ink">Pantara Life</h1><p className="text-[14px] text-ink-2 max-w-[640px]">For more than a single job: a co-founder, a mentor, investors, collaborators and people worth knowing. Your work card stays where it is, for hiring and being hired.</p></div>;
   if (!life?.askedAt) return <div className="grid gap-5 pt-2">{head}<LifeQuestions life={life} /></div>;
   const looking = LOOKING.some((l) => l.key === sp.looking) ? (sp.looking as LookingKey) : undefined;
   const cofounding = sp.cofounding === "1";

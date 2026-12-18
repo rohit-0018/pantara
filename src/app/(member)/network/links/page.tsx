@@ -48,7 +48,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="grid gap-8 pt-2">
-      <header className="grid gap-1">
+      <header className="grid gap-2.5">
         <Label><Link className="underline" href="/network">Network</Link> · Links</Label>
         <h1 className="font-display font-[800] text-[30px] tracking-[-0.03em] leading-tight">Who you could work with, and why</h1>
         <p className="text-[14px] text-ink-2 max-w-[70ch]">Worked out from what you and others show on Pantara: what you sell and need, your plans and open jobs, who you know and the work you have proven. Each link says why. Only strong ones send you a notification; the rest wait here.</p>

@@ -28,7 +28,7 @@ export function Journey() {
     <section aria-labelledby="how-h" className="grid gap-3.5 min-w-0">
       <div className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap">
         <h2 id="how-h" className={H2}>How money moves</h2>
-        <div role="group" aria-label="How the buyer pays" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto">
+        <div role="group" aria-label="How the buyer pays" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:rounded-[22px]">
           {RAILS.map((x) => (
             <button key={x.id} type="button" aria-pressed={rail === x.id} onClick={() => setRail(x.id)} className={`${SEG} ${rail === x.id ? "bg-surface text-ink shadow-[0_6px_16px_-10px_rgba(29,19,32,0.45)]" : "text-ink-2 hover:text-ink"}`}>{x.name}</button>
           ))}

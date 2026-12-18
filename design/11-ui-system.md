@@ -772,3 +772,10 @@ design/06). What each screen now is lives in design/06 under its module; this se
   card waiting more than 5.5 minutes is offered Try again ("Took longer than five minutes"; `CardState` has no run start time), so it no
   longer sticks on "Breaking it into jobs". A dropped stream is said once, under the newest turn; a turn holding a card adds nothing under
   it; Stop reads "Stopped · not charged". A real refusal of the work (`cannot-cut`) is drawn in full, unchanged.
+- **Phone layout, the second pass** (the user 2026-12-19, every screen read at 360px): nothing a member must read is cut or covered at
+  360px. A long row of places is one menu that names where you are (`ui/PhoneMenu`: the operator's pages, Settings); a short row wraps or
+  shares the width (Money's tabs, the Wire's lenses, the Market's readings two to a row, Plans' three columns). The bar's title is never
+  cut: past 17 letters it sets in two smaller lines, and its parent gives way when both do not fit. A row's title and its move wrap on a
+  phone and truncate from 640px. A locked card's reason is one line in the flow between the tags and the title, in the grid at every width.
+  The line under a page's title keeps 12px (`globals.css`, `h1 + p`: the paragraph reset outranks a `mt-*` utility). Boards and wide
+  figures (My Work's columns, a project's money table) still slide sideways.

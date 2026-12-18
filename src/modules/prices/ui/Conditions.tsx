@@ -26,7 +26,7 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
   const picked = sp.field ? fields.find((x) => x.id === sp.field) : null;
   return (
     <section aria-label="What the figures cover" className="arrive flex gap-x-3 gap-y-3 flex-wrap items-center min-w-0" style={{ "--delay": "100ms" } as React.CSSProperties}>
-      <div role="group" aria-label="Period" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto">
+      <div role="group" aria-label="Period" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:rounded-[22px]">
         {PERIODS.map(([v, l]) => {
           const on = days === v;
           return (

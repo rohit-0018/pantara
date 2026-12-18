@@ -180,7 +180,8 @@ a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visib
 .wire-tab-label { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 100%; max-width: 100%; white-space: nowrap; }
 .wire-tab[aria-current] { color: var(--color-ink); font-weight: 700; }
 .wire-tab[aria-current] .wire-tab-label::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 100%; min-width: 56px; height: 4px; border-radius: 999px; background: var(--color-brand); transform: translateX(-50%); }
-@media (max-width: 639px) { .wire-tab { font-size: 14px; padding: 0 4px; } }
+/* a phone's five lenses in equal fifths cut "Everything" and "By field": each takes the room its own word needs, so all five are in view */
+@media (max-width: 639px) { .wire-tab { font-size: 13px; padding: 0 5px; flex: 1 1 auto; } .wire-tab-label { gap: 2px; } }
 
 /* a composer, and a reply or quote box: the words grow with what is written where the browser can, and the one button stays greyed
    (and takes no press) until there are words; a box left empty is refused by the browser before it is sent */
