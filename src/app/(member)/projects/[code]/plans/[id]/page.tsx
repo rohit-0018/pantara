@@ -23,6 +23,9 @@ import { sharesOf, shareKey } from "@/modules/outcomes/share-queries";
 import { ShareResult } from "@/modules/outcomes/ui/ShareResult";
 import { helpersForProject } from "@/modules/synergy/queries";
 import { Helpers } from "@/modules/synergy/ui/Helpers";
+import { Fold } from "@/modules/projects/ui/Fold";
+import { AiResults } from "@/modules/projects/ui/AiResults";
+import { OPEN_WORK } from "@/modules/agent/ui/useWorkLive";
 
 export async function generateMetadata(): Promise<Metadata> { return { title: "Plan" }; }
 
@@ -39,6 +42,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const meta = metas.find((m) => m.id === id);
   if (!w || !meta) notFound();
   const ws = [w];
+  const pieces = (w.bricks ?? [...w.done, ...w.market]).filter((b) => b.ai?.work).length;
   const bricks = w.bricks ?? [...w.done, ...w.market];
   const jobIds = new Set(bricks.flatMap((b) => (b.postedJobId ? [b.postedJobId] : [])));
   const pp = { ...p, jobs: p.jobs.filter((j) => jobIds.has(j.id)) };
@@ -72,6 +76,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       {card.status === "done" && <ShareResult kind="milestone" subject={id} shareId={(await sharesOf(actor.companyId)).get(shareKey("milestone", id)) ?? null} gate={allowed(actor, "company.share", null)} what="This milestone" />}
       {!canAct.ok && <WhyNot why={canAct.why} />}
       <MadeHere ws={ws} canEdit={canEdit} />
+      {/* Open on a made piece opens it here, with Download and Run again: the plan has its own page since design/51, and the list was left on
+          the project page, so Open on a plan page did nothing (live check 2026-12-18) */}
+      {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK}><AiResults ws={ws} canEdit={canEdit} /></Fold>}
       <div id="run" className="scroll-mt-4"><RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} /></div>
       <PlanTimeline lines={lines} tz={tz} code={p.code} planId={id} />
       <BrickRoutes bricks={bricks.filter((b) => !b.optional)} planId={w.planId} canEdit={canEdit} />
