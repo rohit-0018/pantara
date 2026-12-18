@@ -26,3 +26,17 @@ describe("Made for this project", () => {
     expect(text(draw([piece(1, "running"), piece(2, "failed"), piece(3, null)]))).toContain("0 pieces made · 1 being made · 1 stopped · 1 not started");
   });
 });
+
+describe("Open on a made piece", () => {
+  // @spec design/51 · a plan's own page; live check 2026-12-18: Open on a plan page did nothing, the list that answers it was only on the project page
+  it("is answered on every page that shows Made for this project: the page also holds the results, with Open, Download and Run again", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const pages: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f === "page.tsx") pages.push(p); } };
+    walk(join(process.cwd(), "src/app"));
+    const shelves = pages.filter((p) => readFileSync(p, "utf8").includes('from "@/modules/projects/ui/MadeHere"'));
+    expect(shelves.length).toBeGreaterThan(1); // the project page and the plan page
+    for (const p of shelves) expect(readFileSync(p, "utf8"), p).toMatch(/<AiResults\b/);
+  });
+});
