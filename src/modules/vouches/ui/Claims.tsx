@@ -140,12 +140,25 @@ export function AddClaim({ on = "me", gate, kinds = CLAIM_KINDS }: { on?: "me" |
   );
 }
 
+/** Pure: the fields a recommendation offers, the company's own first (what it works in, in the record's order) and the rest after, so
+ *  the first one picked is one they do; an audit firm was recommended for Business plans, the catalogue's first (live check 2026-12-18). */
+export function recommendFields(fields: { id: string; name: string }[], theirs: string[] = []): { own: { id: string; name: string }[]; rest: { id: string; name: string }[] } {
+  const by = new Map(fields.map((f) => [f.id, f]));
+  const own = [...new Set(theirs)].flatMap((id) => by.get(id) ?? []);
+  const mine = new Set(own.map((f) => f.id));
+  return { own, rest: fields.filter((f) => !mine.has(f.id)) };
+}
+
 /** Praise in a field (item 86): from someone with a confirmed link only; at most 3 live a field on a record; adds no points. */
-export function Recommend({ toCompanyId, toPersonId, name, fields, gate }: { toCompanyId: string; toPersonId?: string | null; name: string; fields: { id: string; name: string }[]; gate?: Gate }) {
+export function Recommend({ toCompanyId, toPersonId, name, fields, theirs, gate }: { toCompanyId: string; toPersonId?: string | null; name: string; fields: { id: string; name: string }[]; /** the fields they work in, first */ theirs?: string[]; gate?: Gate }) {
+  const { own, rest } = recommendFields(fields, theirs);
   return (
     <ActForm gate={gate} action={recommendAction} submit={`Recommend ${name}`} tone="line" follow={false} className="grid gap-2">
       <input type="hidden" name="toCompanyId" value={toCompanyId} />{toPersonId && <input type="hidden" name="toPersonId" value={toPersonId} />}
-      <Field label="In which field"><Select name="fieldId">{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
+      <Field label="In which field"><Select name="fieldId">{own.length ? <>
+        <optgroup label="What they do">{own.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>
+        <optgroup label="Other fields">{rest.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>
+      </> : rest.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
       <Field label="What makes them good" hint="Your name shows with it. It shows on their card and counts in Synergy; it adds no points."><Textarea name="body" minLength={10} maxLength={600} required rows={3} /></Field>
     </ActForm>
   );
