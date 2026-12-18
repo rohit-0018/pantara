@@ -70,9 +70,10 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   await refuseCardDesign(tx, actor.companyId!, body.cardBg);
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
   const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
-  const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
+  const field = await tx.selectFrom("fields").select(["id", "open", "retired_to"]).where("id", "=", body.fieldId).executeTakeFirst();
   if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
   if (!field.open) throw new Refused("That field is not open for posting yet. An operator opens fields; ask from Help.", "field-closed");
+  if (field.retired_to && field.retired_to !== "capital") throw new Refused("Introductions are not a field of work any more: they belong to Synergy. Pick another field.", "retired-field", { field: "fieldId" }); // nobody can take work in it (design/57) (QA 18 Dec E-API1)
   if (body.jobTypeCode) {
     const jt = await tx.selectFrom("job_types").select(["field_id", "active"]).where("code", "=", body.jobTypeCode).executeTakeFirst();
     if (!jt || !jt.active || jt.field_id !== body.fieldId) throw new Refused("That job type does not belong to the field you chose.", "bad-job-type");
@@ -313,7 +314,7 @@ export const repost = defineAct({
     await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code, direct: job.direct } });
     const held = job.project_id ? !!(await tx.selectFrom("project_dependencies as d").innerJoin("jobs as w", "w.id", "d.depends_on_job_id").select("w.id").where("d.job_id", "=", out.jobId).where("w.state", "not in", ["confirmed", "paid"]).executeTakeFirst()) : false;
     await startRoute(tx, actor, emit, { ...out, title: body.title }, plan, { held });
-    return did(chosen ? `Re-posted as ${out.code}, still offered directly and not on the market. Offer it to a company from its page.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
+    return did(chosen ? `Re-posted as ${out.code}, offered directly and not on the market yet. Offer it to a company from its page; ${plan.movesOn ? `if nobody takes it within ${ROUTE_WAIT_HOURS} hours, it moves on to the Market by itself` : `if nobody takes it within ${ROUTE_WAIT_HOURS} hours, it waits for you on your to-do list`}.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

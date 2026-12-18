@@ -16,6 +16,7 @@ import "../events";
 import { create } from "@/modules/projects/acts/project";
 import { setPot } from "@/modules/projects/acts/pots";
 import { buyWork, ASK_WINDOW_HOURS } from "@/modules/studio/buy-work";
+import { undoAiAction } from "@/modules/agent/acts/undo";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 beforeAll(async () => {
@@ -46,6 +47,7 @@ async function confirmedJob(o: { brief?: boolean; askAbove?: bigint; hold?: stri
 }
 const jobRow = (id: string) => db().selectFrom("jobs").select(["state", "holder_company_id", "code"]).where("id", "=", id).executeTakeFirstOrThrow();
 const told = async (personId: string, kind: string) => (await db().selectFrom("notifications").select("body").where("person_id", "=", personId).where("kind", "=", kind).execute());
+const aiActed = (companyId: string) => db().selectFrom("events").select(["id", "data"]).where("name", "=", "ai.acted").where("actor_company_id", "=", companyId).execute();
 const agoHours = (h: number) => new Date(Date.now() - h * 3600_000);
 
 describe("the readiness gate (Checklist 52)", () => {
@@ -144,6 +146,35 @@ describe("Pantara AI buys work (Checklist 59)", () => {
     expect((await buyWork()).asked).toEqual([outside.code]);
     expect((await told(outside.owner.p.id, "job.ai_asked"))[0]!.body).toContain("a fixed price, held");
   });
+  // @spec Checklist 59.3, design/53 "Otherwise it asks the owner once" (QA 18 Dec E-RDY3) · a seat that may no longer approve asks the owner
+  it("when the person who ticked the terms is now a viewer, it asks the owner once, saying why, instead of skipping every pass", async () => {
+    const s = await confirmedJob({ askAbove: 100000n });
+    const other = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), company_id: s.owner.co.id, person_id: other.id, role: "owner" }).execute();
+    await db().updateTable("memberships").set({ role: "viewer" }).where("company_id", "=", s.owner.co.id).where("person_id", "=", s.owner.p.id).execute();
+    const a = await company("Halide");
+    shows(await accept({ jobId: s.jobId }, { actor: a.actor }));
+    await db().updateTable("counter_offers").set({ created_at: agoHours(ASK_WINDOW_HOURS + 1) }).where("job_id", "=", s.jobId).execute();
+    expect(await buyWork()).toMatchObject({ approved: [], asked: [s.code] });
+    expect(await buyWork()).toMatchObject({ approved: [], asked: [] });
+    expect((await told(other.id, "job.ai_asked"))[0]!.body).toContain("It asks you because: The person who confirmed this job can no longer approve it.");
+  });
+  // @spec Checklist P5 62, 59.3 (QA 18 Dec E-AG2) · its approval is logged with the pot rule that allowed it, undone only before money is held
+  it("logs its approval once with the pot's rule; the undo cancels it while no money is held, and is refused once it is", async () => {
+    const s = await confirmedJob({ askAbove: 100000n });
+    const a = await company("Halide");
+    shows(await accept({ jobId: s.jobId }, { actor: a.actor }));
+    await db().updateTable("counter_offers").set({ created_at: agoHours(ASK_WINDOW_HOURS + 1) }).where("job_id", "=", s.jobId).execute();
+    expect((await buyWork()).approved).toEqual([s.code]);
+    const rows = await aiActed(s.owner.co.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.data).toMatchObject({ act: "jobs.decideCounterOffer", allowed: { by: "rule", rule: "Within the pot Menu: up to £1,000 per item without asking" }, undo: { act: "jobs.cancel" } });
+    await db().insertInto("holds").values({ id: crypto.randomUUID(), job_id: s.jobId, payer_company_id: s.owner.co.id, amount: 50000n, currency: "GBP", rail: "manual", state: "held" }).execute();
+    expect(await undoAiAction({ actionId: rows[0]!.id }, { actor: s.owner.actor })).toMatchObject({ ok: false, says: expect.stringContaining("The money is held now") });
+    await db().updateTable("holds").set({ state: "pending" }).where("job_id", "=", s.jobId).execute();
+    shows(await undoAiAction({ actionId: rows[0]!.id }, { actor: s.owner.actor }));
+    expect((await jobRow(s.jobId)).state).toBe("withdrawn");
+  });
   // @spec Checklist 59.4 · chases progress
   it("chases once at each point: halfway to the deadline and a day before it", async () => {
     const s = await confirmedJob();
@@ -172,6 +203,7 @@ describe("Pantara AI buys work (Checklist 59)", () => {
     const [checked] = await told(s.owner.p.id, "job.delivery_checked");
     expect(checked!.body).toMatch(/^Every check passed\. They ticked 2 of 2 checks\. It came with a link and a note\. Delivered on time\./);
     expect((await buyWork()).released).toEqual([s.code]);
+    expect((await aiActed(s.owner.co.id)).map((r) => r.data)).toEqual([expect.objectContaining({ act: "jobs.confirm", allowed: { by: "rule", rule: expect.stringContaining("Within the pot Menu") }, undo: null })]); // logged, never undone (QA 18 Dec E-AG2)
     expect(await db().selectFrom("confirmations").select(["by_company_id", "automatic"]).where("job_id", "=", s.jobId).execute()).toEqual([{ by_company_id: s.owner.co.id, automatic: "checks_passed" }]);
     expect((await buyWork()).released).toEqual([]);
   });
@@ -208,6 +240,31 @@ describe("approved automatically after 3 days (Checklist 59.5)", () => {
     expect(await told(s.owner.p.id, "job.auto_approved")).toHaveLength(1);
     expect(await told(s.a.p.id, "job.auto_approved")).toHaveLength(1);
     expect(await autoApprove()).toBe(0);
+  });
+  // @spec QA 17 Dec A1 · a side with nobody to stand for it leaves the job as it was: no half-confirm, and a dispute is still open
+  it("confirms neither side when one side has nobody left, and the job can still be disputed", async () => {
+    const s = await delivered();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: s.a.p.id, company_id: s.owner.co.id, role: "manager" } as never).execute(); // the worker's only person also runs the poster's side, so cannot stand for it
+    await db().updateTable("jobs").set({ delivered_at: agoHours(24 * 4) }).where("id", "=", s.jobId).execute();
+    expect(await autoApprove()).toBe(0);
+    expect(await db().selectFrom("confirmations").select("by_company_id").where("job_id", "=", s.jobId).execute()).toEqual([]);
+    expect((await jobRow(s.jobId)).state).toBe("delivered");
+    shows(await dispute({ jobId: s.jobId, reason: "Two dishes are missing from what was delivered." } as never, { actor: s.owner.actor }));
+    expect((await jobRow(s.jobId)).state).toBe("disputed");
+  });
+  // @spec Checklist 59.5 (QA 18 Dec E-RDY2) · the notice says what happened to the money: released, never paid in, or none held
+  it("says the held money is released only when it was; unpaid or outside Pantara, it says so", async () => {
+    const outside = await delivered();
+    await db().updateTable("jobs").set({ delivered_at: agoHours(24 * 3 + 1) }).where("id", "=", outside.jobId).execute();
+    expect(await autoApprove()).toBe(1);
+    expect((await told(outside.a.p.id, "job.auto_approved"))[0]!.body).not.toContain("money");
+    const unpaid = await delivered();
+    await db().insertInto("holds").values({ id: crypto.randomUUID(), job_id: unpaid.jobId, payer_company_id: unpaid.owner.co.id, amount: 50000n, currency: "GBP", rail: "manual", state: "pending" }).execute();
+    await db().updateTable("jobs").set({ delivered_at: agoHours(24 * 3 + 1) }).where("id", "=", unpaid.jobId).execute();
+    expect(await autoApprove()).toBe(1);
+    const [said] = await told(unpaid.a.p.id, "job.auto_approved");
+    expect(said!.body).toContain("the money was never paid in, so nothing is released yet");
+    expect(said!.body).not.toContain("held money is released");
   });
   it("a dispute raised in time stops it", async () => {
     const s = await delivered();

@@ -27,7 +27,6 @@ export default async function RealPlan({ params }: { params: Promise<{ code: str
       <header className="grid gap-1">
         <span className="text-[12px] font-semibold text-ink-3">A real plan · by <Link href={`/record/${p.company.handle}`} className="underline underline-offset-2">{p.company.name}</Link></span>
         <h1 className="font-display font-[800] text-[28px] leading-[1.05] tracking-[-0.03em] text-ink [overflow-wrap:anywhere]">{p.title}</h1>
-        {p.objective && <p className="text-[13.5px] text-ink-2">{p.objective}</p>}
         <p className="text-[13px] text-ink-2">{p.finished} of {p.all} jobs done · really cost {p.cost.length ? p.cost.map((c) => fmt(c.minor, c.currency)).join(" + ") : "nothing on the Market"}{p.days !== null ? ` · took ${p.days} day${p.days === 1 ? "" : "s"}` : ""}</p>
       </header>
       {p.plans.map((pl) => (

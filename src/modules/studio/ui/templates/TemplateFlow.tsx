@@ -43,7 +43,7 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild, known }: 
     const from = at, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.setTimeout(() => setAt((i) => (i === from ? after(i) : i)), still ? 0 : 200); // the tick shows before the next question
   };
-  const said = (s: Step) => !!answerLabel(s, answers[s.id]);
+  const said = (s: Step) => !!answerLabel(s, answers[s.id], card.cost.currency);
   const build = () => { if (!why) onBuild(requestOf(steps, answers)); };
 
   return (
@@ -55,7 +55,7 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild, known }: 
             {/* its business's photo (./photos, user 2026-11-27), or the drawing while it has none */}
             <TemplatePhoto label={card.label} sizes="640px" priority fallback={<TemplateScene kind={card.scene} solid={card.field.solid} deep={card.field.deep} />} />
             <span className="absolute left-4 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#120a1f]/80 pl-1 pr-2.5 py-1 text-[11px] font-semibold text-white"><Mark size={16} />Pantara template</span>
-            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-[#120a1f]/80 text-white hover:bg-[#120a1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Icon name="x" size={16} /></button>
+            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid size-9 tap-44 pointer-coarse:w-11 place-items-center rounded-full bg-[#120a1f]/80 text-white hover:bg-[#120a1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Icon name="x" size={16} /></button>
           </div>
           <div className="grid gap-2.5 px-5 pt-4">
             <span className="hue-ink inline-flex items-center gap-1.5 text-[12px] font-semibold"><span aria-hidden className="size-2 rounded-[3px] bg-[var(--f)]" />{card.field.name}</span>
@@ -146,7 +146,7 @@ function Review({ card, steps, answers, price, onChange, from = {}, known }: { c
       {capped && <p role="note" className="-mt-1 rounded-[12px] border border-line bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] px-3 py-2 text-[13px] text-ink">{capped.plan} plans up to {capped.max} jobs at a time, so the first {capped.max} of these {jobs} open now and the other {jobs - capped.max} are listed for later. {capped.up} plans all of them.</p>}
       <dl className="grid gap-1">
         {steps.map((s, i) => {
-          const a = answerLabel(s, answers[s.id]);
+          const a = answerLabel(s, answers[s.id], card.cost.currency);
           return (
             <div key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] border border-line px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <dt className="min-w-0 text-[12.5px] leading-snug text-ink-3">{s.short}</dt>

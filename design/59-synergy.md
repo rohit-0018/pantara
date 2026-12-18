@@ -35,7 +35,7 @@ Investor focus (industries, stages, cheque band from `person_preferences.fund_*`
 | Table | What | Seeded from |
 |---|---|---|
 | `supply_map` | seller industry, buyer industry, weight 0-10, `hand_weight`, `receipts`, why, source hand/receipts/operator | `db/seed/system/synergy.ts` `SUPPLY`: 152 lines across the 20 brackets, including farm → food maker → wholesaler → café |
-| `industry_field_needs` | industry, field of work, weight | `NEEDS`: the fields each bracket usually needs |
+| `industry_field_needs` | industry, field of work, weight, `hand_weight`, `receipts`, source hand/receipts/operator | `NEEDS`: the fields each bracket usually needs |
 | `complement_pairs` | two industries with the same customers (a < b), weight, why | `COMPLEMENTS`: 21 pairs (gym and physio, venue and caterer...) |
 | `synergy_factors` | each factor's weight 0-100, label, what it means | `FACTORS` in `modules/synergy/factors.ts` (the seed imports it) |
 
@@ -44,7 +44,10 @@ An operator changes any of them at `/ops/synergy` (acts `synergy.setFactor`, `se
 
 `synergy.learnSupply` (nightly, 03:40) moves each supply line toward what members actually pay: per pair of industries with settled jobs
 between them, the weight moves from `hand_weight` by `receipts_learn`% per receipt (capped at 10), and a pair with receipts but no line
-gets one (source `receipts`). Idempotent: it recomputes from the receipt count, never adds to the last value.
+gets one (source `receipts`). The fields each industry buys learn the same way (`industry_field_needs`). Idempotent: it recomputes from the
+receipt count, never adds to the last value, and skips a row whose count did not change. A row an operator set (source `operator`) keeps
+the operator's value. Migration 0170 gave each existing need its current weight as `hand_weight`, so a need receipts had already moved
+starts from there, one step above its true hand weight.
 
 ## The links (91, 92)
 
@@ -105,8 +108,10 @@ weight times how well it holds. A link stores its top three reasons only (`reaso
 1. **Adding someone** (93.1). `/network/links#add`: by @handle or record address (on Pantara), or by name with an email (one invitation,
    mail `synergy-invite`) or a link; a "met at" note only the adder sees. One tap from a profile (the Together panel's Add button), or a
    scan of the member's own QR code (`addMeCode`, landing at `/network/add?h=&p=`). Right after adding, the act goes to
-   `/network/links?with=<handle>#together`: "What you could do together", both ways, read again on every render. Someone added by email who
-   later joins is linked by `company.created` (`synergy_added.claimed_at`, the adder is told). The hidden contacts module stays hidden:
+   `/network/links?with=<handle>#together`: "What you could do together", both ways, read again on every render. An email never says who
+   is behind it (QA 18 Dec H4): it is always kept as a name and an email with one invitation, the same reply either way. Someone added by
+   email who later joins is linked by `company.created`; a member already on Pantara is linked once they add the adder back (the mail's
+   button, `synergy.claimByAddBack`); either way `synergy_added.claimed_at` is set and the adder is told. The hidden contacts module stays hidden:
    this is `synergy_added`, not `crm_contacts`.
 2. **Every profile** (93.2). Company record (side card, compact) and a person's profile: "How you're connected, and how you could help each
    other": work done, vouches, recommendations, societies, who added whom, companies in common; then the links both ways.

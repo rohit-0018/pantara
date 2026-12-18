@@ -9,7 +9,7 @@ import "../mail";
 import "../events";
 import "@/modules/money/events";
 import "@/modules/projects/events";
-import { post } from "../acts/post";
+import { post, withdraw, repost } from "../acts/post";
 import { accept } from "../acts/accept";
 import { reroute, setRouting, setWorksIn, takeForTeam, teamDone } from "../acts/route";
 import { inviteSupplier, claimSupplier } from "../acts/supplier";
@@ -161,6 +161,22 @@ describe("routing a posted job", () => {
 });
 
 describe("the 48-hour wait", () => {
+  // @spec Checklist 50 (QA 18 Dec E-RT2) · a direct offer re-posted says that it moves on to the Market after its 48 hours, and it does
+  it("a re-posted direct offer says it reaches the Market after its wait unless someone takes it, or that it waits on the owner's to-do list", async () => {
+    await fields();
+    const poster = await company(), named = await company();
+    const j = shows(await post(body({ inviteCompanyId: named.co.id }), { actor: poster.actor }));
+    shows(await withdraw({ jobId: j.jobId, reason: "Wrong week" }, { actor: poster.actor }));
+    const r = await repost({ jobId: j.jobId }, { actor: poster.actor });
+    expect(r).toMatchObject({ ok: true, says: expect.stringContaining("if nobody takes it within 48 hours, it moves on to the Market by itself") });
+    const again = shows(r) as { jobId: string };
+    await moveDue(again.jobId);
+    expect(await jobRow(again.jobId)).toMatchObject({ route: "market", direct: false });
+    shows(await setRouting({ teamFirst: true, knownFirst: true, movesOn: false }, { actor: poster.actor }));
+    const j2 = shows(await post(body({ inviteCompanyId: named.co.id }), { actor: poster.actor }));
+    shows(await withdraw({ jobId: j2.jobId, reason: "Wrong week" }, { actor: poster.actor }));
+    expect(await repost({ jobId: j2.jobId }, { actor: poster.actor })).toMatchObject({ ok: true, says: expect.stringContaining("if nobody takes it within 48 hours, it waits for you on your to-do list") });
+  });
   it("nobody taking it, it moves on by itself to the next step: the private offer ends and it is on the Market", async () => {
     // @spec Checklist 50 "it moves on by itself if the owner allowed that"
     await fields();
@@ -331,6 +347,35 @@ describe("bring your own people", () => {
     shows(await accept({ jobId: j.jobId }, { actor: supplier.actor }));
     expect((await jobRow(j.jobId)).holder_company_id).toBe(supplier.co.id);
     expect(await linksOf(poster.actor, [supplier.co.id])).toEqual({ [supplier.co.id]: "brought" });
+  });
+
+  // @spec Checklist 49 · 4, 55 (QA 18 Dec E-RT1) · a supplier is paid through Pantara and builds a record, so the job leaves the team step
+  it("a supplier invited to a job at its team step moves it to the owner's choice, so the work counts once it is done", async () => {
+    await fields();
+    const poster = await company();
+    await teammate(poster, ["PR"], poster.actor);
+    const j = shows(await post(body(), { actor: poster.actor }));
+    expect((await jobRow(j.jobId)).route).toBe("team");
+    shows(await inviteSupplier({ jobId: j.jobId, email: `sup-${crypto.randomUUID().slice(0, 8)}@example.test` }, { actor: poster.actor }));
+    expect(await jobRow(j.jobId)).toMatchObject({ route: "chosen", route_next: ["market"], direct: true });
+    expect(await db().selectFrom("jobs").select("id").where("id", "=", j.jobId).where(realJob).executeTakeFirst()).toBeTruthy();
+  });
+
+  // @spec Checklist 51, 55 (QA 18 Dec E-RT3) · the invite still works once the job is on the Market, and says where it is
+  it("a supplier who joins after the job moved to the Market is told it is on the Market, not offered privately", async () => {
+    await fields();
+    const poster = await company();
+    const email = `sup-${crypto.randomUUID().slice(0, 8)}@example.test`;
+    const { setMailerForTests, render } = await import("@/core/ports/mailer");
+    setMailerForTests({ name: "held", async send() { throw new Error("held for the test"); } });
+    const j = shows(await post(body({ supplier: { email } }), { actor: poster.actor }));
+    shows(await reroute({ jobId: j.jobId, to: "market" }, { actor: poster.actor }));
+    const mail = (await outbox(email)).find((m) => m.template === "supplier-invite")!;
+    const raw = /\/supplier\/([A-Za-z0-9_-]+)/.exec(render({ to: email, template: "supplier-invite", data: mail.data as Record<string, unknown> }).text)![1]!;
+    setMailerForTests(null);
+    const supplier = await company(email);
+    expect(await claimSupplier({ token: raw }, { actor: supplier.actor })).toMatchObject({ ok: true, says: expect.stringContaining("is on the Market now; take it from there") });
+    shows(await accept({ jobId: j.jobId }, { actor: supplier.actor }));
   });
 
   it("an owner invites a supplier from a posted job; refused for an address on their own team and twice for one address", async () => {

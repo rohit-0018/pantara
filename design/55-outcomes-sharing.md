@@ -42,7 +42,7 @@ Background jobs: `outcomes.collect` (every six hours, and after each `job.confir
 measures again; `outcomes.rollup` (daily, 02:10) rebuilds `outcome_stats` in one transaction. Pure aggregation is in
 `outcomes/library.ts`, so it is tested without a database.
 
-Anonymised: no title, description or buyer goes into `outcome_stats`; a group under three outcomes keeps only its count; the only
+Anonymised: no title, description or buyer goes into `outcome_stats`; a group under three outcomes keeps only its count, and the accounts' monthly sales are said only from three businesses or more (`accounts_n` counts businesses); the only
 companies named are the doers who did the work best (two or more of it, active, not demo), whose own records already show the work.
 
 Reads (`outcomes/queries.ts`), every figure `{ value, n, thin, source }`:
@@ -62,7 +62,9 @@ Reads (`outcomes/queries.ts`), every figure `{ value, n, thin, source }`:
 `/jobs/:code/receipt` for a job (confirmed or paid), `/projects/:code/plans/:id/receipt/:seq` for a part of a plan made by Pantara AI or
 done in-house. Both render `jobs/ui/Receipt.tsx`: what was asked, who did it (the company, Pantara AI, or your own team), who checked it
 and which checks passed, what was paid (or the credits used) and when, the result measured afterwards (or that it is still to be
-measured), and the library's line for this kind of work. Reachable from the job page (beside "← Market") and from every done row on a
+measured), and the library's line for this kind of work. What was paid is each side's own figure (the poster what left it, the holder
+what reached it after the fee; a refund, a split or money never paid in says so), and it and the result are shown to the two sides only:
+anyone else who may see the job reads the receipt without them (QA 18 Dec H2, H3). Reachable from the job page (beside "← Market") and from every done row on a
 plan (the Status cell).
 
 ## Copying a real plan (item 73)
@@ -73,6 +75,8 @@ plan (the Status cell).
 - `projects.copyPlan` ("Start from this plan"): a new project of the founder's, `copied_from` the source; every plan copied as a draft
   (`path = 'copy'`), each finished job's row priced at what it really cost and timed in weeks, nothing posted, nothing marked done; the
   companies that did the finished jobs invited into the new project (`project_members`, notified) unless the founder unticks it.
+  Only the work is copied (title, field, type, checks, phase, order, and a finished job's scope, real price and weeks); the owner's objective,
+  an unposted row's scope, each row's reasons, route and Pantara AI settings, and capital rows stay theirs, and `/projects/real` shows no objective.
 
 ## Sharing results (item 74)
 

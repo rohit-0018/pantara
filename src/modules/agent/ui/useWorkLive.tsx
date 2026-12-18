@@ -14,6 +14,16 @@ export type OpenWork = { workId: string; auto: boolean; /** at its newest versio
 const board = new Map<string, WorkLive>();
 const subs = new Set<() => void>();
 const publish = (w: WorkLive) => { board.set(w.id, w); subs.forEach((f) => f()); };
+// QA 17 Dec P146-12: a piece shown twice on a page (its brick and the Made strip) is asked for once
+const asking = new Map<string, Promise<WorkLive | null>>();
+export function askWork(id: string, full: boolean): Promise<WorkLive | null> {
+  const k = `${id}:${full}`;
+  const had = asking.get(k);
+  if (had) return had;
+  const p = workLiveAction(id, full).finally(() => asking.delete(k));
+  asking.set(k, p);
+  return p;
+}
 /** The latest known state of each piece, redrawn as they change. */
 export function useWorkStates(ids: string[]): (WorkLive | undefined)[] {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -36,7 +46,7 @@ export function useWorkLive(workId: string, full = false) {
     const look = async () => {
       if (document.hidden || busy) return;
       busy = true;
-      const r = await workLiveAction(workId, full).catch(() => undefined).finally(() => { busy = false; });
+      const r = await askWork(workId, full).catch(() => undefined).finally(() => { busy = false; });
       if (!live) return;
       if (r === undefined) { if (++misses >= 3) setGone(workId); return; }
       misses = 0;

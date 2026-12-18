@@ -68,4 +68,13 @@ describe("the work card", () => {
     expect((await myWorkCard(s.p.id)).shown).toMatchObject({ sells: "members", badges: "me", score: "me", fields: "anyone" });
     expect((await workCardFor(s.p.id, reader.actor))!.score).toBeNull();
   });
+
+  // @spec Checklist 78 · what they sell: up to twelve things
+  it("holds twelve offers even when several are added at once (QA 18 Dec E-CR3)", async () => {
+    const me = await company("Busy Seller");
+    for (let i = 0; i < 11; i++) shows(await addOffer({ title: `Offer ${i}`, price: "10", unit: "job" }, { actor: me.actor }));
+    const all = await Promise.all(Array.from({ length: 4 }, (_, i) => addOffer({ title: `Late ${i}`, price: "10", unit: "job" }, { actor: me.actor })));
+    expect(all.filter((r) => r.ok)).toHaveLength(1);
+    expect(await db().selectFrom("work_offers").select("id").where("person_id", "=", me.p.id).execute()).toHaveLength(12);
+  });
 });

@@ -10,13 +10,14 @@ export type Doer = "people" | "ai" | "in_house";
 /** A figure as every screen draws it: the value, how many outcomes it rests on, whether that is too few to say, and where it came from. */
 export type Figure<V = number> = { value: V | null; n: number; thin: boolean; source: string };
 
-/** One finished brick as the library reads it: no title, no description, no buyer. */
+/** One finished brick as the library reads it: no title, no description, no buyer beyond whose accounts its sales are. */
 export type LibraryInput = {
   fieldId: string; typeCode: string; doer: Doer; doerCompanyId: string | null;
   costMinor: bigint | null; currency: string | null; credits: number | null; days: number | null; onTime: boolean | null;
   checksTotal: number; checksPassed: number;
   before: number | null; after: number | null; unit: string | null;
   /** the business's own monthly sales, only when its owner said yes */ salesPerMonth: number | null;
+  /** whose sales those are, only to count businesses (QA 18 Dec E-OUT2) */ salesOf?: string | null;
 };
 
 export type Best = { companyId: string; n: number; onTimePct: number | null; checksPct: number | null; deltaP50: number | null };
@@ -51,6 +52,7 @@ export function statOf(key: { fieldId: string; typeCode: string; doer: Doer; cur
   const same = measured.filter((r) => (r.unit ?? "") === unit);
   const deltas = same.map((r) => r.after! - r.before!);
   const sales = rows.flatMap((r) => (r.salesPerMonth !== null ? [r.salesPerMonth] : []));
+  const businesses = new Set(rows.flatMap((r) => (r.salesPerMonth !== null ? [r.salesOf ?? null] : []))).size; // three businesses, as consent promises (QA 18 Dec E-OUT2)
   return {
     ...empty,
     costP25: costs.length >= FEW ? quantile(costs, 0.25) : null, costP50: costs.length >= FEW ? quantile(costs, 0.5) : null, costP75: costs.length >= FEW ? quantile(costs, 0.75) : null,
@@ -58,7 +60,7 @@ export function statOf(key: { fieldId: string; typeCode: string; doer: Doer; cur
     checksPct: pct(passed, total),
     resultsN: same.length, resultsUp: deltas.filter((d) => d > 0).length, resultDeltaP50: same.length >= FEW ? round1(median(deltas)!) : null, resultUnit: same.length ? unit || null : null,
     best: key.doer === "people" ? bestOf(rows) : [],
-    accountsN: sales.length, salesP50: sales.length >= FEW ? round1(median(sales)!) : null,
+    accountsN: businesses, salesP50: businesses >= FEW ? round1(median(sales)!) : null,
   };
 }
 

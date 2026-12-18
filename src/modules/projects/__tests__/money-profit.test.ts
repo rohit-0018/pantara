@@ -111,6 +111,17 @@ describe("projects.setEstimates, projects.setPlanResult and the Money & profit r
     expect(r.raise).toEqual({ raising: false });
   });
 
+  it("counts money that left the buyer in a split hold, net of what came back (QA 18 Dec E-MON2)", async () => {
+    // @spec Checklist 42.5 · what was spent
+    const me = await company();
+    const a = await job(me, "Flyers");
+    const p = shows(await create({ title: "Cafe in Leeds", jobIds: [a.jobId] }, { actor: me.actor })) as { id: string; code: string };
+    await db().updateTable("jobs").set({ state: "withdrawn" }).where("id", "=", a.jobId).execute();
+    await db().insertInto("holds").values({ id: uuidv7(), job_id: a.jobId, amount: "11200", fee_held_minor: "1200", payee_minor: "5000", fee_minor: "1000", currency: "GBP", payer_company_id: me.co.id, rail: "manual", state: "split", released_at: new Date() }).execute();
+    const r = (await moneyProfitOf(me.actor, p.id, { work: [], weeks: 0 }))!;
+    expect(r.months.at(-3)!.actual.costs).toMatchObject({ value: 6000n, source: "records" });
+  });
+
   it("refuses a plan from another project, a figure that is not one, and anyone outside the project's company or a viewer", async () => {
     // @spec Checklist 42, 66 · an owner or a manager of the project's company
     const me = await company(), other = await company();
@@ -120,6 +131,7 @@ describe("projects.setEstimates, projects.setPlanResult and the Money & profit r
     expect(await setPlanResult({ projectId: p.id, planId: elsewhere, count: 3, unit: "orders" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-found" });
     expect((await setEstimates({ projectId: p.id, currency: "GBP", priceMinor: "x" }, { actor: me.actor })).ok).toBe(false);
     expect((await setEstimates({ projectId: p.id, currency: "GBP", feeBp: -1 }, { actor: me.actor })).ok).toBe(false);
+    expect(await setEstimates({ projectId: p.id, currency: "GBP", salesPerMonth: 1_000_000_000 }, { actor: me.actor })).toMatchObject({ ok: false, code: "input", field: "salesPerMonth" }); // a refusal, not a numeric overflow (QA 18 Dec H1)
     expect((await setEstimates({ projectId: p.id, currency: "GBP", priceMinor: "450" }, { actor: other.actor })).ok).toBe(false);
     const member = await makePerson();
     await db().insertInto("memberships").values({ id: uuidv7(), person_id: member.id, company_id: me.co.id, role: "viewer" }).execute();

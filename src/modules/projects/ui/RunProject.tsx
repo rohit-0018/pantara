@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";
 import { sayStarting } from "./run-context";
 import { Icon } from "@/ui/icons";
-import { fmt } from "@/core/money";
+import { fmt, withFee } from "@/core/money";
 import { quoteRunAction, runWithEditsAction, markYoursAction, type RunQuote } from "@/app/_actions/project-map";
 import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
@@ -23,10 +23,11 @@ type Side = "ai" | "market";
 /** Set while the lanes are being edited: a brick is dragged or moved to the other lane (client call 2026-12-07, 10:56 and 01:05:50). */
 type Moving = { side: Side; drag: number | null; setDrag: (s: number | null) => void; move: (seq: number, to: Side) => void; landed: number | null };
 
-/** What the ticked rows cost, one figure per currency. */
+/** What the ticked rows cost, one figure per currency, with Pantara's fee the buyer pays on top, as Money & profit says it (QA 18 Dec H8). */
 function totalOf(rows: Row[], off: number[]) {
-  const sums = rows.filter((r) => !off.includes(r.seq) && r.price !== null).reduce<Record<string, bigint>>((a, r) => ({ ...a, [r.currency]: (a[r.currency] ?? 0n) + BigInt(r.price!) }), {});
-  return Object.entries(sums).map(([c, v]) => fmt(v, c)).join(" + ");
+  const sums = rows.filter((r) => !off.includes(r.seq) && r.price !== null).reduce<Record<string, bigint>>((a, r) => ({ ...a, [r.currency]: (a[r.currency] ?? 0n) + withFee(BigInt(r.price!), r.currency) }), {});
+  const all = Object.entries(sums).map(([c, v]) => fmt(v, c)).join(" + ");
+  return all && `${all} with Pantara's fee`;
 }
 
 /** The drawn box over a hidden checkbox: persimmon with a tick when on, a bar when only some are, empty when off. */

@@ -1092,7 +1092,9 @@ export interface IndustryBrackets {
 
 export interface IndustryFieldNeeds {
   field_id: string;
+  hand_weight: Numeric | null;
   industry: string;
+  receipts: Generated<number>;
   source: Generated<string>;
   updated_at: Generated<Timestamp>;
   weight: Generated<Numeric>;

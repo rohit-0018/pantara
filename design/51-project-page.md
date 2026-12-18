@@ -55,8 +55,8 @@ its findings and proposed jobs into ideas through `ideasFromScan` (`src/modules/
 4xx/5xx) makes no ideas, so a blocked check never sells a fix. Each idea says what was noticed, the evidence and its date, how sure Pantara
 is, the move, its cost (money, or credits for Pantara AI), the expected result, the pot that pays and who should do it and why.
 
-`studio.doIdea` adds the idea's row to a plan (or a new plan). Inside the limits (Pantara AI work, or the plan's pot has room) it is done
-at once; a manager past the limit leaves it `waiting`, on the owner's to-do list. People work is added as a row; posting it still goes
+`studio.doIdea` adds the idea's row to a plan (or a new plan). Inside the limits (Pantara AI work, or the plan's pot has room, in the idea's currency) it is done
+at once; a manager past the limit leaves it `waiting`, on the owner's to-do list, whatever they send: only the owner takes it past. People work is added as a row; posting it still goes
 through the owner's confirm. `studio.dismissIdea` is "Not now".
 
 ## Who's on it (item 39)

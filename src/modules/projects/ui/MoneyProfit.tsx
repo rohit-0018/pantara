@@ -130,7 +130,7 @@ export function MoneyProfit({ read: r, gate }: { read: MoneyProfitRead; gate: Ga
               <span className="text-ink">{x.says}</span>
               <span className="flex flex-wrap gap-x-3"><From m={x.spent} />{x.result && <span className="text-[11px] text-ink-3">Brought in: as you recorded it</span>}</span>
               {gate.ok && (
-                <details><summary className="cursor-pointer text-[12.5px] text-ink-2">{x.result ? "Change what it brought in" : "Record what it brought in"}</summary>
+                <details><summary className="cursor-pointer tap-44 flex items-center text-[12.5px] text-ink-2">{x.result ? "Change what it brought in" : "Record what it brought in"}</summary>
                   <ActForm action={setPlanResultAction} submit="Keep it" tone="quiet" className="flex flex-wrap items-end gap-2 pt-2">
                     <input type="hidden" name="projectId" value={r.projectId} /><input type="hidden" name="planId" value={x.id} />
                     <label className="grid gap-1"><span className="text-[12px]">How many</span><input name="count" required inputMode="decimal" defaultValue={x.result ? String(x.result.count) : ""} placeholder="40" className={`${field} w-24`} /></label>
@@ -146,7 +146,7 @@ export function MoneyProfit({ read: r, gate }: { read: MoneyProfitRead; gate: Ga
       {r.start.missing.length > 0 && <p className="text-[12px] text-ink-3">Not given yet: {r.start.missing.join(", ")}.</p>}
       {r.otherCurrency > 0 && <p className="text-[12px] text-ink-3">{r.otherCurrency} payment{r.otherCurrency === 1 ? "" : "s"} in another currency than {r.currency} {r.otherCurrency === 1 ? "is" : "are"} not counted.</p>}
       {gate.ok
-        ? <details className="border-t border-line pt-3"><summary className="cursor-pointer text-[13px] font-semibold text-ink">Your estimates</summary><EstimatesForm r={r} /></details>
+        ? <details className="border-t border-line pt-3"><summary className="cursor-pointer tap-44 flex items-center text-[13px] font-semibold text-ink">Your estimates</summary><EstimatesForm r={r} /></details>
         : <WhyNot why={gate.why} />}
     </section>
   );

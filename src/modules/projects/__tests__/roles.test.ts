@@ -237,4 +237,28 @@ describe("project roles", () => {
     // a member reads no Activity unless it is shared
     expect(await projectActivityOf(w.p.id, w.member.actor)).toBeNull();
   });
+
+  it("a manager cannot take down an unnamed company manager, who reads as a manager (QA 18 Dec E-CR1)", async () => {
+    // @spec Checklist 96.2 · only the owner adds or removes managers
+    const w = await world();
+    const other = await teammate(w.own.co.id, "manager", "Max Manager");
+    await db().updateTable("persons").set({ email: "max-e-cr1@example.test" }).where("id", "=", other.p.id).execute();
+    expect((await roleIn(w.p.id, other.actor))?.role).toBe("manager");
+    expect(await addPerson({ projectId: w.p.id, email: "max-e-cr1@example.test", role: "viewer", sections: [] }, { actor: w.mgr.actor })).toMatchObject({ ok: false });
+    expect((await roleIn(w.p.id, other.actor))?.role).toBe("manager");
+    expect((await addPerson({ projectId: w.p.id, email: "max-e-cr1@example.test", role: "viewer", sections: [] }, { actor: w.own.actor })).ok).toBe(true);
+  });
+
+  it("an owner who left the company is no owner: the company's owners own it again and can hand it over (QA 18 Dec E-CR2)", async () => {
+    // @spec Checklist 96.1 · one owner per project
+    const w = await world();
+    const boss = await teammate(w.own.co.id, "manager", "Bea Boss");
+    shows(await handOver({ projectId: w.p.id, personId: boss.p.id }, { actor: w.own.actor }));
+    expect((await roleIn(w.p.id, w.own.actor))?.role).toBe("manager");
+    await db().updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", boss.p.id).where("company_id", "=", w.own.co.id).execute();
+    expect((await roleIn(w.p.id, w.own.actor))).toMatchObject({ role: "owner", ownerId: null }); // named a manager at the hand-over
+    expect((await roleIn(w.p.id, w.mgr.actor))?.role).toBe("manager");
+    expect((await handOver({ projectId: w.p.id, personId: w.mgr.p.id }, { actor: w.own.actor })).ok).toBe(true);
+    expect((await roleIn(w.p.id, w.mgr.actor))?.role).toBe("owner");
+  });
 });

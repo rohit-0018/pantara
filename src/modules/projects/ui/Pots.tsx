@@ -69,7 +69,7 @@ export function Pots({ projectId, read, canSet, isOwner, gate, tz }: { projectId
           </div>
           <p className="text-[12px] text-ink-3">{p.askAbove > 0n ? `Pantara AI may spend up to ${fmt(p.askAbove, p.currency)} per item without asking.` : "Pantara asks before every spend."}{p.carryOver ? " Unspent money carries over." : ""}{f.otherCurrency ? ` ${f.otherCurrency} job${f.otherCurrency === 1 ? " is" : "s are"} in another currency and not counted.` : ""}{room === 0n && f.used > 0n ? " The pot is set to nothing." : ""}</p>
           {p.suggested && <div className="grid gap-2 rounded-[12px] border border-dashed border-line p-3">
-            <p className="text-[12.5px] text-ink-2">Suggested from the plan: its jobs with Pantara&rsquo;s fee, once. It counts for nothing until you keep it: no warning, and no Rule starts work within it.</p>
+            <p className="text-[12.5px] text-ink-2">Suggested from the plan: its jobs with Pantara&rsquo;s fee, once. It counts for nothing until you keep it, or save it under Change: no warning, and no Rule starts work within it.</p>
             {canSet && <ActForm gate={gate()} action={keepPotAction} submit="Keep this pot" tone="dark" follow={false} className="[&>div]:mt-0"><input type="hidden" name="potId" value={p.id} /></ActForm>}
           </div>}
           {canSet && <details className="text-[13px]"><summary className="cursor-pointer font-semibold text-ink-2">Change</summary>

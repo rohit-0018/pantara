@@ -64,6 +64,7 @@ type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
  *  cleanup"). */
 const SECOND = "btn-depth inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[14px] font-semibold whitespace-nowrap text-ink outline outline-1 -outline-offset-1 outline-line transition-colors hover:bg-[color:var(--tint-brand)]";
 const MENU = `${SECOND} list-none cursor-pointer [&::-webkit-details-marker]:hidden group-open:bg-[color:var(--tint-brand)]`;
+// on a phone the panel hangs from the row, not a wrapped button, so it never runs off screen (QA 18 Dec G2)
 const PANEL = "absolute z-30 left-0 top-full mt-2 w-[min(340px,calc(100vw-2.5rem))] rounded-[14px] bg-surface border border-line p-3.5 grid gap-3 text-[13.5px] leading-[1.45]";
 /** The vouch's field and year side by side, Offer a vouch under them the panel's width. */
 const CHEV = <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6" /></svg>;
@@ -139,10 +140,10 @@ export default async function Record({ params, searchParams }: { params: Promise
   const face = off.has("race") ? null : c.face;
   const badges = wears.verified || wears.plan || wears.raiser || wears.investor || face ? <><BadgePills b={wears} />{face && <RaceBadge face={face} />}</> : null;
   const acts = other ? (
-    <MenuRow className="flex gap-2 flex-wrap items-center text-ink">
+    <MenuRow className="relative flex gap-2 flex-wrap items-center text-ink">
       <FollowButton name={c.name} companyId={c.id} on={follow.on} followers={follow.followers} gate={actGate} count={false} />
       <ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink>
-      <details data-menu className="group relative">
+      <details data-menu className="group sm:relative">
         <summary className={MENU}>Vouch{CHEV}</summary>
         <div className={PANEL}>
           <p className="text-ink-2">{claims.length ? <>To confirm one fact, use Confirm this on <a className="underline" href="#claims">the line itself</a>, with how you know it.</> : "To confirm one fact, use Confirm this on a line of theirs, with how you know it."}</p>
@@ -153,7 +154,7 @@ export default async function Record({ params, searchParams }: { params: Promise
       <PairLink handle={c.handle} label="Shared page" className={SECOND} />
       {/* Report in the same button as the doors beside it (the owner 2026-12-04: "same button style for report as well"), last in the row;
           its form floats under it */}
-      <details data-menu className="group relative">
+      <details data-menu className="group sm:relative">
         <summary className={MENU}>Report</summary>
         <div className={PANEL}>
           <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="grid gap-2 [&>div]:mt-1"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>

@@ -17,6 +17,7 @@ import { notReadyWords } from "@/core/readiness";
 import { pickWords } from "@/modules/jobs/shortlist";
 import { checkWords, type DeliveryCheck } from "@/modules/jobs/delivery-check";
 import { potsFor } from "@/modules/projects/pot-queries";
+import { logAiAction } from "@/core/agent/ai-log";
 
 /** The asks are weighed after this long, or once this many came in: nobody is picked in the first minute (Checklist 59.2). */
 export const ASK_WINDOW_HOURS = 24;
@@ -24,8 +25,9 @@ export const ASKS_ENOUGH = 3;
 
 type PotRead = Awaited<ReturnType<typeof potsFor>>;
 /** Why Pantara AI may not spend on this job without asking, or null (items 10, 12; 59.3): its plan's pot, else the project's own pot. */
+const potOf = (read: PotRead, planId: string | null) => read.pots.find((p) => !p.suggested && p.planId !== null && p.planId === planId) ?? read.pots.find((p) => !p.suggested && p.planId === null);
 export function potWhy(read: PotRead, planId: string | null, price: bigint, currency: string): string | null {
-  const pot = read.pots.find((p) => !p.suggested && p.planId !== null && p.planId === planId) ?? read.pots.find((p) => !p.suggested && p.planId === null);
+  const pot = potOf(read, planId);
   if (!pot) return "No pot covers this job, so Pantara asks you first.";
   if (pot.currency !== currency) return `The pot ${pot.name} is in ${pot.currency}; the job is in ${currency}.`;
   const total = price + takeRate(price);
@@ -43,6 +45,13 @@ const ownProjectJobs = () => db().selectFrom("jobs as j")
   .select(["j.id", "j.code", "j.title", "j.company_id", "j.price", "j.currency", "p.id as project", "t.by_person_id as seat",
     sql<string | null>`(select s.id from studio_plans s where s.company_id = j.company_id and s.rows @> jsonb_build_array(jsonb_build_object('postedJobId', j.id::text)) limit 1)`.as("plan_id")])
   .whereRef("p.company_id", "=", "j.company_id").where("j.demo", "=", false);
+
+/** The rule that let Pantara AI spend without asking, for its log (Checklist P5 62). */
+async function ruleOf(j: Pick<Job, "project" | "company_id" | "plan_id">, now: Date): Promise<string> {
+  const pot = potOf(await potsFor(db(), j.project, j.company_id, now), j.plan_id);
+  if (!pot) return "Within the project's pot, as it stood then";
+  return `Within the pot ${pot.name}: up to ${fmt(pot.askAbove, pot.currency)} per item without asking`;
+}
 
 /** One pass: the asks to approve, then the deliveries to release. Returns what it did, for the log and the tests. */
 export async function buyWork(now = new Date()): Promise<{ approved: string[]; asked: string[]; released: string[] }> {
@@ -62,19 +71,25 @@ export async function buyWork(now = new Date()): Promise<{ approved: string[]; a
       : !ready ? "The job could not be read." : !ready.ready ? notReadyWords(ready)
       : potWhy(await potsFor(db(), j.project, j.company_id, now), j.plan_id, BigInt(j.price), j.currency);
     const seat = why ? null : await actorForSeat(j.seat, j.company_id);
+    let refused = "";
     if (!why && seat) {
       const o = await decideCounterOffer({ offerId: top.offer_id, decision: "accept" }, { actor: seat });
       if (o.ok) {
+        const rule = await ruleOf(j, now);
         await tx(async (t) => {
+          const held = await t.selectFrom("holds").select("id").where("job_id", "=", j.id).where("state", "in", ["held", "frozen"]).executeTakeFirst();
+          await logAiAction(t, { companyId: j.company_id, projectId: j.project, act: "jobs.decideCounterOffer", says: `Approved ${top.name} for ${j.code}.`, href: `/jobs/${j.code}`, allowed: { by: "rule", rule },
+            undo: held ? null : { act: "jobs.cancel", inputs: [{ jobId: j.id, reason: "Undone from Pantara AI's log.", __unpaid: true }] } }); // before money is held only (QA 18 Dec E-AG2)
           const ev = await emitEvent(t, null, { name: "job.ai_approved", subjectType: "job", subjectId: j.id, data: { code: j.code, key: top.offer_id, offerId: top.offer_id, company: top.name, reasons } });
           await notifyCompany(t, j.company_id, { category: "jobs", kind: "job.ai_approved", title: `Pantara AI approved ${top.name} for ${j.code}`, body: `${pick} It was within your pot's limit. The money is held as you chose.`.slice(0, 400), href: `/jobs/${j.code}`, eventId: ev.id }, { roles: ["owner"] });
         });
         out.approved.push(j.code);
         continue;
       }
-      if (o.code !== "not-ready" && o.code !== "already-held") continue; // a check that failed is the act's to say; the owner sees the asks
+      if (o.code !== "not-ready" && o.code !== "already-held" && o.code !== "not-allowed") continue; // a check that failed is the act's to say; the owner sees the asks
+      if (o.code === "not-allowed") refused = "The person who confirmed this job can no longer approve it.";
     }
-    const reason = why ?? (seat ? "It could not approve them." : "The person who confirmed this job has left the company.");
+    const reason = why ?? (seat ? refused || "It could not approve them." : "The person who confirmed this job has left the company.");
     if (await told(j.id, "job.ai_asked", top.offer_id)) continue;
     await tx(async (t) => {
       const ev = await emitEvent(t, null, { name: "job.ai_asked", subjectType: "job", subjectId: j.id, data: { code: j.code, key: top.offer_id, offerId: top.offer_id, company: top.name, why: reason } });
@@ -95,7 +110,9 @@ export async function buyWork(now = new Date()): Promise<{ approved: string[]; a
     if (!seat) continue;
     const o = await confirm({ jobId: j.id, __auto: "checks_passed", note: `Pantara AI checked it within your limits. ${checkWords(check)}`.slice(0, 2000) }, { actor: seat });
     if (!o.ok) continue;
+    const rule = await ruleOf(j, now);
     await tx(async (t) => {
+      await logAiAction(t, { companyId: j.company_id, projectId: j.project, act: "jobs.confirm", says: `Confirmed ${j.code} on your side: every check passed.`, href: `/jobs/${j.code}`, allowed: { by: "rule", rule } });
       const ev = await emitEvent(t, null, { name: "job.ai_released", subjectType: "job", subjectId: j.id, data: { code: j.code, key: j.id } });
       await notifyCompany(t, j.company_id, { category: "jobs", kind: "job.ai_released", title: `Pantara AI confirmed ${j.code} for you`, body: `Every check passed and it was within your pot's limit, so it confirmed on your side. The money is released once both sides have confirmed.`, href: `/jobs/${j.code}`, eventId: ev.id }, { roles: ["owner"] });
     });

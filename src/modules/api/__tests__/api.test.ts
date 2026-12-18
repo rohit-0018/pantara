@@ -11,6 +11,7 @@ import { describeApi } from "../describe";
 import { GET as describeRoute } from "@/app/api/v1/route";
 import { POST as sendRoute, GET as listRoute } from "@/app/api/v1/work/route";
 import { GET as workRoute } from "@/app/api/v1/work/[id]/route";
+import { GET as fieldsRoute } from "@/app/api/v1/fields/route";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name?: string) {
@@ -74,6 +75,20 @@ describe("/api/v1", () => {
     expect(bad.status).toBe(422);
     expect(((await bad.json()) as { error: { says: string } }).error.says).toContain("is not a field open for posting");
     expect((await send(k.token, { ...WORK, criteria: [] })).status).toBe(422);
+  });
+
+  it("lists no retired field, and refuses work sent to Introductions, which nobody can take", async () => {
+    // @spec Checklist 75, design/57 "No picker offers them … a worker cannot pick them" (QA 18 Dec E-API1)
+    await db().insertInto("fields").values({ id: "IT", name: "Introductions", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 2, retired_to: "synergy", retired_at: new Date() })
+      .onConflict((oc) => oc.column("id").doUpdateSet({ open: true, retired_to: "synergy", retired_at: new Date() })).execute();
+    const me = await company();
+    const k = shows(await createKey({ name: "Bot", mayPost: false }, { actor: me.actor })) as { token: string };
+    const list = await (await fieldsRoute(new Request("http://localhost/api/v1/fields", { headers: { authorization: `Bearer ${k.token}` } }))).json() as { fields: { id: string }[] };
+    expect(list.fields.map((f) => f.id)).toContain("PR");
+    expect(list.fields.map((f) => f.id)).not.toContain("IT");
+    const bad = await send(k.token, { ...WORK, fieldId: "IT" });
+    expect(bad.status).toBe(422);
+    expect(((await bad.json()) as { error: { says: string } }).error.says).toContain("is not a field open for posting");
   });
 
   it("a key that may not post keeps the work as a draft for the owner; fetched, it says it waits", async () => {

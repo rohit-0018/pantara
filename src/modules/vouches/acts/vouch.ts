@@ -278,12 +278,18 @@ export const withdraw = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
+    const line = await tx.selectFrom("vouches").select("claim_id").where("id", "=", input.vouchId).executeTakeFirst();
+    if (line?.claim_id) await tx.selectFrom("claims").select("id").where("id", "=", line.claim_id).forUpdate().execute(); // the line before its vouch, as prove and check lock (QA 18 Dec E-TR1)
     const v = await lockVouch(tx, input.vouchId);
     const giver = v.offered_by_person_id === actor.personId || v.from_company_id === actor.companyId;
     const receiver = v.to_company_id === actor.companyId && (v.state === "confirmed" || v.state === "superseded") && (!v.to_person_id || v.to_person_id === actor.personId);
     if (!giver && !receiver) throw new Refused("That is not your vouch.", "not-yours");
     if (!giver) may(actor, v.to_person_id ? "person.self" : "company.record", null);
+    else if (v.offered_by_person_id !== actor.personId) may(actor, "company.act", null);
     if (v.proven_false_at) throw new Refused("This vouch was for a line proven false; it stays on the record of what happened.", "proven-false");
+    // a confirmation taken back while its line is reported would escape what an upheld report costs (design/56; QA 18 Dec E-TR1)
+    if (v.claim_id && await tx.selectFrom("reports").select("id").where("kind", "=", "claim").where("subject_id", "=", v.claim_id).where("state", "in", ["open", "in_review", "appealed"]).executeTakeFirst())
+      throw new Refused("That line is reported and Pantara is checking it; the vouch can be taken back once it is decided.", "reported");
     if (!["offered", "ignored", "confirmed", "superseded"].includes(v.state)) throw new Refused(`That vouch is already ${v.state}.`, "ended");
     await tx.updateTable("vouches").set({ state: "withdrawn", ended_at: new Date() }).where("id", "=", v.id).execute();
     await tx.updateTable("requests").set({ state: "withdrawn" }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).where("state", "in", ["open", "declined"]).execute();

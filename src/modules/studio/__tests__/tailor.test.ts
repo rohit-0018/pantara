@@ -74,6 +74,10 @@ describe("studio.tailorPlan", () => {
     const after = (await planById(planId, co.id))!;
     expect(after.rows.map((r) => r.typeCode)).toEqual(["CAP.SAFE", "INT.DILIGENCE", "CAP.EQUITY"]);
     expect(after.answers).toEqual({ have: ["entity", "investors"], instrument: "safe" });
+    // @spec QA 17 Dec E4 · fitting again keeps what the member now saw, so later template edits leave it alone
+    const kept = (await db().selectFrom("studio_plans").select("template_answers").where("id", "=", planId).executeTakeFirstOrThrow()).template_answers as { answers: unknown; saw: { title: string; meant: string[] } };
+    expect(kept.answers).toEqual({ have: ["entity", "investors"], instrument: "safe" });
+    expect(kept.saw.meant).toEqual(after.rows.map((r) => r.title));
     // asked again from the plan page's form: ticked several times, a list; a single choice its value
     const fd = new FormData(); fd.set("planId", planId); fd.append("answer.have", "entity"); fd.append("answer.have", "investors"); fd.set("answer.instrument", "safe");
     expect(formAnswers(fd)).toEqual({ have: ["entity", "investors"], instrument: "safe" });

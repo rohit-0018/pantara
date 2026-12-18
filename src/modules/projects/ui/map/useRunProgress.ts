@@ -1,8 +1,7 @@
 "use client";
 // The bars of the bricks Pantara AI is making (client call 2026-11-24, 01:04:44): the same median-time share the chat's piece shows, read only while one runs.
 import { useEffect, useState } from "react";
-import { workLiveAction } from "@/app/_actions/studio-ai";
-import { shareOf } from "@/modules/agent/ui/useWorkLive";
+import { askWork, shareOf } from "@/modules/agent/ui/useWorkLive";
 
 const POLL_MS = 4000;
 type Seen = { startedAt: string; typical: number | null };
@@ -19,7 +18,7 @@ export function useRunProgress(workIds: string[]): Record<string, number> {
     const look = async () => {
       if (document.hidden || busy) return;
       busy = true;
-      const got = await Promise.all(ids.map((id) => workLiveAction(id).catch(() => null)));
+      const got = await Promise.all(ids.map((id) => askWork(id, false).catch(() => null)));
       busy = false;
       if (!live) return;
       setSeen((s) => ({ ...s, ...Object.fromEntries(got.flatMap((w, i) => (w && w.state === "running" ? [[ids[i]!, { startedAt: w.startedAt, typical: w.typical }]] : []))) }));

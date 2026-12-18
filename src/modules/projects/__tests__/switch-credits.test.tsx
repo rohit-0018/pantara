@@ -7,7 +7,7 @@ import { db, tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { creditBalance, setEngineForTests, type DecisionEngine } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
-import { SWITCHES, WEEKS_A_MONTH, switchCredits, checkAllowance, switchGate, creditsLineOf, markSwitchedOn, creditStanding, creditPricesOf } from "@/core/switch-credits";
+import { SWITCHES, WEEKS_A_MONTH, switchCredits, checkAllowance, switchGate, creditsLineOf, markSwitchedOn, creditStanding, creditPricesOf, companiesToCheck } from "@/core/switch-credits";
 import { topUpToDo } from "../switches";
 import { creditWatch } from "../jobs";
 import { setAutoTopUp } from "@/modules/premium/acts/top-up";
@@ -94,6 +94,18 @@ describe("80% of the month's credits", () => {
     expect(await db().selectFrom("mail_outbox").select("id").where("template", "=", "notification").execute()).not.toHaveLength(0);
     expect(await told(manager.id, "credits.warned")).toEqual([]); // the owner's: it is about money
     expect((await creditStanding(db(), s.co.id)).warned).toBe(true);
+  });
+
+  it("the sweep pages through every spending company, however many there are (QA 18 Dec E-SW1)", async () => {
+    // @spec Checklist 43 · 43.2 the sweep checks every company with a spend this month
+    const cos = [await house(), await house(), await house()];
+    for (const c of cos) await spend(c.co.id, 4100);
+    const seen = new Set<string>();
+    let page = await companiesToCheck(new Date(), 1);
+    for (let i = 0; page.length && i < 50; i++) { page.forEach((id) => seen.add(id)); page = await companiesToCheck(new Date(), 1, page.at(-1)); }
+    for (const c of cos) expect(seen.has(c.co.id)).toBe(true);
+    await creditWatch(new Date(), 1);
+    for (const c of cos) expect(await told(c.p.id, "credits.warned")).toHaveLength(1);
   });
 });
 

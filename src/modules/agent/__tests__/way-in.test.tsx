@@ -4,7 +4,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh:
 import { renderToStaticMarkup } from "react-dom/server";
 import { GoalPick } from "../ui/GoalPick";
 import { examplesFor, openings, reelTemplates, DEFAULT_MIX } from "../next";
-import { Openings } from "../ui/StudioChat";
+import { Openings, ringCard } from "../ui/StudioChat";
+import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 const TRADES = [
   ["starter-cafe", "Open a coffee shop"], ["starter-online-shop", "Start an online shop"], ["starter-local-agency", "Start a local services business"],
@@ -44,6 +47,19 @@ describe("the Studio's way in", () => {
     const cards = [{ label: "starter-meme-coin", title: "Launch a meme coin" }, { label: "starter-nft", title: "Launch an NFT collection" }, { label: "starter-cafe", title: "Open a café" }];
     expect(examplesFor(cards, { said: "We run a bakery", fields: ["GN"] }).trades.map((c) => c.label)).toEqual(["starter-cafe"]);
     expect(examplesFor(cards, { said: "", fields: ["TK"] }).trades).toHaveLength(3);
+  });
+  // @spec QA 16 Dec 6 · design/32: a starter tile in the ring opens its template's questions, never a chat that spends a credit
+  it("opens a starter tile's template from the cards the page hands the ring, and sends only a tile with none", () => {
+    const card = (label: string, title: string, questions = 1) => ({ label, title, questions: Array.from({ length: questions }, (_, i) => ({ id: `q${i}`, ask: "?", options: [] })) }) as never as TemplateCard;
+    const all = [card("starter-cafe", "Open a coffee shop"), card("starter-meme-coin", "Launch a meme coin"), card("swimming-pool", "Build a pool", 0)];
+    const flowCards = examplesFor(all, { said: "We run a bakery", fields: ["GN"] }).trades; // as the page builds them
+    expect(ringCard({ template: "starter-cafe" }, flowCards)?.title).toBe("Open a coffee shop"); // the flow opens, nothing is sent
+    expect(ringCard({ template: "starter-meme-coin" }, flowCards)).toBeUndefined(); // gated out for a member outside crypto
+    expect(ringCard({ template: "swimming-pool" }, flowCards)).toBeUndefined(); // no questions: the tile is sent as a message
+    expect(ringCard({}, flowCards)).toBeUndefined(); // a plain ask
+    const page = readFileSync(path.resolve(__dirname, "../../../app/(member)/studio/(list)/page.tsx"), "utf8");
+    expect(page).toMatch(/const flowCards = examplesFor\(all, member\)\.trades;/);
+    expect(page).toContain("flowCards={flowCards}");
   });
   it("puts what the member does first", () => {
     expect(examplesFor(TRADES, { said: "Family bakery in Leeds, sourdough and cakes", fields: ["GN"] }).first[0]).toBe("starter-bakery");

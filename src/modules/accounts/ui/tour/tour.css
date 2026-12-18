@@ -110,6 +110,7 @@ html.tour-on { overflow: hidden; }
 /* 44 px targets on a phone (QA 15 Dec Q15-10); after the cross's own rules, so these win */
 @media (max-width: 767px) {
   .tour-skip, .tour-back, .tour-next, .tour-chip { height: 44px; }
+  .tour-skip { min-width: 44px; justify-content: center; } /* QA 17 Dec: "Skip" alone is narrower than 44 px */
   .tour-x { top: 6px; right: 6px; width: 44px; height: 44px; }
   .tour[data-kind="stop"] .tour-bar { margin-right: 44px; }
 }

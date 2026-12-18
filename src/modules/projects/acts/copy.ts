@@ -30,7 +30,7 @@ export const allowCopy = defineAct({
   },
 });
 
-type Row = Record<string, unknown> & { seq: number; title: string; postedJobId?: string | null; by?: string; ai?: unknown; doneAt?: string | null; price?: string | null; currency?: string; weeks?: number | null; gate?: { measure: string; pass: string; result?: string | null } };
+type Row = Record<string, unknown> & { seq: number; title: string; fieldId: string; typeCode?: string | null; criteria?: string[]; phase?: string | null; dependsOn?: number[]; optional?: boolean; capital?: string | null; postedJobId?: string | null; by?: string; ai?: unknown; doneAt?: string | null; price?: string | null; currency?: string; weeks?: number | null; gate?: { measure: string; pass: string; result?: string | null } };
 
 export const copyPlan = defineAct({
   name: "projects.copyPlan",
@@ -39,29 +39,32 @@ export const copyPlan = defineAct({
   rate: { gate: "invites", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
-    const src = await tx.selectFrom("projects as p").innerJoin("companies as c", "c.id", "p.company_id").select(["p.id", "p.code", "p.title", "p.objective", "p.company_id", "p.copy_allowed", "p.demo", "c.name", "c.demo as company_demo", "c.state"])
+    const src = await tx.selectFrom("projects as p").innerJoin("companies as c", "c.id", "p.company_id").select(["p.id", "p.code", "p.title", "p.company_id", "p.copy_allowed", "p.demo", "c.name", "c.demo as company_demo", "c.state"])
       .where("p.code", "=", input.code.toUpperCase()).executeTakeFirst();
     if (!src || !src.copy_allowed || src.demo || src.company_demo || src.state !== "active") throw new Refused("That project is not open to copying.", "not-found");
     if (src.company_id === actor.companyId) throw new Refused("It is your own project: start a new plan inside it instead.", "own");
-    const plans = await tx.selectFrom("studio_plans").select(["id", "title", "objective", "rows", "success_measure", "cadence"]).where("project_id", "=", src.id).orderBy("created_at").execute();
+    const plans = await tx.selectFrom("studio_plans").select(["id", "title", "rows", "success_measure", "cadence"]).where("project_id", "=", src.id).orderBy("created_at").execute();
     const jobIds = plans.flatMap((p) => ((Array.isArray(p.rows) ? p.rows : []) as Row[]).flatMap((r) => (r.postedJobId ? [r.postedJobId] : [])));
     const jobs = jobIds.length ? await tx.selectFrom("jobs").select(["id", "state", "price", "currency", "accepted_at", "posted_at", "confirmed_at", "holder_company_id"]).where("id", "in", jobIds).execute() : [];
     const finished = jobs.filter((j) => j.state === "confirmed" || j.state === "paid");
     if (!finished.length && !plans.some((p) => ((Array.isArray(p.rows) ? p.rows : []) as Row[]).some((r) => r.doneAt))) throw new Refused("Nothing in that project is finished yet, so there is nothing real to start from.", "not-finished");
-    const made = await createProject(tx, actor, { title: src.title, objective: src.objective ?? undefined, jobIds: [] });
+    const made = await createProject(tx, actor, { title: src.title, jobIds: [] });
     await tx.updateTable("projects").set({ copied_from: src.id }).where("id", "=", made.id).execute();
     // each plan again, as a draft of the copier's: the real price and time of each finished job, nothing posted, nothing done
     for (const p of plans) {
-      const rows = ((Array.isArray(p.rows) ? p.rows : []) as Row[]).map((r) => {
+      const kept = ((Array.isArray(p.rows) ? p.rows : []) as Row[]).filter((r) => !r.capital);
+      const seqs = new Set(kept.map((r) => r.seq));
+      const rows = kept.map((r) => {
         const j = r.postedJobId ? finished.find((x) => x.id === r.postedJobId) : undefined;
-        const { postedJobId: _p, doneAt: _d, gate, ...rest } = r; void _p; void _d;
         const took = j?.confirmed_at && (j.accepted_at ?? j.posted_at) ? (new Date(j.confirmed_at as unknown as string).getTime() - new Date((j.accepted_at ?? j.posted_at) as unknown as string).getTime()) / (7 * 86_400_000) : null;
         return {
-          ...rest, ...(gate ? { gate: { measure: gate.measure, pass: gate.pass } } : {}),
-          ...(j ? { price: String(j.price), currency: j.currency, priceFrom: "settled", priceSource: `what it really cost on ${src.title}`.slice(0, 300), ...(took !== null ? { weeks: Math.min(104, Math.max(0.5, Math.round(took * 2) / 2)) } : {}) } : {}),
+          // the work only: the owner's reasons, routes, Pantara AI settings, raise and unposted scope stay theirs (QA 18 Dec E-PP5)
+          seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, criteria: r.criteria ?? [], phase: r.phase ?? null, dependsOn: (r.dependsOn ?? []).filter((d) => seqs.has(d)), ...(r.optional ? { optional: true } : {}),
+          ...(r.gate ? { gate: { measure: r.gate.measure, pass: r.gate.pass } } : {}),
+          ...(j ? { ...(r.scope ? { scope: r.scope } : {}), price: String(j.price), currency: j.currency, priceFrom: "settled", priceSource: `what it really cost on ${src.title}`.slice(0, 300), ...(took !== null ? { weeks: Math.min(104, Math.max(0.5, Math.round(took * 2) / 2)) } : {}) } : {}),
         };
       });
-      await tx.insertInto("studio_plans").values({ id: uuidv7(), company_id: actor.companyId!, person_id: actor.personId, project_id: made.id, objective: p.objective, title: p.title, rows: JSON.stringify(rows), state: "draft", path: "copy", from_label: src.code, success_measure: p.success_measure, cadence: p.cadence }).execute();
+      await tx.insertInto("studio_plans").values({ id: uuidv7(), company_id: actor.companyId!, person_id: actor.personId, project_id: made.id, objective: p.title ?? src.title, title: p.title, rows: JSON.stringify(rows), state: "draft", path: "copy", from_label: src.code, success_measure: p.success_measure, cadence: p.cadence }).execute();
     }
     // the same people: every company that finished a job on it is asked into the new project, once, unless the founder said not to
     let invited = 0;

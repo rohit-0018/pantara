@@ -46,11 +46,13 @@ export const templateFromPlan = defineAct({
     if (await tx.selectFrom("cut_templates").select("label").where("label", "=", label).executeTakeFirst()) throw new Refused(`A template called "${input.title}" exists already: change that one, or name this one differently.`, "label-taken");
     const rows = ((p.rows ?? []) as PlanRow[]).filter((r) => r.title?.trim() && !r.gate);
     if (rows.length < 3) throw new Refused("A template needs at least three jobs; this plan has fewer.", "too-few");
+    // a template's estimates are pounds (template-row), and there is no exchange rate here, so another currency's price is left off (QA 17 Dec E3)
+    const foreign = rows.filter((r) => r.price != null && r.by !== "you" && (r.currency ?? "GBP") !== "GBP");
     // stored as the cut reads a template (template-row): a price in whole units with the page it rests on, Pantara AI's marking as its kind
     const cut: TemplateRow[] = rows.map((r) => ({ seq: r.seq, typeCode: r.typeCode ?? "GAP", field: r.fieldId, title: r.title.trim(), dependsOn: (r.dependsOn ?? []).filter((d) => rows.some((x) => x.seq === d)),
       ...(r.typeCode ? {} : { gap: true }), ...(r.scope ? { scope: r.scope } : {}), ...(r.criteria?.length ? { criteria: r.criteria } : {}), ...(r.phase ? { phase: r.phase } : {}),
       ...(r.ai ? { aiKind: r.ai.kind, aiWhat: r.ai.what ?? null, aiHours: r.ai.aiHours ?? null, marketWeeks: r.ai.marketWeeks ?? null } : {}), ...(r.optional ? { optional: true } : {}),
-      ...(r.price != null && r.by !== "you" ? { estimate: Number(r.price) / 100, ...(r.priceSource && /^https?:\/\//.test(r.priceSource) ? { estimateSource: r.priceSource } : {}) } : {}) }));
+      ...(r.price != null && r.by !== "you" && (r.currency ?? "GBP") === "GBP" ? { estimate: Number(r.price) / 100, ...(r.priceSource && /^https?:\/\//.test(r.priceSource) ? { estimateSource: r.priceSource } : {}) } : {}) }));
     const tally = new Map<string, number>();
     for (const r of cut) tally.set(r.field, (tally.get(r.field) ?? 0) + 1);
     const field = [...tally].sort((a, z) => z[1] - a[1])[0]![0];
@@ -58,7 +60,8 @@ export const templateFromPlan = defineAct({
       confidence: "0.8", source: "platform", company_id: null, edited_at: new Date(), edited_by: actor.personId }).execute();
     await audit(tx, actor, "studio.templateFromPlan", "studio_plan", p.id, null, { label, jobs: cut.length });
     await emit({ name: "studio.template_made", subjectType: "studio_plan", subjectId: p.id, data: { label, jobs: cut.length } });
-    return did(`Made the template "${input.title}" with ${cut.length} jobs. It is on the Studio's Templates row now; add its questions next.`, { href: `/ops/templates/${label}`, shows: { label } });
+    const unpriced = foreign.length ? ` ${foreign.length} job${foreign.length === 1 ? " was" : "s were"} priced in ${[...new Set(foreign.map((r) => r.currency))].join(" and ")}, not pounds, so ${foreign.length === 1 ? "it has" : "they have"} no estimate: price ${foreign.length === 1 ? "it" : "them"} on its page.` : "";
+    return did(`Made the template "${input.title}" with ${cut.length} jobs.${unpriced} It is on the Studio's Templates row now; add its questions next.`, { href: `/ops/templates/${label}`, shows: { label } });
   },
 });
 

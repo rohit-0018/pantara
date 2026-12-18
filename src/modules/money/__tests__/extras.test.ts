@@ -228,6 +228,11 @@ describe("live QA 15 Dec", () => {
       const told = await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", t.poster.p.id).where("kind", "=", "payment.unmatched").execute();
       expect(told.map((n) => n.title)).toEqual([`${fmt(112000n, "GBP")} paid for ${t.code} was not taken`]);
       expect(told[0]!.body).toBe("It was paid on a payment page made before the job's price changed, so it is being returned to the card that paid. Pay in again from the job if it still asks for money.");
+      // @spec QA 17 Dec L-1 · Stripe's charge.refunded for that payment is not the hold's refund: no fault, the hold stays pending
+      const faultsBefore = (await db().selectFrom("faults").select("id").execute()).length;
+      await processWebhook((await storeWebhook("stripe", `evt_refunded_${t.holdId}`, "charge.refunded", JSON.stringify({ id: `evt_refunded_${t.holdId}`, type: "charge.refunded", data: { object: { id: `ch_${t.holdId}`, payment_intent: pi, refunded: true, metadata: { hold_id: t.holdId } } } }))).id);
+      expect((await db().selectFrom("faults").select("id").execute()).length).toBe(faultsBefore);
+      expect((await holdForJob(t.jobId))!.state).toBe("pending");
       await balanced();
     } finally { setRailForTests(null); }
   });

@@ -5,6 +5,7 @@
 // plan's success measure before and after). Whoever may see the job sees its receipt; a plan's other bricks, its own company only.
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
+import { fmt } from "@/core/money";
 import { jobByCode, criterionTicksOf, confirmationsOf, type Viewer } from "./queries";
 
 const FINISHED = new Set(["confirmed", "paid"]);
@@ -18,8 +19,9 @@ export type Receipt = {
   code: string; title: string; asked: { scope: string; criteria: string[] };
   doneBy: { name: string; handle: string | null; kind: DoerKind } | null;
   checks: { text: string; passed: boolean; by: string[] }[]; checkedBy: string | null; confirmedBy: { name: string; at: Date } | null;
-  paid: { minor: bigint; currency: string; at: Date | null; held: boolean } | null; credits: { n: number; at: Date | null } | null; noCharge: boolean;
+  paid: { minor: bigint; currency: string; at: Date | null; held: boolean; says?: string } | null; credits: { n: number; at: Date | null } | null; noCharge: boolean;
   measured: Measured | null; postedAt: Date | null; finishedAt: Date | null;
+  /** what was paid and the result are the two sides' business: anyone else reads the receipt without them (QA 18 Dec H3) */ sidesOnly?: boolean;
   /** where the brick sits, for the way back */ back: { href: string; label: string };
   /** the kind of brick, for what the outcomes library says about work like it */ of: { fieldId: string; typeCode: string | null; currency: string };
 };
@@ -42,21 +44,43 @@ async function outcomeOf(source: string) {
   return db().selectFrom("outcomes").select(["measure_kind", "measure_unit", "before_value", "after_value", "measure_href"]).where("source", "=", source).executeTakeFirst();
 }
 
+type HoldLite = { amount: unknown; currency: string; state: string; released_at: unknown; payee_minor: unknown; fee_minor: unknown };
+/** What was paid as each side reads it (QA 18 Dec H2): the poster what left it, the holder what reached it after the fee; a refund, a split
+ *  or money never paid in says so, never "held". */
+export function paidFor(side: "poster" | "holder", hold: HoldLite | undefined, job: { price: bigint; currency: string }): NonNullable<Receipt["paid"]> {
+  if (!hold) return { minor: job.price, currency: job.currency, at: null, held: false };
+  const c = hold.currency, amount = BigInt(hold.amount as string), at = hold.released_at ? new Date(hold.released_at as string) : null;
+  const payee = hold.payee_minor === null ? null : BigInt(hold.payee_minor as string), fee = BigInt((hold.fee_minor as string | null) ?? 0);
+  switch (hold.state) {
+    case "released": return side === "holder" ? { minor: payee ?? job.price, currency: c, at, held: false, says: payee !== null && payee < job.price ? "to you, after the fee" : "to you" } : { minor: amount, currency: c, at, held: false };
+    case "split": {
+      const out = (payee ?? 0n) + fee;
+      return side === "holder" ? { minor: payee ?? 0n, currency: c, at, held: false, says: "to you after the fee, on an operator's split" }
+        : { minor: out, currency: c, at, held: false, says: `on an operator's split, ${fmt(amount - out, c)} came back to you` };
+    }
+    case "refunded": return { minor: side === "holder" ? 0n : amount, currency: c, at: null, held: false, says: side === "holder" ? "refunded to the poster" : "refunded to you" };
+    case "frozen": return { minor: side === "holder" ? job.price : amount, currency: c, at: null, held: false, says: "frozen while a dispute is decided" };
+    case "held": return { minor: side === "holder" ? job.price : amount, currency: c, at: null, held: true };
+    default: return { minor: side === "holder" ? job.price : amount, currency: c, at: null, held: false, says: "never paid in" }; // pending or cancelled
+  }
+}
+
 export async function receiptOf(code: string, viewer: Viewer): Promise<Receipt | null> {
   const job = await jobByCode(code, viewer);
   if (!job || !FINISHED.has(job.state)) return null;
   const [ticks, confirms, holder, hold, kept] = await Promise.all([
     criterionTicksOf(job.id, viewer), confirmationsOf(job.id),
     job.holder_company_id ? db().selectFrom("companies").select(["name", "handle"]).where("id", "=", job.holder_company_id).executeTakeFirst() : null,
-    db().selectFrom("holds").select(["amount", "currency", "state", "released_at"]).where("job_id", "=", job.id).where("state", "<>", "failed").orderBy("created_at", "desc").limit(1).executeTakeFirst(),
+    db().selectFrom("holds").select(["amount", "currency", "state", "released_at", "payee_minor", "fee_minor"]).where("job_id", "=", job.id).where("state", "<>", "failed").orderBy("created_at", "desc").limit(1).executeTakeFirst(),
     outcomeOf(`job:${job.id}`),
   ]);
   const criteria = (Array.isArray(job.criteria) ? job.criteria : []) as ({ text: string } | string)[];
   const texts = criteria.map((c) => (typeof c === "string" ? c : c.text));
   const confirmedAt = job.confirmed_at ? new Date(job.confirmed_at as unknown as string) : null;
-  let measured = measuredOf(kept);
+  const side = job.viewerIsPoster ? "poster" : job.viewerIsHolder ? "holder" : null;
+  let measured = side ? measuredOf(kept) : null;
   // not kept in the library yet (it is, within minutes of confirming): website work reads the checks before and after directly
-  if (!kept && SITE_FIELDS.has(job.field_id) && confirmedAt) {
+  if (side && !kept && SITE_FIELDS.has(job.field_id) && confirmedAt) {
     const scans = await db().selectFrom("visibility_scans").select(["findings", "done_at", "site"]).where("company_id", "=", job.company_id).where("state", "=", "done").orderBy("done_at").execute();
     const score = (s: (typeof scans)[number]) => ((s.findings ?? {}) as { score?: number }).score ?? null;
     const posted = job.posted_at ? new Date(job.posted_at as unknown as string) : confirmedAt;
@@ -68,11 +92,11 @@ export async function receiptOf(code: string, viewer: Viewer): Promise<Receipt |
   return {
     code: job.code, title: job.title, asked: { scope: job.description ?? "", criteria: texts },
     doneBy: holder ? { name: holder.name, handle: holder.handle, kind: "company" } : null,
-    checks: texts.map((text, i) => { const by = ticks.filter((t) => t.criterion === i); return { text, passed: by.length >= 2 || FINISHED.has(job.state), by: by.map((t) => t.person ?? "Signed") }; }),
+    checks: texts.map((text, i) => { const by = ticks.filter((t) => t.criterion === i), cos = new Set(by.map((t) => t.by_company_id)); return { text, passed: !ticks.length || cos.size >= 2 || cos.has(job.company_id), by: by.map((t) => t.person ?? "Signed") }; }), // as outcomes' checksPassed counts it (QA 18 Dec E-OUT4)
     checkedBy: sides.size ? [...sides].join(" and ") : confirms[0]?.name ?? null,
     confirmedBy: confirms[0] ? { name: confirms[0].name, at: new Date(confirms[0].at as unknown as string) } : null,
-    paid: hold ? { minor: BigInt(hold.amount), currency: hold.currency, at: hold.released_at ? new Date(hold.released_at as unknown as string) : null, held: hold.state !== "released" } : { minor: BigInt(job.price), currency: job.currency, at: null, held: false },
-    credits: null, noCharge: false,
+    paid: side ? paidFor(side, hold, job) : null,
+    credits: null, noCharge: false, sidesOnly: !side,
     measured, postedAt: job.posted_at ? new Date(job.posted_at as unknown as string) : null, finishedAt: confirmedAt,
     back: { href: `/jobs/${job.code}`, label: "The job" }, of: { fieldId: job.field_id, typeCode: job.job_type_code ?? null, currency: job.currency },
   };

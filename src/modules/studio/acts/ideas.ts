@@ -41,10 +41,11 @@ export const doIdea = defineAct({
     const pots = await potsFor(tx, i.project_id, i.company_id);
     const pot = pots.pots.find((p) => p.planId === planId) ?? pots.pots.find((p) => !p.planId && !p.suggested) ?? null;
     const cost = i.cost_minor != null ? BigInt(i.cost_minor) : null;
-    const within = ai || (!!pot && cost !== null && fitsPot({ sizeMinor: pot.figures.size, currency: pot.currency, period: pot.period, carryOver: pot.carryOver, createdAt: new Date(), askAboveMinor: pot.askAbove }, pot.figures, cost).ok);
-    if (!within && !input.approve && actor.role !== "owner") {
+    const otherMoney = !!pot && pot.currency !== i.currency; // a pot in another currency covers nothing (QA 18 Dec E-PP4)
+    const within = ai || (!!pot && !otherMoney && cost !== null && fitsPot({ sizeMinor: pot.figures.size, currency: pot.currency, period: pot.period, carryOver: pot.carryOver, createdAt: new Date(), askAboveMinor: pot.askAbove }, pot.figures, cost).ok);
+    if (!within && actor.role !== "owner") { // only the owner's yes goes past the limits (QA 18 Dec E-PP3)
       await tx.updateTable("project_ideas").set({ state: "waiting", plan_id: planId }).where("id", "=", i.id).execute();
-      return did("It is over the limits, so it waits on the owner's to-do list.", { href: `/projects/${i.code}#todo` });
+      return did(`${otherMoney ? `The pot ${pot!.name} is in ${pot!.currency}; the job is in ${i.currency}. So it` : "It is over the limits, so it"} waits on the owner's to-do list.`, { href: `/projects/${i.code}#todo` });
     }
     const added = await addRow(tx, actor, emit, { projectId: i.project_id, ...(planId && { planId }), title: i.row_title, fieldId: i.field_id, ...(cost !== null && { price: toDecimalString(cost), currency: i.currency as never }), scope: `${i.move}. ${i.noticed}`.slice(0, 600), criteria: [i.expected.slice(0, 300)] });
     if (!added.ok) return added;

@@ -13,7 +13,7 @@ import { SITE_SANDBOX } from "@/core/engine/sandbox";
 import { postsOf } from "@/core/engine/posts";
 import { ReadyToPost } from "@/modules/studio/ui/ReadyToPost";
 
-const pill = "inline-flex items-center h-8 px-3 rounded-full border text-[12.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const pill = "tap-44 inline-flex items-center h-8 px-3 rounded-full border text-[12.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const ghost = `${pill} border-line bg-surface hover:border-ink/30`;
 /** its own fill, never laid over ghost's: both backgrounds in one list let the surface win, dark on dark (live check 2026-12-17) */
 const solid = `${pill} border-ink bg-ink text-paper hover:opacity-90`;

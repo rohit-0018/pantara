@@ -92,6 +92,18 @@ describe("an operator keeps the templates (Checklist 32)", () => {
     expect((await opsTemplates()).find((x) => x.label === out.label)).toMatchObject({ jobs: 4, questions: 0, starter: true, plans: 0, finished: 0 });
   });
 
+  // @spec QA 17 Dec E3 · a template's estimates are pounds; a price in another currency is left for the operator to set, and the act says so
+  it("makes a template from a plan priced in euros without passing euros off as pounds", async () => {
+    const { p, co, actor } = await operator();
+    const planId = uuidv7();
+    await db().insertInto("studio_plans").values({ id: planId, company_id: co.id, person_id: p.id, objective: "Open a dog grooming salon in Lyon", state: "draft",
+      rows: JSON.stringify(ROWS.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: null, price: r.estimate ? String(r.estimate * 100) : null, currency: r.seq === 4 ? "GBP" : "EUR", criteria: ["Done"], scope: "x", phase: r.phase, dependsOn: r.dependsOn }))) }).execute();
+    const out = await templateFromPlan({ planId, title: "Open a dog grooming salon in France" }, { actor });
+    expect(out).toMatchObject({ ok: true, says: expect.stringContaining("2 jobs were priced in EUR, not pounds, so they have no estimate") });
+    const t = await db().selectFrom("cut_templates").select("rows").where("label", "=", "starter-open-a-dog-grooming-salon-in-france").executeTakeFirstOrThrow();
+    expect((t.rows as TemplateRow[]).map((r) => [r.seq, r.estimate ?? null])).toEqual([[1, null], [2, null], [3, null], [4, 200]]);
+  });
+
   it("changes a template's jobs and questions as plain lines; a bad line is refused with the line and why", async () => {
     const { actor } = await operator();
     await template("groom-edit");
@@ -133,6 +145,20 @@ describe("what the founder's answers changed (Checklist 32)", () => {
     // another company never reads it
     const o = await makePerson(); const oc = await makeCompany(o.id);
     expect(await templateChanges(planId, oc.id)).toBeNull();
+  });
+
+  // @spec QA 17 Dec E4 · design/32 "kept where the plan is": an operator's later edit does not rewrite what an older plan's answers changed
+  it("keeps what the member was asked and picked when the template is edited later", async () => {
+    await template("groom-kept");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const actor = await actorFor(p.id, co.id, "owner");
+    const { planId } = shows(await decompose({ objective: "Open a dog grooming salon.", template: "groom-kept", __answers: { have: ["kit"], mobile: "van" } }, { actor })) as { planId: string };
+    const before = (await templateChanges(planId, co.id))!;
+    const { actor: op } = await operator();
+    const lines = questionsToText(QUESTIONS).replace("[van] A van", "[van] A grooming van").split("\n\n")[1]!;
+    expect(await editTemplate({ label: "groom-kept", title: "Open a dog grooming parlour", rows: ROWS.map((r) => ({ seq: r.seq, title: r.seq === 2 ? "Fit out the parlour" : r.title, price: r.estimate ? String(r.estimate) : "" })), questions: lines }, { actor: op })).toMatchObject({ ok: true });
+    expect(await templateChanges(planId, co.id)).toEqual(before);
+    expect(before.answers).toHaveLength(2);
+    expect(before.answers[1]).toMatchObject({ said: "A van", dropped: ["Rent a small unit", "Fit out the salon"] });
   });
 });
 

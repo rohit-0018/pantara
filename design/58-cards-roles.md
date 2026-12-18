@@ -52,7 +52,7 @@ members), which notifies them in Messages.
 
 | Role | Who | Can |
 |---|---|---|
-| Owner | one per project (`project_roles` unique index); made on `project.created`, backfilled from each company's first owner | everything; alone adds or removes managers, shares sections, hands over, closes and reopens, deletes |
+| Owner | one per project (`project_roles` unique index); made on `project.created`, backfilled from each company's first owner; one who left the company, or is no longer an owner or manager on it, is none, and the company's owners own it until they hand it over | everything; alone adds or removes managers, shares sections, hands over, closes and reopens, deletes |
 | Manager | a named manager, or anyone on the company as owner or manager who is not named otherwise | runs the project: plans, bricks, posting, pots and Rules within the owner's limits, the to-do list, adding members and viewers, giving out bricks |
 | Member | named by email | works on the bricks given to them (edits their draft and checklist while unposted), uses the chat, suggests jobs for the to-do list, reads plans and the business memory; sees prices only on their own bricks; posts and spends nothing |
 | Viewer | named by email, or on the company as a viewer | reads the sections shared with them and comments; changes nothing |
@@ -71,7 +71,7 @@ Pantara AI.
   says "Price not shared".
 - **Acts** (`projects/acts/roles.ts`): `projects.addPerson`, `removePerson`, `share`, `handOver`, `close`, `reopen`, `handBrick`,
   `unhandBrick`, `editBrick`, `suggestJob`, `decideSuggestion`, `comment`. Closing is refused while a job on the project is taken,
-  delivered, disputed or has money held. Handing over makes the old owner a manager; the new owner must be on the company as owner
+  delivered, disputed or has money held; a closed project gets no briefs, late-job alerts, ideas or repeating rows. Handing over makes the old owner a manager; the new owner must be on the company as owner
   or manager.
 - **Activity** names the person for every role action, whichever company they came from. A suggested job shows on the owner's to-do
   list ("Suggested job"); taking it adds it as a brick on the newest plan.

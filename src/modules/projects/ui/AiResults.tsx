@@ -14,7 +14,7 @@ const WORD = { running: "Making it…", done: "Ready", failed: "Stopped" } as co
 const PILL = { running: "bg-brand-soft text-brand-ink", done: "bg-verified-room text-verified-deep", failed: "bg-disputed-room text-disputed-deep" } as const;
 type Ask = { planId: string; seq: number; quoteId: string; credits: number };
 
-export function AiResults({ ws, canEdit, initial }: { ws: Workspace[]; canEdit: boolean; /** a piece opened from elsewhere (?open=) */ initial?: string }) {
+export function AiResults({ ws, canEdit, initial, change = true }: { ws: Workspace[]; canEdit: boolean; /** a piece opened from elsewhere (?open=) */ initial?: string; /** "Change it" needs the Studio chat on the page (QA 18 Dec G1) */ change?: boolean }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -68,7 +68,7 @@ export function AiResults({ ws, canEdit, initial }: { ws: Workspace[]; canEdit: 
                 {canEdit && b.ai.work.state !== "running" && <button type="button" disabled={busy} onClick={() => again(planId, b.seq)} className={btn}>Run again</button>}
               </span>
             </div>
-            {open === workIdOf(b.ai.work.href) && b.ai.work.state === "done" && <WorkResult workId={open!} title={b.title} />}
+            {open === workIdOf(b.ai.work.href) && b.ai.work.state === "done" && <WorkResult workId={open!} title={b.title} change={change} />}
             {ask && ask.planId === planId && ask.seq === b.seq && askBox(<>Make <b>{b.title}</b> again for <b>{ask.credits} credit{ask.credits === 1 ? "" : "s"}</b>; the version you have stays.</>)}
           </li>
         ))}

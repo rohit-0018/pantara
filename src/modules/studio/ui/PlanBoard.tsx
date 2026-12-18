@@ -2,6 +2,7 @@
 // scope, checks, field, type, phase, what it waits on, and Split and Take it out. The form posts row.<seq>.<field> exactly as the editor always has;
 // Take it out, Split, Merge and "Put them in order" send the same form with one more word, so what is typed is saved too. One save bar, only once
 // something is changed (client call 2026-11-07: "too long, scattered").
+import { WhyNot } from "@/ui/WhyNot";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { PHASES } from "@/core/engine/cut";
@@ -100,9 +101,9 @@ function JobRow({ r, at, est, hues, fields, types, editable, ai, doer }: { /** w
 }
 
 export function PlanBoard({ plan, fields, types, hues, actor, aiSeqs, doers = {} }: { /** each row's doer, by seq, from the board (Checklist 29) */ doers?: Record<number, PlanCard["doer"]>; plan: { id: string; objective: string; rows: Row[]; estimate: Estimate; state: string; updated_at: Date | string }; fields: FieldOpt[]; types: TypeOpt[]; hues: Record<string, FieldHue>; actor: Actor; aiSeqs: number[] }) {
-  const editable = plan.state !== "posted";
   const at = new Date(plan.updated_at).toISOString();
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const editable = plan.state !== "posted" && canAct.ok; // a viewer reads the jobs, not an empty form (QA 16 Dec 4)
   const next = Math.max(0, ...plan.rows.map((r) => r.seq)) + 1;
   const open = plan.rows.filter((r) => !r.postedJobId); // only rows not posted yet can be merged
   const thin = plan.rows.filter((r) => plan.estimate.priced?.[r.seq]?.thin).length; // said once here, not on every row (design/21 rule 2)
@@ -116,7 +117,7 @@ export function PlanBoard({ plan, fields, types, hues, actor, aiSeqs, doers = {}
       <Info about="pricing these yourself">Too few settled jobs of their type or in their field to suggest a price. Open a job to see how many there were.</Info>
     </span>
   );
-  if (!editable) return <section aria-labelledby="jobs-h" className="grid gap-3"><h2 id="jobs-h" className={H2}>Jobs <span className={COUNT}>{plan.rows.length}</span></h2>{list}</section>;
+  if (!editable) return <section aria-labelledby="jobs-h" className="grid gap-3"><h2 id="jobs-h" className={H2}>Jobs <span className={COUNT}>{plan.rows.length}</span></h2>{!canAct.ok && plan.state !== "posted" && <WhyNot why={canAct.why} />}{list}</section>;
   const merge = open.length > 1 ? (
     <div className="grid gap-3 text-[13px]">
       <span className="flex items-center gap-2"><b className="pp-side-h">Merge two jobs</b><Info about="merging">The lower number stays. It waits on what either waited on, takes what waited on either, and carries both prices, scopes and checks (up to five).</Info></span>

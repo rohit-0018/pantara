@@ -78,8 +78,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <MadeHere ws={ws} canEdit={canEdit} />
       {/* Open on a made piece opens it here, with Download and Run again: the plan has its own page since design/51, and the list was left on
           the project page, so Open on a plan page did nothing (live check 2026-12-18) */}
-      {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK}><AiResults ws={ws} canEdit={canEdit} /></Fold>}
-      <div id="run" className="scroll-mt-4"><RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} /></div>
+      {pieces > 0 && <Fold title="Pantara AI results" line={`${pieces} ${pieces === 1 ? "piece" : "pieces"} · open, download or run again`} short={String(pieces)} openOn={OPEN_WORK}><AiResults ws={ws} canEdit={canEdit} change={false} /></Fold>}
+      <RunProject planId={w.planId} at={w.at} dues={w.dues} locks={w.locks} bricks={bricks} canEdit={canEdit} openable rooms={rooms} />
       <PlanTimeline lines={lines} tz={tz} code={p.code} planId={id} />
       <BrickRoutes bricks={bricks.filter((b) => !b.optional)} planId={w.planId} canEdit={canEdit} />
       {helpers.length > 0 && <section id="known" className="scroll-mt-4 grid gap-2 min-w-0"><h2 className="font-display font-[800] text-[18px] tracking-[-0.02em]">People you know who could do it</h2><Helpers rows={helpers} gate={gate()} /></section>}

@@ -366,13 +366,13 @@ export async function processWebhook(webhookId: string) {
         }
       }
     } else if (w.kind === "charge.refunded") {
-      // a refund of a payment this hold never kept (an unmatched one, refunded above) is not the hold's refund
+      // a refund of a payment this hold never kept (an unmatched one, refunded above; a repriced hold keeps none) is not the hold's refund (QA 17 Dec L-1)
       const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : null;
       const h = holdId ? await t.selectFrom("holds").select(["rail_ref", "state"]).where("id", "=", holdId).executeTakeFirst() : null;
       // a split's share going back to the card (returnPart) is not the hold's refund
       // part of the payment given back for a lower agreed price (acts/extras.ts priceAgreed) is not the hold's refund either
       const cut = holdId && obj.refunded === false && !!(await t.selectFrom("ledger_entries").select("id").where("ref", "like", `cut:%:${holdId}`).executeTakeFirst());
-      if (holdId && !cut && h?.state !== "split" && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
+      if (holdId && !cut && h?.state !== "split" && !(pi && h && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
       if (holdId) await chargeBack(t, holdId, String(obj.id ?? w.event_id), emit, fault);
     } else if (w.kind.startsWith("identity.verification_session.")) {

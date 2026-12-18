@@ -62,7 +62,7 @@ All money in minor units, exact (`bigint`); items sold a month kept to three dec
   margin = price − cost per item; sales to break even = ⌈one-off cost ÷ margin⌉.
 - **Raised against needed**: needed = the cost to start; raised = the price of the project's capital bricks (field `CP`) that closed
   (confirmed or paid); the target is all its live capital bricks. No capital brick: "Not raising".
-- **Each plan**: spent = released holds on the jobs posted from that plan's rows (records); brought in = the count and unit the owner
+- **Each plan**: spent = released holds, and split holds net of what came back (QA 18 Dec E-MON2), on the jobs posted from that plan's rows (records); brought in = the count and unit the owner
   records (`projects.setPlanResult`, table `plan_results`); cost per result = spent ÷ count, rounded half up. Said as
   "Marketing: £300 → 40 bookings, £7.50 each".
 - **Each month, actual**: costs = holds released that month on the project's jobs; sales and profit: accounts only (none yet).

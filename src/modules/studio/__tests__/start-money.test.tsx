@@ -72,6 +72,18 @@ describe("the start-up money (Checklist 28)", () => {
     expect(board.start!.figures.rent).toMatchObject({ value: "200000", by: "founder" });
   });
 
+  // @spec QA 16 Dec 2 · jobs in euros and a budget in pounds: the first Keep keeps the jobs in the cost to start
+  it("keeps the jobs in the cost to start when the budget is in another currency", async () => {
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const actor = await actorFor(p.id, co.id, "owner");
+    const id = uuidv7();
+    await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Open a cafe in Lisbon", state: "draft", budget_minor: "2000000", budget_currency: "GBP",
+      rows: JSON.stringify([{ seq: 1, title: "Money raised", fieldId: "CP", typeCode: null, price: null, currency: "GBP", criteria: ["Done"], scope: null, phase: "ground", dependsOn: [], postedJobId: null }, // an unpriced first row in another currency does not set it
+        { seq: 2, title: "Shop fit-out", fieldId: "DS", typeCode: null, price: "900000", currency: "EUR", criteria: ["Done"], scope: "Fit-out", phase: "build", dependsOn: [], postedJobId: null }]) } as never).execute();
+    expect(await setEconomics({ planId: id, set: { rent: "1,000" } }, { actor })).toMatchObject({ ok: true });
+    const board = boardOf((await planById(id, co.id))!, {}, {});
+    expect(board.start).toMatchObject({ currency: "EUR", work: board.money!.all[0]!.pay });
+    expect(BigInt(board.start!.work)).toBeGreaterThan(0n);
+  });
   it("gives the project the plan's own figures on the project's whole money, and draws whose each figure is", () => {
     const start = startUp(paid, cafe, "GBP");
     const ws = [{ planId: "p1", at: "", done: [], market: [], bricks: [], money: { all: paid, toPost: paid, unpriced: { all: 0, toPost: 0 }, aiRows: 0 }, start, weeks: 4 }];

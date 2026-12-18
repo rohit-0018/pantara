@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { db } from "@/core/db/client";
 import "../events";
 import { post } from "@/modules/jobs/acts/post";
@@ -70,6 +72,13 @@ describe("Pantara AI's results (client call 2026-11-07)", () => {
     expect(ro).not.toContain("Run again"); expect(ro).not.toContain("Post them");
     expect(renderToStaticMarkup(<AiResults ws={[{ ...ws[0]!, bricks: [brick(3, "Lease")] }]} canEdit />)).toBe("");
   });
+  it("offers Change it only where the Studio chat is on the page: never on a plan's own page (QA 18 Dec G1)", () => {
+    // @spec QA 18 Dec G1 · "Change it" only where the Studio chat is on the page
+    expect(readFileSync(path.resolve(__dirname, "../ui/AiResults.tsx"), "utf8")).toMatch(/<WorkResult [^>]*change=\{change\}/);
+    const page = (f: string) => readFileSync(path.resolve(__dirname, "../../../app/(member)/projects/[code]", f), "utf8");
+    expect(page("plans/[id]/page.tsx")).toMatch(/<AiResults [^>]*change=\{false\}/);
+    expect(page("page.tsx")).not.toMatch(/<AiResults [^>]*change=\{false\}/);
+  });
 });
 
 describe("a move's live check (client call 2026-11-13)", () => {
@@ -114,8 +123,8 @@ describe("the project map", () => {
     expect(boxes.filter((b) => !b.includes('checked=""'))).toEqual([]);
     // the lease waits on the logo and says so; the bar at the foot says what the press does (user 2026-11-27: "run this project needs to be intuitive")
     expect(html).toMatch(/title="Posted once the Pantara AI job it waits on is done"[^>]*>Waits for Pantara AI</);
-    expect(html).toContain("1 of 1"); expect(html).toContain("2 of 2 · £5,000");
-    expect(html).toContain("Pantara AI makes 1 job · 2 go to the Market (£5,000)");
+    expect(html).toContain("1 of 1"); expect(html).toContain("2 of 2 · £5,600 with Pantara&#x27;s fee"); // £2,500 each and 12% on top (QA 18 Dec H8)
+    expect(html).toContain("Pantara AI makes 1 job · 2 go to the Market (£5,600 with Pantara&#x27;s fee)");
     expect(html).toMatch(/<button[^>]*>Review and run<\/button>/); expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Review and run/);
   });
   it("makes the whole card a drag handle on a dotted surface, with the keyboard way in", () => {

@@ -11,6 +11,7 @@ const ROOT = process.cwd(); // vitest runs from the repository root
 /** Constants passed straight on as props to a client component, never called or read on the server: allowed, each with where. */
 const PASSED_AS_PROPS = new Set([
   "src/app/(member)/projects/[code]/page.tsx <- OPEN_WORK", // Fold's openOn
+  "src/app/(member)/projects/[code]/plans/[id]/page.tsx <- OPEN_WORK", // Fold's openOn
   "src/modules/agent/ui/PlanCanvas.tsx <- PLAN_JOBS", // BoardBricks' listId
   "src/modules/studio/ui/CutShapes.tsx <- PLAN_FORM", // ReshapeButton's form
 ]);

@@ -74,7 +74,7 @@ export function StartMoney({ s, planId, paysBack, canEdit }: { s: StartUpData; p
       </div>
       {canEdit && (
         <details className="border-t border-line pt-3">
-          <summary className="cursor-pointer text-[13px] font-semibold text-ink">Change the figures</summary>
+          <summary className="cursor-pointer tap-44 flex items-center text-[13px] font-semibold text-ink">Change the figures</summary>
           <ActForm action={setEconomicsAction} submit="Keep these figures" tone="dark" className="grid gap-2.5 pt-3">
             <input type="hidden" name="planId" value={planId} />
             <input type="hidden" name="was.item" value={s.item ?? ""} />
