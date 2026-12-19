@@ -1,0 +1,35 @@
+/* The Links page (2026-12-19): cards as Societies draws them, a hairline ring that takes the brand's colour; a link's two marks joined by a
+   line whose beads run the way the help does; its strength as a ring that draws in. Layered so utilities still win. */
+@layer components {
+  .syn-card { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .syn-card:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 45%, var(--color-line)); }
+  .syn-card:target { box-shadow: inset 0 0 0 2px var(--color-brand); }
+  .syn-side { display: grid; gap: 14px; align-content: start; padding: 16px 18px; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); min-width: 0; }
+  .syn-side-h { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.02em; line-height: 1.2; }
+
+  .syn-beam { --w: 44px; position: relative; width: var(--w); height: 16px; flex: none; overflow: hidden; color: var(--color-brand); }
+  .syn-beam::before { content: ""; position: absolute; inset: 7px 0 auto; height: 2px; border-radius: 2px; background: color-mix(in srgb, currentColor 32%, transparent); }
+  .syn-beam > i { position: absolute; top: 5px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 2px; background: currentColor; }
+  .syn-beam[data-dir="both"] > i:nth-child(2) { top: 5px; }
+
+  .syn-ring { transform: rotate(-90deg); }
+  .syn-ring circle { fill: none; stroke-width: 4; }
+
+  /* a panel under a row of buttons: it opens by its own height and is inert while shut */
+  .syn-fold { display: grid; grid-template-rows: 0fr; }
+  .syn-fold[data-open="true"] { grid-template-rows: 1fr; }
+  .syn-fold > div { min-height: 0; overflow: hidden; visibility: hidden; }
+  .syn-fold[data-open="true"] > div { visibility: visible; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .syn-card { transition: box-shadow 200ms var(--ease-out); }
+    .syn-beam > i { animation: syn-run 2.2s linear infinite; }
+    .syn-beam > i:nth-child(2) { animation-delay: -1.1s; }
+    .syn-beam[data-dir="in"] > i, .syn-beam[data-dir="both"] > i:nth-child(2) { animation-direction: reverse; }
+    .syn-ring .syn-ring-on { animation: syn-draw 900ms var(--ease-out) backwards; animation-delay: calc(var(--delay, 0ms) + 120ms); }
+    .syn-fold { transition: grid-template-rows 260ms var(--ease-out); }
+    .syn-fold > div { transition: visibility 260ms; }
+  }
+  @keyframes syn-run { from { transform: translateX(calc(var(--w) / -2 - 6px)); } to { transform: translateX(calc(var(--w) / 2 + 6px)); } }
+  @keyframes syn-draw { from { stroke-dashoffset: var(--len); } }
+}

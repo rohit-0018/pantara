@@ -7,7 +7,7 @@ let path = "/market";
 vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({ push: () => {}, refresh: () => {}, back: () => {} }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 
-import { NAV, BAR, SOON, MARKET_INNER, placeOf, HIDDEN_PLACES, isHidden } from "../nav-places";
+import { NAV, BAR, SOON, MARKET_INNER, INSIDE, placeOf, HIDDEN_PLACES, isHidden } from "../nav-places";
 import { RailNav, Inside } from "../RailNav";
 import { Shell } from "../Shell";
 import type { Actor } from "@/core/session";
@@ -79,22 +79,34 @@ describe("the rail", () => {
 describe("the frame", () => {
   const frame = () => renderToStaticMarkup(<Shell actor={actor} unread={3} badges={{ "/work": 2, "/inbox": 0 }}><p>page</p></Shell>);
 
-  it("the rail and the phone's bar and sheet hold only the navigation: the ten, the Market's pages, Network and Race said as coming soon", () => {
+  it("the rail and the phone's bar and sheet hold only the navigation: the ten, each opening its pages, Network and Race said as coming soon", () => {
     path = "/";
     const html = frame();
     const hrefs = links(html);
     for (const p of NAV) expect(hrefs, p.href).toContain(p.href);
-    for (const x of MARKET_INNER) expect(hrefs, x.href).toContain(x.href);
+    for (const p of NAV.filter((x) => INSIDE[x.href])) expect(html, p.label).toContain(`aria-label="Show the pages inside ${p.label}"`); // folded until pressed
     for (const g of [...GONE, "/network", "/race"]) expect(hrefs, g).not.toContain(g);
     // shown, greyed, not links
-    expect(html).toMatch(/>Network<\/span><span class="text-\[12px\]">Coming soon</);
-    expect(html).toMatch(/>Race<\/span><span class="text-\[12px\]">Coming soon</);
+    const soon = html.slice(html.indexOf('aria-label="Coming soon"'), html.indexOf('aria-label="Your account"'));
+    expect(soon).toContain(">Network<"); expect(soon).toContain(">Race<"); expect(links(soon)).toEqual([]);
     // the phone's bar: Home, My Work, Market, Studio, Inbox
     const bar = html.slice(html.indexOf('class="md:hidden fixed bottom-0'), html.indexOf("<details", html.indexOf('class="md:hidden fixed bottom-0')));
     expect(links(bar)).toEqual(["/", "/work", "/market", "/studio", "/inbox"]);
     // every place in the sheet is a link the router follows, so the split plays and the sheet shuts behind it (not a page load)
     const sheet = html.slice(html.indexOf(">Everything else<"));
     expect(sheet).not.toMatch(/<a href="\/(wire|societies|money|premium|capital|market\/saved|directory)"(?![^>]*data-split)/);
+  });
+
+  // @spec user 2026-12-19 · the phone has the rail's drop-downs and its pins
+  it("the phone's sheet puts the pinned places first, the rest under them, each with its pin; the bar's five carry none", () => {
+    path = "/";
+    const html = renderToStaticMarkup(<Shell actor={actor} unread={0} pins={{ on: ["/market/saved"], off: ["/premium"] }}><p>page</p></Shell>);
+    const group = (name: string) => { const i = html.indexOf(`<section aria-label="${name}"`); return html.slice(i, html.indexOf("</section>", i)); };
+    expect(links(group("Pinned"))).toEqual(["/wire", "/societies", "/money", "/capital", "/market/saved"]);
+    expect(links(group("Not pinned"))).toEqual(["/premium"]);
+    expect(group("Not pinned")).toContain('aria-label="Pin Plans"');
+    expect(group("Pinned")).toContain('aria-label="Unpin Saved"');
+    expect(links(group("Your tabs"))).toEqual([...BAR]); expect(group("Your tabs")).not.toContain("pin-toggle");
   });
 
   it("no mark before the place's name in the top bar, and no mono ⌘K line on All", () => {

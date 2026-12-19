@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { filterPlaces } from "./places";
 import { Stages } from "./Stages";
 import { PinsContext } from "./PinToggle";
-import { togglePin, writePins, type Pins } from "@/ui/nav-places";
-import { PINS_COOKIE } from "@/ui/rail-cookie";
+import { usePins } from "./usePins";
+import type { Pins } from "@/ui/nav-places";
 
 const OPEN_EVENT = "quickfind:open";
 
@@ -22,14 +22,12 @@ export function OpenAll({ className, title, children }: { className?: string; ti
 
 export function QuickFind({ locked = {}, pins = null }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string>; /** what the viewer pinned to the rail (ui/rail); none without a company, whose rail is fixed */ pins?: Pins | null }) {
   const [open, setOpen] = useState(false);
-  // a pin pressed here shows at once; the cookie keeps it and the refresh draws the rail with it
-  const [mine, setMine] = useState<Pins | null>(null);
-  const now = mine ?? pins;
+  const { pins: now, toggle } = usePins(pins);
+  const router = useRouter();
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null); // what had focus before it opened; it gets it back on close (25 X-2)
-  const router = useRouter();
   // the panel paints at once and its places fill in on the next frame, in a transition that yields: rendering every tile inside the key
   // press held the open back (about 120 ms of script on a slow machine; the user, 2026-12-03: "fix the lag in animation")
   const [full, setFull] = useState(false);
@@ -56,15 +54,6 @@ export function QuickFind({ locked = {}, pins = null }: { /** places a new compa
   }, [open]);
   // steady callbacks, so the tiles (memo) draw again only when their own props change
   const close = useCallback(() => { setOpen(false); setFull(false); }, []);
-  const toggle = useCallback((href: string) => {
-    if (!now) return;
-    const next = togglePin(now, href);
-    setMine(next);
-    document.cookie = `${PINS_COOKIE}=${writePins(next)}; path=/; max-age=31536000; samesite=lax`;
-    // the rail is drawn by the server from the cookie: its refresh waits until the pin's own animation (380 ms) has played, then runs in a
-    // transition, instead of landing in the middle of it
-    window.setTimeout(() => startTransition(() => router.refresh()), 420);
-  }, [now, router]);
   if (!open) return null;
   const groups = filterPlaces(q);
   return (

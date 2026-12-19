@@ -29,13 +29,15 @@ describe("a link", () => {
   // @spec Checklist 92 · each link states direction, its top 3 reasons in plain words, and strength
   it("says which way it runs, its three strongest reasons and its strength, with the one-tap actions", () => {
     const html = renderToStaticMarkup(<LinkCard link={link()} targets={targets} gate={ok} outside={[{ label: "Search the web", href: "https://duckduckgo.com/?q=Design" }]} />);
-    expect(html).toContain("Skills · Them to you");
+    expect(html).toContain(">Skills<"); expect(html).toContain("They help you");
     expect(html).toContain("Oak Studio could help you");
     expect(html).toContain("They work in Design, which your open job needs");
     expect(html).not.toContain("A fourth reason");
-    expect(html).toContain("Strong · 72");
+    expect(html).toContain('aria-label="Strong, 72 out of 100"');
     expect(html).toContain("You and them");
-    for (const a of ["Invite to the job", "Add to the plan", "Useful", "Not useful", "Message"]) expect(html).toContain(a);
+    for (const a of ["Invite to a job", "Add to a plan", "Useful", "Not useful", "Message"]) expect(html).toContain(a);
+    expect(html.match(/data-open="true"/g)).toBeNull(); // every form waits shut until its button is pressed
+    expect(html.match(/ inert=""/g)).toHaveLength(3);
     expect(html).toContain('href="/inbox?with=oak-studio"');
     expect(html).toContain("Outside Pantara");
     plain(html);
@@ -44,16 +46,16 @@ describe("a link", () => {
   // @spec Checklist 95.2 · per-line who sees it; a private link is the owner's to reveal
   it("a private link says only you see it, and offers to show it", () => {
     const html = renderToStaticMarkup(<LinkCard link={link({ privateMine: true })} gate={ok} />);
-    expect(html).toContain("Only you see this until you show it");
-    expect(html).toContain("Show this to them");
-    expect(seenBy({ privateMine: false, kind: "intro", way: "intro" })).toBe("Only you see this");
+    expect(html).toContain("Only you");
+    expect(html).toContain("Show them");
+    expect(seenBy({ privateMine: false, kind: "intro" })).toBe("Only you");
   });
 
   // @spec Checklist 91 · introductions: two people you know who should meet; someone who can introduce you
   it("an introduction offers to introduce them; a route through someone offers to ask them", () => {
     const intro = renderToStaticMarkup(<LinkCard link={link({ kind: "intro", way: "intro", third: { id: "x", name: "Fern Bakery", handle: "fern" }, title: "Oak Studio and Fern Bakery should meet" })} gate={ok} />);
     expect(intro).toContain("Introduce them");
-    expect(intro).not.toContain("Invite to the job");
+    expect(intro).not.toContain("Invite to a job");
     const via = renderToStaticMarkup(<LinkCard link={link({ kind: "intro", way: "via", third: { id: "y", name: "Ash Ltd", handle: "ash" }, title: "Ash Ltd can introduce you to Oak Studio" })} gate={ok} />);
     expect(via).toContain("Ask Ash Ltd to introduce you");
   });
@@ -61,7 +63,8 @@ describe("a link", () => {
   it("a reader who may not act reads why, not the forms", () => {
     const html = renderToStaticMarkup(<LinkCard link={link()} targets={targets} gate={{ ok: false, why: "Viewers read; an owner or manager acts." }} />);
     expect(html).toContain("Viewers read; an owner or manager acts.");
-    expect(html).not.toContain("<button>Invite to the job");
+    expect(html.match(/Viewers read; an owner or manager acts\./g)).toHaveLength(1); // once a card, not once a form
+    expect(html).not.toContain("Invite to a job");
   });
 });
 
@@ -75,8 +78,8 @@ describe("how you're connected", () => {
     expect(html).toContain("You have finished 2 jobs together.");
     expect(html).toContain("One of you recommends the other.");
     expect(html).toContain("You met at a trade fair");
-    expect(html).toContain("Them to you");
-    expect(html).toContain("You to them");
+    expect(html).toContain("They help you");
+    expect(html).toContain("You help them");
     expect(html).toContain("Take them off your list");
     plain(html);
   });
@@ -84,7 +87,7 @@ describe("how you're connected", () => {
     expect(tiesOf({ ...tie, added: null, hidden: true }, "Oak Studio")).toContain("Oak Studio keeps its other connections private, so only what is between the two of you shows.");
     const html = renderToStaticMarkup(<Together other={link().other} person={{ id: "p", name: "Ada" }} connection={{ ...tie, added: null }} links={[]} gate={ok} compact />);
     expect(html).toContain("Add Ada");
-    expect(html).toContain("No way to help each other shows yet");
+    expect(html).toContain("No links between you yet");
   });
 });
 
@@ -92,7 +95,7 @@ describe("adding someone", () => {
   // @spec Checklist 93.1 · one tap or QR on Pantara; name, email or link otherwise; a met-at note
   it("takes a handle, or a name with an email or a link, and shows your own code", () => {
     const html = renderToStaticMarkup(<AddSomeone gate={ok} code={{ url: "https://pantara.example/network/add?h=me", svg: "<svg></svg>" }} />);
-    for (const f of ['name="handle"', 'name="name"', 'name="email"', 'name="link"', 'name="metAt"', "only you see it", "Your code", "They scan it"]) expect(html).toContain(f);
+    for (const f of ['name="handle"', 'name="name"', 'name="email"', 'name="link"', 'name="metAt"', "(private)", "Your code", "Scan to add you", "Copy link"]) expect(html).toContain(f);
     plain(html);
   });
 });
