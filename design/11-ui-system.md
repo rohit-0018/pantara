@@ -779,3 +779,7 @@ design/06). What each screen now is lives in design/06 under its module; this se
   phone and truncate from 640px. A locked card's reason is one line in the flow between the tags and the title, in the grid at every width.
   The line under a page's title keeps 12px (`globals.css`, `h1 + p`: the paragraph reset outranks a `mt-*` utility). Boards and wide
   figures (My Work's columns, a project's money table) still slide sideways.
+- **The phone's More sheet** (`ui/PhoneSheet`, the user 2026-12-19: "missing the drop down option and the pinning option"): it has what the
+  rail and All have on a wide screen. Pinned first, then the bar's five, then what is not pinned, what is coming and the account; a place
+  opens the pages inside it (`INSIDE`) under its row, one 44px arrow; a pin at the row's end moves it to Pinned or out of it once the pin
+  has landed. The pins are the rail's own (`search/ui/usePins`, one cookie); the bar's five are always there and carry none.

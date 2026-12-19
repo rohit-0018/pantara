@@ -15,11 +15,9 @@ import { newsOf } from "./said";
 import { CreditsRing } from "./CreditsRing";
 import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek";
 import { RailNav, PlaceCrumb, Lock } from "./RailNav";
-import { lockOf } from "@/modules/search/unlock";
 import { BackForward } from "./BackForward";
 import { GUIDE } from "@/modules/assistant/guide";
-import { PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
-import { NAV, BAR, SOON, MARKET_INNER, NO_PINS, railPlaces, type NavPlace, type Pins } from "./nav-places";
+import { NAV, BAR, MARKET_INNER, NO_PINS, railPlaces, type NavPlace, type Pins } from "./nav-places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
 import { PaidPlanProvider } from "./PaidPlan";
 import { AssistantDock } from "@/modules/assistant/ui/Dock";
@@ -27,6 +25,7 @@ import { allowed } from "@/core/authz";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { AskPantara } from "./AskPantara";
+import { PhoneSheet } from "./PhoneSheet";
 import { RailFrame, RailHide, RailShow, RailMark } from "./RailFrame";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
@@ -68,19 +67,8 @@ export function Shell({ actor, night = true, railHidden = false, pins = NO_PINS,
   const inCompany = !!actor.companyId;
   const places: readonly NavPlace[] = inCompany ? railPlaces(pins) : [{ label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { label: "Market", href: "/market", icon: "market", inner: NO_COMPANY_INNER }];
   const more = [...(actor.operator ? [{ label: "Operator", href: "/ops" }] : []), { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }];
-  // the phone's bar: five of the places (ui/nav-places BAR); its sheet holds the others, what is inside the Market, what is coming, and
-  // the account's own doors
+  // the phone's bar: five of the places (ui/nav-places BAR); its sheet (ui/PhoneSheet) holds the rest, what is inside each, and the pins
   const bar = inCompany ? NAV.filter((p) => BAR.includes(p.href)) : places;
-  const soon = { group: "Coming soon", hue: "var(--color-ink-3)", ink: "var(--color-ink-2)", items: SOON.map((s) => ({ href: s.path, name: s.label, badge: 0, why: "Coming soon", soon: true })) };
-  const sheet = [
-    { group: "Places", hue: PLACE_HUE[0]!, ink: PLACE_INK[0]!, items: NAV.filter((p) => !BAR.includes(p.href)).map((p) => ({ href: p.href, name: p.label, badge: badges[p.href] ?? 0, why: lockOf(locked, p.href), soon: false })) },
-    { group: "Inside the Market", hue: PLACE_HUE[1]!, ink: PLACE_INK[1]!, items: MARKET_INNER.map((x) => ({ href: x.href, name: x.label, badge: 0, why: lockOf(locked, x.href), soon: false })) },
-    soon,
-    { group: "Your account", hue: "var(--color-ink-3)", ink: "var(--color-ink-2)", items: [
-      { href: "/search", name: "Search", badge: 0, why: null, soon: false }, { href: "/notifications", name: "Notifications", badge: unread, why: null, soon: false }, { href: "/settings", name: "You · settings", badge: 0, why: null, soon: false },
-      ...(actor.operator ? [{ href: "/ops", name: "Operator", badge: 0, why: null, soon: false }] : []), ...DOORS.map((d) => ({ href: d.href, name: d.label, badge: 0, why: null, soon: false })),
-    ] },
-  ];
   return (
     <FormCompanyProvider companyId={actor.companyId}><PaidPlanProvider house={!!credits?.house}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
     <RailFrame hidden={railHidden}>
@@ -144,33 +132,8 @@ export function Shell({ actor, night = true, railHidden = false, pins = NO_PINS,
               <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
               <div className="font-display font-[800] text-[18px] tracking-[-0.02em] mb-3">Everything else</div>
               {inCompany ? (
-                // the prototype's drawer (legacy MobileNav): the five places not on the bar, what is inside the Market, what is coming, then the
-                // account; a place is a link the router follows (the split plays over it, ui/SplitReveal, and the sheet shuts behind it)
-                <div className="grid gap-4">
-                  {sheet.map((g) => (
-                    <div key={g.group} className="grid gap-1">
-                      <div className="text-[12.5px] font-semibold text-ink-3 px-1">{g.group}</div>
-                      {g.items.map((it) => it.soon ? (
-                        // coming soon: shown, greyed, never a link
-                        <div key={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] text-ink-3">
-                          <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[13px] font-[800] shrink-0 bg-sunk">{it.name.slice(0, 1)}</span>
-                          <span className="grid leading-[1.25]"><span className="text-[15px] font-semibold">{it.name}</span><span className="text-[12px]">Coming soon</span></span>
-                        </div>
-                      ) : it.why ? (
-                        // not open yet: said with how it opens, instead of a door that leads nowhere new
-                        <div key={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] text-ink-3">
-                          <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center shrink-0 bg-sunk text-ink-2"><Lock /></span>
-                          <span className="grid leading-[1.25]"><span className="text-[15px] font-semibold">{it.name}</span><span className="text-[12px]">{it.why}</span></span>
-                        </div>
-                      ) : (
-                        <Link key={it.href} href={it.href} data-split className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] hover:bg-sunk text-[15px] font-semibold text-ink">
-                          <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[13px] font-[800] shrink-0" style={{ background: `color-mix(in srgb, ${g.hue} 16%, transparent)`, color: g.ink }}>{it.name.replace(/^The /, "").slice(0, 1)}</span>
-                          {it.name}{it.badge ? <span className="ml-auto rounded-full bg-brand text-[#1b1420] px-1.5 text-[11px]">{it.badge}</span> : null}
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
-                </div>
+                // a place is a link the router follows (the split plays over it, ui/SplitReveal, and the sheet shuts behind it)
+                <PhoneSheet pins={pins} badges={badges} unread={unread} locked={locked} operator={!!actor.operator} />
               ) : (
               <div className="grid grid-cols-2 gap-2">
                 <a href="/search" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Search</a>

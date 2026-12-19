@@ -148,3 +148,12 @@ to introduce you (`network.askIntroduction`, its own monthly allowance), Invite 
 (both ways, met-at privacy, email invite and join); project helpers; society first looks; the merged refresh; the shortlist, routing,
 Ideas and the brief. `rules.test.ts`: seed data on the real lists, fairness, not for sale, strength, outside options, Ideas, shortlist,
 brief. `ui.test.tsx`: the card, the Together panel, the add form, the helpers panel.
+
+## The Links page, redrawn (the user 2026-12-19: "make it more interactive, remove the AI description at the top")
+
+The links come first. The head is the name and **Add someone**, which opens one panel (On Pantara, Invite, Your code); `#add` opens it from
+anywhere, and it starts open for a company with no link and nobody added. The kinds are tiles with their counts (`KindTiles`), the people you
+added a side card (`Added`). A card (`LinkCard`) draws the two marks with a line whose beads run the way the help does, the strength as a
+ring, who sees it as a chip ("Only you", "You and them": 95.2), and its reasons; its actions are one row (`LinkActions`), one filled, the
+rest opening in place one at a time, with Useful and Not useful as two thumbs. A private link stands only in its own section, and Show them
+asks first. A reader who may not act reads why once a card. The same card serves profiles, Capital, Pantara Life and a project.
