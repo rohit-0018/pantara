@@ -172,12 +172,12 @@ export async function creditsLineOf(companyId: string, kind: SwitchKind, ctx: Om
 }
 
 /** The companies with credits spent this month that were not yet warned: the 80% sweep (projects.creditWatch) checks each. */
-export async function companiesToCheck(now = new Date(), limit = 500): Promise<string[]> {
+export async function companiesToCheck(now = new Date(), limit = 500, after?: string): Promise<string[]> {
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const month = monthOf(now);
   const rows = await db().selectFrom("credit_ledger as l").leftJoin("company_credit_settings as s", "s.company_id", "l.company_id").select("l.company_id").distinct()
     .where("l.at", ">=", from).where("l.reason", "like", "spend:%")
     .where((eb) => eb.or([eb("s.warned_month", "is", null), eb("s.warned_month", "!=", month), eb.and([eb("s.auto_top_up", "=", true), eb.or([eb("s.top_up_month", "is", null), eb("s.top_up_month", "!=", month)])])]))
-    .limit(limit).execute();
+    .$if(!!after, (q) => q.where("l.company_id", ">", after!)).orderBy("l.company_id").limit(limit).execute();
   return rows.map((r) => r.company_id);
 }

@@ -34,6 +34,7 @@ export const addOffer = defineAct({
     may(actor, "person.self", null);
     const minor = toMinor(input.price);
     if (minor === null) throw new Refused("Write the price as a number, like 250 or 250.50.", "input", { field: "price" });
+    await tx.selectFrom("persons").select("id").where("id", "=", actor.personId).forUpdate().executeTakeFirst(); // two adds at once count one after the other (QA 18 Dec E-CR3)
     const n = await tx.selectFrom("work_offers").select((eb) => eb.fn.countAll<number>().as("n")).where("person_id", "=", actor.personId).executeTakeFirstOrThrow();
     if (Number(n.n) >= MAX_OFFERS) throw new Refused(`Up to ${MAX_OFFERS} things on your work card; take one off first.`, "full");
     const id = uuidv7();

@@ -6,6 +6,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { START_KEYS, START_LABEL, MONEY_KEYS, economicsOf, figureOf, type StartKey, type Economics } from "../startup";
+import { paidInMoney, type MoneyRow } from "../money";
 
 export const SetEconomicsInput = z.object({
   planId: z.string().uuid(),
@@ -27,8 +28,8 @@ export const setEconomics = defineAct({
     if (!keys.length && !input.clear.length && input.item === undefined) throw new Refused("Nothing was changed.", "empty");
     const bad = keys.filter((k) => figureOf(k, input.set[k]!) === null);
     if (bad.length) throw new Refused(`Give ${bad.map((k) => `the ${START_LABEL[k]}`).join(" and ")} as a plain figure${bad.some((k) => k === "rampMonths") ? " (months from 1 to 36)" : ""}.`, "not-a-figure");
-    const firstCurrency = (p.rows as { currency?: string }[])[0]?.currency;
-    const was: Economics = economicsOf(p.economics) ?? { currency: input.currency ?? p.budget_currency ?? firstCurrency ?? "GBP", item: null, figures: {} };
+    const firstCurrency = (p.rows as (MoneyRow & { price?: string | null })[]).find((r) => r.price && paidInMoney(r))?.currency; // the first priced job, as startUp's sums read it (QA 16 Dec 2)
+    const was: Economics = economicsOf(p.economics) ?? { currency: firstCurrency ?? input.currency ?? p.budget_currency ?? "GBP", item: null, figures: {} }; // the jobs' own currency, so they stay in it (QA 16 Dec 2)
     const figures = { ...was.figures };
     for (const k of input.clear) delete figures[k];
     for (const k of keys) figures[k] = { value: figureOf(k, input.set[k]!)!, by: "founder", source: null };

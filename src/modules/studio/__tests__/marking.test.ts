@@ -425,6 +425,10 @@ describe("the raise is the member's, and duplicates are refused (QA 2026-11-08)"
     expect(out.rows.map((r) => r.raise ?? null)).toEqual(["8160000", null, null, null]);
     expect(out.assumption).toMatchObject({ rows: [1], assumed: expect.stringContaining("add up to so far") });
     expect(suggestRaise(rows, 8_160_000n, 5_000_000n, "GBP").assumption!.assumed).toContain("cost so far beyond");
+    // @spec QA 16 Dec 7 · a budget said in another currency is named, never "you did not say you have money"
+    const apart = suggestRaise(rows, 8_160_000n, null, "EUR", { minor: 2_000_000n, currency: "GBP" }).assumption!.assumed;
+    expect(apart).toContain("as your budget of £20,000 is in another currency, so it was not set against the work");
+    expect(apart).not.toContain("did not say you have money");
   });
 
   it("a Pantara AI row is out of the plan's money everywhere: the stored estimate and the cost chart agree with the canvas (review 2026-11-23)", async () => {

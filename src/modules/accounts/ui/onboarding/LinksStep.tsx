@@ -20,7 +20,7 @@ export function LinksStep({ next, submit, had, linkedIn, said }: { next: string;
         <p className="text-[15px] font-semibold">Your name and photo from LinkedIn</p>
         {linkedIn
           ? <><p className="text-[13px] text-ink-2">Sign in with LinkedIn and Pantara takes your name and photo, nothing else. It also lets you sign in with LinkedIn from now on.</p>
-            <Link href={`/api/auth/linkedin?intent=link&to=${encodeURIComponent("/start?step=links")}`} className="w-fit inline-flex items-center h-10 px-4 rounded-full bg-brand-deep text-oink text-[14px] font-semibold">Sign in with LinkedIn</Link></>
+            <Link href={`/api/auth/linkedin?intent=link&to=${encodeURIComponent("/start?step=links")}`} className="tap-44 w-fit inline-flex items-center h-10 px-4 rounded-full bg-brand-deep text-oink text-[14px] font-semibold">Sign in with LinkedIn</Link></>
           : <p className="text-[13px] text-ink-2">Signing in with LinkedIn is not switched on yet. Put your LinkedIn address below; only the address is kept.</p>}
         {said === "profile" && <p className="text-[13px] font-semibold text-ink">Your name and photo came from LinkedIn.</p>}
         {said && said !== "profile" && <p className="text-[13px] text-ink-2">LinkedIn did not give your name and photo this time. You can carry on without them.</p>}

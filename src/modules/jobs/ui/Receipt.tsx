@@ -8,7 +8,8 @@ import { DOER_WORDS, type Receipt } from "../receipt-queries";
 export function ReceiptView({ r, tz, library }: { r: Receipt; tz: Fmt; /** what work like this did elsewhere, from the outcomes library */ library?: string | null }) {
   const when = (d: Date | null) => (d ? fmtDate(d, tz) : "Not yet");
   const row = "grid gap-1 rounded-[14px] border border-line bg-surface p-4";
-  const paid = r.paid ? `${fmt(r.paid.minor, r.paid.currency)} · ${r.paid.at ? `paid ${when(r.paid.at)}` : r.paid.held ? "held, not paid out yet" : "no payment recorded"}`
+  const p = r.paid, paid = p ? `${fmt(p.minor, p.currency)} · ${[p.says, p.at ? `paid ${when(p.at)}` : p.held ? "held, not paid out yet" : p.says ? null : "no payment recorded"].filter(Boolean).join("; ")}`
+    : r.sidesOnly ? "Shown only to the two sides of the job."
     : r.credits ? `${r.credits.n} credit${r.credits.n === 1 ? "" : "s"} · spent ${when(r.credits.at)}` : r.noCharge ? "No charge" : "No payment recorded";
   return (
     <div className="grid gap-4 pt-2 max-w-[760px]">
@@ -39,7 +40,7 @@ export function ReceiptView({ r, tz, library }: { r: Receipt; tz: Fmt; /** what 
       </section>
       <section className={row} aria-label="Result">
         <h2 className="text-[14px] font-semibold">The result, measured afterwards</h2>
-        <p className="text-[13px] text-ink-2">{r.measured ? (r.measured.href ? <Link href={r.measured.href} className="underline underline-offset-2">{r.measured.says}</Link> : r.measured.says) : "Nothing is measured for this kind of work yet. Say how the plan's success is measured, with a number, and record it: the next receipt shows it before and after."}</p>
+        <p className="text-[13px] text-ink-2">{r.sidesOnly ? "Shown only to the two sides of the job." : r.measured ? (r.measured.href ? <Link href={r.measured.href} className="underline underline-offset-2">{r.measured.says}</Link> : r.measured.says) : "Nothing is measured for this kind of work yet. Say how the plan's success is measured, with a number, and record it: the next receipt shows it before and after."}</p>
         {library && <p className="text-[12.5px] text-ink-3">{library}</p>}
       </section>
     </div>

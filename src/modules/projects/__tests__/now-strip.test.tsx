@@ -49,7 +49,7 @@ describe("the project's one count source", () => {
     expect(sum).toMatch(/Pantara AI made <b[^>]*>2 of 5<\/b>, 1 being made/);
     const run = renderToStaticMarkup(<RunProject planId="p" at="now" bricks={bricks} canEdit />);
     expect(run).toContain("Pantara AI is making 1 job now");
-    expect(run).toContain("2 go to the Market (£1,200)"); // 6 and 7; 8 has no price
+    expect(run).toContain("2 go to the Market (£1,344 with Pantara&#x27;s fee)"); // 6 and 7, £1,200 and 12% on top (QA 18 Dec H8); 8 has no price
     expect(run).toContain("1 job still needs a price");
   });
   it("a brick's state word is the strip's word, once", () => {

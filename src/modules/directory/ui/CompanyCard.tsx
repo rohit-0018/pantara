@@ -96,7 +96,7 @@ export function CompanyCard({ c, hue, acting, gate, listed, openJobs, lean = fal
               : <ActForm gate={gate} action={shortlistAction} submit="Shortlist" tone="brand" follow={false} className="[&>div]:mt-0"><input type="hidden" name="companyId" value={c.id} /></ActForm>}
             {/* More as a menu that floats (user 2026-11-28: "more menu looks bad"): it opens upward over the card's own body, anchored to the
                 button's right edge so it never reaches the next card; the invite on one line, then the two pages, each with its mark */}
-            <details data-menu className="group relative">
+            <details data-menu className="group sm:relative">
               <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 h-10 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:bg-sunk group-open:bg-sunk [&::-webkit-details-marker]:hidden">More<svg {...svg} width={13} height={13} strokeWidth={2.2} className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6" /></svg></summary>
               <div className="absolute z-30 right-0 bottom-full mb-2 w-[min(300px,calc(100vw-3rem))] rounded-[14px] bg-surface p-1.5 grid gap-px border border-line">
                 {openJobs.length > 0 && <>

@@ -13,7 +13,7 @@ const field = "rounded-[10px] border border-line bg-paper px-2.5 py-1.5 text-[13
 
 export const ideasLine = (ideas: IdeaView[]) => (ideas.length ? `${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"} from what Pantara checked` : "No ideas yet · they come from the weekly checks");
 
-export function Ideas({ ideas, plans, canEdit, gate, open }: { ideas: IdeaView[]; plans: { id: string; goal: string }[]; canEdit: boolean; gate: Gate; open?: string }) {
+export function Ideas({ ideas, plans, canEdit, isOwner, gate, open }: { ideas: IdeaView[]; plans: { id: string; goal: string }[]; canEdit: boolean; isOwner: boolean; gate: Gate; open?: string }) {
   if (!ideas.length) return <p className="text-[13px] text-ink-2">No ideas yet. Pantara AI suggests moves from what it checks itself, such as the weekly website check; switch that on under Switches.</p>;
   return (
     <ul className="grid gap-2.5">
@@ -40,7 +40,7 @@ export function Ideas({ ideas, plans, canEdit, gate, open }: { ideas: IdeaView[]
                   <summary className="cursor-pointer inline-flex rounded-full border border-ink bg-ink text-paper px-3 py-1 text-[12.5px] font-semibold">Do it</summary>
                   <ActForm action={doIdeaAction} submit={i.who === "ai" ? `Confirm: ${cost}` : "Add it to the plan"} gate={gate} className="mt-2 grid gap-2 rounded-[12px] bg-paper p-3">
                     <input type="hidden" name="ideaId" value={i.id} />
-                    {i.state === "waiting" && <input type="hidden" name="approve" value="yes" />}
+                    {isOwner && i.state === "waiting" && <input type="hidden" name="approve" value="yes" />}
                     <p className="text-[12.5px] text-ink-2">{i.move}. {i.who === "ai" ? "Pantara AI starts it as soon as you confirm." : "It joins the plan as a job; you post it when you are ready."}</p>
                     <label className="grid gap-1"><span className="text-[12.5px] font-semibold">Add it to</span>
                       <select name="planId" defaultValue={plans[0]?.id ?? "new"} className={field}>{plans.map((p) => <option key={p.id} value={p.id}>{p.goal}</option>)}<option value="new">A new plan for it</option></select></label>

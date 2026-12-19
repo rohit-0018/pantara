@@ -36,8 +36,8 @@ export const sendWork = defineAct({
     const minor = toMinor(input.price);
     if (minor === null || minor <= 0n) throw new Refused("price: write a number more than zero with up to two decimals, like 500 or 500.50.", "input", { field: "price" });
     if (minor > MAX_PRICE_MINOR) throw new Refused("price: at most 10,000,000.", "input", { field: "price" });
-    const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", input.fieldId).executeTakeFirst();
-    if (!field || !field.open) throw new Refused(`fieldId: "${input.fieldId}" is not a field open for posting. GET /api/v1/fields lists them.`, "bad-field", { field: "fieldId" });
+    const field = await tx.selectFrom("fields").select(["id", "open", "retired_to"]).where("id", "=", input.fieldId).executeTakeFirst();
+    if (!field || !field.open || (field.retired_to && field.retired_to !== "capital")) throw new Refused(`fieldId: "${input.fieldId}" is not a field open for posting. GET /api/v1/fields lists them.`, "bad-field", { field: "fieldId" });
     if (input.deadline && new Date(`${input.deadline}T23:59:59Z`).getTime() <= Date.now()) throw new Refused("deadline: it must be in the future.", "input", { field: "deadline" });
     const draftId = uuidv7(), workId = uuidv7();
     const body = { title: input.title, description: input.description, fieldId: input.fieldId, jobTypeCode: input.jobTypeCode ?? "", price: input.price, currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), visibility: "public", sentBy: key.name };

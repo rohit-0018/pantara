@@ -129,7 +129,7 @@ export async function factsOf(q: Q): Promise<Map<string, Facts>> {
     knowSet(v.from_company_id, v.to_company_id, how); knowSet(v.to_company_id, v.from_company_id, how);
     if (v.kind === "recommendation" && v.field_id && open.get(v.to_company_id)?.vouches) { const x = f.get(v.to_company_id); if (x) x.recommendedIn.set(v.field_id, (x.recommendedIn.get(v.field_id) ?? 0) + 1); }
   }
-  for (const a of added) { knowSet(a.owner_company_id, a.added_company_id!, "One added the other"); knowSet(a.added_company_id!, a.owner_company_id, "One added the other"); }
+  for (const a of added) knowSet(a.owner_company_id, a.added_company_id!, "One added the other"); // only the adder knows them (QA 18 Dec N9)
   for (const c of contacts) { knowSet(c.company_id, c.linked_company_id!, "In each other's contacts"); }
   for (const t of follows) { const b = t.topic.slice("company:".length); knowSet(t.company_id, b, "One follows the other"); }
   const personOf = new Map<string, Facts>();

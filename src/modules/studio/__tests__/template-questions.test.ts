@@ -110,7 +110,7 @@ describe("using a template", () => {
     const plan = await db().selectFrom("studio_plans").select(["rows", "template_label", "template_answers", "answers", "objective", "budget_minor", "project_id"]).where("company_id", "=", co.id).executeTakeFirstOrThrow();
     const titles = (plan.rows as { title: string }[]).map((r) => r.title);
     expect(plan.template_label).toBe("starter-bakery");
-    expect(plan.template_answers).toEqual({ have: have.map((x) => x.value) });
+    expect(plan.template_answers).toMatchObject({ answers: { have: have.map((x) => x.value) }, saw: { title: t.title } });
     expect(plan.answers).toEqual({ have: have.map((x) => x.value) }); // the plan page asks them again, ticked as given
     expect(plan.objective).toBe(`${t.title}.\nBased in Leeds.`); // named by its title alone
     expect(String(plan.budget_minor)).toBe("6000000");
@@ -128,6 +128,15 @@ describe("using a template", () => {
     expect(turn[0]!.body).toMatch(new RegExp(`\\*\\*The plan: ${titles.length} jobs\\*\\*`));
   });
 
+  // @spec QA 16 Dec 1 · a budget said in rupees is kept in rupees, at its scale
+  it("keeps the budget in the currency the founder said it in", async () => {
+    const { startTemplateAction } = await import("@/app/_actions/agent");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");
+    const t = STARTER_TEMPLATES.find((x) => x.label === "starter-bakery")!;
+    expect(await startTemplateAction({ title: t.title, label: t.label, as: co.id, answers: {}, budget: 800000, budgetCurrency: "INR" })).toMatchObject({ ok: true });
+    const plan = await db().selectFrom("studio_plans").select(["budget_minor", "budget_currency"]).where("company_id", "=", co.id).executeTakeFirstOrThrow();
+    expect({ minor: String(plan.budget_minor), currency: plan.budget_currency }).toEqual({ minor: "80000000", currency: "INR" });
+  });
   // @spec QA 16 Dec S-3 · a card opened in a conversation keeps the owner's acts the member typed there; the template rows carry none (A)
   it("a template built from a conversation's card adds the owner's acts the member typed there", async () => {
     const { startTemplateAction } = await import("@/app/_actions/agent");

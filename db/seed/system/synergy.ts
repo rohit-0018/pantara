@@ -231,7 +231,8 @@ export async function seedSynergy(d: Kysely<DB>): Promise<{ supply: number; need
   for (const [industry, fields] of NEEDS) {
     for (const [i, field_id] of fields.entries()) {
       needs++;
-      await d.insertInto("industry_field_needs").values({ industry, field_id, weight: String(Math.max(1, 3 - Math.floor(i / 2))), why: "" }).onConflict((oc) => oc.columns(["industry", "field_id"]).doNothing()).execute();
+      const weight = String(Math.max(1, 3 - Math.floor(i / 2)));
+      await d.insertInto("industry_field_needs").values({ industry, field_id, weight, hand_weight: weight, why: "" }).onConflict((oc) => oc.columns(["industry", "field_id"]).doNothing()).execute();
     }
   }
   for (const [x, y, weight, why] of COMPLEMENTS) {

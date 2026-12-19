@@ -100,7 +100,8 @@ finish." Why: adding a new industry should need no developer time.
   were cut from it and how many of their jobs finished. **A new industry**: the operator cuts the business in their own Studio (asking it to
   research the costs), checks the jobs, and pastes the plan's link with the name a founder would say (`studio.templateFromPlan`). It becomes
   `starter-<name>`, on the Studio's Templates row at once with its drawn picture, its jobs as cut and their prices as the template's
-  estimate. Only the operator's own company's plans can be used. **Changing one** (`studio.editTemplate`, `/ops/templates/<label>`): the
+  estimate. Estimates are pounds: a job priced in another currency gets none (no exchange rate is guessed), and the act says how many were
+  left for the operator to price (QA 17 Dec E3). Only the operator's own company's plans can be used. **Changing one** (`studio.editTemplate`, `/ops/templates/<label>`): the
   name, the words that find it, each job's title, phase, price and what is in and out, a job removed or added, and the questions.
 - **Questions as plain lines** (`studio/template-text.ts`), not JSON: a question on its own line ("(several)" for ticks), "Why: …" and each
   answer as "- [short-name] Label", then "· drops 2, 3" or "· adds Title (FIELD/TYPE)". It reads back exactly what it writes (all 19 starters
@@ -110,7 +111,8 @@ finish." Why: adding a new industry should need no developer time.
   kind and hours, the same loose shape the seed writes and `normaliseCut` reads.
 - **What the answers changed, kept where the plan is.** The plan's Jobs tab and the project page have a "From a template" fold
   (`TemplateChanges`, from `templateChanges`): the template, each answer, and the jobs it left out or added; "as written" when nothing was
-  answered. The conversation's opening summary says the same.
+  answered. The conversation's opening summary says the same. What the member saw (the template's title, each question and the labels
+  picked) is kept on the plan at the cut (`template_answers.saw`), so editing the template later changes no older plan (QA 17 Dec E4).
 - **Better as projects finish** (`studio/template-learning.ts`). When a job posted from a plan cut from a template is confirmed
   (`studio.templateOutcome` on `job.confirmed`), its price and the days from taken to confirmed are kept against the template's job of that
   title (`cut_template_outcomes`; a job the template never had, such as one renamed by hand, is not). From the third, the next plan cut from

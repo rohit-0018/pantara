@@ -1,5 +1,6 @@
 // Background work under concurrency and over time (design/24-gaps/reliability L-4, L-5, L-6, L-7, L-11, L-22, L-25).
 import { describe, it, expect, afterEach, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { sql } from "kysely";
 import { db, tx } from "@/core/db/client";
 import { due, enqueue, fromLondon, registerJob, runOnce, tickSchedules } from "@/core/jobs";
@@ -50,6 +51,29 @@ describe("schedules (L-7, L-11, L-25)", () => {
     expect(due("40 1 * * *", new Date("2026-03-28T12:00Z"), new Date("2026-03-29T01:41Z"))).toBe(true);
     expect(due("40 1 * * *", new Date("2026-03-29T01:41Z"), new Date("2026-03-29T05:00Z"))).toBe(false);
     expect(due("*/5 * * * *", new Date("2026-10-18T10:00Z"), new Date("2026-10-18T10:05Z"))).toBe(true);
+  });
+
+  it("every seeded schedule runs as written: every minute, four times a day, once a month (QA 18 Dec E-OUT1)", () => {
+    const fires = (cron: string, from: string, days: number, stepMin = 5) => {
+      let last = new Date(from), n = 0;
+      const end = last.getTime() + days * 86_400_000;
+      for (let t = last.getTime() + stepMin * 60_000; t <= end; t += stepMin * 60_000) {
+        const now = new Date(t);
+        if (due(cron, last, now)) { n++; last = now; }
+      }
+      return n;
+    };
+    const seeded = [...readFileSync("scripts/seed-system.ts", "utf8").matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]!);
+    expect(seeded.length).toBeGreaterThan(30);
+    for (const cron of seeded) expect(fires(cron, "2026-12-18T00:00Z", 32), cron).toBeGreaterThan(0);
+    expect(fires("25 */6 * * *", "2026-12-18T00:00Z", 1)).toBe(4);
+    expect(fires("25 */6 * * *", "2026-07-14T23:00Z", 1)).toBe(4); // London hours in summer too
+    expect(due("25 */6 * * *", new Date("2026-12-18T06:20Z"), new Date("2026-12-18T06:25Z"))).toBe(true);
+    expect(fires("0 8 1 * *", "2026-12-18T00:00Z", 32, 60)).toBe(1);
+    expect(due("0 8 1 * *", new Date("2026-12-31T12:00Z"), new Date("2027-01-01T08:00Z"))).toBe(true);
+    expect(due("0 8 31 * *", new Date("2027-01-31T08:00Z"), new Date("2027-02-28T08:00Z"))).toBe(true); // a short month runs on its last day
+    expect(fires("0 8 31 * *", "2027-02-01T00:00Z", 28, 60)).toBe(1);
+    expect(fires("* * * * *", "2026-12-18T00:00Z", 1 / 24, 1)).toBe(60);
   });
 
   it("a schedule that never ran waits for its next occurrence, and two ticks at once enqueue a due schedule once", async () => {

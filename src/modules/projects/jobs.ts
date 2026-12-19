@@ -85,7 +85,7 @@ async function projectFields(projectId: string): Promise<Set<string>> {
 
 registerJob("projects.readIdeas", async (payload) => {
   const only = typeof payload.projectId === "string" ? payload.projectId : null;
-  const projects = await db().selectFrom("projects").select(["id", "company_id"]).$if(!!only, (q) => q.where("id", "=", only!)).execute();
+  const projects = await db().selectFrom("projects").select(["id", "company_id"]).where("closed_at", "is", null).$if(!!only, (q) => q.where("id", "=", only!)).execute();
   for (const p of projects) {
     const scan = await db().selectFrom("visibility_scans").select(["site", "done_at", "findings", "proposed_jobs"]).where("company_id", "=", p.company_id).where("state", "=", "done").where("site", "is not", null).orderBy("done_at", "desc").limit(1).executeTakeFirst();
     // people the owner knows who could do work the project has no piece for yet (Synergy, Checklist 93.3)
@@ -126,7 +126,7 @@ registerJob("projects.readIdeas", async (payload) => {
 // unposted, at the same price and checks. Work not finished carries on as it is. Idempotent per plan and period (period_start moves once).
 // The new rows wait for the owner unless the owner switched the plan to post on its own (studio.repeatPost, within the limits).
 registerJob("projects.repeatPlans", async () => {
-  const plans = await db().selectFrom("studio_plans").select(["id", "company_id", "cadence", "period_start", "rows"]).where("cadence", "in", ["weekly", "monthly"]).where("project_id", "is not", null).execute();
+  const plans = await db().selectFrom("studio_plans").select(["id", "company_id", "project_id", "cadence", "period_start", "rows"]).where("cadence", "in", ["weekly", "monthly"]).where("project_id", "is not", null).execute();
   for (const p of plans) {
     const start = p.period_start ? new Date(p.period_start as unknown as string) : null;
     const next = start ? nextPeriod(start, p.cadence as "weekly" | "monthly") : null;
@@ -135,6 +135,7 @@ registerJob("projects.repeatPlans", async () => {
     await tx(async (t) => {
       const held = await t.selectFrom("studio_plans").select(["rows", "period_start", "auto_post"]).where("id", "=", p.id).forUpdate().executeTakeFirst();
       if (!held || String(held.period_start) !== String(p.period_start)) return; // another run moved it already
+      if (!(await t.selectFrom("projects").select("id").where("id", "=", p.project_id!).where("closed_at", "is", null).forShare().executeTakeFirst())) return; // closed: nothing more is done in it (QA 18 Dec E-BA1)
       const rows = (Array.isArray(held.rows) ? held.rows : []) as RepeatRow[];
       const doneJobs = new Set((rows.some((r) => r.postedJobId) ? await t.selectFrom("jobs").select("id").where("id", "in", rows.flatMap((r) => (r.postedJobId ? [r.postedJobId] : []))).where("state", "in", ["confirmed", "paid"]).execute() : []).map((j) => j.id));
       const made = new Set((await t.selectFrom("studio_ai_works").select("seq").where("plan_id", "=", p.id).where("state", "=", "done").execute()).map((w) => w.seq));
@@ -151,7 +152,7 @@ registerJob("projects.repeatPlans", async () => {
 // kept, so the period is done, and not sent: a quiet week is not a message.
 const fanOut = (kind: BriefKind) => async () => {
   const now = new Date(), period = periodFor(kind, now);
-  const rows = await db().selectFrom("projects as p").leftJoin("project_brief_settings as s", "s.project_id", "p.id").select("p.id").where("p.demo", "=", false)
+  const rows = await db().selectFrom("projects as p").leftJoin("project_brief_settings as s", "s.project_id", "p.id").select("p.id").where("p.demo", "=", false).where("p.closed_at", "is", null)
     .where(kind === "weekly" ? sql<boolean>`coalesce(s.weekly, true)` : sql<boolean>`coalesce(s.daily, false)`)
     .where((eb) => eb.not(eb.exists(eb.selectFrom("project_briefs as b").select("b.id").whereRef("b.project_id", "=", "p.id").where("b.kind", "=", kind).where("b.period", "=", period)))).execute();
   for (const r of rows) await enqueue("projects.brief", { projectId: r.id, kind, period, at: now.toISOString() }, { maxAttempts: 5 });
@@ -163,8 +164,8 @@ registerJob("projects.dailyBriefs", fanOut("daily"));
 export async function writeBrief(projectId: string, kind: BriefKind, period: string, now = new Date()) {
   const lines = await briefLines(db(), projectId, kind, now);
   await tx(async (t) => {
-    const p = await t.selectFrom("projects as p").leftJoin("project_brief_settings as s", "s.project_id", "p.id").select(["p.id", "p.code", "p.title", "p.company_id", "s.weekly", "s.daily"]).where("p.id", "=", projectId).executeTakeFirst();
-    if (!p || !(kind === "weekly" ? p.weekly ?? true : p.daily ?? false)) return; // switched off since the schedule ran
+    const p = await t.selectFrom("projects as p").leftJoin("project_brief_settings as s", "s.project_id", "p.id").select(["p.id", "p.code", "p.title", "p.company_id", "s.weekly", "s.daily"]).where("p.id", "=", projectId).where("p.closed_at", "is", null).executeTakeFirst();
+    if (!p || !(kind === "weekly" ? p.weekly ?? true : p.daily ?? false)) return; // switched off or closed since the schedule ran
     await t.insertInto("project_briefs").values({ id: uuidv7(), project_id: p.id, company_id: p.company_id, kind, period, lines: JSON.stringify(lines) }).onConflict((oc) => oc.columns(["project_id", "kind", "period"]).doNothing()).execute();
     const b = await t.selectFrom("project_briefs").select(["id", "lines", "sent_at"]).where("project_id", "=", p.id).where("kind", "=", kind).where("period", "=", period).forUpdate().executeTakeFirstOrThrow();
     if (b.sent_at) return;
@@ -195,7 +196,7 @@ export async function lateAlerts(now = new Date()) {
     .where("j.deadline", "<", now).where("j.delivered_at", "is", null).where("j.demo", "=", false).orderBy("j.deadline").limit(500).execute();
   let n = 0;
   for (const j of late) {
-    const projects = await db().selectFrom("projects as p").select(["p.id", "p.code", "p.title"]).where("p.company_id", "=", j.company_id)
+    const projects = await db().selectFrom("projects as p").select(["p.id", "p.code", "p.title"]).where("p.company_id", "=", j.company_id).where("p.closed_at", "is", null)
       .where((eb) => eb.or([eb("p.id", "=", j.project_id ?? "00000000-0000-0000-0000-000000000000"),
         eb.exists(eb.selectFrom("project_jobs as pj").select("pj.job_id").whereRef("pj.project_id", "=", "p.id").where("pj.job_id", "=", j.id)),
         eb.exists(eb.selectFrom("studio_plans as s").select("s.id").whereRef("s.project_id", "=", "p.id").where(sql<boolean>`s.rows @> ${JSON.stringify([{ postedJobId: j.id }])}::jsonb`))])).execute();
@@ -226,9 +227,13 @@ export async function sendTelegram(personId: string, raw: string) {
 registerJob("projects.telegram", async (payload) => sendTelegram(String(payload.personId), String(payload.text ?? "")));
 // Switches, not paywalls (Checklist 43): every few minutes the companies that spent credits this month and were not yet warned are checked
 // against 80% of their allowance: warned once a month, and the top-up asked for when the owner allowed it (core/switch-credits).
-export async function creditWatch(now = new Date()): Promise<number> {
-  const due = await companiesToCheck(now);
-  for (const co of due) await checkAllowance(co, now).catch((err) => log.warn({ company: co, err: String(err) }, "credit allowance not checked"));
-  return due.length;
+export async function creditWatch(now = new Date(), pageSize = 500): Promise<number> {
+  let n = 0;
+  // page by company id, so past 500 spending companies every one is still checked (QA 18 Dec E-SW1)
+  for (let due = await companiesToCheck(now, pageSize); due.length; due = due.length < pageSize ? [] : await companiesToCheck(now, pageSize, due.at(-1))) {
+    for (const co of due) await checkAllowance(co, now).catch((err) => log.warn({ company: co, err: String(err) }, "credit allowance not checked"));
+    n += due.length;
+  }
+  return n;
 }
 registerJob("projects.creditWatch", async () => { await creditWatch(); });

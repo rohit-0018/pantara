@@ -12,11 +12,13 @@ export type SwitchIdea = { kind: IdeaKind; why: string };
 type IdeaRow = MoneyRow & { seq: number; title: string; ai?: { kind?: string } | null };
 const WEB = /\b(web ?site|online shop|web ?shop|landing page|booking site)\b/i;
 const isSite = (r: IdeaRow) => r.ai?.kind === "website" || WEB.test(r.title) || WEB.test(r.workTitle ?? "");
+/** A row about the site's words or pictures, not the site itself ("Menu and website wording"). */
+const ABOUT_SITE = /\b(web ?site|online shop|web ?shop|landing page|booking site)\s+(wording|words|copy|content|text|photos?|images?|pictures?)\b/i;
 
 /** The switches a plan suggests: a website in the plan suggests a weekly check of it and a Rule on that check; a business that sells, or
  *  one with a website, suggests the weekly AI answers. Each says why, naming the job it rests on. */
 export function switchIdeas(rows: IdeaRow[], sells: boolean): SwitchIdea[] {
-  const site = rows.find(isSite);
+  const site = rows.find((r) => r.ai?.kind === "website") ?? rows.find((r) => isSite(r) && !ABOUT_SITE.test(`${r.title} ${r.workTitle ?? ""}`)) ?? rows.find(isSite); // the site itself, not a job about its words (QA 17 Dec)
   const out: SwitchIdea[] = [];
   if (site) {
     out.push({ kind: "site_watch", why: `The plan makes a website (job ${site.seq}, ${site.title}). Once it is live, a weekly check finds broken pages, slow loading and missing details before customers do.` });

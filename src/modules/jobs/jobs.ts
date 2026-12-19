@@ -198,19 +198,26 @@ export async function autoApprove(now = new Date()): Promise<number> {
     ]);
     const sides = [{ co: j.company_id, other: j.holder_company_id, prefer: [terms?.by_person_id ?? null] }, { co: j.holder_company_id, other: j.company_id, prefer: [delivery?.by_person_id ?? null] }];
     const criteria = Array.isArray(j.criteria) ? j.criteria.length : 0;
+    // every seat is found before anything is written, so a side with nobody leaves the job as it was (QA 17 Dec A1)
+    const seats: { co: string; person: string }[] = [];
     for (const s of sides) {
       if (have.some((h) => h.by_company_id === s.co)) continue;
-      const taken = have.map((h) => h.by_person_id);
+      const taken = [...have.map((h) => h.by_person_id), ...seats.map((x) => x.person)];
       const person = await seatOf(t, s.co, s.other, s.prefer.filter((p) => !taken.includes(p ?? "")));
       if (!person) return; // nobody can stand for that side any more: an operator sees it in the delivered queue
-      if (criteria) await t.insertInto("criterion_ticks").values(Array.from({ length: criteria }, (_, i) => ({ job_id: j.id, criterion: i, by_company_id: s.co, by_person_id: person }))).onConflict((oc) => oc.doNothing()).execute();
-      await t.insertInto("confirmations").values({ job_id: j.id, by_company_id: s.co, by_person_id: person, note: `Approved automatically: no answer within ${AUTO_APPROVE_DAYS} days of delivery.`, automatic: "no_answer" }).execute();
-      have.push({ by_company_id: s.co, by_person_id: person });
-      await emitEvent(t, null, { name: "job.confirmed_by", subjectType: "job", subjectId: j.id, data: { code: j.code, byCompanyId: s.co, automatic: "no_answer" } });
+      seats.push({ co: s.co, person });
+    }
+    for (const { co, person } of seats) {
+      if (criteria) await t.insertInto("criterion_ticks").values(Array.from({ length: criteria }, (_, i) => ({ job_id: j.id, criterion: i, by_company_id: co, by_person_id: person }))).onConflict((oc) => oc.doNothing()).execute();
+      await t.insertInto("confirmations").values({ job_id: j.id, by_company_id: co, by_person_id: person, note: `Approved automatically: no answer within ${AUTO_APPROVE_DAYS} days of delivery.`, automatic: "no_answer" }).execute();
+      have.push({ by_company_id: co, by_person_id: person });
+      await emitEvent(t, null, { name: "job.confirmed_by", subjectType: "job", subjectId: j.id, data: { code: j.code, byCompanyId: co, automatic: "no_answer" } });
     }
     await t.updateTable("jobs").set({ state: "confirmed", confirmed_at: now }).where("id", "=", j.id).execute();
     const ev = await emitEvent(t, null, { name: "job.confirmed", subjectType: "job", subjectId: j.id, data: { code: j.code, posterCompanyId: j.company_id, holderCompanyId: j.holder_company_id, price: j.price.toString(), currency: j.currency, automatic: "no_answer" } });
-    for (const co of [j.company_id, j.holder_company_id]) await notifyCompany(t, co, { category: "jobs", kind: "job.auto_approved", title: `${j.code} was approved automatically`, body: `The delivery had no answer within ${AUTO_APPROVE_DAYS} days, so it is approved as the fee rules say, and the held money is released. It is on both records.`, href: `/jobs/${j.code}`, eventId: ev.id });
+    const held = await t.selectFrom("holds").select("state").where("job_id", "=", j.id).where("state", "<>", "failed").orderBy("created_at", "desc").executeTakeFirst();
+    const money = held?.state === "released" ? ", and the held money is released" : held?.state === "pending" ? "; the money was never paid in, so nothing is released yet" : "";
+    for (const co of [j.company_id, j.holder_company_id]) await notifyCompany(t, co, { category: "jobs", kind: "job.auto_approved", title: `${j.code} was approved automatically`, body: `The delivery had no answer within ${AUTO_APPROVE_DAYS} days, so it is approved as the fee rules say${money}. It is on both records.`, href: `/jobs/${j.code}`, eventId: ev.id });
     n++;
   });
   return n;

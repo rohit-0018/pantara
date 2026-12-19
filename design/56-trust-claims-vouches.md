@@ -45,7 +45,8 @@ investment, education, licence, directorship, other), an optional company it nam
 
 1. **Checked officially**: `official_by` register, work_email or raise, with the reference. Only an operator sets
    register or raise (`vouches.checkClaim`, at `/ops/claims`); a work email marks a current role or work line itself
-   when the member's confirmed email is at the domain the line names. A licence or a directorship is register-only: a
+   when the member's confirmed email is at the domain of the website of the company on Pantara the line names (a typed
+   domain never counts; a company not on Pantara gives no such mark). A licence or a directorship is register-only: a
    vouch can't mark it, and the database refuses any other official mark.
 2. **Proven on Pantara**: `receipt_job_id`, a job both sides confirmed that the member points the line at.
 3. **Confirmed by people**: one confirmation with a checkable link.
@@ -58,7 +59,8 @@ them to confirm?"
 
 A line can be reported as false (`vouches.reportClaim`, the one moderation queue). Upheld, it comes off (`state =
 false`), and every confirmation of it is marked `proven_false_at` with `points_lost` (what it gave, 0 for a contact).
-Each voucher loses those points and can't vouch for a year; an upheld appeal gives both back.
+Each voucher loses those points and can't vouch for a year; an upheld appeal gives both back. While a report on a line
+is open, no confirmation of it can be taken back.
 
 ## Vouches
 
@@ -78,7 +80,8 @@ person confirms (with how they know), corrects (their wording, which the asker c
 confirmation is given), or declines. A decline is private: the asker reads it as still waiting, and can take it back.
 
 Always refused: vouching for yourself, for your own company (anyone on its account), while barred, and confirming a
-register-only line. A voucher is always named.
+register-only line. A voucher is always named. A vouch is taken back by the person who gave it, by someone who
+may act for the company that gave it (not a viewer), or by the record it is on.
 
 ## Pages
 
@@ -92,6 +95,8 @@ register-only line. A voucher is always named.
 ## The vouches already given
 
 0165 moves each old vouch: where the two companies settled work together it becomes a live recommendation with link
-`receipt` (one superseded by that work comes back live); elsewhere it becomes the fact it implied, a claim on the
+`receipt` (one superseded by that work comes back live); elsewhere one that was accepted becomes the fact it implied, a claim on the
 receiving record ("Worked with X in Field, Year"), confirmed by the voucher with no link yet. A recommendation field
-keeps its newest 3. An offer still waiting is answered from Requests as before. The down migration reverses it.
+keeps its newest 3. An offer still waiting is answered from Requests as before, and makes no line. The down migration
+reverses it. 0169 takes off the lines live 0165 made from vouches never accepted (offered, ignored, withdrawn), unless
+the record has since proven, checked or changed them; its down puts them back.

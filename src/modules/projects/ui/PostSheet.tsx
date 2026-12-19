@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
-import { fmt, toInputString, toMinor } from "@/core/money";
+import { fmt, toInputString, toMinor, withFee } from "@/core/money";
 import { TICK_WORDS } from "@/core/tick-words";
 
 export type SheetRow = { seq: number; title: string; field: string; /** only a company with this licence may take it */ licence?: string | null; hue: string; price: string; currency: string; scope: string | null; criteria: string[]; /** how success is measured, as Pantara AI suggested it (Checklist 54) */ measures?: string[]; /** what the worker will need access to (Checklist 52.3) */ access?: string[]; due: string; /** the row has its own due date; unset, `due` is the sheet's estimate and is saved as shown */ dueSet?: boolean; waits: boolean; /** waits on a Pantara AI piece nobody has started, so it cannot post by itself */ stalled?: boolean };
@@ -85,15 +85,16 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
   const why = (r: SheetRow) => problem(line(r)) ?? (routes[r.seq]?.kind === "company" && !routes[r.seq]!.to.trim() ? "Write the company's handle, or send the job to the Market." : null);
   const bad = live.filter((r) => why(r));
   const onMarket = live.filter((r) => !routes[r.seq]), goes = (r: SheetRow) => goesTo(routes[r.seq], rooms, onMarket.length < live.length);
-  const total = live.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
-  const cur = live[0]?.currency ?? "GBP";
+  const priced = (r: SheetRow) => withFee(toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n, r.currency, held); // the fee on top, as Money & profit says it (QA 18 Dec H8)
+  // one figure per currency, as the Run lane says it (QA 18 Dec F2)
+  const sumOf = (rows: SheetRow[]) => Object.entries(rows.reduce<Record<string, bigint>>((a, r) => ({ ...a, [r.currency]: (a[r.currency] ?? 0n) + priced(r) }), {})).map(([c, v]) => fmt(v, c)).join(" + ");
+  const total = sumOf(live);
   const route = (r: SheetRow, v: string) => setRoutes((m) => { const { [r.seq]: was, ...rest } = m; return !v ? rest : { ...rest, [r.seq]: v === "company" ? { seq: r.seq, kind: "company", to: was?.kind === "company" ? was.to : "" } : { seq: r.seq, kind: "society", to: v } }; });
   const edits = (): SheetEdit[] => sheetEdits(live, line);
   // a held row posts later, when its Pantara AI piece is done, so it is never counted as posting now (QA 2026-12-10 #6)
   const later = live.filter((r) => r.waits), now = live.filter((r) => !r.waits);
   const posting = now.length, making = ai.titles.length, saving = !posting && !making && later.length > 0;
-  const nowTotal = now.reduce((t, r) => t + (toMinor(line(r).price.replace(/[£$€,\s]/g, "")) ?? 0n), 0n);
-  const label = [posting ? `Post ${n(posting, "job")} · ${fmt(nowTotal, cur)}` : "", making ? `${posting ? "and start" : "Start"} ${n(making, "piece")} with Pantara AI (${n(ai.credits, "credit")})` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" ") || "Nothing to run";
+  const label = [posting ? `Post ${n(posting, "job")} · ${sumOf(now)} with Pantara's fee` : "", making ? `${posting ? "and start" : "Start"} ${n(making, "piece")} with Pantara AI (${n(ai.credits, "credit")})` : "", saving ? `Save ${n(later.length, "job")} for after Pantara AI` : ""].filter(Boolean).join(" ") || "Nothing to run";
   const after = [posting ? now.every((r) => routes[r.seq]) ? "Each job goes only to who you chose." : now.some((r) => routes[r.seq]) ? "Jobs for the Market show there as soon as they post. The others go only to who you chose." : "Each job shows on the Market as soon as it posts." : "Nothing goes to the Market now.", later.some((r) => !r.stalled) ? "A job after Pantara AI posts when its piece is done, even if you leave this page." : "", later.some((r) => r.stalled) ? "A job whose Pantara AI piece is not started cannot post until that piece is started." : ""].filter(Boolean).join(" ");
   return (
     <dialog ref={ref} aria-labelledby="ps-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
@@ -109,7 +110,7 @@ export function PostSheet({ open, onClose, market, unpriced, ai, rooms = [], bus
         <button type="button" onClick={onClose} aria-label="Close" className="tap-44 ml-auto grid place-items-center size-11 shrink-0 rounded-full text-ink-2 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 md:px-7 pb-6">
-        {(live.length > 0 || unpriced.length > 0) && <div className="flex items-baseline gap-2.5 pt-5 pb-2"><b className="text-[15px]">{onMarket.length < live.length ? "For companies" : "On the Market"}</b><span className="text-[12.5px] text-ink-3">{n(live.length, "job")}</span><span className="ml-auto font-semibold tabular-nums">{fmt(total, cur)}</span></div>}
+        {(live.length > 0 || unpriced.length > 0) && <div className="flex items-baseline gap-2.5 pt-5 pb-2"><b className="text-[15px]">{onMarket.length < live.length ? "For companies" : "On the Market"}</b><span className="text-[12.5px] text-ink-3">{n(live.length, "job")}</span><span className="ml-auto font-semibold tabular-nums">{total} with Pantara&apos;s fee</span></div>}
         {live.map((r, i) => {
           const l = line(r), wrong = why(r);
           return (

@@ -80,13 +80,13 @@ const step = async (name: string, fn: () => Promise<string | void>) => {
 };
 const days = (n: number) => new Date(Date.now() + n * 86_400_000);
 const demo = async (jobId: string) => { await db().updateTable("jobs").set({ demo: true }).where("id", "=", jobId).execute(); };
-const postJob = async (actor: Actor, b: { title: string; fieldId: string; price: number; hold?: "none" | "on_accept" | "on_post"; kinds?: ("fiat" | "usdc" | "other")[]; visibility?: "public" | "members" | "society"; societyId?: string; currency?: "GBP" | "USDC"; description?: string; criteria?: string[] }) => {
+const postJob = async (actor: Actor, b: { title: string; fieldId: string; price: number; hold?: "none" | "on_accept" | "on_post"; kinds?: ("fiat" | "usdc" | "other")[]; visibility?: "public" | "members" | "society"; societyId?: string; currency?: "GBP" | "USDC"; description?: string; criteria?: string[]; market?: boolean }) => {
   const { jobId, code } = must<{ jobId: string; code: string }>(await J.post({
     // finished copy: it shows on the public market (26 C-24)
     title: b.title, description: b.description ?? briefFor(b.title),
     fieldId: b.fieldId, price: String(b.price), currency: b.currency ?? "GBP", deadline: days(30),
     criteria: (b.criteria ?? ["Delivered as described", "Both sides tick it"]).map((text) => ({ text })), paymentTerms: { hold: b.hold ?? "none", kinds: b.kinds ?? ["fiat"], upfrontPct: 0 },
-    visibility: b.visibility ?? "public", societyId: b.societyId,
+    visibility: b.visibility ?? "public", societyId: b.societyId, ...(b.market && { route: { pick: "market" as const } }),
   }, { actor }), `post ${b.title}`);
   if (actor.companyId !== dev?.id) await demo(jobId); // Dev Co is the tester's real company: its jobs count in prices and search, a demo company's never do (SPEC §Platform · 2)
   return { jobId, code };
@@ -178,7 +178,7 @@ await step("jobs-moving", async () => {
   await db().updateTable("jobs").set({ deadline: days(-2) }).where("id", "=", old.jobId).execute();
   await db().insertInto("jobs_queue").values({ id: uuidv7(), kind: "jobs.expire", payload: "{}" }).execute(); await runOnce(10_000, "seed");
   // hand-on proposed to a job Dev Co holds: Northwind decides
-  const held = await postJob(nw, { title: "Held by Dev Co, hand-on proposed: RPC dashboard", fieldId: "FE", price: 110_000 });
+  const held = await postJob(nw, { title: "Held by Dev Co, hand-on proposed: RPC dashboard", fieldId: "FE", price: 110_000, market: true }); // on the Market from the start, so Tessellate may see it (#147 offers people known first)
   must(await take({ jobId: held.jobId }, { actor: me }), "accept held");
   must(await JM.proposeHandOn({ jobId: held.jobId, toCompanyId: tes.companyId!, reason: "Tessellate has the design system; faster in their hands." }, { actor: me }), "hand-on");
   // a job Dev Co holds that is delivered and waits on the poster

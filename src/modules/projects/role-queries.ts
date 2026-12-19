@@ -28,7 +28,8 @@ export async function roleIn(projectId: string, actor: Pick<Actor, "personId" | 
   if (!p) return null;
   const [named, owner, joined] = await Promise.all([
     actor?.personId ? t.selectFrom("project_roles").select(["role", "sections"]).where("project_id", "=", p.id).where("person_id", "=", actor.personId).executeTakeFirst() : undefined,
-    t.selectFrom("project_roles").select("person_id").where("project_id", "=", p.id).where("role", "=", "owner").executeTakeFirst(),
+    t.selectFrom("project_roles as r").select("r.person_id").where("r.project_id", "=", p.id).where("r.role", "=", "owner") // an owner who left the company is none (QA 18 Dec E-CR2)
+      .where((eb) => eb.exists(eb.selectFrom("memberships as m").select("m.person_id").whereRef("m.person_id", "=", "r.person_id").where("m.company_id", "=", p.company_id).where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"]))).executeTakeFirst(),
     actor?.companyId && actor.companyId !== p.company_id ? t.selectFrom("project_members").select("sections").where("project_id", "=", p.id).where("company_id", "=", actor.companyId).where("state", "=", "joined").executeTakeFirst() : undefined,
   ]);
   const base = { projectId: p.id, companyId: p.company_id, code: p.code, title: p.title, ownerId: owner?.person_id ?? null, closed: !!p.closed_at };
@@ -36,7 +37,7 @@ export async function roleIn(projectId: string, actor: Pick<Actor, "personId" | 
   // a named role holds only for a person still on the project's company, or one named from outside it; a manager acts for the company,
   // so a named manager who lost their company role reads as a viewer
   if (named) {
-    const role = named.role as ProjectRole;
+    const role = (!owner && own && actor?.role === "owner" ? "owner" : named.role) as ProjectRole;
     const fits = role === "owner" || role === "manager" ? own && (actor?.role === "owner" || actor?.role === "manager") : true;
     return { ...base, role: fits ? role : own ? "viewer" : null, sections: named.sections as Section[], explicit: true };
   }

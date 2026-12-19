@@ -179,3 +179,38 @@ describe("instant alerts", () => {
     expect(await db().selectFrom("project_alerts").select("id").where("project_id", "=", p.id).execute()).toHaveLength(0);
   });
 });
+
+describe("a closed project", () => {
+  it("gets no brief, no late alert, no idea and no repeat; an open one beside it still does (QA 18 Dec E-BA1)", async () => {
+    // @spec Checklist 96 · closed: it can still be read; nothing more is done in it
+    const me = await company(), open = await project(me), closed = await project(me);
+    await db().updateTable("jobs").set({ state: "accepted", accepted_at: new Date(), deadline: new Date(Date.now() - 86400_000) }).where("id", "in", [open.jobId, closed.jobId]).execute();
+    await db().updateTable("projects").set({ closed_at: new Date(), closed_by: me.p.id }).where("id", "=", closed.id).execute();
+    const run = (kind: string) => (globalThis as unknown as { __pantaraJobs: Map<string, (p: Record<string, unknown>, c: unknown) => Promise<unknown>> }).__pantaraJobs.get(kind)!({}, {});
+
+    await run("projects.weeklyBriefs");
+    const briefed = (await db().selectFrom("jobs_queue").select("payload").where("kind", "=", "projects.brief").execute()).map((j) => (j.payload as { projectId: string }).projectId);
+    expect(briefed).toContain(open.id);
+    expect(briefed).not.toContain(closed.id);
+    await writeBrief(closed.id, "weekly", periodFor("weekly", new Date()));
+    expect(await db().selectFrom("project_briefs").select("id").where("project_id", "=", closed.id).execute()).toEqual([]);
+
+    await lateAlerts();
+    expect(await db().selectFrom("project_alerts").select("project_id").where("project_id", "in", [open.id, closed.id]).execute()).toEqual([{ project_id: open.id }]);
+
+    const at = new Date(Date.now() - 86400_000);
+    await db().insertInto("visibility_scans").values({ id: uuidv7(), company_id: me.co.id, requested_by: me.p.id, state: "done", site: "https://cafe.example.test", created_at: at, done_at: at,
+      findings: JSON.stringify({ facts: { status: 200 }, score: 40, findings: [{ key: "title", ok: false, says: "The page has no title.", fix: null, field: "PR" }] }),
+      proposed_jobs: JSON.stringify([{ seq: 1, title: "Fix the page title", field: "PR", criteria: [], from: ["title"] }]) }).execute();
+    await run("projects.readIdeas");
+    expect((await db().selectFrom("project_ideas").select("project_id").where("project_id", "in", [open.id, closed.id]).execute()).map((i) => i.project_id)).toEqual([open.id]);
+
+    const start = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+    const plan = async (projectId: string) => { const id = uuidv7(); await db().insertInto("studio_plans").values({ id, company_id: me.co.id, person_id: me.p.id, project_id: projectId, objective: "Post every week", cadence: "weekly", period_start: start, rows: JSON.stringify([{ seq: 1, title: "Weekly post", fieldId: "PR", by: "you", doneAt: new Date().toISOString() }]) }).execute(); return id; };
+    const [a, b] = [await plan(open.id), await plan(closed.id)];
+    await run("projects.repeatPlans");
+    const after = await db().selectFrom("studio_plans").select(["id", "period_start", "rows"]).where("id", "in", [a, b]).execute();
+    expect(String(after.find((x) => x.id === a)!.period_start)).not.toBe(String(after.find((x) => x.id === b)!.period_start));
+    expect(after.find((x) => x.id === b)!.rows as unknown[]).toHaveLength(1);
+  });
+});

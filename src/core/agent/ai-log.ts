@@ -33,7 +33,7 @@ const PAIRS: Record<string, string> = {
   "records.pinJob": "records.unpinJob", "records.hideJob": "records.unhideJob", "studio.shareWork": "studio.unshareWork", "seo.shareRun": "seo.unshareRun",
 };
 /** Every act an undo may run, so a test holds each one to a real act. */
-export const UNDO_ACTS = [...new Set([...Object.values(PAIRS), "jobs.withdraw", "studio.deletePlan"])];
+export const UNDO_ACTS = [...new Set([...Object.values(PAIRS), "jobs.withdraw", "studio.deletePlan", "jobs.cancel"])];
 type Shows = { jobId?: string; code?: string; planId?: string; jobs?: { jobId?: string }[] } | undefined;
 
 /** How an action is taken back, from its input and what it showed, or null where it cannot be (a message sent, a job taken). Pure. */

@@ -75,6 +75,8 @@ const plain = (minor: bigint) => toDecimalString(minor).replace(/\.00$/, "").rep
 export const noFeeOnTop = (currency: string, hold?: string) => currency === "USDC" && hold !== "none";
 export const TAKE_RATE_RULE = `Pantara's fee on a job is ${TAKE_RATE.lowBps / 100}% of its price up to ${plain(TAKE_RATE.bandMinor)} and ${TAKE_RATE.highBps / 100}% of the rest, at least ${plain(TAKE_RATE.minMinor)} and at most ${plain(TAKE_RATE.capMinor)} per job, in the job's own currency; the company that posts the job pays it on top of the price and the worker keeps the whole price. A USDC job held in Pantara's escrow has no fee on top: the escrow keeps a share of the worker's pay set by the posting company's plan; a USDC job paid outside Pantara pays the fee like any other.`;
 /** "Worker receives $1,000 · you pay $1,120 including Pantara's fee" (Take-Rate §3 display). */
+/** A job's price with the fee its poster pays on top: none on a USDC job held in escrow. */
+export const withFee = (priceMinor: bigint, currency: string, hold?: string) => priceMinor + (noFeeOnTop(currency, hold) ? 0n : takeRate(priceMinor));
 export const takeRateSays = (priceMinor: bigint, currency: string) => `Worker receives ${fmt(priceMinor, currency)} · you pay ${fmt(priceMinor + takeRate(priceMinor), currency)} including Pantara's fee`;
 
 /** How long the operator's confirmation of a release takes on the manual rail, said wherever a release waits on it (26 C-32; SCOPE journey

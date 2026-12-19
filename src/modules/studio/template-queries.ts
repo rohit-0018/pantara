@@ -111,21 +111,22 @@ export async function templateSummary(planId: string, companyId: string): Promis
   if (!t) return null;
   const rows = (p.rows as { seq: number; title: string; phase?: string; ai?: unknown; by?: string; fieldId: string }[]) ?? [];
   const questions = questionsOf(t.questions);
-  const notes = p.template_answers ? tailorNotes(t.rows as CutRow[], questions, p.template_answers as Record<string, unknown>) : [];
+  const kept = keptAnswers(p.template_answers);
+  const notes = kept.saw?.notes ?? (kept.given ? tailorNotes(t.rows as CutRow[], questions, kept.given) : []);
   const phases = ["ground", "build", "verify", "ship"].map((ph) => ({ ph, n: rows.filter((r) => (r.phase ?? "build") === ph) })).filter((x) => x.n.length);
   const ai = rows.filter((r) => r.by === "ai" || (!!r.ai && r.by !== "market")).length;
   const changed = notes.flatMap((n) => [...n.dropped.map((d) => `- Left out: ${d}`), ...n.added.map((a) => `- Added: ${a}`)]);
   // the jobs the answers keep, against what the plan holds: the member's plan breaks a brief into so many (acts/plan toCap)
-  const given = answersFor(questions, (p.template_answers ?? {}) as Record<string, unknown>);
+  const given = answersFor(questions, kept.given ?? {});
   const picked = questions.flatMap((q) => q.options.filter((o) => ([] as string[]).concat(given[q.id]!).includes(o.value)));
   const out = new Set(picked.flatMap((o) => o.drop ?? []));
   const meant = [...(t.rows as CutRow[]).filter((r) => !out.has(r.seq)).map((r) => r.title), ...picked.flatMap((o) => (o.add ?? []).map((r) => r.title))];
-  const later = meant.filter((title) => !rows.some((r) => r.title === title)); // a plan cut before every row was kept (client checklist 2026-12-14)
+  const later = (kept.saw?.meant ?? meant).filter((title) => !rows.some((r) => r.title === title)); // a plan cut before every row was kept (client checklist 2026-12-14); as cut, not as the template reads now (QA 17 Dec E4)
   const locks = await locksOf(db(), companyId, p);
   const shut = rows.filter((r) => locks.locked.has(r.seq)).map((r) => r.title);
   const place = p.objective.split("\n").slice(1).join(" ").trim(); // "Based in Leeds." under the title
   return [
-    `**Your plan from the template "${t.title}"**${place ? `\n${place}` : ""}`,
+    `**Your plan from the template "${kept.saw?.title ?? t.title}"**${place ? `\n${place}` : ""}`,
     notes.length ? `**Your answers**\n${notes.map((n) => `- ${n.ask} **${n.said}**`).join("\n")}` : "",
     changed.length ? `**What that changed**\n${changed.join("\n")}` : "**What that changed**\nNothing: the template as written fits.",
     `**The plan: ${rows.length} job${rows.length === 1 ? "" : "s"}**\n${phases.map((x) => `- ${PHASE_WORD[x.ph] ?? x.ph}: ${x.n.map((r) => r.title).join(" · ")}`).join("\n")}`,
@@ -176,8 +177,19 @@ export async function opsTemplate(label: string) {
 export async function templateChanges(planId: string, companyId: string): Promise<{ label: string; title: string; answers: { ask: string; said: string; dropped: string[]; added: string[] }[] } | null> {
   const p = await db().selectFrom("studio_plans").select(["template_label", "template_answers"]).where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst();
   if (!p?.template_label) return null;
+  const kept = keptAnswers(p.template_answers);
+  if (kept.saw) return { label: p.template_label, title: kept.saw.title, answers: kept.saw.notes };
   const t = await db().selectFrom("cut_templates").select(["label", "title", "rows", "questions"]).where("label", "=", p.template_label).executeTakeFirst();
   if (!t) return null;
   const questions = questionsOf(t.questions);
-  return { label: t.label, title: t.title, answers: p.template_answers && questions.length ? tailorNotes(t.rows as CutRow[], questions, p.template_answers as Record<string, unknown>) : [] };
+  return { label: t.label, title: t.title, answers: kept.given && questions.length ? tailorNotes(t.rows as CutRow[], questions, kept.given) : [] };
+}
+
+type Saw = { title: string; notes: ReturnType<typeof tailorNotes>; /** the jobs the answers meant, when the plan was cut */ meant?: string[] };
+/** studio_plans.template_answers as kept: `{ answers, saw }`, what the member was asked and picked at the cut (acts/plan decompose), or the
+ *  bare answers of a plan cut before, read against the live template. */
+function keptAnswers(raw: unknown): { given: Record<string, unknown> | null; saw: Saw | null } {
+  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+  const saw = o?.saw as Saw | undefined;
+  return saw && typeof saw.title === "string" && Array.isArray(saw.notes) ? { given: (o!.answers ?? null) as Record<string, unknown> | null, saw } : { given: o, saw: null };
 }

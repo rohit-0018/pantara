@@ -17,6 +17,7 @@ export const saveLinks = defineAct({
   name: "accounts.saveLinks",
   input: SaveLinksInput,
   requires: "verified",
+  rate: { gate: "seo.scan", subject: (_, a) => a.personId }, // each save reads the pages and asks the model (QA 18 Dec E-IND1)
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const kept: LinkKind[] = [];

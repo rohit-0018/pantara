@@ -54,7 +54,7 @@ export function FieldPicker({ tree, name, picked = [], max, legend }: { tree: Fi
             {b.fields.map((f) => {
               const ticked = on.has(f.id); const off = full && !ticked;
               return (
-                <label key={f.id} className={`rounded-full border border-line px-3 py-1 text-[13px] font-semibold has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:checked]:border-transparent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand ${off ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`} title={f.licence ? "Taking these jobs needs a checked licence" : undefined}>
+                <label key={f.id} className={`tap-44 inline-flex items-center rounded-full border border-line px-3 py-1 text-[13px] font-semibold has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:checked]:border-transparent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand ${off ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`} title={f.licence ? "Taking these jobs needs a checked licence" : undefined}>
                   <input type="checkbox" name={name} value={f.id} checked={ticked} disabled={off} className="sr-only"
                     onChange={(e) => setOn((s) => { const n = new Set(s); if (e.target.checked) n.add(f.id); else n.delete(f.id); return n; })} />
                   {f.name}{f.licence ? " · licence" : ""}

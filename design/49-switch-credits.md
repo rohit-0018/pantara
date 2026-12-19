@@ -53,7 +53,7 @@ brief, alerts and repeating plans are built elsewhere; they call the same four f
 Used is the plan's monthly allowance less what is left (`creditsAvailable`, the ring's own figure). At 80% or more,
 `checkAllowance(companyId)` writes `warned_month` and tells each **owner** (`notifyCompany`, roles owner, category system, kind
 `credits.warned`): in the app, and by email as their notice settings say (each, by default). It runs under an advisory lock,
-so two checks at once warn once; it is asked by the 10-minute sweep (companies with a spend this month not yet warned) and by
+so two checks at once warn once; it is asked by the 10-minute sweep (companies with a spend this month not yet warned, paged by company id so every one is checked) and by
 every switch gate. A manager is not told: what happens next is about money, the owner's.
 
 ## 3 · Top up, or pause

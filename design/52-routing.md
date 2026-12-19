@@ -72,7 +72,8 @@ Post a job asks "Already have a lawyer or designer you use? Invite them to do it
 the `supplier-invite` mail (token sealed in the outbox) with a 14-day link to `/supplier/<token>`. Signed out it goes to Join and back;
 with a company, `jobs.claimSupplier` offers them the job privately (a licensed field once their licence is checked) and tells the owner.
 They accept on the job, are paid through Pantara, and the work builds their record. A claimed invitation makes them one the owner
-"brought in" (step 5 and the shortlist link).
+"brought in" (step 5 and the shortlist link). A job at its team step moves to the owner's own choice when a supplier is invited to it or
+joins for it, since team work counts in no figure or score.
 
 ## Tests
 

@@ -1,5 +1,6 @@
 // @spec design/35 · 2026-12-09 · the confirm-before-post sheet: one row per Market brick, the one button names what it does, nothing runs without it
 import { describe, it, expect, vi } from "vitest";
+import { withFee } from "@/core/money";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const seen: string[] = [];
@@ -45,8 +46,11 @@ describe("the confirm-before-post sheet", () => {
     expect(text(html)).toContain("Market research, Supply plan.");
   });
   it("has one button that says exactly what it does", () => {
-    expect(text(html)).toContain("Post 2 jobs · £4,600 and start 2 pieces with Pantara AI (50 credits)");
-    expect(text(draw([row(2, "Company set-up")], { titles: [], credits: 0 }))).toContain("Post 1 job · £600");
+    expect(text(html)).toContain("Post 2 jobs · £5,152 with Pantara&#x27;s fee and start 2 pieces with Pantara AI (50 credits)");
+    expect(text(draw([row(2, "Company set-up")], { titles: [], credits: 0 }))).toContain("Post 1 job · £672 with Pantara&#x27;s fee"); // £600 and 12% on top (QA 18 Dec H8)
+    expect([withFee(60000n, "USDC"), withFee(60000n, "USDC", "none")]).toEqual([60000n, 67200n]); // USDC in escrow has no fee on top; paid outside Pantara it does
+    const mixed = text(draw([row(2, "Company set-up"), row(3, "Token audit", { currency: "USDC" })], { titles: [], credits: 0 }));
+    expect(mixed).toMatch(/Post 2 jobs · £672 \+ [\d,.]+ USDC with Pantara&#x27;s fee/); // one figure per currency, never USDC counted as pounds (QA 18 Dec F2)
     expect(text(draw([], { titles: ["Market research"], credits: 25 }))).toContain("Start 1 piece with Pantara AI (25 credits)");
     expect(draw([], { titles: ["Market research"], credits: 25 })).toMatch(/<h2[^>]*>Start 1 piece<\/h2>/); // the sheet's title says what it starts (QA 15 Dec L-P5)
   });

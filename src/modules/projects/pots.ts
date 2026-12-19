@@ -27,7 +27,7 @@ const monthsBetween = (a: Date, b: Date) => (b.getUTCFullYear() - a.getUTCFullYe
 
 /** What one job takes from a pot, and in which column: the rail's own amount once money is held, else the price plus the fee it will carry. */
 export function jobUse(j: PotJob): { col: "committed" | "held" | "spent"; amount: bigint } | null {
-  if (j.hold?.state === "released") return { col: "spent", amount: j.hold.amount };
+  if (j.hold?.state === "released" || j.hold?.state === "split") return { col: "spent", amount: j.hold.amount }; // a split: what left the buyer, net of what came back (QA 18 Dec E-MON2)
   if (j.hold && (j.hold.state === "held" || j.hold.state === "frozen")) return { col: "held", amount: j.hold.amount };
   if (j.hold?.state === "refunded") return null; // the money went back to the buyer
   if (!j.postedAt || ENDED.has(j.state)) return null;

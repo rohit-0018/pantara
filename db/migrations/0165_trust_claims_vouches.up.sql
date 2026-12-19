@@ -67,16 +67,16 @@ update vouches v set kind = 'recommendation', link = 'receipt', state = case whe
   confirmed_at = case when v.state in ('confirmed', 'superseded') then coalesce(v.confirmed_at, v.ended_at, v.offered_at) else v.confirmed_at end
   where v.claim_id is null and v.field_id is not null and exists (select 1 from jobs j where j.state in ('confirmed', 'paid') and not j.decided_by_operator
     and ((j.company_id = v.from_company_id and j.holder_company_id = v.to_company_id) or (j.company_id = v.to_company_id and j.holder_company_id = v.from_company_id)));
--- Elsewhere it is the fact it implied, said by the company that received it and confirmed by the voucher with no checkable link yet: it
+-- Elsewhere one that was accepted is the fact it implied, said by the company that received it and confirmed by the voucher with no checkable link yet: it
 -- shows as "a contact says" and moves no mark. The claim takes the vouch's id, so the down migration finds it again.
 insert into claims (id, company_id, card, kind, line, org_name, org_company_id, from_year, created_by_person_id, created_at, updated_at)
   select v.id, v.to_company_id, 'company', 'work', left('Worked with ' || o.name || ' in ' || f.name || ', ' || v.year, 200), left(o.name, 120), o.id, v.year,
     coalesce(v.confirmed_by_person_id, (select m.person_id from memberships m where m.company_id = v.to_company_id order by m.removed_at is not null, m.created_at limit 1)),
     v.offered_at, v.offered_at
   from vouches v join companies o on o.id = v.from_company_id join fields f on f.id = v.field_id
-  where v.kind = 'recommendation' and v.link is null;
+  where v.kind = 'recommendation' and v.link is null and v.state in ('confirmed', 'superseded');
 update vouches v set kind = 'confirmation', claim_id = v.id, how_known = left('Worked with them in ' || f.name || ', ' || v.year, 300)
-  from fields f where f.id = v.field_id and v.link is null and v.kind = 'recommendation';
+  from fields f where f.id = v.field_id and v.link is null and v.kind = 'recommendation' and v.state in ('confirmed', 'superseded');
 -- at most 3 live recommendations a field on one record: the newest stay, the older read "Replaced"
 update vouches v set state = 'superseded', ended_at = now() from (
   select id, row_number() over (partition by to_company_id, field_id order by confirmed_at desc nulls last, offered_at desc) as n

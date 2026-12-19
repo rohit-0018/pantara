@@ -29,7 +29,7 @@ export function receiptJson(r: Receipt) {
     doneBy: r.doneBy ? { name: r.doneBy.name, kind: r.doneBy.kind, record: r.doneBy.handle ? `/record/${r.doneBy.handle}` : null } : null,
     checks: r.checks.map((c) => ({ check: c.text, passed: c.passed, tickedBy: c.by })),
     confirmedBy: r.confirmedBy ? { name: r.confirmedBy.name, at: d(r.confirmedBy.at) } : null,
-    paid: r.paid ? { minor: r.paid.minor.toString(), currency: r.paid.currency, written: fmt(r.paid.minor, r.paid.currency), paidAt: d(r.paid.at), held: r.paid.held } : null,
+    paid: r.paid ? { minor: r.paid.minor.toString(), currency: r.paid.currency, written: fmt(r.paid.minor, r.paid.currency), paidAt: d(r.paid.at), held: r.paid.held, says: r.paid.says ?? null } : null,
     result: r.measured ? { says: r.measured.says, kind: r.measured.kind, before: r.measured.before, after: r.measured.after, unit: r.measured.unit, waiting: r.measured.waiting } : null,
     startedAt: d(r.postedAt), finishedAt: d(r.finishedAt),
   };

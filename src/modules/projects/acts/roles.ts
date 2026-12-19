@@ -38,10 +38,11 @@ export const addPerson = defineAct({
     if (!person) throw new Refused(`Nobody on Pantara uses ${input.email}. Ask them to join first, then add them.`, "no-person", { field: "email" });
     if (person.id === r.ownerId) throw new Refused("That is the project's owner.", "owner");
     const was = await tx.selectFrom("project_roles").select("role").where("project_id", "=", r.projectId).where("person_id", "=", person.id).forUpdate().executeTakeFirst();
-    if (was) may(actor, "project.people", { role: r.role, closed: r.closed, target: was.role as ProjectRole }); // taking a manager down is the owner's too
+    const m = await tx.selectFrom("memberships").select("role").where("person_id", "=", person.id).where("company_id", "=", r.companyId).where("removed_at", "is", null).executeTakeFirst();
+    const now = was ? (was.role as ProjectRole) : m ? (await roleIn(r.projectId, { personId: person.id, companyId: r.companyId, role: m.role as Actor["role"] }, tx))?.role : null; // unnamed, a company manager reads as one (QA 18 Dec E-CR1)
+    if (now) may(actor, "project.people", { role: r.role, closed: r.closed, target: now }); // taking a manager down is the owner's too
     // a manager acts for the company: they must already be an owner or a manager on it
     if (input.role === "manager") {
-      const m = await tx.selectFrom("memberships").select("role").where("person_id", "=", person.id).where("company_id", "=", r.companyId).where("removed_at", "is", null).executeTakeFirst();
       if (!m || m.role === "viewer") throw new Refused("A manager acts for the company, so they must be an owner or a manager on its account first. Add them as a member instead.", "not-company");
     }
     const sections = input.role === "viewer" ? input.sections : [];

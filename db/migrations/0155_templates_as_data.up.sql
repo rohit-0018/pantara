@@ -14,3 +14,14 @@ create table cut_template_outcomes (
   confirmed_at timestamptz not null default now()
 );
 create index cut_template_outcomes_label_idx on cut_template_outcomes (label, row_title);
+-- MIG-02 (QA 17 Dec): an earlier down set the operators' edits aside; they come back, a since-deleted person as null.
+do $$ begin
+  if to_regclass('migration_stash.cut_templates_0155') is not null then
+    update cut_templates c set edited_at = s.edited_at, edited_by = (select p.id from persons p where p.id = s.edited_by)
+      from migration_stash.cut_templates_0155 s where s.label = c.label;
+    drop table migration_stash.cut_templates_0155;
+  end if;
+  if to_regnamespace('migration_stash') is not null and not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'migration_stash') then
+    drop schema migration_stash;
+  end if;
+end $$;

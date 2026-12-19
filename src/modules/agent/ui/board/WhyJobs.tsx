@@ -20,7 +20,7 @@ export type WhyData = {
 type Tab = "answers" | "assumed" | "out" | "budget" | "start";
 /** What Change it puts in the Studio box: the member finishes the sentence. */
 export const changeWords = (about: string) => `About ${about ? about.toLowerCase() : "that"}: `;
-const CHANGE = "shrink-0 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const CHANGE = "shrink-0 h-7 tap-44 px-2.5 rounded-full text-[11.5px] font-semibold border hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const TONE: Record<Tab, { label: string; dot: string; room: string; ink: string }> = {
   answers: { label: "Your answers", dot: "var(--color-brand)", room: "var(--color-brand-soft)", ink: "var(--color-brand-ink)" },
   assumed: { label: "Assumed", dot: "var(--color-gold)", room: "var(--color-held-room)", ink: "var(--color-gold-ink)" },

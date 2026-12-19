@@ -164,7 +164,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         </span>
         <span className="text-[14px] font-semibold" style={{ color: move ? "var(--color-brand-ink)" : `var(--color-${t}-deep, var(--color-ink-2))` }}>{word}</span>
       </span>
-      <p className="text-[14.5px] leading-[1.55] text-ink">{move && <b>Your move: </b>}{text}</p>
+      <p className="text-[14.5px] leading-[1.55] text-ink max-md:[&_a]:py-[14px]">{move && <b>Your move: </b>}{text}</p>{/* a link in the sentence is 44 px to touch on a phone; inline padding leaves the lines where they are (QA 17 Dec) */}
     </div>
   );
 }

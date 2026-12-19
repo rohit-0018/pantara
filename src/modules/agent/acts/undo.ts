@@ -9,6 +9,7 @@ import { may } from "@/core/authz";
 import { AI_ACTED, AI_UNDONE, undoneAlready, type Undo } from "@/core/agent/ai-log";
 // the acts an undo runs are defined in these modules; loading them registers them by name
 import "@/modules/jobs/acts/post";
+import "@/modules/jobs/acts/cancel";
 import "@/modules/jobs/acts/saved";
 import "@/modules/studio/acts/plan";
 import "@/modules/studio/acts/share";
