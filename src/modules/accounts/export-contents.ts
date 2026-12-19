@@ -11,7 +11,7 @@ export const GROUP_LABEL: Record<Group, string> = {
 };
 
 /** One part of the file: rows of `table` where `col` is the person. `key` names it in the file when one table is read twice. */
-export type Part = { table: string; col: string; key?: string; group: Group; says: string; omit?: string[] };
+export type Part = { table: string; col: string; key?: string; group: Group; says: string; omit?: string[]; only?: { col: string; is: string; not?: boolean } };
 
 export const EXPORTED: Part[] = [
   { table: "persons", col: "id", group: "you", says: "Your account: name, email, timezone, currency and date format" },
@@ -98,7 +98,8 @@ export const EXPORTED: Part[] = [
   { table: "appeals", col: "by_person_id", group: "help", says: "Appeals you made" },
   { table: "faults", col: "person_id", group: "help", says: "Errors you ran into, and when", omit: ["stack"] },
   { table: "jobs", col: "team_person_id", key: "team_jobs", group: "work", says: "Jobs your team took on themselves, with you as the one doing them" },
-  { table: "business_notes", col: "person_id", group: "assistant", says: "Lines of your business memory that came from you" },
+  { table: "business_notes", col: "person_id", group: "assistant", says: "Lines of your business memory that came from you", only: { col: "source", is: "plan", not: true } },
+  { table: "business_notes", col: "person_id", key: "business_notes_learned", group: "assistant", says: "Lines Pantara learned for your business", only: { col: "source", is: "plan" } }, // written with the owner's id, not their words (QA 18 Dec E-OUT6)
   { table: "terms_confirmations", col: "by_person_id", group: "work", says: "Each time you ticked that you checked a job's terms before it went out" },
   { table: "person_links", col: "person_id", group: "you", says: "The links you gave when you joined" },
   { table: "imported_lines", col: "person_id", group: "you", says: "Lines drafted from your links, marked Said by them, and whether you kept them" },

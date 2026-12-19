@@ -5570,7 +5570,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .chip-pop { animation: chip-pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: var(--delay, 0ms); }
 .plan-chev { transition: rotate 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .plan-cut[open] .plan-chev { rotate: 90deg; }
-@media (pointer: coarse) { .ask-opt, .tap-44 { min-height: 44px; } }
+@media (pointer: coarse) { .ask-opt, .tap-44, label.tap-44:has(> input[type="checkbox"]) { min-height: 44px; } } /* beats the checkbox label's 32px (QA 18 Dec F1) */
 @media (prefers-reduced-motion: reduce) { .ask-opt, .ask-tick, .brick-stack > *, .credit-spent, .ring-fill, .studio-spark, .ready-pop, .path-draw, .chip-pop, .plan-chev { animation: none; transition: none; } }
 
 /* Welcome's settled strip (legacy SettledStrip): a row of bars that runs on its own when there are enough to run, and stops under the

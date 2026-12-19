@@ -7,7 +7,7 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notify, notifyCompany } from "@/core/notify";
 import { fileReport } from "@/core/reports";
-import { worksAt } from "@/core/work-email";
+import { worksAt, siteDomain } from "@/core/work-email";
 import { registerOnly, MARK_WORDS } from "@/core/claims";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -31,15 +31,16 @@ export const addClaim = defineAct({
     const companyId = actor.companyId!;
     const personId = input.on === "company" ? null : actor.personId;
     // a line naming a company on Pantara points at it, so people there can be asked and the line can be checked against it
-    const org = input.orgName ? await tx.selectFrom("companies").select(["id", "website"]).where((eb) => eb(eb.fn("lower", ["name"]), "=", input.orgName!.toLowerCase())).where("state", "=", "active").where("demo", "=", false).limit(1).executeTakeFirst() : null;
+    const named = input.orgName ? await tx.selectFrom("companies").select(["id", "website"]).where((eb) => eb(eb.fn("lower", ["name"]), "=", input.orgName!.toLowerCase())).where("state", "=", "active").where("demo", "=", false).limit(2).execute() : [];
+    const org = named.length === 1 ? named[0]! : null; // two companies of one name: neither is the one meant (QA 18 Dec E-TR2)
     // a work email at the company's own domain checks a role held now officially (item 84): only a line still true, by its own person
     const me = await tx.selectFrom("persons").select(["email", "verified_at"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
-    const domain = input.orgDomain ?? null;
+    const domain = org ? siteDomain(org.website) : null; // the company's own site, never the typed domain (QA 18 Dec E-TR2)
     const byEmail = !!personId && !input.toYear && ["role", "work"].includes(input.kind) && !!me.verified_at && worksAt(me.email, domain);
     const id = uuidv7();
     await tx.insertInto("claims").values({
       id, company_id: companyId, person_id: personId, card: input.on === "company" ? "company" : input.card, kind: input.kind, line: input.line,
-      org_name: input.orgName ?? null, org_company_id: org?.id ?? null, org_domain: domain, from_year: input.fromYear ?? null, to_year: input.toYear ?? null,
+      org_name: input.orgName ?? null, org_company_id: org?.id ?? null, org_domain: input.orgDomain ?? null, from_year: input.fromYear ?? null, to_year: input.toYear ?? null,
       source: input.importedFrom ? "imported" : "said", imported_from: input.importedFrom ?? null, created_by_person_id: actor.personId,
       ...(byEmail ? { official_by: "work_email", official_ref: domain, official_at: new Date() } : {}),
     }).execute();
@@ -115,7 +116,7 @@ export const reportClaim = defineAct({
   rate: { gate: "reports", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
-    const c = await tx.selectFrom("claims").select(["id", "company_id", "person_id", "state", "line"]).where("id", "=", input.claimId).executeTakeFirst();
+    const c = await tx.selectFrom("claims").select(["id", "company_id", "person_id", "state", "line"]).where("id", "=", input.claimId).forUpdate().executeTakeFirst(); // waits on a vouch being taken back (QA 18 Dec E-TR1)
     if (!c || c.state !== "live") throw new Refused("That line is not there any more.", "not-found");
     if (c.company_id === actor.companyId) throw new Refused("That line is on your own record: change it or remove it instead.", "own");
     const id = await fileReport(tx, actor, "claim", c.id, input.reason, { line: `The line: "${c.line}"` }, c.company_id); // the queue reads the line itself

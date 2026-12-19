@@ -41,7 +41,7 @@ and regulatory filings (Legal); GR Ads (Marketing); CT Building and repairs (Tra
 "Other work" stays outside the brackets, as the one place for what none covers.
 
 **Capital and Introductions** (`CP`, `IT`) keep their rows with `retired_to` set. No picker offers them (the job form keeps one a job is
-already in), a worker cannot pick them, and the Studio's cut never sees Introductions. CP stays open for posting because a raise is still
+already in), a worker cannot pick them, the API's field list leaves them out, posting refuses Introductions, and the Studio's cut never sees Introductions. CP stays open for posting because a raise is still
 posted as a job in it; the Capital tab reads it as before.
 
 **Licences.** `requires_licence_kind` was already how a field needs a licence to accept work (jobs/acts/accept.ts); the legal sub-brackets
@@ -92,7 +92,7 @@ the writers to it, or declines it.
 | **links** | everyone | website, X, GitHub, Instagram, LinkedIn's address; Sign in with LinkedIn for the name and photo |
 | done | | the count; owners are sent on to the free business check (/seo/check), people to Pantara Life |
 
-**Links and the work card.** `accounts.saveLinks` keeps the links (`person_links`). The step's server action reads each public page
+**Links and the work card.** `accounts.saveLinks` keeps the links (`person_links`), at most 20 saves a day a person (gate `seo.scan`, as each save reads pages and may ask the model). The step's server action reads each public page
 (`seo.fetchSite`, the guarded fetch), takes its title, description and words (`pageFacts`), and `draftCardFrom()` drafts a headline and a
 bio: Pantara AI (`engine.draftCard`) when a model is on, the rules (`draftByRules`) otherwise. LinkedIn is never read (`READABLE`), and
 `accounts.draftWorkCard` drops any line said to come from it or from a link the person does not have. Each line is an `imported_lines`

@@ -25,7 +25,7 @@ export function SwitchIdeas({ projectId, ideas, on, canSet, gate }: { projectId:
           </div>
           <p className="text-[12.5px] text-ink-2">{i.why}</p>
           {!on[i.kind] && canSet && <div className="flex flex-wrap items-center gap-3">
-            <Link href={s.where} className="text-[13px] font-semibold text-ink underline underline-offset-2">Switch it on in {s.place}</Link>
+            <Link href={s.where} className="tap-44 inline-flex items-center text-[13px] font-semibold text-ink underline underline-offset-2">Switch it on in {s.place}</Link>
             <ActForm gate={gate()} action={dismissSwitchIdeaAction} submit="Not now" tone="quiet" follow={false} className="[&>div]:mt-0">
               <input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="kind" value={i.kind} />
             </ActForm>

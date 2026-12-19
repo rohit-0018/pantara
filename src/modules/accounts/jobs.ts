@@ -20,7 +20,7 @@ registerJob("accounts.export", async (payload) => {
     const out: Record<string, unknown[]> = {};
     for (const t of EXPORTED) {
       // every row this person owns or caused; columns are read whole so nothing is silently left out, bar secrets and what the part omits
-      const rows = await db().selectFrom(t.table as "persons").selectAll().where(t.col as "id", "=", personId).execute();
+      const rows = await db().selectFrom(t.table as "persons").selectAll().where(t.col as "id", "=", personId).$if(!!t.only, (q) => q.where(t.only!.col as "id", t.only!.not ? "<>" : "=", t.only!.is)).execute();
       const drop = new Set([...SECRET_COLUMNS, ...(t.omit ?? [])]);
       out[partKey(t)] = rows.map((r) => Object.fromEntries(Object.entries(r as Record<string, unknown>).filter(([k]) => !drop.has(k))));
     }

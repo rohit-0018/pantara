@@ -13,3 +13,21 @@ describe("the plan page's Ready to post", () => {
     expect(html).not.toMatch(/jobs? to price/);
   });
 });
+
+// @spec QA 16 Dec 4 · design/11: a viewer reads the jobs; only the controls give way to the reason
+describe("a draft plan for a viewer", () => {
+  it("lists every job read-only, with the reason in place of the form", async () => {
+    const { PlanBoard } = await import("../ui/PlanBoard");
+    const { actorFor, makeCompany, makePerson } = await import("../../../../tests/setup/helpers");
+    const p = await makePerson(); const co = await makeCompany(p.id); const v = await makePerson();
+    const { db } = await import("@/core/db/client");
+    await db().insertInto("memberships").values({ person_id: v.id, company_id: co.id, role: "viewer" } as never).execute().catch(() => {});
+    const viewer = await actorFor(v.id, co.id, "viewer");
+    const row = (seq: number, title: string) => ({ seq, title, fieldId: "GN", typeCode: null, price: null, currency: "GBP", criteria: ["Done"], dependsOn: [], couldDoItself: false, gap: false, scope: null, phase: null });
+    const html = renderToStaticMarkup(<PlanBoard plan={{ id: "p", objective: "A cafe", rows: [row(1, "Shop fit-out"), row(2, "Menu")] as never, estimate: { priced: {} } as never, state: "draft", updated_at: new Date() }} fields={[]} types={[]} hues={{}} actor={viewer} aiSeqs={[]} />);
+    expect(html).toContain("Shop fit-out");
+    expect(html).toContain("Menu");
+    expect(html).not.toContain("Save the plan");
+    expect(html).toMatch(/owner or a manager/);
+  });
+});

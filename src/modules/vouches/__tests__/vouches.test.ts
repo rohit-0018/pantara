@@ -68,9 +68,11 @@ describe("claims carry a mark (Checklist 85)", () => {
     // @spec Checklist 85 · 1, 69 · 1
     const p = await makePerson({ email: "ana@acme-claims.com" }); const co = await makeCompany(p.id);
     const me = { p, co, actor: await actorFor(p.id, co.id, "owner") };
-    const id = await line(me, { kind: "role", line: "Head of sales at Acme", orgName: "Acme", orgDomain: "acme-claims.com", fromYear: 2022 });
+    const acme = await makeCompany((await makePerson()).id, { name: `Acme ${co.id.slice(-6)}` });
+    await db().updateTable("companies").set({ website: "https://www.acme-claims.com" }).where("id", "=", acme.id).execute();
+    const id = await line(me, { kind: "role", line: "Head of sales at Acme", orgName: `Acme ${co.id.slice(-6)}`, fromYear: 2022 });
     expect(await markOf(me, id)).toMatchObject({ mark: "official" });
-    const old = await line(me, { kind: "role", line: "Analyst at Acme", orgName: "Acme", orgDomain: "acme-claims.com", fromYear: 2015, toYear: 2018 });
+    const old = await line(me, { kind: "role", line: "Analyst at Acme", orgName: `Acme ${co.id.slice(-6)}`, orgDomain: "acme-claims.com", fromYear: 2015, toYear: 2018 });
     expect(await markOf(me, old)).toMatchObject({ mark: "said" }); // a work email proves where you are now, not where you were
   });
 
@@ -279,9 +281,10 @@ describe("the vouches already given (0165)", () => {
     const claim = await db().selectFrom("claims").selectAll().where("id", "=", after.get(friend.co.id)!.claim_id!).executeTakeFirstOrThrow();
     expect(claim).toMatchObject({ company_id: me.co.id, kind: "work", state: "live", source: "said" });
     expect(claim.line).toMatch(/^Worked with .+ in Protocol Engineering, 2024$/);
-    // an offer still waiting is answered as before
+    // an offer still waiting is answered as before, and makes no line until it is (QA 18 Dec E-TR6)
     const p = after.get(pending.co.id)!;
-    expect(p).toMatchObject({ kind: "confirmation", state: "offered" });
+    expect(p).toMatchObject({ kind: "recommendation", claim_id: null, state: "offered" });
+    expect(await db().selectFrom("claims").select("id").where("id", "=", p.id).executeTakeFirst()).toBeUndefined();
     shows(await confirm({ vouchId: p.id }, { actor: me.actor }));
     expect((await vouch(p.id)).state).toBe("confirmed");
     expect((await claimsOn(me.co.id, null)).find((c) => c.id === claim.id)!.mark).toBe("said");
@@ -298,5 +301,95 @@ describe("the vouches already given (0165)", () => {
     expect(await removeClaim({ claimId: id }, { actor: client.actor })).toMatchObject({ ok: false });
     shows(await removeClaim({ claimId: id }, { actor: me.actor }));
     expect((await computeScore(db(), me.co.id)).components.people!.claims).toBe(0);
+  });
+});
+
+describe("QA 18 Dec: trust holes", () => {
+  it("a work email checks a line officially only at the named company's own website domain, never a typed one", async () => {
+    // @spec Checklist 85 · 1, 69 · 1 (QA 18 Dec E-TR2)
+    const p = await makePerson({ email: "eve@forger-mail.com" }); const co = await makeCompany(p.id);
+    const me = { p, co, actor: await actorFor(p.id, co.id, "owner") };
+    const big = await makeCompany((await makePerson()).id, { name: `Bigco ${co.id.slice(-6)}` });
+    await db().updateTable("companies").set({ website: "bigco-real.com" }).where("id", "=", big.id).execute();
+    const forged = await line(me, { kind: "role", line: "Head of sales at Bigco", orgName: `Bigco ${co.id.slice(-6)}`, orgDomain: "forger-mail.com", fromYear: 2022 });
+    expect(await markOf(me, forged)).toMatchObject({ mark: "said", official: null });
+    const nowhere = await line(me, { kind: "role", line: "Head of sales at Nowhere", orgName: "Nowhere Ltd", orgDomain: "forger-mail.com", fromYear: 2022 });
+    expect(await markOf(me, nowhere)).toMatchObject({ mark: "said", official: null });
+    const twin = `Twin ${co.id.slice(-6)}`; // the forger's own company of a real company's name: two of one name check nothing
+    for (const site of ["forger-mail.com", "twin-real.com"]) await db().updateTable("companies").set({ website: site }).where("id", "=", (await makeCompany((await makePerson()).id, { name: twin })).id).execute();
+    const twinned = await line(me, { kind: "role", line: "Head of sales at Twin", orgName: twin, fromYear: 2022 });
+    expect(await markOf(me, twinned)).toMatchObject({ mark: "said", official: null });
+  });
+
+  it("a vouch can't be taken back while its line is reported; once decided it can (design/56)", async () => {
+    // @spec Checklist 87 · 8 (QA 18 Dec E-TR1)
+    const me = await company(); const voucher = await company(); const reporter = await company();
+    await receipt(voucher, me);
+    const id = await line(me, { line: "Led the Initrode audit" });
+    const v = shows(await confirmClaim({ claimId: id, howKnown: "I commissioned it" }, { actor: voucher.actor })).vouchId as string;
+    const rp = shows(await reportClaim({ claimId: id, reason: "There was no such audit at all." }, { actor: reporter.actor })).reportId;
+    expect(await withdraw({ vouchId: v }, { actor: voucher.actor })).toMatchObject({ ok: false, code: "reported" });
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    shows(await decideReport({ reportId: rp, decision: "dismissed", reason: "The audit happened." }, { actor: op }));
+    shows(await withdraw({ vouchId: v }, { actor: voucher.actor }));
+  });
+
+  it("someone else at the giving company takes a vouch back only if they may act for it", async () => {
+    // @spec Checklist 86 (QA 18 Dec E-TR4)
+    const me = await company(); const voucher = await company();
+    await receipt(voucher, me);
+    const id = await line(me, { line: "Shipped the Initrode app" });
+    const v = shows(await confirmClaim({ claimId: id, howKnown: "We hired them" }, { actor: voucher.actor })).vouchId as string;
+    const look = await makePerson();
+    await db().insertInto("memberships").values({ id: uuidv7(), person_id: look.id, company_id: voucher.co.id, role: "viewer" }).execute();
+    expect(await withdraw({ vouchId: v }, { actor: await actorFor(look.id, voucher.co.id, "viewer") })).toMatchObject({ ok: false });
+    expect((await vouch(v)).state).toBe("confirmed");
+    const boss = await makePerson();
+    await db().insertInto("memberships").values({ id: uuidv7(), person_id: boss.id, company_id: voucher.co.id, role: "manager" }).execute();
+    shows(await withdraw({ vouchId: v }, { actor: await actorFor(boss.id, voucher.co.id, "manager") }));
+  });
+
+  it("0169 takes off the lines 0165 made from vouches never accepted, keeps the rest, and its down puts them back", async () => {
+    // @spec Checklist 86 (migration) (QA 18 Dec E-TR6)
+    await fields();
+    const me = await company(); const froms = await Promise.all(Array.from({ length: 5 }, () => company()));
+    const at = new Date(Date.now() - 9e8);
+    // as live 0165 left them: each vouch with no link is a confirmation of a "Worked with" line that took its id
+    const made = await Promise.all(["offered", "ignored", "withdrawn", "confirmed", "offered"].map(async (state, i) => {
+      const id = uuidv7();
+      await db().insertInto("claims").values({ id, company_id: me.co.id, card: "company", kind: "work", line: `Worked with Co${i} in Protocol Engineering, 2021`, created_by_person_id: me.p.id, created_at: at, updated_at: at }).execute();
+      await db().insertInto("vouches").values({ id, kind: "confirmation", claim_id: id, how_known: "Worked with them in Protocol Engineering, 2021", from_company_id: froms[i]!.co.id, to_company_id: me.co.id,
+        field_id: "PR", year: 2021, offered_by_person_id: froms[i]!.p.id, state, offered_at: at, ...(state === "confirmed" ? { confirmed_at: at, confirmed_by_person_id: me.p.id } : {}) }).execute();
+      return id;
+    }));
+    const [offered, ignored, withdrawn, kept, proven] = made as [string, string, string, string, string];
+    await db().updateTable("claims").set({ receipt_job_id: await receipt(froms[4]!, me), updated_at: new Date() }).where("id", "=", proven).execute(); // made its own since
+    const [offerer, third] = [await company(), await company()]; // a third company confirmed the offered-only line since: it stays (0169 review)
+    const seconded = uuidv7();
+    await db().insertInto("claims").values({ id: seconded, company_id: me.co.id, card: "company", kind: "work", line: "Worked with Co5 in Protocol Engineering, 2021", created_by_person_id: me.p.id, created_at: at, updated_at: at }).execute();
+    for (const [id, from, st] of [[seconded, offerer, "offered"], [uuidv7(), third, "confirmed"]] as const)
+      await db().insertInto("vouches").values({ id, kind: "confirmation", claim_id: seconded, how_known: "Worked with them in Protocol Engineering, 2021", from_company_id: from.co.id, to_company_id: me.co.id,
+        field_id: "PR", year: 2021, offered_by_person_id: from.p.id, state: st, offered_at: at, ...(st === "confirmed" ? { confirmed_at: at, confirmed_by_person_id: me.p.id } : {}) }).execute();
+    const asker = await company();
+    await db().insertInto("vouch_asks").values({ id: uuidv7(), claim_id: offered, asker_person_id: me.p.id, asker_company_id: me.co.id, to_person_id: asker.p.id, to_company_id: asker.co.id }).execute();
+    const run = (file: string) => tx(async (t) => { for (const st of readFileSync(`db/migrations/${file}`, "utf8").split(/;\s*\n/).map((x) => x.replace(/^\s*--.*$/gm, "").trim()).filter(Boolean)) await sql.raw(st).execute(t); });
+    const state = async () => Object.fromEntries(await Promise.all(made.map(async (id) => [id, {
+      claim: (await db().selectFrom("claims").select("state").where("id", "=", id).executeTakeFirstOrThrow()).state,
+      kind: (await vouch(id)).kind, how: (await vouch(id)).how_known }])));
+    const before = await state();
+    await run("0169_unclaim_unaccepted_vouches.up.sql");
+    const after = await state();
+    for (const id of [offered, ignored, withdrawn]) expect(after[id]).toEqual({ claim: "removed", kind: "recommendation", how: null });
+    for (const id of [kept, proven]) expect(after[id]).toEqual(before[id]);
+    expect((await db().selectFrom("vouch_asks").select("state").where("claim_id", "=", offered).executeTakeFirstOrThrow()).state).toBe("withdrawn");
+    expect((await vouch(offered)).state).toBe("offered");
+    expect((await db().selectFrom("claims").select("state").where("id", "=", seconded).executeTakeFirstOrThrow()).state).toBe("live");
+    await db().updateTable("vouches").set({ state: "confirmed", confirmed_at: new Date(), confirmed_by_person_id: me.p.id }).where("id", "=", ignored).execute(); // accepted after the up
+    await run("0169_unclaim_unaccepted_vouches.down.sql");
+    const back = await state();
+    expect(back[ignored]).toEqual({ claim: "removed", kind: "recommendation", how: null });
+    for (const id of made.filter((x) => x !== ignored)) expect(back[id]).toEqual(before[id]);
+    expect((await db().selectFrom("vouch_asks").select("state").where("claim_id", "=", offered).executeTakeFirstOrThrow()).state).toBe("open");
+    expect((await db().selectFrom("claims").select(["updated_at"]).where("id", "=", offered).executeTakeFirstOrThrow()).updated_at).toEqual(at);
   });
 });

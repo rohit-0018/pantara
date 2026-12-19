@@ -36,7 +36,7 @@ export function RoutingRoom({ r, fields, gate, solo }: { r: Routing; fields: { i
                     <input type="hidden" name="personId" value={t.personId} />
                     <div className="flex flex-wrap gap-1.5">
                       {fields.filter((f) => f.id !== "CP").map((f) => (
-                        <label key={f.id} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12.5px] cursor-pointer"><input type="checkbox" name="fields" value={f.id} defaultChecked={t.worksIn.includes(f.id)} />{f.name}</label>
+                        <label key={f.id} className="tap-44 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12.5px] cursor-pointer"><input type="checkbox" name="fields" value={f.id} defaultChecked={t.worksIn.includes(f.id)} />{f.name}</label>
                       ))}
                     </div>
                   </ActForm>

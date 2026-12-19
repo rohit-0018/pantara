@@ -136,6 +136,17 @@ describe("projects.setPot and the pots read", () => {
     expect((await potsOf(p.id, me.actor))!.pots[0]!.figures).toMatchObject({ held: 0n, spent: 16800n, left: 50000n - 16800n });
   });
 
+  it("counts a split hold on a job ended after approval as spent, net of what came back (QA 18 Dec E-MON2)", async () => {
+    // @spec Checklist 11, 45.6 · the fee counts against the pot; a pot counts the full price the buyer pays
+    const me = await company();
+    const a = await job(me, "Audit");
+    const p = await project(me, [a.jobId]);
+    await setPot(pot(p.id, { name: "Rest", sizeMinor: 50000n, period: "once" }), { actor: me.actor });
+    await db().updateTable("jobs").set({ state: "withdrawn" }).where("id", "=", a.jobId).execute();
+    await db().insertInto("holds").values({ id: uuidv7(), job_id: a.jobId, payer_company_id: me.co.id, amount: 11200n, fee_held_minor: 1200n, payee_minor: 5000n, fee_minor: 1000n, currency: "GBP", rail: "stripe", state: "split" } as never).execute();
+    expect((await potsOf(p.id, me.actor))!.pots[0]!.figures).toMatchObject({ held: 0n, spent: 6000n, left: 44000n });
+  });
+
   it("warns the owner once when a pot reaches 80%, and again only in a new period", async () => {
     // @spec Checklist 45.4 · a warning shows at 80%
     const me = await company();
@@ -179,5 +190,34 @@ describe("projects.setPot and the pots read", () => {
     const set = await db().selectFrom("events").select("id").where("subject_id", "=", p.id).where("name", "=", "pot.set").execute();
     expect(set).toHaveLength(2); // set up, then renamed; the two same saves wrote nothing
     expect((await potsOf(p.id, me.actor))!.changes.map((c) => [c.says, c.who])).toEqual([["Changed the pot “Brand”", `Company ${me.co.handle}`], ["Set up the pot “Marketing”", `Company ${me.co.handle}`]]);
+  });
+});
+
+describe("a suggested pot", () => {
+  async function suggested() {
+    const me = await company();
+    const p = await project(me, []);
+    const potId = uuidv7();
+    await db().insertInto("project_pots").values({ id: potId, project_id: p.id, company_id: me.co.id, name: "Marketing", size_minor: "30000", currency: "GBP", period: "month", carry_over: false, ask_above_minor: "0", suggested: true }).execute();
+    const isSuggested = async () => (await db().selectFrom("project_pots").select("suggested").where("id", "=", potId).executeTakeFirstOrThrow()).suggested;
+    const lastEvent = async (name: string) => (await db().selectFrom("events").select("id").where("subject_id", "=", p.id).where("name", "=", name).orderBy("id", "desc").executeTakeFirstOrThrow()).id;
+    return { me, p, potId, isSuggested, lastEvent };
+  }
+
+  it("removed then undone comes back suggested (QA 17 Dec E1)", async () => {
+    // @spec Checklist 31 · a suggested pot counts for nothing until the owner keeps it
+    const { me, p, potId, isSuggested, lastEvent } = await suggested();
+    expect((await removePot({ potId }, { actor: me.actor })).ok).toBe(true);
+    expect((await undoPotChange({ projectId: p.id, eventId: await lastEvent("pot.removed") }, { actor: me.actor })).ok).toBe(true);
+    expect(await isSuggested()).toBe(true);
+  });
+
+  it("saved changed then undone is suggested again (QA 17 Dec E2)", async () => {
+    // @spec Checklist 31 · saving it changed keeps it; Undo puts it back as it was
+    const { me, p, potId, isSuggested, lastEvent } = await suggested();
+    expect((await setPot(pot(p.id, { potId, name: "Brand" }), { actor: me.actor })).ok).toBe(true);
+    expect(await isSuggested()).toBe(false);
+    expect((await undoPotChange({ projectId: p.id, eventId: await lastEvent("pot.set") }, { actor: me.actor })).ok).toBe(true);
+    expect(await isSuggested()).toBe(true);
   });
 });

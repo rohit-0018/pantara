@@ -21,13 +21,13 @@ export type CopyBrick = {
 };
 export type CopyPlan = { id: string; goal: string; successMeasure: string | null; bricks: CopyBrick[] };
 export type CopyProject = {
-  id: string; code: string; title: string; objective: string | null; company: { name: string; handle: string };
+  id: string; code: string; title: string; company: { name: string; handle: string };
   plans: CopyPlan[]; finished: number; all: number; cost: { minor: bigint; currency: string }[]; days: number | null; results: number; copies: number; allowedAt: Date | null;
 };
 
 /** One project as a founder copying it reads it: each plan's jobs with what they really cost, how long they took, their result and who did them. */
-async function readProject(p: { id: string; code: string; title: string; objective: string | null; name: string; handle: string; copy_allowed_at: Date | null }): Promise<CopyProject> {
-  const plans = await db().selectFrom("studio_plans").select(["id", "title", "objective", "success_measure", "rows"]).where("project_id", "=", p.id).orderBy("created_at").execute();
+async function readProject(p: { id: string; code: string; title: string; name: string; handle: string; copy_allowed_at: Date | null }): Promise<CopyProject> {
+  const plans = await db().selectFrom("studio_plans").select(["id", "title", "success_measure", "rows"]).where("project_id", "=", p.id).orderBy("created_at").execute();
   const all = plans.flatMap((x) => rowsOf(x.rows));
   const jobIds = all.flatMap((r) => (r.postedJobId ? [r.postedJobId] : []));
   const [jobs, made, outs, fields, copies] = await Promise.all([
@@ -40,8 +40,8 @@ async function readProject(p: { id: string; code: string; title: string; objecti
   const fieldName = new Map(fields.map((f) => [f.id, f.name]));
   const days = (a: unknown, b: unknown) => (a && b ? Math.max(0, Math.round(((new Date(b as string).getTime() - new Date(a as string).getTime()) / 86_400_000) * 10) / 10) : null);
   const out: CopyPlan[] = plans.map((pl) => ({
-    id: pl.id, goal: pl.title ?? pl.objective.split(/(?<=[.!?])\s/)[0]!.slice(0, 160), successMeasure: pl.success_measure,
-    bricks: rowsOf(pl.rows).filter((r) => !r.optional).map((r): CopyBrick => {
+    id: pl.id, goal: pl.title ?? p.title, successMeasure: pl.success_measure,
+    bricks: rowsOf(pl.rows).filter((r) => !r.optional && !r.capital).map((r): CopyBrick => {
       const j = r.postedJobId ? jobs.find((x) => x.id === r.postedJobId) : undefined;
       const w = made.find((x) => x.plan_id === pl.id && x.seq === r.seq);
       const o = outs.find((x) => (j ? x.job_id === j.id : x.plan_id === pl.id && x.seq === r.seq));
@@ -63,7 +63,7 @@ async function readProject(p: { id: string; code: string; title: string; objecti
   const starts = jobs.flatMap((j) => (j.posted_at ? [new Date(j.posted_at as unknown as string).getTime()] : [])).concat(made.map((w) => new Date(w.created_at as unknown as string).getTime()));
   const ends = jobs.flatMap((j) => (j.confirmed_at ? [new Date(j.confirmed_at as unknown as string).getTime()] : [])).concat(made.flatMap((w) => (w.finished_at ? [new Date(w.finished_at as unknown as string).getTime()] : [])));
   return {
-    id: p.id, code: p.code, title: p.title, objective: p.objective, company: { name: p.name, handle: p.handle }, plans: out,
+    id: p.id, code: p.code, title: p.title, company: { name: p.name, handle: p.handle }, plans: out,
     finished: bricks.filter((b) => b.finished).length, all: bricks.length, cost: [...cost].map(([currency, minor]) => ({ currency, minor })),
     days: starts.length && ends.length ? Math.max(0, Math.round((Math.max(...ends) - Math.min(...starts)) / 86_400_000)) : null,
     results: bricks.filter((b) => b.result).length, copies: copies?.n ?? 0, allowedAt: p.copy_allowed_at,
@@ -71,7 +71,7 @@ async function readProject(p: { id: string; code: string; title: string; objecti
 }
 
 const allowed = () => db().selectFrom("projects as p").innerJoin("companies as c", "c.id", "p.company_id")
-  .select(["p.id", "p.code", "p.title", "p.objective", "p.copy_allowed_at", "c.name", "c.handle"])
+  .select(["p.id", "p.code", "p.title", "p.copy_allowed_at", "c.name", "c.handle"])
   .where("p.copy_allowed", "=", true).where("p.demo", "=", false).where("c.demo", "=", false).where("c.state", "=", "active");
 
 /** The real plans a founder may start from: projects their owners opened to copying with at least one finished job, newest first. */

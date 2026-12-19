@@ -89,10 +89,10 @@ export default async function With({ params, searchParams }: { params: Promise<{
           </div>
         </div>
         {you && (
-          <div className="flex gap-2 flex-wrap items-start">
+          <div className="relative flex gap-2 flex-wrap items-start">
             <ButtonLink href={`/jobs/new?invite=${p.other.id}`}>Post a job to them</ButtonLink>
             <ButtonLink href={`/inbox?with=${p.other.handle}`} tone="line">Message them</ButtonLink>
-            <details data-menu className="group relative">
+            <details data-menu className="group sm:relative">
               <summary className={MENU}>Who may open this page</summary>
               <div className={PANEL}>
                 <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" aria-label="Who may open this page" defaultValue={p.mine} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>

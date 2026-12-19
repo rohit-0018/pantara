@@ -99,4 +99,30 @@ describe("projects.allowCopy and projects.copyPlan", () => {
     expect((await allowCopy({ projectId: p.id, allowed: false }, { actor: owner.actor })).ok).toBe(true);
     expect(await copyablePlan(p.code, founder.actor)).toBeNull();
   });
+
+  it("copies the work only: the owner's objective, own words, routes, Pantara AI settings and raise stay theirs; the finished job's cost and doer stay (QA 18 Dec E-PP5)", async () => {
+    // @spec Checklist 73 · your money, messages and documents stay private; design/55 · who did it, what it really cost
+    const owner = await company("Private Owner"), doer = await company("Fit Builders"), founder = await company("Copy Founder");
+    const j = shows(await post({ title: "Fit the shop", description: "", fieldId: "PR", price: "30000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Works" }], paymentTerms: { kinds: ["fiat"], hold: "on_accept" } } as never, { actor: owner.actor })) as { jobId: string };
+    const p = shows(await create({ title: "Open a shop", objective: "Our margin is only 6% so the shop must pay for itself.", jobIds: [j.jobId] }, { actor: owner.actor })) as { id: string; code: string };
+    const why = [{ source: "answer", answer: 1, text: "You said: our margin is only 6%" }];
+    await db().insertInto("studio_plans").values({ id: uuidv7(), company_id: owner.co.id, person_id: owner.p.id, objective: "Our margin is only 6%, so the shop must pay for itself.", project_id: p.id, rows: JSON.stringify([
+      { seq: 1, title: "Fit the shop", fieldId: "PR", by: "market", postedJobId: j.jobId, scope: "Fit the counter and the oven", from: why, route: { pick: "chosen", companyId: doer.co.id }, criteria: ["Works"] },
+      { seq: 2, title: "Write the menu", fieldId: "PR", by: "ai", ai: { kind: "doc", what: "menu", aiHours: 1, marketWeeks: 1 }, scope: "Cheap ingredients only", from: why, price: "5000", dependsOn: [1, 3] },
+      { seq: 3, title: "Raise the seed round", fieldId: "PR", capital: "raise", raise: "20000000" }]) }).execute();
+    await db().updateTable("jobs").set({ state: "confirmed", holder_company_id: doer.co.id, accepted_at: new Date(Date.now() - 14 * 86400_000), confirmed_at: new Date() }).where("id", "=", j.jobId).execute();
+    shows(await allowCopy({ projectId: p.id, allowed: true }, { actor: owner.actor }));
+
+    const listed = (await copyablePlan(p.code, founder.actor))!;
+    expect(JSON.stringify(listed, (_, v) => (typeof v === "bigint" ? String(v) : v))).not.toContain("margin");
+    expect(listed.plans[0]!.bricks.map((b) => b.title)).toEqual(["Fit the shop", "Write the menu"]);
+    expect(listed.plans[0]!.bricks[0]).toMatchObject({ cost: { minor: 30000n, currency: "GBP" }, who: { kind: "company", name: "Fit Builders" } });
+
+    const made = shows(await copyPlan({ code: p.code }, { actor: founder.actor })) as { id: string };
+    expect((await db().selectFrom("projects").select("objective").where("id", "=", made.id).executeTakeFirstOrThrow()).objective ?? "").not.toContain("margin");
+    const plan = await db().selectFrom("studio_plans").select(["objective", "rows"]).where("project_id", "=", made.id).executeTakeFirstOrThrow();
+    expect(JSON.stringify(plan)).not.toMatch(/margin|Cheap|"from"|route|"ai"|capital|raise/);
+    expect(plan.rows).toEqual([expect.objectContaining({ seq: 1, title: "Fit the shop", criteria: ["Works"], scope: "Fit the counter and the oven", price: "30000", weeks: 2 }), expect.objectContaining({ seq: 2, title: "Write the menu", dependsOn: [1] })]);
+    expect((plan.rows as { price?: string }[])[1]!.price).toBeUndefined();
+  });
 });

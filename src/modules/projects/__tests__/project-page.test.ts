@@ -139,6 +139,31 @@ describe("plans, ideas and memory on a real database", () => {
     expect(await doIdea({ ideaId: big }, { actor: me.actor })).toMatchObject({ ok: false, code: "decided" });
   });
 
+  const pastLimits = async (only: "PP3" | "PP4") => {
+    const me = await company();
+    const pr = shows(await create({ title: "Café in Leeds", jobIds: [] }, { actor: me.actor })) as { id: string; code: string };
+    const plan = shows(await newPlan({ projectId: pr.id, goal: "Get found online", cadence: "once" }, { actor: me.actor })) as { planId: string };
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const idea = async (cost: bigint, currency = "GBP") => { const id = uuidv7(); await db().insertInto("project_ideas").values({ id, project_id: pr.id, key: `k-${id}`, noticed: "The page has no title.", evidence: "Website check", sure: "high", move: "Fix the page title", row_title: "Fix the page title", field_id: "PR", cost_minor: cost.toString(), currency, expected: "The check passes", who: "people", who_why: "A developer does it" }).execute(); return id; };
+    const state = async (id: string) => (await db().selectFrom("project_ideas").select("state").where("id", "=", id).executeTakeFirstOrThrow()).state;
+    shows(await setPot({ projectId: pr.id, planId: plan.planId, name: "Online", sizeMinor: 100000n, currency: "GBP", period: "month", carryOver: false, askAboveMinor: 20000n }, { actor: me.actor }));
+    const mp = await makePerson(); await db().insertInto("memberships").values({ id: uuidv7(), person_id: mp.id, company_id: me.co.id, role: "manager" }).execute();
+    const manager = await actorFor(mp.id, me.co.id, "manager");
+    if (only === "PP3") {
+      const big = await idea(50000n);
+      expect(await doIdea({ ideaId: big, planId: plan.planId, approve: true }, { actor: manager })).toMatchObject({ ok: true });
+      expect(await state(big)).toBe("waiting");
+      return;
+    }
+    const usd = await idea(10000n, "USD");
+    expect(await doIdea({ ideaId: usd, planId: plan.planId }, { actor: manager })).toMatchObject({ ok: true, says: expect.stringContaining("The pot Online is in GBP; the job is in USD.") });
+    expect(await state(usd)).toBe("waiting");
+    expect(shows(await doIdea({ ideaId: usd, planId: plan.planId }, { actor: me.actor }))).toMatchObject({ within: false });
+  };
+  // @spec Checklist 48 · past the limits it waits for the owner's yes
+  it("a manager's yes does not take an idea past the limits (QA 18 Dec E-PP3)", () => pastLimits("PP3"));
+  it("a pot in another currency covers nothing (QA 18 Dec E-PP4)", () => pastLimits("PP4"));
+
   it("keeps notes once, lets the owner correct and delete them, and the Studio reads only what is left", async () => {
     // @spec Checklist 51 · each item shows where it came from; the owner can correct or delete it
     const me = await company();

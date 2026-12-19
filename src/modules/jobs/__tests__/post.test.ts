@@ -23,6 +23,16 @@ async function poster() {
 }
 
 describe("posting", () => {
+  it("refuses a job in Introductions, retired to Synergy, where nobody can take it; a raise in Capital is not refused for it", async () => {
+    // @spec design/57 "No picker offers them … a worker cannot pick them" (QA 18 Dec E-API1)
+    const { actor } = await poster();
+    await db().insertInto("fields").values({ id: "IT", name: "Introductions", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 2, retired_to: "synergy", retired_at: new Date() })
+      .onConflict((oc) => oc.column("id").doUpdateSet({ open: true, retired_to: "synergy", retired_at: new Date() })).execute();
+    expect(await post(body({ fieldId: "IT" }), { actor })).toMatchObject({ ok: false, code: "retired-field", says: expect.stringContaining("Synergy") });
+    await db().insertInto("fields").values({ id: "CP", name: "Capital", hue_solid: "#c79a18", hue_room: "#f8f0d9", hue_deep: "#775c0e", position: 11, retired_to: "capital", retired_at: new Date() })
+      .onConflict((oc) => oc.column("id").doUpdateSet({ retired_to: "capital", retired_at: new Date() })).execute();
+    expect(await post(body({ fieldId: "CP" }), { actor })).toMatchObject({ ok: false, code: "capital-locked" }); // its own rule, as before
+  });
   it("post writes the job with a code, criteria and terms, and it is on the market at once; refusals name their reason", async () => {
     // @spec §Posting · 1, 2, 3, 4, U1, U2; §The market · U2
     const { p, co, actor } = await poster();

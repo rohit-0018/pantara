@@ -38,6 +38,9 @@ describe("what a plan suggests (Checklist 31)", () => {
     expect(switchIdeas(rows, true)[0]!.why).toMatch(/job 2, Shop website with menu/);
     expect(switchIdeas(rows.filter((r) => r.seq !== 2), false)).toEqual([]);
     expect(switchIdeas(rows.filter((r) => r.seq !== 2), true).map((i) => i.kind)).toEqual(["ai_answers"]);
+    // @spec QA 17 Dec · the site's job is the site itself, not one about its words
+    const words = [{ seq: 8, title: "Menu and website wording", fieldId: "GR", currency: "GBP", price: null }, { seq: 11, title: "Website with online bookings", fieldId: "FE", currency: "GBP", price: null }] as Parameters<typeof switchIdeas>[0];
+    expect(switchIdeas(words, false)[0]!.why).toMatch(/job 11, Website with online bookings/);
   });
   it("suggests one pot: the plan's money jobs with Pantara's fee, once; none when nothing is paid in money", () => {
     const rows = ROWS.map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null })) as Parameters<typeof suggestedPot>[0];
@@ -82,6 +85,7 @@ describe("Make it a project (Checklist 31)", () => {
     const html = text(renderToStaticMarkup(<Pots projectId={project.id} read={(await potsOf(project.id, actor))!} canSet isOwner gate={() => ({ ok: true })} />));
     expect(html).toContain("Suggested");
     expect(html).toContain("It counts for nothing until you keep it");
+    expect(html).toContain("until you keep it, or save it under Change"); // Save pot keeps it too (QA 18 Dec E11-w)
     expect(html).toContain("Keep this pot");
     expect(await keepPot({ potId: pot.id }, { actor })).toMatchObject({ ok: true, says: expect.stringContaining("is kept") });
     const kept = (await potsOf(project.id, actor))!;

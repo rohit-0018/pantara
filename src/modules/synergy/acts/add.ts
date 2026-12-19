@@ -18,16 +18,15 @@ export const addSomeone = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const me = actor.companyId!;
-    // on Pantara: by company, by handle, or by an email a member signs in with
-    let target = input.companyId ? await tx.selectFrom("companies").select(["id", "name", "handle", "state"]).where("id", "=", input.companyId).executeTakeFirst()
+    // on Pantara: by company or by handle
+    const target = input.companyId ? await tx.selectFrom("companies").select(["id", "name", "handle", "state"]).where("id", "=", input.companyId).executeTakeFirst()
       : input.handle ? await tx.selectFrom("companies").select(["id", "name", "handle", "state"]).where("handle", "=", input.handle).executeTakeFirst() : undefined;
     if ((input.companyId || input.handle) && (!target || target.state !== "active")) throw new Refused("Nobody on Pantara answers to that. Check the @handle on their profile, or add them by name and email.", "not-found", { field: "handle" });
+    if (input.email && input.email === actor.email.toLowerCase()) throw new Refused("That is your own email.", "self", { field: "email" });
     let personId = input.personId ?? null;
-    if (!target && input.email) {
-      const p = await tx.selectFrom("persons as p").innerJoin("memberships as m", "m.person_id", "p.id").innerJoin("companies as c", "c.id", "m.company_id").select(["p.id as person_id", "c.id", "c.name", "c.handle", "c.state"])
-        .where(sql<boolean>`lower(p.email) = ${input.email}`).where("p.deleted_at", "is", null).where("m.removed_at", "is", null).where("c.state", "=", "active").orderBy(sql`c.kind = 'individual'`, "desc").orderBy("m.created_at").executeTakeFirst();
-      if (p) { target = { id: p.id, name: p.name, handle: p.handle, state: p.state }; personId = p.person_id; }
-    }
+    // an email never says who is behind it: a member found by it is invited like anyone else, and linked once they add the adder back (QA 18 Dec H4)
+    const member = !target && input.email ? !!(await tx.selectFrom("persons as p").innerJoin("memberships as m", "m.person_id", "p.id").select("p.id")
+      .where(sql<boolean>`lower(p.email) = ${input.email}`).where("p.deleted_at", "is", null).where("m.removed_at", "is", null).executeTakeFirst()) : false;
     if (target) {
       if (target.id === me) throw new Refused("That is your own company.", "self");
       if (personId && !(await tx.selectFrom("memberships").select("id").where("person_id", "=", personId).where("company_id", "=", target.id).where("removed_at", "is", null).executeTakeFirst())) personId = null;
@@ -48,7 +47,7 @@ export const addSomeone = defineAct({
     }
     const id = uuidv7();
     await tx.insertInto("synergy_added").values({ id, owner_company_id: me, owner_person_id: actor.personId, name: input.name, email: input.email ?? null, link: input.link ?? null, met_at: input.metAt ?? null, invited_at: input.email ? new Date() : null }).execute();
-    if (input.email) await queueMail(tx, { to: input.email, template: "synergy-invite", data: { inviter: actor.personName ?? actor.email, company: actor.companyName ?? "", name: input.name, metAt: input.metAt ?? null } });
+    if (input.email) await queueMail(tx, { to: input.email, template: "synergy-invite", data: { inviter: actor.personName ?? actor.email, company: actor.companyName ?? "", name: input.name, ...(member && actor.companyHandle && { addBack: actor.companyHandle }) } });
     await emit({ name: "synergy.added", subjectType: "company", subjectId: me, data: { addedId: id, invited: !!input.email } });
     return did(input.email ? `Added ${input.name} and sent them an invite. When they join, what you could do together shows here.` : `Added ${input.name}. If they join Pantara, add their email to link them.`, { href: "/network/links#added", shows: { addedId: id } });
   },

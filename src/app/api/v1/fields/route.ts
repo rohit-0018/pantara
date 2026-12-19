@@ -9,5 +9,5 @@ export async function GET(req: Request) {
   const k = await keyed(req);
   if (k instanceof Response) return k;
   const [fields, types] = await Promise.all([allFields(), jobTypes()]);
-  return json({ fields: fields.filter((f) => f.open).map((f) => ({ id: f.id, name: f.name, types: types.filter((t) => t.field_id === f.id).map((t) => ({ code: t.code, name: t.name })) })) });
+  return json({ fields: fields.filter((f) => f.open && (!f.retired_to || f.retired_to === "capital")).map((f) => ({ id: f.id, name: f.name, types: types.filter((t) => t.field_id === f.id).map((t) => ({ code: t.code, name: t.name })) })) });
 }

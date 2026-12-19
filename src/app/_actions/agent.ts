@@ -118,7 +118,7 @@ export async function templateCardAction(label: string): Promise<TemplateCard | 
   return (await templateCards(actor.settings?.currency ?? "GBP", actor.companyId)).find((t) => t.label === String(label)) ?? null;
 }
 
-export async function startTemplateAction(a: { title: string; label: string; as: string; answers?: Record<string, string | string[]>; place?: string; budget?: number; threadId?: string | null }): Promise<Outcome> {
+export async function startTemplateAction(a: { title: string; label: string; as: string; answers?: Record<string, string | string[]>; place?: string; budget?: number; budgetCurrency?: string; threadId?: string | null }): Promise<Outcome> {
   const actor = await viewer();
   if (actor?.companyId && String(a.as) !== actor.companyId) return { ok: false, refused: true, says: "You switched company since this page was drawn. Reload it to start this as the company you act for now.", code: "company-changed" };
   const { decompose, deletePlan } = await import("@/modules/studio/acts/plan");
@@ -130,7 +130,8 @@ export async function startTemplateAction(a: { title: string; label: string; as:
   // the title as its own first sentence, so the project is named by it alone (core/text headline); where it is on the next line
   const objective = `${String(a.title).trim().replace(/[.\s]+$/, "").slice(0, 300)}.${place ? `\nBased in ${place}.` : ""}`;
   const typed = actor && typeof a.threadId === "string" ? (await memberSaid(a.threadId, actor)).reverse().join("\n").slice(-4000) : ""; // the owner's acts the member typed in the conversation the card came from (QA 16 Dec S-3)
-  const cut = await decompose({ objective, template: String(a.label).slice(0, 120), ...(budget ? { budget } : {}), __answers: answers, ...(typed && { __opened: typed }) });
+  const budgetCurrency = budget && typeof a.budgetCurrency === "string" && /^(GBP|EUR|USD|INR)$/.test(a.budgetCurrency) ? a.budgetCurrency : undefined; // the currency the founder said it in (QA 16 Dec 1)
+  const cut = await decompose({ objective, template: String(a.label).slice(0, 120), ...(budget ? { budget } : {}), ...(budgetCurrency && { budgetCurrency }), __answers: answers, ...(typed && { __opened: typed }) });
   if (!cut.ok) return cut;
   const planId = (cut.shows as { planId?: string } | undefined)?.planId;
   if (!planId) return cut;

@@ -95,7 +95,7 @@ export async function runOnce(budgetMs = 50_000, worker = `w-${process.pid}`): P
   return ran;
 }
 
-// Enqueue due schedules as jobs. Supported cron shapes: "every N minutes" (star-slash-N), hourly "M * * * *", daily "M H * * *", weekly "M H * * D".
+// Enqueue due schedules as jobs. Supported cron shapes: "every N minutes" (star-slash-N, or every minute), hourly "M * * * *", every N hours "M star-slash-N * * *", daily "M H * * *", weekly "M H * * D", monthly "M H D * *".
 // Hours and weekdays are Europe/London wall-clock time, as a UK operator reads them: "30 2 * * *" is 02:30 in London all year (24 L-25).
 // Each schedule is claimed by a conditional update on the last_run_at it was read with, and enqueued in that same transaction, so two
 // ticks at once enqueue it once (24 L-7). A schedule that has never run is not due on the first tick: it is seeded with now and waits
@@ -135,15 +135,26 @@ export function fromLondon(y: number, mo: number, d: number, h: number, mi: numb
 }
 
 export function due(cron: string, last: Date | null, now: Date): boolean {
-  const every = /^\*\/(\d+) \* \* \* \*$/.exec(cron);
+  const every = /^\*(?:\/(\d+))? \* \* \* \*$/.exec(cron);
   if (every) {
-    const mins = Number(every[1]);
+    const mins = Number(every[1] ?? 1);
     return !last || now.getTime() - last.getTime() >= mins * 60_000 - 1000;
   }
   const l = london(now);
   const daily = /^(\d+) (\d+) \* \* \*$/.exec(cron);
   if (daily) {
     const target = fromLondon(l.y, l.mo, l.d, Number(daily[2]), Number(daily[1]));
+    return now >= target && (!last || last < target);
+  }
+  const stepped = /^(\d+) \*\/(\d+) \* \* \*$/.exec(cron);
+  if (stepped) {
+    const step = Number(stepped[2]);
+    const target = fromLondon(l.y, l.mo, l.d, l.h - (l.h % step), Number(stepped[1]));
+    return now >= target && (!last || last < target);
+  }
+  const monthly = /^(\d+) (\d+) (\d+) \* \*$/.exec(cron);
+  if (monthly) {
+    const target = fromLondon(l.y, l.mo, Math.min(Number(monthly[3]), new Date(Date.UTC(l.y, l.mo, 0)).getUTCDate()), Number(monthly[2]), Number(monthly[1])); // a short month runs on its last day
     return now >= target && (!last || last < target);
   }
   const weekly = /^(\d+) (\d+) \* \* (\d)$/.exec(cron);

@@ -137,8 +137,10 @@ export async function projectStateFor(projectId: string, actor: Actor): Promise<
   if (!c) return "";
   const p = await db().selectFrom("projects").select(["id", "code", "business_profile", "reference_links"]).where("id", "=", projectId).where("company_id", "=", c).executeTakeFirst();
   if (!p) return "";
-  const watch = await db().selectFrom("site_watches").select("site").where("company_id", "=", c).executeTakeFirst();
-  const site = websiteOf(p, watch?.site ? (/^https?:\/\//i.test(watch.site) ? watch.site : `https://${watch.site}`) : null);
+  const watch = await db().selectFrom("site_watches").select("site").where("company_id", "=", c).orderBy("created_at").executeTakeFirst();
+  // QA 17 Dec E5: a company-wide watch has no project tie, so only the project's own profile or references claim its site
+  const site = websiteOf(p);
+  const watched = !site && watch ? `The company's weekly site check watches ${watch.site.slice(0, 300)}; nothing says it is this business's website.` : "";
   // the project's plans as its page reads them: its own, and those cut in its conversations (checks-queries)
   const plans = (await db().selectFrom("studio_plans as s").select(["s.id", "s.objective", "s.state", "s.rows", "s.budget_minor", "s.budget_currency", "s.basis", "s.assumed"]).where("s.company_id", "=", c)
     .where((eb) => eb.or([eb("s.project_id", "=", p.id), eb.exists(eb.selectFrom("assistant_threads as t").select("t.id").where("t.company_id", "=", c).where("t.project_id", "=", p.id).where(sql<boolean>`s.id = any(t.plan_ids)`))]))
@@ -158,7 +160,7 @@ export async function projectStateFor(projectId: string, actor: Actor): Promise<
   const made = ws.flatMap((w) => (w.bricks ?? [...w.done, ...w.market]).filter((b) => b.ai?.by === "ai" && b.ai.mode !== "preview" && !b.postedJobId && b.ai.work?.state === "done"));
   const facts = [`Made for this project (${made.length}): ${made.map((b) => `"${line(b.title, 60)}" /projects/${p.code}?open=${workIdOf(b.ai?.work?.href ?? null)}`).join("; ") || "nothing yet"}`,
     posted.length ? `Posted to the Market (${posted.length}): ${posted.map((j) => `${j.code} ${line(j.title, 50)} (${j.state})`).join("; ")}` : ""].filter(Boolean).join("\n").slice(0, 1400);
-  const head = [site ? `The business's website already exists: ${site}` : "", venture ? `Venture brief:\n${venture.slice(0, 1200)}` : "", facts].filter(Boolean).join("\n");
+  const head = [site ? `The business's website already exists: ${site}` : watched, venture ? `Venture brief:\n${venture.slice(0, 1200)}` : "", facts].filter(Boolean).join("\n");
   const blocks = plans.map((pl) => {
     const basis = pl.basis as Basis; const out: string[] = [];
     out.push(`Plan "${line(pl.objective, 140)}" (${pl.state})${pl.budget_minor && pl.budget_currency ? `, budget ${fmt(pl.budget_minor, pl.budget_currency)}` : ""}`);

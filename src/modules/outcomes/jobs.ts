@@ -235,12 +235,12 @@ async function learn() {
 
 /** The library rebuilt from every outcome that may count, in one transaction: readers see the old library or the new one, never half. */
 export async function rollupLibrary(): Promise<number> {
-  const rows = await db().selectFrom("outcomes").select(["field_id", "type_code", "doer", "doer_company_id", "cost_minor", "currency", "credits", "days", "on_time", "checks_total", "checks_passed", "before_value", "after_value", "measure_unit", "accounts"])
+  const rows = await db().selectFrom("outcomes").select(["company_id", "field_id", "type_code", "doer", "doer_company_id", "cost_minor", "currency", "credits", "days", "on_time", "checks_total", "checks_passed", "before_value", "after_value", "measure_unit", "accounts"])
     .where("in_library", "=", true).execute();
   const input: LibraryInput[] = rows.map((r) => ({
     fieldId: r.field_id, typeCode: r.type_code, doer: r.doer as Doer, doerCompanyId: r.doer_company_id, costMinor: r.cost_minor !== null ? BigInt(r.cost_minor) : null, currency: r.currency,
     credits: r.credits, days: num(r.days), onTime: r.on_time, checksTotal: r.checks_total, checksPassed: r.checks_passed, before: num(r.before_value), after: num(r.after_value), unit: r.measure_unit,
-    salesPerMonth: num((r.accounts as { salesPerMonth?: unknown } | null)?.salesPerMonth ?? null),
+    salesPerMonth: num((r.accounts as { salesPerMonth?: unknown } | null)?.salesPerMonth ?? null), salesOf: r.company_id,
   }));
   const stats = rollup(input);
   await tx(async (t) => {

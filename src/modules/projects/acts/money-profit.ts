@@ -17,7 +17,7 @@ export const SetEstimatesInput = z.object({
   currency: z.enum(CURRENCIES),
   item: z.string().trim().max(80).nullish(),
   priceMinor: Minor, unitCostMinor: Minor, fixedMonthlyMinor: Minor, cashMinor: Minor,
-  /** items sold a month; a fraction is kept (one every two months is 0.5) */ salesPerMonth: z.number().min(0).max(1_000_000_000).nullish(),
+  /** items sold a month; a fraction is kept (one every two months is 0.5) */ salesPerMonth: z.number().min(0).max(999_999_999, "Keep it under a billion a month.").nullish(), // numeric(12,3): 1e9 overflowed (QA 18 Dec H1)
   /** the card or payment fee, in basis points of the price (290 = 2.9%) */ feeBp: z.number().int().min(0).max(5000).nullish(),
 });
 export const SetPlanResultInput = z.object({

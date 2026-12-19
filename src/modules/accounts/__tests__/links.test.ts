@@ -2,6 +2,7 @@
 // sign-in for the name and photo only; every drafted line "Said by them" with who could confirm it, on the card only once kept.
 import { describe, it, expect, afterEach } from "vitest";
 import { db } from "@/core/db/client";
+import { LIMITS } from "@/core/rate";
 import { sealIdentity } from "@/core/login-flow";
 import { setEngineForTests, type DecisionEngine } from "@/core/ports/engine";
 import { normaliseLink, pageFacts, draftByRules, type Page } from "../links";
@@ -56,6 +57,13 @@ describe("links, read by rule", () => {
 });
 
 describe("the work card from links", () => {
+  // @spec client checklist · 80.5 "Pantara AI reads public pages, drafts work card" (QA 18 Dec E-IND1)
+  it("saving links is rate-limited per person, as each save reads the pages and asks the model", async () => {
+    const p = await makePerson(); const actor = await actorFor(p.id);
+    const [count] = LIMITS["seo.scan"];
+    for (let i = 0; i < count; i++) expect((await saveLinks({ website: "anamakes.co.uk" }, { actor })).ok).toBe(true);
+    expect(await saveLinks({ website: "anamakes.co.uk" }, { actor })).toMatchObject({ ok: false, code: "rate-limited" });
+  });
   // @spec client checklist · 81 "Imported lines marked Said by them, with who could confirm them"
   it("keeps drafted lines aside, marked Said by them with who could confirm, until the person keeps one", async () => {
     const p = await makePerson(); const actor = await actorFor(p.id);

@@ -211,6 +211,13 @@ export async function briefTurns(threadId: string, actor: Actor): Promise<{ role
     .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).orderBy("u.created_at").orderBy("u.id").execute();
 }
 
+/** How many business-memory facts this person said here, memory on or off: what their Forget everything clears (QA 16 Dec 5). */
+export async function ownBusinessMemory(actor: Pick<Actor, "personId" | "companyId">): Promise<number> {
+  if (!actor.companyId) return 0;
+  const r = await db().selectFrom("business_memory").select(db().fn.countAll<string>().as("n")).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
+  return Number(r?.n ?? 0);
+}
+
 /** The titles of the pieces this conversation already has. */
 export async function pieceTitles(threadId: string, actor: Actor): Promise<string[]> {
   return (await piecesHere(threadId, actor)).map((r) => r.objective);

@@ -12,7 +12,7 @@ import type { PlanBasis } from "@/core/agent/turns";
 import { db, tx as ownTx } from "@/core/db/client";
 import { sql } from "kysely";
 import { cutFromNamedTemplate } from "@/core/engine/rules";
-import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
+import { tailor, tailorNotes, answersFor, questionsOf } from "@/core/engine/tailor";
 import { keepAsTemplate } from "./templates";
 import type { Actor } from "@/core/session";
 import type { Tx, Db } from "@/core/db/client";
@@ -254,13 +254,13 @@ export const decompose = defineAct({
     const est = gapped.some((r, i) => r !== first.rows[i]) ? await estimate(gapped, actor, false, false) : first;
     const label = res.label && templates.some((t) => t.label === res.label) ? res.label : null;
     const total = payIn(planMoney(est).all, currency); // what the jobs are paid, Pantara's fee in it: the board's own total (Checklist 28)
-    const raised = suggestRaise(est.rows, total, budgetMinor, currency);
+    const raised = suggestRaise(est.rows, total, budgetMinor, currency, input.budget && budgetMinor === null ? { minor: BigInt(Math.round(input.budget * 100)), currency: budgetCurrency } : undefined);
     const kept = res.basis ? keptBasis(res.basis, input.__brief ?? [], new Set(rows.map((r) => r.seq)), capped.left, budgetMinor ? { amount: input.budget!, currency, totalMinor: total.toString() } : undefined) : null;
     const basis = kept && raised.assumption ? { ...kept, assumptions: [...kept.assumptions, raised.assumption] } : kept;
     const why = basis ? basis.summary || null : res.why ?? null;
     const econ = cutEconomics(res.startUp, currency); // the start-up money the cut found or assumed, each marked so (Checklist 28)
     const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : [res.assumed, raised.assumption?.assumed].filter(Boolean).join(" ") || null; // a cut with no basis keeps the raise (review 2026-11-23)
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: plainWords(input.objective) || input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(input.__answers), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null, economics: econ ? JSON.stringify(econ) : null }).execute();
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: plainWords(input.objective) || input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, ...(label && input.__answers ? { template_answers: JSON.stringify(keptAnswers(templates.find((t) => t.label === label)!, input.__answers)), answers: JSON.stringify(input.__answers) } : {}), /* answers too: the plan page asks them again ticked as given (TailorPlan) */ rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(BigInt(Math.round(input.budget * 100))), budget_currency: budgetCurrency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null, economics: econ ? JSON.stringify(econ) : null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
     const over = budgetMinor && total > budgetMinor ? "Ask me to fit the plan to your budget." : ""; // the sum against the budget is in the key figures, on the card too (review of #65)
     // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)
@@ -292,19 +292,21 @@ export function estimateGaps(rows: PlanRow[], budget: bigint | null = null): Pla
 
 /** Pure: a capital row the member gave no amount for raises what the other jobs add up to, or only what the budget leaves short, said as an
  *  assumption (client call 2026-11-21, 01:19:41: "fund the cafe for £81,600"). */
-export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | null, currency: string): { rows: PlanRow[]; assumption: CutBasis["assumptions"][number] | null } {
+export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | null, currency: string, /** a budget said in another currency, never weighed */ apart?: { minor: bigint; currency: string }): { rows: PlanRow[]; assumption: CutBasis["assumptions"][number] | null } {
   const capital = rows.find((r) => r.fieldId === CAPITAL_FIELD); // one raise funds the plan: only the first capital row carries it (review 2026-11-23)
   const raise = budget === null ? total : total - budget;
   if (!capital || rows.some((r) => r.fieldId === CAPITAL_FIELD && r.raise) || raise <= 0n) return { rows, assumption: null };
   const sofar = rows.some((r) => paidInMoney(r) && !r.price) ? " so far" : "";
   return { rows: rows.map((r) => (r.seq === capital.seq ? { ...r, raise: raise.toString() } : r)),
-    assumption: { about: "How much to raise", assumed: budget === null ? `Raise ${fmt(raise, currency)}, what the other jobs add up to${sofar}, as you did not say you have money for them.` : `Raise ${fmt(raise, currency)}, what the jobs cost${sofar} beyond your budget of ${fmt(budget, currency)}.`, change: "Tell me how much you have and I will raise only the rest.", rows: [capital.seq] } };
+    assumption: { about: "How much to raise", assumed: budget === null ? `Raise ${fmt(raise, currency)}, what the other jobs add up to${sofar}, ${apart ? `as your budget of ${fmt(apart.minor, apart.currency)} is in another currency, so it was not set against the work` : "as you did not say you have money for them"}.` : `Raise ${fmt(raise, currency)}, what the jobs cost${sofar} beyond your budget of ${fmt(budget, currency)}.`, change: "Tell me how much you have and I will raise only the rest.", rows: [capital.seq] } };
 }
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
 function planRows(cut: CutRow[], actor: Actor, raise?: number): PlanRow[] {
   return cut.map((r) => ({ seq: r.seq, ...(r.gate && { gate: r.gate }), title: r.title, ...(r.workTitle && { workTitle: r.workTitle }), fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(ownerTask(r.title, { workTitle: r.workTitle }) ? { by: "you" as const } : r.ai && { ai: r.ai, by: aiMode(r.field, r.title, rowFacts({ typeCode: r.gap ? null : r.typeCode, ai: r.ai, scope: r.scope, workTitle: r.workTitle })) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && !ownerTask(r.title, { workTitle: r.workTitle }) && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
 }
+// what the member was asked and picked, kept so a later edit of the template never rewrites it (QA 17 Dec E4, template-queries keptAnswers)
+const keptAnswers = (t: CutTemplate, answers: Record<string, unknown>) => { const notes = tailorNotes(t.rows, t.questions ?? [], answers); const out = new Set(notes.flatMap((n) => n.dropped)); return { answers, saw: { title: t.title, notes, meant: [...t.rows.map((r) => r.title).filter((x) => !out.has(x)), ...notes.flatMap((n) => n.added)] } }; }; // the jobs the answers meant, kept as the member saw them (QA 17 Dec E4)
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
 const doneChecks = (title: string) => [`Done: ${title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"];
 
@@ -326,7 +328,7 @@ export const tailorPlan = defineAct({
     if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
     const capped = await toCap(tx, actor, planRows(withFormCheck(withPolicyReview(cut)), actor), p);
     const est = await estimate(capped.rows, actor);
-    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), why: null, assumed: null, basis: null }).where("id", "=", p.id).execute();
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), template_answers: JSON.stringify(keptAnswers(t, answers)), why: null, assumed: null, basis: null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: capped.rows.length } });
     return did(`Fitted to your answers: ${capped.rows.length} job${capped.rows.length === 1 ? "" : "s"}.${capped.said}`, { href: `/studio/${p.id}`, shows: { rows: capped.rows.length } });
   },

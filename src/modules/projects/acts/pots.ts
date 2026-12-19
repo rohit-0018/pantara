@@ -26,9 +26,9 @@ const IdeaInput = z.object({ projectId: z.string().uuid(), kind: z.enum(["site_w
 const UndoInput = z.object({ projectId: z.string().uuid(), eventId: z.string().uuid() });
 const LimitInput = z.object({ minor: Minor, currency: z.enum(CURRENCIES) });
 
-type PotRow = { id: string; plan_id: string | null; name: string; size_minor: string; currency: string; period: string; carry_over: boolean; ask_above_minor: string };
-const snap = (p: { id: string; plan_id: string | null; name: string; size_minor: string | bigint; currency: string; period: string; carry_over: boolean; ask_above_minor: string | bigint }): PotRow =>
-  ({ id: p.id, plan_id: p.plan_id, name: p.name, size_minor: String(p.size_minor), currency: p.currency, period: p.period, carry_over: p.carry_over, ask_above_minor: String(p.ask_above_minor) });
+type PotRow = { id: string; plan_id: string | null; name: string; size_minor: string; currency: string; period: string; carry_over: boolean; ask_above_minor: string; suggested?: boolean };
+const snap = (p: { id: string; plan_id: string | null; name: string; size_minor: string | bigint; currency: string; period: string; carry_over: boolean; ask_above_minor: string | bigint; suggested?: boolean }): PotRow =>
+  ({ id: p.id, plan_id: p.plan_id, name: p.name, size_minor: String(p.size_minor), currency: p.currency, period: p.period, carry_over: p.carry_over, ask_above_minor: String(p.ask_above_minor), suggested: p.suggested ?? false });
 
 async function ownProject(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").select(["id", "code", "title", "company_id"]).where("id", "=", projectId).forUpdate().executeTakeFirst();
@@ -94,7 +94,7 @@ export const keepPot = defineAct({
     if (!pot.suggested) return did(`${pot.name} is kept already.`, { href: `/projects/${p.code}#pots` });
     await withinManagerLimit(tx, actor, p.company_id, [BigInt(pot.size_minor), BigInt(pot.ask_above_minor)], pot.currency);
     await tx.updateTable("project_pots").set({ suggested: false, updated_at: new Date() }).where("id", "=", pot.id).execute();
-    await emit({ name: "pot.kept", subjectType: "project", subjectId: p.id, data: { potId: pot.id, name: pot.name, after: snap(pot) } });
+    await emit({ name: "pot.kept", subjectType: "project", subjectId: p.id, data: { potId: pot.id, name: pot.name, after: snap({ ...pot, suggested: false }) } });
     return did(`${pot.name} is kept: ${fmt(BigInt(pot.size_minor), pot.currency)}${pot.period === "month" ? " a month" : ""}. Pantara holds no money in it; it is the most this plan spends.`, { href: `/projects/${p.code}#pots` });
   },
 });
@@ -149,7 +149,7 @@ export const undoPotChange = defineAct({
     if (later) throw new Refused("The pot changed again since. Undo the newest change first.", "stale");
     const now = await tx.selectFrom("project_pots").selectAll().where("id", "=", d.potId).forUpdate().executeTakeFirst();
     if (d.before) {
-      const b = d.before, values = { plan_id: b.plan_id, name: b.name, size_minor: b.size_minor, currency: b.currency, period: b.period, carry_over: b.carry_over, ask_above_minor: b.ask_above_minor, updated_at: new Date(), warned_for: null };
+      const b = d.before, values = { plan_id: b.plan_id, name: b.name, size_minor: b.size_minor, currency: b.currency, period: b.period, carry_over: b.carry_over, ask_above_minor: b.ask_above_minor, suggested: b.suggested ?? false, updated_at: new Date(), warned_for: null }; // Undo brings a suggested pot back suggested (QA 17 Dec E1, E2)
       if (now) await tx.updateTable("project_pots").set(values).where("id", "=", d.potId).execute();
       else await tx.insertInto("project_pots").values({ id: d.potId, project_id: p.id, company_id: p.company_id, ...values }).execute();
     } else if (now) await tx.deleteFrom("project_pots").where("id", "=", d.potId).execute();

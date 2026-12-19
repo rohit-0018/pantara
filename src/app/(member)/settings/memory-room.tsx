@@ -5,12 +5,12 @@ import { fmtDate } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { InstantForm } from "@/ui/InstantForm";
 import { Switch } from "@/ui/Switch";
-import { memoriesOf, styleOf } from "@/modules/agent/queries";
+import { memoriesOf, styleOf, ownBusinessMemory } from "@/modules/agent/queries";
 import { SettingsRoom, Rows, Row } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { forgetMemoryAction, setMemoryAction, setStyleAction } from "@/app/_actions/agent";
 
 export async function MemoryRoom({ actor, tz }: { actor: Actor; tz: string }) {
-  const { on, rows } = await memoriesOf(actor, { evenOff: true });
+  const [{ on, rows }, known] = await Promise.all([memoriesOf(actor, { evenOff: true }), ownBusinessMemory(actor)]); // QA 16 Dec 5: what Forget everything clears
   return (
     <SettingsRoom id="studio-memory" title="Studio memory">
       <Rows>
@@ -22,8 +22,9 @@ export async function MemoryRoom({ actor, tz }: { actor: Actor; tz: string }) {
             <ActForm action={forgetMemoryAction} submit="Forget" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="id" value={m.id} /></ActForm>
           </Row>
         ))}
-        {on && !rows.length && <Row title="Nothing yet" sub="Tell the Studio about your business, or say “remember that…”." />}
-        {rows.length > 1 && (
+        {known > 0 && <Row title={`What you told it about the business (${known})`} sub="Where it is, the money and time you have, how hands-off you want to be." />}
+        {on && !rows.length && !known && <Row title="Nothing yet" sub="Tell the Studio about your business, or say “remember that…”." />}
+        {(rows.length > 1 || known > 0) && ( // QA 16 Dec 5
           <Row title="Forget everything">
             <ActForm action={forgetMemoryAction} submit="Forget everything" tone="line" follow={false} confirm="Forget everything the Studio remembers about you here?" className="[&>div]:mt-0"><input type="hidden" name="all" value="1" /></ActForm>
           </Row>

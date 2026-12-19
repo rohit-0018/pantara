@@ -71,7 +71,9 @@ Rule cannot post until it is ticked again; posting from the to-do list takes the
 3. **Approves within the limits.** `studio.buyWork` (every 15 minutes) looks at jobs posted under a tick in one of the owner's projects,
    once the asks have had a day or three have come in. It approves the first pick, in the seat of the person who ticked, when the ask is
    at the posted terms, the job is ready to start, and the price with Pantara's fee fits under the pot's per-item limit (the plan's pot,
-   else the project's) and the pot is not spent. Otherwise it asks the owner once, with its pick, the reasons and why it asks.
+   else the project's) and the pot is not spent. Otherwise it asks the owner once, with its pick, the reasons and why it asks (a seat that
+   may no longer approve is a reason too). The approval, and the confirmation in step 5, go in Pantara AI's log (`ai.acted`) with the
+   pot's rule that allowed it; the approval has an undo there (`jobs.cancel`, refused once money is held), the confirmation none.
 4. **Holds, chases, checks.** The money is held as the owner chose (on acceptance, on posting). `jobs.chase` (hourly) chases once each:
    the owner a day after approval if the money is not paid in; the worker halfway to the deadline and a day before it. On every delivery
    `jobs/delivery-check.ts` checks every agreed check ticked by the worker, something handed over (file, link or note), and on time; the
@@ -79,7 +81,8 @@ Rule cannot post until it is ticked again; posting from the to-do list takes the
 5. **Releases or asks.** When every check passed and the price is inside the pot's per-item limit, Pantara AI confirms on the owner's
    side (`confirmations.automatic = 'checks_passed'`), which releases the money once both sides have confirmed. Otherwise the owner
    decides. **3 days** after delivery without an answer (`AUTO_APPROVE_DAYS`, Take-Rate §5.11) `jobs.autoApprove` confirms each side that
-   has not, marked `no_answer`, ticks its checks, and the money is released as the fee rules say (unchanged); both sides are told. A
+   has not, marked `no_answer`, ticks its checks, and the money is released as the fee rules say (unchanged); both sides are told, in
+   words that follow the hold: released, never paid in, or none held. A
    dispute raised in time stops it.
 
 ## What is not built, and why

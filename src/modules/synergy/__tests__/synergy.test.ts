@@ -6,17 +6,19 @@ import { knownThrough, knownHelpers, firstLooksOf, newLinksFor } from "@/core/sy
 import { seedTaxonomy } from "../../../../db/seed/system/taxonomy";
 import { seedSynergy } from "../../../../db/seed/system/synergy";
 import { refreshLinks, learnSupply, markResults } from "../jobs";
+import { factsOf } from "../facts";
 import "../events";
 import "../mail";
 import "@/modules/projects/jobs";
 import { enqueue, runOnce } from "@/core/jobs";
+import { render } from "@/core/ports/mailer";
 import { askersOf } from "@/modules/jobs/shortlist-queries";
 import { knownFor, linksTo } from "@/modules/jobs/route-queries";
 import { briefLines } from "@/modules/projects/brief-queries";
 import { linksList, linksWith, capitalMatches, lifeMatches, connectionWith, privateLinks, helpersForProject, addTarget } from "../queries";
 import { addSomeone, removeAdded } from "../acts/add";
 import { markLink, reveal, introduce } from "../acts/links";
-import { setFactor, setSupply } from "../acts/ops";
+import { setFactor, setSupply, setNeed } from "../acts/ops";
 import { actorFor, makeCompany, makePerson, shows, makeRoom, passInvestorCheck, outbox } from "../../../../tests/setup/helpers";
 
 beforeAll(async () => { await seedTaxonomy(db()); await seedSynergy(db()); });
@@ -258,6 +260,32 @@ describe("Synergy: the rules", () => {
     await learnSupply(db());
     expect(Number((await db().selectFrom("supply_map").select("weight").where("seller", "=", "manufacturing.chemicals").where("buyer", "=", "health.vets").executeTakeFirstOrThrow()).weight)).toBe(w); // nothing new: nothing moves
   });
+
+  it("learning starts from the hand weight once per new receipt, and leaves an operator's value alone (QA 18 Dec E-SY3)", async () => {
+    // @spec Checklist 90 · learning the supply map
+    const learn = Number((await db().selectFrom("synergy_factors").select("weight").where("key", "=", "receipts_learn").executeTakeFirstOrThrow()).weight) / 100;
+    const step = (from: number, n: number) => Math.round((from + learn * (Math.min(3, 1 + Math.log2(1 + n)) - from)) * 100) / 100;
+    const need = () => db().selectFrom("industry_field_needs").select(["weight", "receipts"]).where("industry", "=", "farming.fishing").where("field_id", "=", "LG").executeTakeFirstOrThrow();
+    const line = () => db().selectFrom("supply_map").select(["weight", "receipts"]).where("seller", "=", "home.removals").where("buyer", "=", "farming.fishing").executeTakeFirstOrThrow();
+    await db().insertInto("industry_field_needs").values({ industry: "farming.fishing", field_id: "LG", weight: "1", hand_weight: "1", source: "hand" }).execute();
+    await db().insertInto("supply_map").values({ seller: "home.removals", buyer: "farming.fishing", weight: "1", hand_weight: "1", source: "hand" }).execute();
+    const s = await company("Boat Movers", { industry: "home.removals" }); const b = await company("Harbour Fish", { industry: "farming.fishing" });
+    await openJob(b, "LG", "Move the nets", { state: "confirmed", holder: s.co.id });
+    await learnSupply(db());
+    expect([Number((await need()).weight), (await need()).receipts]).toEqual([step(1, 1), 1]);
+    await db().updateTable("supply_map").set({ weight: "7" }).where("seller", "=", "home.removals").where("buyer", "=", "farming.fishing").execute();
+    await learnSupply(db()); await learnSupply(db());
+    expect(Number((await need()).weight)).toBe(step(1, 1)); // no new receipt: nothing moves, however often it runs
+    await openJob(b, "LG", "Move the boats", { state: "confirmed", holder: s.co.id });
+    await learnSupply(db());
+    expect(Number((await need()).weight)).toBe(step(1, 2)); // from the hand weight, not the last value
+    expect(Number((await line()).weight)).toBe(step(1, 2));
+    const op = await makePerson({ operator: true }); const opActor = await actorFor(op.id);
+    shows(await setNeed({ industry: "farming.fishing", fieldId: "LG", weight: 2.5 }, { actor: opActor }));
+    await openJob(b, "LG", "Move the crates", { state: "confirmed", holder: s.co.id });
+    await learnSupply(db());
+    expect(Number((await need()).weight)).toBe(2.5);
+  });
 });
 
 describe("Synergy: where it shows", () => {
@@ -276,6 +304,9 @@ describe("Synergy: where it shows", () => {
     const theirs = await connectionWith(them.actor, me.co.id);
     expect(theirs?.theyAdded).toBe(true);
     expect(theirs?.added).toBeNull(); // the note is never shown to them
+    const facts = await factsOf(db()); // who knows whom is the adder's side only (QA 18 Dec N9)
+    expect(facts.get(me.co.id)?.known.has(them.co.id)).toBe(true);
+    expect(facts.get(them.co.id)?.known.has(me.co.id)).toBe(false);
     expect((await knownThrough(db(), me.co.id, [them.co.id])).get(them.co.id)).toMatchObject({ added: true, metAt: "Coffee fair 2023" }); // the shortlist and routing read it
     expect((await addSomeone({ handle: me.co.handle }, { actor: me.actor })).ok).toBe(false); // not yourself
     expect((await addSomeone({ handle: "no-such-handle-x" }, { actor: me.actor })).ok).toBe(false);
@@ -287,6 +318,9 @@ describe("Synergy: where it shows", () => {
     const me = await company("Inviter Co");
     shows(await addSomeone({ name: "Sam Field", email: "sam.field@example.test", metAt: "A meetup" }, { actor: me.actor }));
     expect((await outbox("sam.field@example.test")).map((m) => m.template)).toEqual(["synergy-invite"]);
+    const invite = (await outbox("sam.field@example.test"))[0]!; // the met-at note is the adder's alone (QA 18 Dec E-SY2)
+    expect(invite.data).not.toHaveProperty("metAt");
+    expect(render({ to: invite.to_email, template: invite.template, data: { ...(invite.data as Record<string, unknown>), metAt: "A meetup" } }).text).not.toContain("A meetup");
     expect((await addSomeone({ name: "Sam Field", email: "sam.field@example.test" }, { actor: me.actor })).ok).toBe(false);
     expect((await addSomeone({ name: "No Way" }, { actor: me.actor })).ok).toBe(false); // an email or a link is needed
     const sam = await makePerson({ email: "sam.field@example.test" });
@@ -297,6 +331,24 @@ describe("Synergy: where it shows", () => {
     expect(row.claimed_at).toBeTruthy();
     const id = (await db().selectFrom("synergy_added").select("id").where("owner_company_id", "=", me.co.id).executeTakeFirstOrThrow()).id;
     shows(await removeAdded({ id }, { actor: me.actor }));
+  });
+
+  it("an email never says which company is behind it: a member is invited like anyone, and linked once they add the adder back", async () => {
+    // @spec Checklist 93.1 · invite by email (QA 18 Dec H4)
+    const me = await company("Asker Co"), them = await company("Hidden Labs");
+    const email = (await db().selectFrom("persons").select("email").where("id", "=", them.p.id).executeTakeFirstOrThrow()).email.toLowerCase();
+    const r = await addSomeone({ name: "Amara", email }, { actor: me.actor });
+    expect(r.ok && r.says).toBe("Added Amara and sent them an invite. When they join, what you could do together shows here.");
+    const row = await db().selectFrom("synergy_added").select(["added_company_id"]).where("owner_company_id", "=", me.co.id).executeTakeFirstOrThrow();
+    expect(row.added_company_id).toBeNull();
+    const mail = (await outbox(email)).at(-1)!;
+    expect(mail.template).toBe("synergy-invite");
+    expect((mail.data as { addBack?: string }).addBack).toBe(me.co.handle);
+    shows(await addSomeone({ handle: me.co.handle! }, { actor: them.actor }));
+    const claimed = await db().selectFrom("synergy_added").select(["added_company_id", "claimed_at"]).where("owner_company_id", "=", me.co.id).executeTakeFirstOrThrow();
+    expect(claimed.added_company_id).toBe(them.co.id);
+    expect(claimed.claimed_at).toBeTruthy();
+    expect(await addSomeone({ name: "Me", email: me.actor.email }, { actor: me.actor })).toMatchObject({ ok: false, code: "self" });
   });
 
   it("projects: on each brick, the people the owner already knows who could do it", async () => {

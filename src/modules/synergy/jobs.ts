@@ -135,18 +135,18 @@ export async function learnSupply(q: Q): Promise<{ moved: number }> {
   const step = (from: number, n: number) => Math.round((from + learn * (target(n) - from)) * 100) / 100;
   let moved = 0;
   for (const p of pairs.rows) {
-    const was = await q.selectFrom("supply_map").select(["weight", "receipts"]).where("seller", "=", p.seller).where("buyer", "=", p.buyer).executeTakeFirst();
-    if (was && was.receipts === p.n) continue;
-    if (was) await q.updateTable("supply_map").set({ weight: String(step(Number(was.weight), p.n)), receipts: p.n, updated_at: new Date() }).where("seller", "=", p.seller).where("buyer", "=", p.buyer).execute();
+    const was = await q.selectFrom("supply_map").select(["hand_weight", "receipts", "source"]).where("seller", "=", p.seller).where("buyer", "=", p.buyer).executeTakeFirst();
+    if (was && (was.receipts === p.n || was.source === "operator")) continue;
+    if (was) await q.updateTable("supply_map").set({ weight: String(step(Number(was.hand_weight ?? 0), p.n)), receipts: p.n, updated_at: new Date() }).where("seller", "=", p.seller).where("buyer", "=", p.buyer).execute();
     else await q.insertInto("supply_map").values({ seller: p.seller, buyer: p.buyer, weight: String(step(0, p.n)), receipts: p.n, source: "receipts", why: "paid on Pantara" }).execute();
     moved++;
   }
   for (const r of needs.rows) {
-    const was = await q.selectFrom("industry_field_needs").select(["weight"]).where("industry", "=", r.industry).where("field_id", "=", r.field_id).executeTakeFirst();
-    const to = step(was ? Number(was.weight) : 0, r.n);
-    if (was && Number(was.weight) === to) continue;
-    await q.insertInto("industry_field_needs").values({ industry: r.industry, field_id: r.field_id, weight: String(to), source: "receipts", why: "bought on Pantara" })
-      .onConflict((oc) => oc.columns(["industry", "field_id"]).doUpdateSet({ weight: String(to), updated_at: new Date() })).execute();
+    const was = await q.selectFrom("industry_field_needs").select(["hand_weight", "receipts", "source"]).where("industry", "=", r.industry).where("field_id", "=", r.field_id).executeTakeFirst();
+    if (was && (was.receipts === r.n || was.source === "operator")) continue;
+    const to = String(step(Number(was?.hand_weight ?? 0), r.n));
+    await q.insertInto("industry_field_needs").values({ industry: r.industry, field_id: r.field_id, weight: to, receipts: r.n, source: "receipts", why: "bought on Pantara" })
+      .onConflict((oc) => oc.columns(["industry", "field_id"]).doUpdateSet({ weight: to, receipts: r.n, updated_at: new Date() })).execute();
     moved++;
   }
   return { moved };

@@ -170,6 +170,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   /** what this conversation is for, when the member said */ goal?: Goal | null;
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
+  /** every template a tile in the ideas ring may open, the starters included (QA 16 Dec 6) */ flowCards?: TemplateCard[];
   /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
   /** the business memory: the founder's own words from earlier conversations (Checklist 26) */ memory?: FounderFacts;
   /** the next turn's context as the server assembles it (loop.ts contextFor) */ meter?: ContextMeter | null;
@@ -737,7 +738,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
                 )} />}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
-                : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => { const asks = o.template ? p.templates?.find((t) => t.label === o.template && t.questions.length) : undefined; if (asks) setFlowCard(asks); else void send(o.say ?? o.label, o.template); }} />}
+                : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => { const asks = ringCard(o, p.flowCards ?? p.templates); if (asks) setFlowCard(asks); else void send(o.say ?? o.label, o.template); }} />}
             </div>
             </div>
           ) : (
@@ -811,6 +812,9 @@ const ORBIT = 9, TURN_MS = 2800;
  *  is large and readable, the rest ride behind it smaller and fainter; it turns on its own, and stops under the pointer, on focus or while
  *  typing. A side tile turns to the front; the front one starts the conversation. Arrows and dots step it; reduced motion shows the front
  *  tile still. Carry on is pinned above it. No outline round the ellipse, and the front tile's arrow moves on hover (Kirill 2026-11-22). */
+/** The template a ring tile opens with its questions, the starters' too; none sends the tile as a message (QA 16 Dec 6, design/32). */
+export const ringCard = (o: Pick<Opening, "template">, cards: TemplateCard[] = []): TemplateCard | undefined => (o.template ? cards.find((t) => t.label === o.template && t.questions.length) : undefined);
+
 export function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
   const pinned = pool.filter((o) => o.href), ring = pool.filter((o) => !o.href).slice(0, ORBIT);
   const [front, setFront] = useState(0);

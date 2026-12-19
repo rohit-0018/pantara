@@ -3,6 +3,7 @@
 // when the buyer cancelled alone, all of it when both agreed (money/events.ts → cancelKeepFee). The worker cancelling is jobs.handBack,
 // which returns everything, fee included. A job paid in the USDC escrow is refused here: the contract settles a payee share and a fee, not
 // a fee kept from money going back, so an operator settles it (design/DEVIATIONS 2026-12-09).
+import { z } from "zod";
 import { notifyCompany } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -39,15 +40,19 @@ async function feeKept(tx: Tx, jobId: string): Promise<boolean> {
 
 const lock = (tx: Tx, id: string) => tx.selectFrom("jobs").select(["id", "code", "title", "state", "company_id", "holder_company_id", "cancel_asked_by"]).where("id", "=", id).forUpdate().executeTakeFirst();
 
+/** `__unpaid` is an undo of Pantara AI's approval from its log: it runs only while no money is held (QA 18 Dec E-AG2). */
+export const CancelInput = ReasonInput.extend({ __unpaid: z.literal(true).optional() });
+
 /** The buyer cancels a taken job alone, before delivery. */
 export const cancelJob = defineAct({
   name: "jobs.cancel",
-  input: ReasonInput,
+  input: CancelInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const found = await lock(tx, input.jobId);
     if (found) may(actor, "job.poster", { companyId: found.company_id });
     const job = await cancellable(tx, found);
+    if (input.__unpaid && await tx.selectFrom("holds").select("id").where("job_id", "=", job.id).where("state", "in", ["held", "frozen"]).executeTakeFirst()) throw new Refused("The money is held now, so this approval is no longer undone from the log. Cancel the job from its page if you still want to.", "held");
     const kept = await feeKept(tx, job.id);
     const ev = await end(tx, job, "poster", input.reason, emit);
     await notifyCompany(tx, job.holder_company_id!, { names: [actor.companyName], category: "jobs", kind: "job.cancelled", title: `${actor.companyName ?? "The poster"} cancelled ${job.code} · ${job.title.slice(0, 40)}`, body: `${input.reason}${kept ? " Half of Pantara's fee on what was paid in comes to you." : ""}`, href: `/jobs/${job.code}`, eventId: ev.id });

@@ -52,6 +52,19 @@ onEvent("job.posted", "synergy.firstLook", async (e, t) => {
   }
 });
 
+// a member added by email adds the adder back: the adder's row by that email now points at them (QA 18 Dec H4)
+onEvent("synergy.added", "synergy.claimByAddBack", async (e, t) => {
+  if (!e.actorPersonId || !e.actorCompanyId || e.subjectId === e.actorCompanyId) return;
+  const p = await t.selectFrom("persons").select(["email", "name"]).where("id", "=", e.actorPersonId).executeTakeFirst();
+  if (!p) return;
+  if (await t.selectFrom("synergy_added").select("id").where("owner_company_id", "=", e.subjectId).where("added_company_id", "=", e.actorCompanyId).where("removed_at", "is", null).executeTakeFirst()) return;
+  const rows = await t.updateTable("synergy_added").set({ added_company_id: e.actorCompanyId, added_person_id: e.actorPersonId, claimed_at: new Date() })
+    .where(sql<boolean>`lower(email) = lower(${p.email})`).where("owner_company_id", "=", e.subjectId).where("added_company_id", "is", null).where("removed_at", "is", null)
+    .returning("owner_company_id").execute();
+  for (const r of rows) await notifyCompany(t, r.owner_company_id, { category: "links", kind: "synergy.joined", title: `${p.name ?? "Someone you added"} added you back`, body: "See what you could do together.", href: "/network/links#added", names: [p.name] });
+  if (rows.length) await queueRefresh(t, [e.actorCompanyId, e.subjectId]);
+});
+
 // someone added by email joins: the row points at their company, the member who added them is told, and both are checked again
 onEvent("company.created", "synergy.claimAdded", async (e, t) => {
   if (!e.actorPersonId) return;

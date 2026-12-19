@@ -49,13 +49,20 @@ function saidChoice(step: Step, f: FounderFacts): string | null {
   if (f.time && TIME.test(step.ask)) return /full/i.test(f.time.value) ? one(/full[- ]time/i) : one(/part[- ]time|evening|weekend/i);
   return null;
 }
-/** The founder's sum as whole units, the budget step's value: "£20k" is 20000. */
-export function budgetOf(value: string): number | null {
-  const m = /(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/i.exec(value);
+const SIGN: Record<string, string> = { "£": "GBP", "€": "EUR", "$": "USD", "₹": "INR" };
+const WORD: [RegExp, string][] = [[/\b(inr|rs\.?|rupees?)(?=\W|$)/i, "INR"], [/\b(usd|dollars?)\b/i, "USD"], [/\b(eur|euros?)\b/i, "EUR"], [/\b(gbp|pounds?|quid|sterling)\b/i, "GBP"]];
+/** The founder's sum as whole units and the currency it was said in, kept as said: "£20k" is 20000 GBP, "₹8 lakh" 800000 INR (QA 16 Dec 1). */
+export function budgetOf(value: string): { amount: number; currency?: string } | null {
+  const m = /([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m|lakhs?|lacs?|crores?|cr)?\b/i.exec(value);
   if (!m) return null;
-  const n = Math.round(Number(m[1]!.replace(/,/g, "")) * (/k/i.test(m[2] ?? "") ? 1000 : /m/i.test(m[2] ?? "") ? 1_000_000 : 1));
-  return n > 0 ? n : null;
+  const unit = m[3] ?? "";
+  const amount = Math.round(Number(m[2]!.replace(/,/g, "")) * (/^k$/i.test(unit) ? 1000 : /^m$/i.test(unit) ? 1_000_000 : /^la/i.test(unit) ? 100_000 : /^cr/i.test(unit) ? 10_000_000 : 1));
+  const currency = (m[1] && SIGN[m[1]]) || WORD.find(([re]) => re.test(value))?.[1] || (/^(la|cr)/i.test(unit) ? "INR" : undefined);
+  return amount > 0 ? { amount, ...(currency && { currency }) } : null;
 }
+/** A budget answer: whole units, then the currency when the founder said one ("20000 GBP"); a band is whole units alone. */
+const budgetAnswerOf = (v: unknown): { amount: number; currency?: string } | null => { const m = typeof v === "string" ? /^(\d+)(?: ([A-Z]{3}))?$/.exec(v.trim()) : null; return m && Number(m[1]) > 0 ? { amount: Number(m[1]), ...(m[2] && { currency: m[2] }) } : null; };
+const SYMBOL: Record<string, string> = { GBP: "£", EUR: "€", USD: "$", INR: "₹" };
 
 /** The founder's own words first (Checklist 26) and about five questions (Checklist 27): every step their words settle is answered and not
  *  asked, the first five of the rest are asked, and any past five keep the template as written (or no place, no budget) as an assumption
@@ -63,7 +70,7 @@ export function budgetOf(value: string): number | null {
 export function fitFlow(steps: Step[], f: FounderFacts = {}): { answers: FlowAnswers; from: Record<string, StepFrom>; asked: number[] } {
   const answers = startAnswers(steps); const from: Record<string, StepFrom> = {}; const open: number[] = [];
   steps.forEach((s, i) => {
-    const said = s.kind === "place" ? f.place?.value ?? null : s.kind === "budget" ? (f.money ? budgetOf(f.money.value)?.toString() ?? null : null) : saidChoice(s, f);
+    const said = s.kind === "place" ? f.place?.value ?? null : s.kind === "budget" ? (f.money ? ((x) => (x ? `${x.amount}${x.currency ? ` ${x.currency}` : ""}` : null))(budgetOf(f.money.value)) : null) : saidChoice(s, f);
     if (said) { answers[s.id] = s.multi ? [said] : said; from[s.id] = "said"; } else open.push(i);
   });
   // where and the budget move every price, so they are asked first when not said; the template's own questions fill the rest of the five
@@ -84,21 +91,21 @@ export function choose(step: Step, current: string | string[] | undefined, value
 }
 
 /** An answer as it reads, or null when unsaid. A place is what was typed; several choices are joined. */
-export function answerLabel(step: Step, value: string | string[] | undefined): string | null {
+export function answerLabel(step: Step, value: string | string[] | undefined, /** the company's, for a sum said with none */ currency = "GBP"): string | null {
   if (Array.isArray(value)) { const ls = value.map((v) => step.options.find((o) => o.value === v)?.label).filter(Boolean); return ls.length ? ls.join(", ") : null; }
   const v = value?.trim();
-  if (step.kind === "budget") return value === undefined ? null : step.options.find((o) => o.value === value)?.label ?? (Number(value) > 0 ? `£${Number(value).toLocaleString("en-GB")}` : null); // a founder's own sum is not one of the bands
+  if (step.kind === "budget") { if (value === undefined) return null; const band = step.options.find((o) => o.value === value)?.label; if (band) return band; const own = budgetAnswerOf(value); const cur = own?.currency ?? currency; return own ? `${SYMBOL[cur] ?? `${cur} `}${own.amount.toLocaleString("en-GB")}` : null; } // a founder's own sum, in the currency they said
   if (!v) return null;
   if (step.kind === "place") return v.slice(0, 80);
   return step.options.find((o) => o.value === v)?.label ?? null;
 }
 
 /** What the server is sent: the template's own answers, where, and the budget in whole pounds (none when not known). */
-export function requestOf(steps: Step[], answers: FlowAnswers): { answers: Record<string, string | string[]>; place?: string; budget?: number } {
+export function requestOf(steps: Step[], answers: FlowAnswers): { answers: Record<string, string | string[]>; place?: string; budget?: number; budgetCurrency?: string } {
   const own = Object.fromEntries(steps.filter((s) => s.own && answers[s.id] !== undefined).map((s) => [s.id, answers[s.id]!]));
   const place = typeof answers[PLACE.id] === "string" ? (answers[PLACE.id] as string).trim().slice(0, 80) : "";
-  const budget = Number(answers[BUDGET.id]);
-  return { answers: own, ...(place ? { place } : {}), ...(Number.isFinite(budget) && budget > 0 ? { budget } : {}) };
+  const budget = budgetAnswerOf(answers[BUDGET.id]);
+  return { answers: own, ...(place ? { place } : {}), ...(budget ? { budget: budget.amount, ...(budget.currency && { budgetCurrency: budget.currency }) } : {}) };
 }
 
 /** How many jobs the template makes with these answers (design/32): its rows less every row a picked choice takes out, plus the rows they add. */

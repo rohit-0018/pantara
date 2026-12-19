@@ -23,6 +23,7 @@ import { StudioDock } from "@/modules/agent/ui/StudioDock";
 import { ResizeGrip } from "@/modules/agent/ui/projectParts";
 import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
 import { dockStudioAction } from "@/app/_actions/agent";
+import { guideFor } from "@/modules/assistant/guide";
 
 const DOCK_KEY = "pantara.dock.w", DOCK_MIN = 340, DOCK_DEFAULT = 420;
 const dockMax = () => (typeof window === "undefined" ? 900 : Math.max(DOCK_MIN, Math.round(window.innerWidth * 0.6)));
@@ -66,8 +67,8 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   // in the Studio it is the Studio Assistant, and its box asks anything (client call 2026-11-07, 20:25); elsewhere it is plain Ask
   const title = record ? "Studio" : studio ? "Studio Assistant" : "Assistant"; // the Studio itself for one who may act (design/34 cycle 3)
   // a page with its own conversation names it (a plan: DockThread, Checklist 33): the Dock opens on it, so the plan's chat goes on there
-  const [bound, setBound] = useState<{ id: string | null; name: string } | null>(null);
-  const name = bound?.name ?? place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
+  const [bound, setBound] = useState<{ id: string | null; name: string } | null | undefined>(undefined); // undefined: the page not read yet
+  const name = bound?.name ?? guideFor(path)?.name ?? place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page"; // the guide's own matcher first, as RailNav: a job page is not "Edit a job" (QA 17 Dec)
   // one who may act for a company asks the Studio itself here (design/34 cycle 3); anyone else keeps the free help about the page
   const [studioOf, setStudioOf] = useState<Awaited<ReturnType<typeof dockStudioAction>>>(null);
   const [session, setSession] = useState(0);
@@ -78,10 +79,13 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     return () => clearTimeout(t);
   }, [open, path]);
   const [studioFor, setStudioFor] = useState<string | null | undefined>(undefined); // which conversation studioOf was read for
-  useEffect(() => {
+  const asked = useRef<string | null | undefined>(undefined);
+  useEffect(() => { // QA 17 Dec P145-15: one read per conversation, once the page is read, never a second while the first is out
     const want = bound?.id ?? null;
-    if (open && record && (!studioOf || studioFor !== want)) void dockStudioAction(want).then((s) => { setStudioOf(s); setStudioFor(want); });
-  }, [open, record, studioOf, studioFor, bound]);
+    if (!open || !record || bound === undefined || asked.current === want) return;
+    asked.current = want;
+    void dockStudioAction(want).then((s) => { setStudioOf(s); setStudioFor(want); if (!s) asked.current = undefined; }, () => { asked.current = undefined; }); // a failed read is asked again
+  }, [open, record, bound]);
 
   // the event may carry a question (the inbox's @pantara, Kirill 2026-11-27): the panel opens and asks it about this page, through the
   // newest send (kept in a ref, so the listener added once always reaches it)

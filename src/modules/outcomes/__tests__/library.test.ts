@@ -27,6 +27,15 @@ describe("the library's figures, pure", () => {
     expect(figureOf(5n, FEW, "x")).toEqual({ value: 5n, n: 3, thin: false, source: "x" });
   });
 
+  it("the accounts' sales are said only from three businesses, not three outcomes of one (QA 18 Dec E-OUT2)", () => {
+    // @spec Checklist 72 · accounts only in figures of three businesses or more
+    const key = { fieldId: "PR", typeCode: "audit", doer: "people" as const, currency: "GBP" };
+    const one = statOf(key, [777, 777, 777].map((s) => row({ salesPerMonth: s, salesOf: "biz-a" })));
+    expect(one).toMatchObject({ n: 3, accountsN: 1, salesP50: null });
+    const three = statOf(key, ["biz-a", "biz-b", "biz-c"].map((b, i) => row({ salesPerMonth: 100 * (i + 1), salesOf: b })));
+    expect(three).toMatchObject({ accountsN: 3, salesP50: 200 });
+  });
+
   it("three or more give the real cost, time, checks passed and result, by field and type and by field alone", () => {
     // @spec Checklist 72 · per field and job type: real cost, time, result
     const rows = [
