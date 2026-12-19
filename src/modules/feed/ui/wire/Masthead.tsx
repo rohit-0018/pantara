@@ -39,7 +39,7 @@ export function Masthead({ lens, counts, fields, follows, canFollow, gate, stick
             </Link>
           ))}
           {/* the menu hangs off the bar, so it is not clipped by the row and lines up with its right edge */}
-          <details className="group flex-1 min-w-0 [&>summary::-webkit-details-marker]:hidden">
+          <details className="group flex-1 min-w-0 max-sm:flex-auto [&>summary::-webkit-details-marker]:hidden">
             <summary className="wire-tab list-none" aria-current={lens.kind === "field" ? "page" : undefined}>
               <span className="wire-tab-label"><span className="truncate">{lens.kind === "field" ? fieldName(lens.fieldId) : "By field"}</span><svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 transition-transform group-open:rotate-180"><path d="m6 9 6 6 6-6" /></svg></span>
             </summary>

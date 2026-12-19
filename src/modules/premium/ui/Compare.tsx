@@ -49,7 +49,7 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
   const still = !!useReducedMotion();
   const [only, setOnly] = useState(false); // only the rows the plans differ on
   const [col, setCol] = useState<string | null>(null); // the plan pointed at: its column tinted in its colour
-  const cell = (code: string) => `px-4 py-3.5 text-center align-middle ${code === mine ? "compare-mine" : ""}`;
+  const cell = (code: string) => `max-sm:text-[11.5px] px-0 sm:px-1 md:px-4 py-3.5 text-center align-middle ${code === mine ? "compare-mine" : ""}`;
   const tint = (code: string) => (code === col ? { "--col": planHue(code).solid } as React.CSSProperties : undefined);
   const point = (code: string) => ({ onPointerEnter: () => setCol(code), "data-col": code === col || undefined });
   const rise = (i: number) => (still ? {} : { initial: { y: 18 }, whileInView: { y: 0 }, viewport: { once: true, margin: "-20px" }, transition: { duration: 0.6, ease: EASE, delay: Math.min(i, 8) * 0.05 } });
@@ -72,18 +72,19 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
         </div>
         {/* relative: the cells' screen-reader words are placed inside this box, so on a phone the columns scrolled out of view never widen the page */}
         <div role="region" aria-label="The plans compared" tabIndex={0} className="relative rounded-[24px] bg-surface border border-line overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <table className="w-full min-w-[620px] border-collapse text-[14px]" onPointerLeave={() => setCol(null)}>
+          {/* on a phone the four columns share the card's width, so every plan is in view at once with nothing to slide */}
+          <table className="w-full table-fixed sm:min-w-[440px] md:min-w-[620px] md:table-auto border-collapse text-[12.5px] sm:text-[13.5px] md:text-[14px]" onPointerLeave={() => setCol(null)}>
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className="compare-first text-left px-5 py-4 w-[40%]"><span className="sr-only">What you get</span></th>
+                <th scope="col" className="compare-first text-left pl-2.5 pr-0 sm:pl-3 sm:pr-1 md:px-5 py-4 w-[90px] sm:w-[128px] md:w-[40%]"><span className="sr-only">What you get</span></th>
                 {plans.map((p, i) => {
                   const h = planHue(p.code);
                   return (
                     <th key={p.code} scope="col" className={`compare-col ${cell(p.code)} py-5`} style={tint(p.code)} {...point(p.code)}>
                       <m.span className="inline-flex flex-col items-center gap-2" {...rise(i)}>
-                        <span className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">{p.name}</span>
-                        {PLAN_LEAD[p.code] && <span className="text-[12px] font-semibold" style={{ color: h.deep }}>{PLAN_LEAD[p.code]!.text}</span>}
-                        {p.code === mine && <span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">Your plan</span>}
+                        <span className="font-display font-[800] text-[15px] sm:text-[18px] tracking-[-0.02em] text-ink">{p.name}</span>
+                        {PLAN_LEAD[p.code] && <span className="text-[11.5px] sm:text-[12px] leading-tight font-semibold" style={{ color: h.deep }}>{PLAN_LEAD[p.code]!.text}</span>}
+                        {p.code === mine && <span className="rounded-full bg-ink text-paper px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-semibold whitespace-nowrap">Your plan</span>}
                       </m.span>
                     </th>
                   );
@@ -93,7 +94,7 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
             {shown.map((g) => (
               <tbody key={g.name}>
                 <tr>
-                  <th scope="rowgroup" colSpan={plans.length + 1} className="compare-first text-left px-5 pt-6 pb-2 text-[13px] font-semibold text-ink-3">
+                  <th scope="rowgroup" colSpan={plans.length + 1} className="compare-first text-left px-3 md:px-5 pt-6 pb-2 text-[13px] font-semibold text-ink-3">
                     <m.span className="inline-block" {...(still ? {} : { initial: { x: -14 }, whileInView: { x: 0 }, viewport: { once: true, margin: "-20px" }, transition: { duration: 0.6, ease: EASE } })}>{g.name}</m.span>
                   </th>
                 </tr>
@@ -101,7 +102,7 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
                   const diff = differs(r.cells);
                   return (
                     <m.tr key={r.label} data-same={diff ? undefined : ""} className="compare-row border-t border-line-2 transition-colors hover:bg-[color:var(--tint-brand)]" {...rise(ri + 1)}>
-                      <th scope="row" className={`compare-first text-left px-5 py-3.5 ${diff ? "font-semibold text-ink" : "font-normal text-ink-3"}`}>{r.label}{!diff && <span className="sr-only">, the same on every plan</span>}</th>
+                      <th scope="row" className={`compare-first text-left max-sm:text-[12px] pl-2.5 pr-0 sm:pl-3 sm:pr-1 md:px-5 py-3.5 ${diff ? "font-semibold text-ink" : "font-normal text-ink-3"}`}>{r.label}{!diff && <span className="sr-only">, the same on every plan</span>}</th>
                       {r.cells.map((c, i) => <td key={plans[i]!.code} className={`compare-col ${cell(plans[i]!.code)}`} style={tint(plans[i]!.code)} {...point(plans[i]!.code)}><Mark cell={c} code={plans[i]!.code} at={i} still={still} up={diff && adds(r.cells, i)} /></td>)}
                     </m.tr>
                   );

@@ -40,8 +40,8 @@ export function Room({ rooms, landing }: { rooms: RoomRow[]; landing: Landing[] 
             {landing.slice(0, 3).map((l) => (
               <li key={l.code} className="bg-surface grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-2.5 min-w-0">
                 <span className="grid min-w-0">
-                  <Link href={`/jobs/${l.code}`} className="text-[13.5px] font-semibold text-ink truncate hover:underline underline-offset-2">{l.title}</Link>
-                  <span className="text-[12.5px] text-ink-2 truncate first-letter:uppercase">{WAITS[l.waits]}{day(l.due) ? ` (due ${day(l.due)})` : ""}</span>
+                  <Link href={`/jobs/${l.code}`} className="text-[13.5px] font-semibold text-ink sm:truncate hover:underline underline-offset-2">{l.title}</Link>
+                  <span className="text-[12.5px] text-ink-2 sm:truncate first-letter:uppercase">{WAITS[l.waits]}{day(l.due) ? ` (due ${day(l.due)})` : ""}</span>
                 </span>
                 <b className="text-[14px] font-[800] text-verified-deep tabular-nums">{fmt(l.amount, l.currency)}</b>
               </li>

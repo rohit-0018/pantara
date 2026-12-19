@@ -100,8 +100,8 @@ export function InOut({ d, tz }: { d: MoneyBoard; tz: Fmt | string }) {
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={ARROW[r.sign]} /></svg>
                 </span>
                 <span className="grid gap-0.5 min-w-0">
-                  <span className="text-[14.5px] font-semibold text-ink truncate">{r.title}</span>
-                  <span className="text-[12.5px] text-ink-2 truncate">{fmtDate(r.at, tz)} · {r.who}{r.invoice ? <> · invoice {r.invoice}</> : ""}</span>
+                  <span className="text-[14.5px] font-semibold text-ink sm:truncate">{r.title}</span>
+                  <span className="text-[12.5px] text-ink-2 sm:truncate">{fmtDate(r.at, tz)} · {r.who}{r.invoice ? <> · invoice {r.invoice}</> : ""}</span>
                 </span>
                 <span className="text-right shrink-0" style={{ color: r.sign === "out" ? "var(--color-ink-2)" : "var(--color-verified-deep)" }}>
                   <span className="text-[15px] font-bold">{r.sign === "out" ? "−" : "+"}</span><Money minor={r.amount} currency={r.currency} size={17} weight={800} exact tone="currentColor" />

@@ -62,7 +62,7 @@ export function CompanyCard({ c, hue, acting, gate, listed, openJobs, lean = fal
               <FieldMark id={id} name={hue[id].name} hue={{ solid: hue[id].hue_solid, room: hue[id].hue_room, deep: hue[id].hue_deep }} size={20} />{hue[id].name}
             </span>
           ))}
-          {c.wanted.filter((id) => !c.fields.includes(id)).map((id) => hue[id] && <span key={id} className="inline-flex items-center h-7 px-2.5 rounded-full border border-dashed border-line text-[12px] font-semibold text-ink-2 whitespace-nowrap">wants {hue[id].name}</span>)}
+          {c.wanted.filter((id) => !c.fields.includes(id)).map((id) => hue[id] && <span key={id} className="inline-flex items-center min-h-7 max-w-full py-1 px-2.5 rounded-[14px] border border-dashed border-line text-[12px] leading-snug font-semibold text-ink-2">wants {hue[id].name}</span>)}
         </div>
       )}
       {c.headline && <p className="text-[14px] leading-[1.45] line-clamp-2">{c.headline}</p>}

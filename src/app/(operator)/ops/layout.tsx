@@ -1,10 +1,9 @@
 // Operator surfaces: 404 for anybody who is not an operator (SPEC §Administration · 8, U6).
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
-import { Meta } from "@/ui/prim";
 import { isDbDown } from "@/core/db/down";
 import { DbDown, dbDownCode } from "@/ui/DbDown";
+import { OpsNav } from "./OpsNav";
 import "./ops.css";
 
 // never indexed, and not named in robots.txt either: a Disallow line would tell the world the address (26 C-29; SPEC L523)
@@ -19,10 +18,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   if (!actor?.operator) notFound();
   return (
     <div className="grid gap-5 pt-2 ops-shell">
-      <nav className="flex gap-2 flex-wrap items-center text-[12.5px] rise-stagger">
-        <Meta className="mr-2">Operator</Meta>
-        {PAGES.map(([p, label]) => <Link key={p} href={`/ops/${p}`} className="ops-chip rounded-full px-3 py-1">{label}</Link>)}
-      </nav>
+      <OpsNav pages={PAGES} />
       {children}
     </div>
   );

@@ -333,6 +333,8 @@ select.select[aria-expanded="true"] { border-color: var(--color-ink); }
 
 h1, h2, h3, h4 { font-weight: 650; letter-spacing: -0.022em; text-wrap: balance; margin: 0; }
 p { text-wrap: pretty; margin: 0; }
+/* The line under a page's title: the reset above outranks its own mt-*, so on 24 pages it sat against the title's descenders. */
+h1 + p:is(.mt-2, .mt-3, .mt-4) { margin-top: 12px; }
 /* In @layer base so a `text-*` utility on a link still wins: an unlayered rule outranks every
    layered utility, and this one silently turned every coloured link back to its parent's ink. */
 @layer base { a { color: inherit; text-decoration: none; } }

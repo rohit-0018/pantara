@@ -36,11 +36,12 @@ export function JobShell({ seq, at, title, lead, meta, price, spine, children }:
           <span className="font-mono text-[11.5px] text-ink-3 tabular-nums text-right">{seq}</span>
           {lead}
           <span className="grid gap-1 min-w-0">
-            <span className={`text-[14.5px] font-semibold leading-[1.25] line-clamp-2 break-words ${typed !== null && !typed.trim() ? "text-ink-3 line-through" : ""}`}>{shown}</span>
-            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">{meta}{edited && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-ink">edited</span>}</span>
+            <span className={`text-[14.5px] font-semibold leading-[1.25] sm:line-clamp-2 break-words ${typed !== null && !typed.trim() ? "text-ink-3 line-through" : ""}`}>{shown}</span>
+            {/* a long field name ("Servers and infrastructure, including nodes") wraps inside its chip on a phone, never past the row */}
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 [&>span]:max-w-full [&>span]:!whitespace-normal [&>span]:!h-auto [&>span]:min-h-6 [&>span]:py-0.5 [&>span]:leading-snug">{meta}{edited && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-ink">edited</span>}</span>
           </span>
         </button>
-        <div className="min-w-0 col-span-2 row-start-2 pl-[68px] pb-3 md:col-span-1 md:col-start-2 md:row-start-1 md:p-0">{price}</div>
+        <div className="min-w-0 col-span-2 row-start-2 pl-[82px] pb-3 md:col-span-1 md:col-start-2 md:row-start-1 md:p-0">{price}</div>
         <button type="button" tabIndex={-1} aria-hidden onClick={() => setOpen(!open)} className="col-start-2 row-start-1 md:col-start-3 size-7 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink motion-safe:transition-colors"><Icon name="chevron" size={14} className="pj-chev" /></button>
       </div>
       <div id={body} className="pj-body" inert={!open}>

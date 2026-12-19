@@ -403,7 +403,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                     const both = (c.holder && c.poster) || closedTicks, one = !both && (c.holder || c.poster);
                     // one side's tick as a chip: its mark, its name, and when it ticked (and who, to the two parties) or that it has not yet
                     const side = (t: typeof c.holder, who: string, handle: string | null, logo: string | null | undefined) => (
-                      <span className="inline-flex items-center gap-1.5 min-w-0 h-7 pl-1 pr-2.5 rounded-full bg-sunk text-[12px]">
+                      // on a phone the tick wraps under the name inside its chip instead of running out of it
+                      <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full h-7 pl-1 pr-2.5 rounded-full bg-sunk text-[12px] max-sm:flex-wrap max-sm:h-auto max-sm:min-h-7 max-sm:py-1 max-sm:gap-y-0.5 max-sm:rounded-[14px]">
                         {handle ? <CompanyMark handle={handle} logo={logo} size={20} /> : <span className="size-5" />}
                         <span className="font-semibold text-ink truncate max-w-[16ch]">{who}</span>
                         {t || closedTicks
@@ -439,7 +440,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   that side, and the two together close the job and release what is held */}
               {job.holder_name && !["handed_back", "withdrawn", "expired"].includes(job.state) && (() => {
                 const sign = (t: typeof holderTick, who: string, handle: string | null, logo: string | null | undefined) => (
-                  <span className="inline-flex items-center gap-2 h-9 pl-1.5 pr-3 rounded-full bg-sunk text-[13px] min-w-0">
+                  <span className="inline-flex items-center gap-2 h-9 pl-1.5 pr-3 rounded-full bg-sunk text-[13px] min-w-0 max-w-full max-sm:flex-wrap max-sm:h-auto max-sm:min-h-9 max-sm:py-1.5 max-sm:gap-y-0.5 max-sm:rounded-[16px]">
                     {handle ? <CompanyMark handle={handle} logo={logo} size={24} /> : <span className="size-6" />}
                     <span className="font-semibold text-ink truncate max-w-[18ch]">{who}</span>
                     {t ? <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap text-verified-deep"><svg aria-hidden width="12" height="12" viewBox="0 0 12 12"><path d="M2.4 6.2l2.3 2.3L9.6 3.4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>Confirmed {day(t.at)}</span>

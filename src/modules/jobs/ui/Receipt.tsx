@@ -14,7 +14,7 @@ export function ReceiptView({ r, tz, library }: { r: Receipt; tz: Fmt; /** what 
   return (
     <div className="grid gap-4 pt-2 max-w-[760px]">
       <Link href={r.back.href} className="text-[13px] text-ink-2 hover:underline justify-self-start">← {r.back.label}</Link>
-      <header className="grid gap-1">
+      <header className="grid gap-2">
         <span className="text-[12px] font-semibold text-ink-3">Receipt · {r.code}</span>
         <h1 className="font-display font-[800] text-[28px] leading-[1.05] tracking-[-0.03em] text-ink [overflow-wrap:anywhere]">{r.title}</h1>
         <p className="text-[13px] text-ink-2">Started {when(r.postedAt)} · finished {when(r.finishedAt)}</p>

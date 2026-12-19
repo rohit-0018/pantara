@@ -26,7 +26,7 @@ function Fig({ label, value, sub, i, small }: { label: string; value: React.Reac
       <span className="text-[13px] font-semibold text-ink-2">{label}</span>
       <span className="grid gap-0.5 min-w-0">
         <b className={`${FIG} text-ink [overflow-wrap:anywhere] ${small ? "text-[20px] md:text-[22px]" : "text-[24px] md:text-[28px]"}`}>{value}</b>
-        {sub && <span className="text-[12.5px] text-ink-2 truncate">{sub}</span>}
+        {sub && <span className="text-[12.5px] leading-[1.35] text-ink-2 [overflow-wrap:anywhere]">{sub}</span>}
       </span>
     </li>
   );
@@ -45,7 +45,7 @@ export function PlanHead({ plan, shape, cost, costBy, costSplit, budget, action 
         <div className="grid gap-3 min-w-0 flex-1 basis-[420px]">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
             <CutMark state={plan.state} />
-            {from && <span className={`${CHIP} bg-sunk text-ink-2 max-w-full`}><span className="truncate">Trade {from}</span></span>}
+            {from && <span className={`${CHIP} bg-sunk text-ink-2 max-w-full max-sm:!h-auto max-sm:!whitespace-normal max-sm:!rounded-[12px] max-sm:py-1`}><span className="sm:truncate">Trade {from}</span></span>}
           </div>
           {editable
             ? <h1><TitleField value={plan.objective.slice(0, 160)} at={at} /></h1>

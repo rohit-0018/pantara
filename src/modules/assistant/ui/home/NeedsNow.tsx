@@ -32,9 +32,9 @@ export function NeedsNow({ rows }: { rows: Need[] }) {
               <Link href={r.href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 min-w-0 h-full transition-colors duration-200 hover:bg-[color:var(--tint-brand)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none">
                 <span className="grid gap-1 min-w-0">
                   <span className="text-[12.5px] font-semibold" style={{ color: k.ink }}>{k.label}</span>
-                  <span className="text-[14.5px] font-semibold leading-snug text-ink truncate">{r.title}</span>
+                  <span className="text-[14.5px] font-semibold leading-snug text-ink sm:truncate">{r.title}</span>
                   <span className="flex items-center gap-2 min-w-0 text-[12.5px] text-ink-2">
-                    {r.money ? <span className="truncate"><Money minor={r.money.minor} currency={r.money.currency} size={12.5} weight={700} tone="var(--color-ink)" /> {r.what.toLowerCase()}</span> : <span className="truncate">{r.what}</span>}
+                    {r.money ? <span className="sm:truncate"><Money minor={r.money.minor} currency={r.money.currency} size={12.5} weight={700} tone="var(--color-ink)" /> {r.what.toLowerCase()}</span> : <span className="sm:truncate">{r.what}</span>}
                   </span>
                 </span>
                 <span className="flex items-center gap-3 shrink-0">

@@ -25,7 +25,7 @@ export default async function ApiKeys() {
   return (
     <div className="grid gap-5 pt-2 max-w-[760px]">
       <Link href="/settings" className="text-[13px] text-ink-2 hover:underline justify-self-start">← Settings</Link>
-      <header className="grid gap-1">
+      <header className="grid gap-2.5">
         <h1 className="font-display font-[800] text-[28px] leading-[1.05] tracking-[-0.03em] text-ink">Other AI tools</h1>
         <p className="text-[13.5px] text-ink-2">Let an assistant such as Claude or ChatGPT, or your own tool, send work to Pantara for {actor.companyName ?? "your company"} and get the finished work back with its receipt. It can think; Pantara hires, holds the money and checks the work.</p>
       </header>

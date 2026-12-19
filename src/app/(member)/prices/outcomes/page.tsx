@@ -18,7 +18,7 @@ export default async function OutcomesLibrary() {
   return (
     <div className="grid gap-5 pt-2 max-w-[1000px]">
       <Link href="/prices" className="text-[13px] text-ink-2 hover:underline justify-self-start">← Prices</Link>
-      <header className="grid gap-1">
+      <header className="grid gap-2.5">
         <h1 className="font-display font-[800] text-[28px] leading-[1.05] tracking-[-0.03em] text-ink">Outcomes library</h1>
         <p className="text-[13.5px] text-ink-2">What each kind of work really cost, how long it took, which checks passed and what it got, from finished work on Pantara. No business is named. A figure needs three finished jobs before it is shown. The Studio prices from it, Pantara AI shortlists from it, and Ideas suggest from it.</p>
       </header>

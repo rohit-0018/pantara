@@ -153,7 +153,7 @@ export function BrandProjects({ projects, at, gate }: { projects: { id: string; 
   return (
     <div className="flex flex-wrap items-center gap-2 min-w-0">
       {projects.length > 1 && (
-        <nav aria-label="Brands" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto">
+        <nav aria-label="Brands" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:rounded-[22px]">
           {projects.map((p) => <Link key={p.id} href={`/seo/ai?p=${p.id}`} aria-current={p.id === at ? "page" : undefined} className={`${SEG} ${p.id === at ? "bg-surface text-ink shadow-[0_6px_16px_-10px_rgba(29,19,32,0.45)]" : "text-ink-2 hover:text-ink"}`}>{p.name}</Link>)}
         </nav>
       )}

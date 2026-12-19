@@ -76,8 +76,8 @@ export function Refunds({ d, tz, more }: { d: MoneyBoard; tz: Fmt | string; /** 
           <li key={h.id}>
             <Link href={`/jobs/${h.code}`} className="flex items-center justify-between gap-3 rounded-[12px] px-2 py-2 hover:bg-sunk min-w-0">
               <span className="grid gap-0.5 min-w-0">
-                <span className="text-[14px] font-semibold text-ink truncate">{h.title}</span>
-                <span className="text-[12.5px] text-ink-2 truncate">{h.iAmPayer ? "Back to you" : <>Back to <Faced face={h.payer_face}>{h.payer_name}</Faced></>} · {h.refundPending ? "being sent" : h.released_at ? `returned ${fmtDate(h.released_at, tz)}` : "returned"}</span>
+                <span className="text-[14px] font-semibold text-ink sm:truncate">{h.title}</span>
+                <span className="text-[12.5px] text-ink-2 sm:truncate">{h.iAmPayer ? "Back to you" : <>Back to <Faced face={h.payer_face}>{h.payer_name}</Faced></>} · {h.refundPending ? "being sent" : h.released_at ? `returned ${fmtDate(h.released_at, tz)}` : "returned"}</span>
               </span>
               <Money minor={h.amount} currency={h.currency} size={15} weight={800} exact className="shrink-0" />
             </Link>

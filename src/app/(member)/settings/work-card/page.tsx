@@ -15,7 +15,7 @@ export default async function WorkCardSettings() {
   const [mine, card] = await Promise.all([myWorkCard(actor.personId), workCardFor(actor.personId, actor)]);
   return (
     <div className="grid gap-5 pt-2">
-      <div className="grid gap-1"><h1 className="text-[28px] font-[750] tracking-[-0.03em] text-ink">Your work card</h1><p className="text-[14px] text-ink-2 max-w-[640px]">What people see when they hire you or are hired by you, in the Market and the Directory. Your Pantara Life card is apart from it, on <Link href="/life" className="underline underline-offset-2">Pantara Life</Link>.</p></div>
+      <div className="grid gap-2.5"><h1 className="text-[28px] font-[750] tracking-[-0.03em] text-ink">Your work card</h1><p className="text-[14px] text-ink-2 max-w-[640px]">What people see when they hire you or are hired by you, in the Market and the Directory. Your Pantara Life card is apart from it, on <Link href="/life" className="underline underline-offset-2">Pantara Life</Link>.</p></div>
       {card ? <WorkCard card={card} tz={actor.settings} /> : <p className="text-[13px] text-ink-2">Your work card shows once you are on a company: set one up from <Link href="/start" className="underline underline-offset-2">Get started</Link>.</p>}
       <WorkCardEditor shown={mine.shown} offers={mine.offers} />
     </div>

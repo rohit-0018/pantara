@@ -89,8 +89,8 @@ export function InvoiceBook({ invoices }: { invoices: InvoiceLine[] }) {
                       <Tile i={i} />
                       {/* the whole row is the link (its ::after covers it); the PDF button sits above it */}
                       <Link href={`/money/invoices/${i.number}`} onClick={(e) => pick(e, i.id)} className="grid gap-0.5 min-w-0 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-ink)]">
-                        <span className="text-[14.5px] font-semibold text-ink truncate">{i.what}</span>
-                        <span className="text-[12.5px] text-ink-2 truncate">{i.number} · {i.sent ? <>to <Faced face={i.to.face}>{i.to.name}</Faced></> : <>from {i.from ? <Faced face={i.from.face}>{i.from.name}</Faced> : "Pantara"}</>}{i.issued && <> · {i.issued}</>}</span>
+                        <span className="text-[14.5px] font-semibold text-ink sm:truncate">{i.what}</span>
+                        <span className="text-[12.5px] text-ink-2 sm:truncate">{i.number} · {i.sent ? <>to <Faced face={i.to.face}>{i.to.name}</Faced></> : <>from {i.from ? <Faced face={i.from.face}>{i.from.name}</Faced> : "Pantara"}</>}{i.issued && <> · {i.issued}</>}</span>
                       </Link>
                       <span className="grid justify-items-end gap-1 shrink-0">
                         <b className={`font-display font-[800] text-[17px] tracking-[-0.03em] tabular-nums whitespace-nowrap ${i.state === "void" ? "line-through text-ink-3" : "text-ink"}`}>{i.amount}</b>

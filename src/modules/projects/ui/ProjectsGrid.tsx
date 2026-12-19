@@ -57,7 +57,7 @@ export function ProjectsGrid({ cards, canMake, recent = [], side, invites }: { c
       <div className="arrive flex items-center justify-between gap-x-4 gap-y-3 flex-wrap min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}>
         <div className="flex items-center gap-x-3 gap-y-3 flex-wrap min-w-0">
           {theirs > 0 && (
-            <div role="tablist" aria-label="Which projects" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto">
+            <div role="tablist" aria-label="Which projects" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:rounded-[22px]">
               {([["all", "All", cards.length], ["yours", "Yours", cards.length - theirs], ["theirs", "You're in", theirs]] as const).map(([k, label, n]) => (
                 <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`${SEG} ${tab === k ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
                   {tab === k && <ActiveSlide id="prj-tab" color="var(--color-surface)" className={SLIDE} />}
@@ -68,7 +68,7 @@ export function ProjectsGrid({ cards, canMake, recent = [], side, invites }: { c
           )}
           <fieldset className="flex items-center min-w-0">
             <legend className="sr-only">Sort projects</legend>
-            <span className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto">
+            <span className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:rounded-[22px]">
               {(Object.keys(SORTS) as Sort[]).map((k) => (
                 <label key={k} className={`${SEG} ${sort === k ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
                   {sort === k && <ActiveSlide id="prj-sort" color="var(--color-surface)" className={SLIDE} />}

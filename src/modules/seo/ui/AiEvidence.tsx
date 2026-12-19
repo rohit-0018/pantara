@@ -112,7 +112,7 @@ export function Evidence({ v, target, f, setF, shown }: { v: RunView; target: st
         </div>
         <div role="group" aria-label="Filter the answers" className="grid gap-2.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <div role="group" aria-label="Names the business" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto">
+            <div role="group" aria-label="Names the business" className="flex gap-1 rounded-full bg-sunk p-1 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:rounded-[22px]">
               {([["", "All"], ["yes", "Names you"], ["no", "Does not"]] as const).map(([k, w]) => (
                 <button key={k} type="button" aria-pressed={f.you === k} onClick={() => set({ you: k })} className={`${SEG} ${f.you === k ? "bg-surface text-ink shadow-[0_6px_16px_-10px_rgba(29,19,32,0.45)]" : "text-ink-2 hover:text-ink"}`}>{w}</button>
               ))}

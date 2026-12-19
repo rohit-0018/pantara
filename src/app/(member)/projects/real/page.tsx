@@ -15,7 +15,7 @@ export default async function RealPlans() {
   return (
     <div className="grid gap-5 pt-2 max-w-[960px]">
       <Link href="/projects" className="text-[13px] text-ink-2 hover:underline justify-self-start">← Projects</Link>
-      <header className="grid gap-1">
+      <header className="grid gap-2.5">
         <h1 className="font-display font-[800] text-[28px] leading-[1.05] tracking-[-0.03em] text-ink">Real plans</h1>
         <p className="text-[13.5px] text-ink-2">Projects other businesses finished here and chose to share: what each job really cost, how long it took, what it got and who did it. Start from one and it becomes your own plan, priced from what really happened, with the same companies asked to join.</p>
       </header>

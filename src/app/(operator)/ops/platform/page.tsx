@@ -30,7 +30,17 @@ export default async function Platform() {
       </Room>
       <Room>
         <Meta>Background tasks</Meta>
-        {s.queue.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No background tasks yet.</p> : <table className="mt-2 w-full text-[13px]"><thead><tr className="text-left text-ink-3"><th>Kind</th><th>Waiting</th><th>Failed</th><th>Done</th><th>Last done</th></tr></thead><tbody>{s.queue.map((q) => <tr key={q.kind} className="border-t border-line"><td className="py-1"><Mono>{q.kind}</Mono></td><td>{q.waiting}</td><td>{q.failed}</td><td>{q.done}</td><td>{q.last_done ? fmtDateTime(q.last_done, when) : "—"}</td></tr>)}</tbody></table>}
+        {s.queue.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No background tasks yet.</p> : <>
+          <table className="mt-2 w-full text-[13px] max-md:hidden"><thead><tr className="text-left text-ink-3"><th>Kind</th><th>Waiting</th><th>Failed</th><th>Done</th><th>Last done</th></tr></thead><tbody>{s.queue.map((q) => <tr key={q.kind} className="border-t border-line"><td className="py-1"><Mono>{q.kind}</Mono></td><td>{q.waiting}</td><td>{q.failed}</td><td>{q.done}</td><td>{q.last_done ? fmtDateTime(q.last_done, when) : "Not yet"}</td></tr>)}</tbody></table>
+          {/* a phone reads each task as a row of its own: five columns in 300px ran the headings together and wrapped every date */}
+          <ul className="mt-2 grid md:hidden text-[13px]">{s.queue.map((q) => (
+            <li key={q.kind} className="grid gap-1 py-2.5 border-t border-line first:border-t-0">
+              <Mono className="break-all">{q.kind}</Mono>
+              <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-ink-2 tabular-nums"><span>Waiting {q.waiting}</span><span>Failed {q.failed}</span><span>Done {q.done}</span></span>
+              <span className="text-[12.5px] text-ink-3">{q.last_done ? `Last done ${fmtDateTime(q.last_done, when)}` : "Not run yet"}</span>
+            </li>
+          ))}</ul>
+        </>}
         {s.failedJobs.length > 0 && <ul className="mt-3 grid gap-1 text-[12.5px]">{s.failedJobs.map((j) => <li key={j.id}><Mono>{j.kind}</Mono> · {j.attempts} attempts · {j.error}</li>)}</ul>}
       </Room>
       <Room>

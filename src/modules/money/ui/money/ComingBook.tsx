@@ -72,12 +72,13 @@ export function ComingBook({ stages, rows, said, more }: { stages: ComingStage[]
                 <>
                   <Tile r={r} />
                   <span className="grid gap-0.5 min-w-0">
-                    <span className="text-[14.5px] font-semibold text-ink truncate">{r.title}</span>
-                    <span className="text-[12.5px] text-ink-2 truncate"><span className={r.mine ? "font-semibold text-brand-ink" : ""}>{r.when}</span>{r.who && <> · from <Faced face={r.who.face}>{r.who.name}</Faced></>}</span>
+                    <span className="text-[14.5px] font-semibold text-ink sm:truncate">{r.title}</span>
+                    <span className="text-[12.5px] text-ink-2 sm:truncate"><span className={r.mine ? "font-semibold text-brand-ink" : ""}>{r.when}</span>{r.who && <> · from <Faced face={r.who.face}>{r.who.name}</Faced></>}</span>
                   </span>
                   <span className="grid justify-items-end gap-1 shrink-0">
                     {r.amount !== null ? <b className="font-display font-[800] text-[17px] tracking-[-0.03em] tabular-nums whitespace-nowrap text-ink">{r.amount}</b> : <span className="text-[12.5px] text-ink-3">Not paid in</span>}
-                    {st && <span aria-hidden className={CHIP} style={{ background: tint(st.color, 16), color: st.ink }}>{st.name}</span>}
+                    {/* a phone has no room beside it, and the line under the title says the same */}
+                    {st && <span aria-hidden className={`${CHIP} max-sm:hidden`} style={{ background: tint(st.color, 16), color: st.ink }}>{st.name}</span>}
                   </span>
                 </>
               );

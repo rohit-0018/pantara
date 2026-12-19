@@ -25,7 +25,8 @@ export function Hero({ name, email, verified, initials, company, steps, picture 
         <div className="flex gap-4 md:gap-5 items-center min-w-0">
           <span aria-hidden className="grid place-items-center shrink-0 size-[60px] md:size-[72px] rounded-[18px] md:rounded-[22px] overflow-hidden text-[24px] md:text-[28px] tracking-[-0.03em]"><PictureArt picture={picture} initials={initials} /></span>
           <div className="grid gap-2 min-w-0">
-            <h1 className="font-[800] text-[28px] md:text-[40px] tracking-[-0.035em] leading-[1] text-ink [overflow-wrap:anywhere] [text-wrap:balance]"><span className="sr-only">Settings: </span>{name ?? email}</h1>
+            {/* no name yet: the address heads the page, set smaller on a phone so it breaks once, not into three pieces */}
+            <h1 className={`font-[800] ${name ? "text-[28px]" : "text-[20px] sm:text-[28px]"} md:text-[40px] tracking-[-0.035em] leading-[1.05] text-ink [overflow-wrap:anywhere] [text-wrap:balance]`}><span className="sr-only">Settings: </span>{name ?? email}</h1>
             <div className="flex items-center gap-2.5 flex-wrap text-[13.5px] text-ink-2 min-w-0">
               {name && <span className="truncate">{email}</span>}
               {verified

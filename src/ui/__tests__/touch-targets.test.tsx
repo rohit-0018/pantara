@@ -26,8 +26,8 @@ describe("touch targets on a phone", () => {
     expect(src("studio/ui/templates/TemplateFlow.tsx")).toMatch(/aria-label="Close" className="[^"]*\btap-44 pointer-coarse:w-11\b/);
   });
   // @spec QA 17 Dec · the bar's Ask Pantara AI (icon only on a phone) is 44 px wide; Switch it on links are 44 px tall
-  it("gives the bar's Ask Pantara AI a 44 px width on a phone and the switch ideas' links a 44 px height", () => {
-    expect(readFileSync(path.resolve(__dirname, "../AskPantara.tsx"), "utf8")).toMatch(/className="tap-44 max-sm:w-11 /);
+  it("gives the bar's Ask Pantara AI a 44 px circle on a phone (#152: size-11) and the switch ideas' links a 44 px height", () => {
+    expect(readFileSync(path.resolve(__dirname, "../AskPantara.tsx"), "utf8")).toMatch(/className="tap-44 [^"]*\bmax-sm:size-11\b/);
     expect(readFileSync(path.resolve(__dirname, "../../modules/projects/ui/SwitchIdeas.tsx"), "utf8")).toMatch(/<Link href=\{s\.where\} className="tap-44 /);
   });
   // @spec QA 17 Dec · the tour's Skip and the links in a job's status sentence are 44 px to touch on a phone

@@ -22,7 +22,9 @@ export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, 
   /** a shorter picture (16:10), for a card that carries more under its face (My Work) */ wide?: boolean; className?: string;
 }) {
   return (
-    <div className={`relative ${wide ? "aspect-[16/10]" : "aspect-[5/4]"} overflow-hidden ${className ?? ""}`} style={cardGround(cardBg, hue, code)}>
+    // locked on a phone, or in the grid's small card at any width: the tags, the lock and the title stack in the flow, and the face grows past its ratio when they need it, so the lock
+    // never covers either (overflow-clip, not hidden: only then may the content stretch an aspect ratio)
+    <div className={`relative ${wide ? "aspect-[16/10]" : "aspect-[5/4]"} ${locked ? `overflow-clip ${compact ? "flex flex-col justify-between" : "max-sm:flex max-sm:flex-col max-sm:justify-between"}` : "overflow-hidden"} ${className ?? ""}`} style={cardGround(cardBg, hue, code)}>
       {/* the picked picture, moving on its own in its template's colour over that colour's gradient; the default draws nothing here */}
       <CardMotion kind={cardBg} />
       {/* a fade at the foot and a lighter one at the head, so white type reads on any of the pictures */}
@@ -34,26 +36,35 @@ export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, 
       {/* the lock is lifted above the middle (its bottom padding) so it never meets the title at the foot, at either size; its dark veil
           stops short of the foot, which keeps the theme's own fade, so the title reads in the light theme as well as at night */}
       {locked && (
-        <div className={`absolute inset-0 grid place-content-center justify-items-center gap-2 text-white ${compact ? "pb-[24%]" : "pb-[16%]"}`} style={{ background: "linear-gradient(180deg, rgba(6,4,12,.76) 0%, rgba(6,4,12,.76) 52%, rgba(6,4,12,0) 84%)", backdropFilter: "saturate(.3)", WebkitBackdropFilter: "saturate(.3)" }}>
-          <span className="grid place-items-center w-12 h-12 rounded-full backdrop-blur-md" style={{ background: "rgba(255,255,255,.14)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.35)" }}>
+        <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-white pb-[16%]" style={{ background: "linear-gradient(180deg, rgba(6,4,12,.76) 0%, rgba(6,4,12,.76) 52%, rgba(6,4,12,0) 84%)", backdropFilter: "saturate(.3)", WebkitBackdropFilter: "saturate(.3)" }}>
+          {!compact && <><span className="max-sm:hidden grid place-items-center w-12 h-12 rounded-full backdrop-blur-md" style={{ background: "rgba(255,255,255,.14)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.35)" }}>
             <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           </span>
-          <span className={`font-display font-[800] tracking-[-0.03em] ${compact ? "text-[19px]" : "text-[22px]"}`}>{locked}</span>
-          {lockedWhy && <span className="rounded-full px-3 py-1 text-[12.5px] font-semibold backdrop-blur-md" style={{ background: "rgba(255,255,255,.14)" }}>{lockedWhy}</span>}
+          <span className="max-sm:hidden font-display font-[800] tracking-[-0.03em] text-[22px]">{locked}</span>
+          {lockedWhy && <span className="max-sm:hidden rounded-full px-3 py-1 text-[12.5px] font-semibold backdrop-blur-md" style={{ background: "rgba(255,255,255,.14)" }}>{lockedWhy}</span>}</>}
         </div>
       )}
-      <div className={`absolute inset-x-0 top-0 flex items-start justify-between gap-3 ${compact ? "p-3" : "p-4"}`}>
+      <div className={`absolute inset-x-0 top-0 flex items-start justify-between gap-3 ${compact ? "p-3" : "p-4"} ${locked ? (compact ? "!relative" : "max-sm:relative") : ""}`}>
         <span className="flex items-center gap-2 flex-wrap min-w-0">
           {/* the field in its own colour, darkened halfway so white type holds AA on the lightest hue */}
           <span className={`${CHIP} gap-2 pl-1 pr-3`} style={{ background: `color-mix(in srgb, ${hue.solid} 50%, #0a0614)`, boxShadow: `inset 0 0 0 1px ${hue.solid}` }}>
-            <FieldMark id={fieldId} hue={hue} size={22} /><span className={`truncate ${compact ? "max-w-[12ch]" : "max-w-[18ch]"}`}>{fieldName}</span>
+            <FieldMark id={fieldId} hue={hue} size={22} /><span className={`truncate ${compact ? "max-w-[12ch] max-sm:max-w-[15ch]" : "max-w-[18ch] max-sm:max-w-[15ch]"}`}>{fieldName}</span>
           </span>
           {tag && <span className={`${CHIP} px-3`} style={{ background: "rgba(10,6,20,.48)" }}>{tag}</span>}
         </span>
         {corner}
       </div>
+      {/* the small card's lock: one frosted line with the word and the reason, between the tags and the title */}
+      {locked && (
+        <div className={`relative text-white ${compact ? "px-3" : "px-4 sm:hidden"}`}>
+          <span className="flex items-center gap-2 rounded-[14px] px-3 py-2 text-[12.5px] leading-snug font-semibold backdrop-blur-md" style={{ background: "rgba(255,255,255,.14)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.3)" }}>
+            <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+            <span className="min-w-0"><b className="font-display font-[800] tracking-[-0.02em]">{locked}</b>{lockedWhy && <> · {lockedWhy}</>}</span>
+          </span>
+        </div>
+      )}
       {/* Money's symbol and unit wear the figure's own colour (2026-11-24), so £24k reads as one figure; --room-ink-3 still inks its "about" line here */}
-      <div className={`face-plate absolute inset-x-0 bottom-0 grid gap-2.5 ${compact ? "p-4" : "p-5"}`} style={{ color: "var(--face-ink)", "--room-ink-3": "var(--face-ink)" } as React.CSSProperties}>
+      <div className={`face-plate absolute inset-x-0 bottom-0 grid gap-2.5 ${compact ? "p-4" : "p-5"} ${locked ? (compact ? "!relative" : "max-sm:relative") : ""}`} style={{ color: "var(--face-ink)", "--room-ink-3": "var(--face-ink)" } as React.CSSProperties}>
         <div className={`font-display font-[800] leading-[1.02] ${compact ? "text-[20px]" : "text-[24px] sm:text-[28px]"} tracking-[-0.035em] [text-wrap:balance] line-clamp-3 [overflow-wrap:anywhere]`}>{title}</div>
         {money}
       </div>
